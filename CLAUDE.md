@@ -1,7 +1,7 @@
 # HfxStart Backend — AI Collaborator Context
 
 > Shared context for AI coding assistants used by the team. It condenses the PRD
-> (Edition 1, 11 Oct 2026, Group 2 dev team for Group 6 client) and the Technical Spec v1.0
+> (Edition 1 / Draft v2.0, 11 Oct 2026, Group 2 dev team for Group 6 client) and the Technical Spec v1.0
 > (12 Oct 2026), which are not stored in the repo. Keep it in sync when the PRD/spec changes.
 
 ## 1. Product
@@ -25,9 +25,60 @@ to the ones that apply, in dependency order, with real addresses, hours and dead
 - Packaging: PEP 621 `pyproject.toml` (hatchling); install with `pip install -e ".[dev]"` (uv also works).
 - Clients (separate team): React student web app (mobile-first, 360 px, offline Service Worker for
   Emergency page) and a separate web admin console. They consume our OpenAPI schema via codegen,
-  so every route needs explicit request/response models.
+  so every route needs explicit request/response models. Screen-level detail is in §2a.
 - Backend tiers: core API services; background scheduler/workers (reminders, digests); knowledge
   engine (embeddings + retrieval for the grounded assistant).
+
+## 2a. Frontend clients (what our API serves)
+
+The frontend is built by a separate team, but the backend's response shapes follow from these
+screens. Source: PRD Stage 0–9 tables, task-page anatomy, Q1/Q9/Q14/Q15/Q18; TechSpec §1.2, §2, §4, §6.
+
+**Two clients (PRD Q1):**
+- **Student web app**: responsive, mobile-first PWA. Must work at 360 px width with no sideways
+  scrolling, including with the keyboard open on the Ask screen. The stories mention "app" and
+  swiping, but it is a web app, not native.
+- **Admin console**: a separate web app with its own sign-in page (Q4). `/admin/*` shows
+  "Not allowed" to non-admins, and the API must return 403 for them too.
+- Both origins must be listed in `settings.cors_origins` (default `http://localhost:5173`).
+  Cookies and credentials are allowed.
+- Wave 0 (#3, #11, #12) delivers design tokens (colours, type, spacing, breakpoints) and
+  wireframes for client review.
+
+**Student app shell:** bottom navigation **Checklist · Ask · Profile**. An **Emergency icon is
+pinned in the global header on every screen** (Q18/N9), so the emergency page is always two taps
+away.
+
+**Student screens, and what each needs from the API:**
+
+| Area | Screen behaviour | Backend implication |
+|---|---|---|
+| Sign-up (#6) | Email, password, confirm; "Continue with Google"; "Check your email" screen with Resend (60 s cooldown); persistent banner until verified | Generic response for an existing email; return the resend cooldown (429 + retry time) |
+| Sign-in (#5) | "Remember me" checkbox; one generic error; "Too many attempts"; log out from the Profile menu; Forgot password | 401 generic; 429 on lockout; 30-day refresh vs session cookie |
+| Onboarding (#13) | Five one-question screens with a progress bar; resumes mid-way; under 2 min; ends on the checklist; afterwards reachable only from Profile | Save partial answers per step; school list comes from the API, not hard-coded (N4) |
+| Profile (#14, #15) | 7 items, 6 editable (display name, email read-only, school, program, arrival date, home country, international?); "Redo onboarding" pre-filled; links to Notifications, Emergency, Log out; optional address with autocomplete after 3 chars, clearable | Display name is optional and only set here (Q9); edits trigger recalculation; address is never echoed to anyone else |
+| Checklist home (#17) | Greeting, progress bar, four collapsible groups (Do now / Do soon / Explore / Later); rows show due date, status, lock, est. time; red Overdue chip, orange ≤ 3 days; Hide completed; Add a task; footer hint to check school in Profile | One call returning grouped tasks with **computed** due date, deadline state (`ok/warning/overdue`), effective group (overdue → `do_now`), lock flag, progress counts (personal tasks count toward progress) |
+| Task detail (#18; anatomy, Q14) | Header (title, short desc, coloured deadline, est. time) → status selector / Mark done / Undo → blocked banner "You need to finish first" with prerequisite links (only when locked) → full description, tickable documents, official links, source + last verified → Office block (Place name, address, hours, holiday closures) → "Start guided application" / "Prepare my visit" (only if a guide/place exists) → Was this helpful? (not on personal tasks) → Report a problem | Detail payload with prerequisites (id + title), place, guide availability, the student's document ticks and feedback. Status change on a locked task succeeds; the client shows a non-blocking confirm. A non-applicable task link must say so (not a bare 404 page) |
+| Personal tasks (#21) | Title, optional due date, notes; private | Never exposed outside the owner |
+| Guide player (#23, #24) | One step at a time (info/question/checklist/link_out); Back, Next, "Save and finish later"; resumes where left | Progress endpoint; server enforces branching (no-permit path cannot reach the apply step); never accept SIN input |
+| Visit pack (#55) | Printable / Save-as-PDF page: documents (ticks shared with the task), address + map link, today's and tomorrow's hours, phone, typical wait, official link; directions open the phone's maps app (Q15) | One aggregate endpoint; hours resolved for today/tomorrow in Halifax time, with holidays applied |
+| Ask (#57) | Four starter questions, message bubbles with **Source chips** that open the task/place, pinned input, New conversation, loading/error with Retry, conversation kept between visits, daily-limit message | Answers return structured source refs (type + id), never outside URLs; 429 when the limit is reached; conversation history persisted |
+| Notifications (#62) | Settings page with three switches; next-step **in-app toast** listing unlocked tasks (#61) | Status-update response includes newly unlocked tasks (empty on undo) |
+| Emergency (#63, #64) | Five sections of tap-to-dial (`tel:`) rows: 911, campus security (per school), mental-health crisis line, 811, non-emergency police; "Your consulate" row or Global Affairs Canada link | Service Worker caches the emergency and consulate routes **and their data** on first visit. Keep it to a small, cacheable GET payload |
+| Feedback (#59, #48) | Thumbs up/down + optional 500-char comment at the bottom of each non-personal task; "Report a problem" link with reason + comment | Upsert semantics (one per student per task; a repeat report updates the first) |
+
+**Admin console screens (A1–A11):** A1 task list (search; filter by school, category, active;
+sort by last verified) and an editor for the **full** Task model (N6) with Save / "Save & Mark
+Verified" / Deactivate, plus dependency loops named on save. A2 places editor (hours per day,
+holidays, typical wait). A3 schools + organisations (7-day email invites, "Org" badge, Verified
+toggle for admins only). A4 consulates. A5 report queue with Open/Resolved/Dismissed tabs and
+Resolve / Dismiss / Hide item. A6 feedback ranking (worst % helpful first; fewer than 3 responses
+listed separately; anonymous comments; "Open in editor"). A7 unanswered questions grouped with
+count + last asked and "Mark addressed", plus today's questions, unanswered count and estimated
+cost. A8 access/roles (TechSpec mentions MFA; PRD default is seeded single role, so treat MFA as
+unconfirmed). A9 guide step editor. A10 emergency contacts with verified dates. A11 app settings
+(e.g. daily question limit). Admin list endpoints need search, filter, sort and pagination.
+Personal tasks never appear in them.
 - GitLab: `https://git.cs.dal.ca/courses/2026-fall/csci-5308/group02.git`. CI (`.gitlab-ci.yml`)
   runs `lint` (ruff check + format check) and `test` (pytest).
 
