@@ -1,0 +1,30 @@
+stages:
+  - lint
+  - test
+
+default:
+  image: python:3.12-slim
+
+variables:
+  PIP_CACHE_DIR: "$CI_PROJECT_DIR/.cache/pip"
+
+cache:
+  key: pip-$CI_COMMIT_REF_SLUG
+  paths:
+    - .cache/pip
+
+.install: &install
+  - pip install -e ".[dev]"
+
+lint:
+  stage: lint
+  script:
+    - *install
+    - ruff check .
+    - ruff format --check .
+
+test:
+  stage: test
+  script:
+    - *install
+    - pytest -q
