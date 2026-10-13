@@ -66,8 +66,8 @@ that passes the `lint` and `test` pipeline stages.
 
 | Branch | From | Merges into |
 |---|---|---|
-| `feature/<issue-id>-<slug>` | `develop` | `develop` |
-| `bugfix/<issue-id>-<slug>` | `develop` | `develop` |
+| `feature/issue-NN/<slug>` | `develop` | `develop` |
+| `bugfix/issue-NN/<slug>` | `develop` | `develop` |
 | `release/<x.y.z>` | `develop` | `main` and `develop` |
 | `hotfix/<x.y.z>` | `main` | `main` and `develop` |
 
