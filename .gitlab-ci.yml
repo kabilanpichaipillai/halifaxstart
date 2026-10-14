@@ -1,0 +1,53 @@
+default:
+  image: node:24-alpine   # match local Node major (v24)
+
+stages:
+  - install
+  - test
+  - build
+
+variables:
+  npm_config_cache: "$CI_PROJECT_DIR/.npm"
+
+.frontend:
+  before_script:
+    - cd frontend
+  cache:
+    key:
+      files: [frontend/package-lock.json]
+    paths: [.npm/]
+  rules:
+    - changes: [frontend/**/*, .gitlab-ci.yml]
+
+frontend-install:
+  extends: .frontend
+  stage: install
+  script:
+    - npm ci
+  artifacts:
+    paths: [frontend/node_modules/]
+    expire_in: 1 hour
+
+frontend-lint:
+  extends: .frontend
+  stage: test
+  needs: [frontend-install]
+  script:
+    - npm run lint
+
+frontend-test:
+  extends: .frontend
+  stage: test
+  needs: [frontend-install]
+  script:
+    - npm test
+
+frontend-build:
+  extends: .frontend
+  stage: build
+  needs: [frontend-install, frontend-lint, frontend-test]
+  script:
+    - npm run build
+  artifacts:
+    paths: [frontend/dist/]
+    expire_in: 1 week
