@@ -122,6 +122,10 @@ docker-compose.yml   (repo root) Postgres 16 + pgvector and the API (build: ./ba
   digits (`02`, not `2`).
 - Committer email must match `@dal.ca`. Set it per repo:
   `git config user.email "<netid>@dal.ca"`.
+- Commit message subject: `^(feat|fix|docs|style|refactor|test|chore)(\(.+\))?: .{1,50}`.
+  `ci:`, `build:` and `perf:` are rejected (use `chore:` for CI changes). Git's default
+  `Merge branch ...` subject is rejected too, so give local merge commits a conforming subject,
+  e.g. `chore(#02): merge develop into project-setup`.
 
 **Release flow**
 1. `git switch develop && git pull && git switch -c release/0.2.0`
@@ -144,8 +148,9 @@ docker-compose.yml   (repo root) Postgres 16 + pgvector and the API (build: ./ba
   so history matches between `main` and `develop`). Delete source branches after merge.
 - Only `release/*` and `hotfix/*` may target `main`. Features/bugfixes always target `develop`.
 - Every MR must pass the lint and test jobs for whichever of `backend/` and `frontend/` it touches and get one reviewer approval.
-- Conventional Commits referencing the GitLab issue: `feat(#16): add task library model`,
-  `fix(#22): …`, `chore(release): 0.2.0`, `docs:`, `test:`, `refactor:`, `ci:`.
+- Conventional Commits referencing the GitLab issue, limited to the types the push hook accepts:
+  `feat(#16): add task library model`, `fix(#22): …`, `chore(release): 0.2.0`, `docs:`, `style:`,
+  `refactor:`, `test:`, `chore:` (also for CI changes).
 - Rebase your feature branch on `develop` before opening the MR if it has fallen behind; never
   rewrite history on `main`, `develop`, `release/*` or `hotfix/*`.
 - Never commit `.env`, secrets, or the PRD/TechSpec documents.
