@@ -34,7 +34,6 @@ backend-test:
     - pytest -q
 
 # ---------- frontend (React + Vite, frontend/) ----------
-# `exists` keeps these jobs off until frontend/ is merged in.
 
 .frontend:
   image: node:24-alpine
@@ -47,8 +46,7 @@ backend-test:
       files: [frontend/package-lock.json]
     paths: [.npm/]
   rules:
-    - exists: [frontend/package.json]
-      changes: [frontend/**/*, .gitlab-ci.yml]
+    - changes: [frontend/**/*, .gitlab-ci.yml]
 
 frontend-install:
   extends: .frontend

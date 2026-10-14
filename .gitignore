@@ -25,7 +25,8 @@ htmlcov/
 .env.*
 !.env.example
 
-# Editors / OS
+# Editors / OS / AI tooling
+.claude/
 .vscode/
 .idea/
 .DS_Store
