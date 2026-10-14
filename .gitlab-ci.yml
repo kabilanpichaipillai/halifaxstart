@@ -1,30 +1,84 @@
 stages:
+  - install
   - lint
   - test
+  - build
 
-default:
+# ---------- backend (FastAPI, backend/) ----------
+
+.backend:
   image: python:3.12-slim
+  variables:
+    PIP_CACHE_DIR: "$CI_PROJECT_DIR/.cache/pip"
+  cache:
+    key: pip-$CI_COMMIT_REF_SLUG
+    paths:
+      - .cache/pip
+  before_script:
+    - cd backend
+    - pip install -e ".[dev]"
+  rules:
+    - changes: [backend/**/*, .gitlab-ci.yml]
 
-variables:
-  PIP_CACHE_DIR: "$CI_PROJECT_DIR/.cache/pip"
-
-cache:
-  key: pip-$CI_COMMIT_REF_SLUG
-  paths:
-    - .cache/pip
-
-.install: &install
-  - pip install -e ".[dev]"
-
-lint:
+backend-lint:
+  extends: .backend
   stage: lint
   script:
-    - *install
     - ruff check .
     - ruff format --check .
 
-test:
+backend-test:
+  extends: .backend
   stage: test
   script:
-    - *install
     - pytest -q
+
+# ---------- frontend (React + Vite, frontend/) ----------
+# `exists` keeps these jobs off until frontend/ is merged in.
+
+.frontend:
+  image: node:24-alpine
+  variables:
+    npm_config_cache: "$CI_PROJECT_DIR/.npm"
+  before_script:
+    - cd frontend
+  cache:
+    key:
+      files: [frontend/package-lock.json]
+    paths: [.npm/]
+  rules:
+    - exists: [frontend/package.json]
+      changes: [frontend/**/*, .gitlab-ci.yml]
+
+frontend-install:
+  extends: .frontend
+  stage: install
+  script:
+    - npm ci
+  artifacts:
+    paths: [frontend/node_modules/]
+    expire_in: 1 hour
+
+frontend-lint:
+  extends: .frontend
+  stage: lint
+  needs: [frontend-install]
+  script:
+    - npm run lint
+
+frontend-test:
+  extends: .frontend
+  stage: test
+  needs: [frontend-install]
+  script:
+    - npm test
+
+frontend-build:
+  extends: .frontend
+  stage: build
+  needs: [frontend-install, frontend-lint, frontend-test]
+  script:
+    - npm run build
+  artifacts:
+    paths: [frontend/dist/]
+    expire_in: 1 week

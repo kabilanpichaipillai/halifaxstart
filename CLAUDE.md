@@ -1,4 +1,4 @@
-# HfxStart Backend — AI Collaborator Context
+# HfxStart — AI Collaborator Context
 
 > Shared context for AI coding assistants used by the team. It condenses the PRD
 > (Edition 1 / Draft v2.0, 11 Oct 2026, Group 2 dev team for Group 6 client) and the Technical Spec v1.0
@@ -22,8 +22,11 @@ to the ones that apply, in dependency order, with real addresses, hours and dead
 
 - Python 3.11+, FastAPI (async), PostgreSQL 16 + `pgvector`, SQLAlchemy 2.0 async (`asyncpg`),
   Alembic, Pydantic v2 + `pydantic-settings`, pytest + pytest-asyncio + httpx, ruff.
-- Packaging: PEP 621 `pyproject.toml` (hatchling); install with `pip install -e ".[dev]"` (uv also works).
-- Clients (separate team): React student web app (mobile-first, 360 px, offline Service Worker for
+- Monorepo: backend in `backend/`, React + Vite frontend in `frontend/`. Run backend commands
+  from `backend/` and npm commands from `frontend/`.
+- Backend packaging: PEP 621 `backend/pyproject.toml` (hatchling); install with `pip install -e ".[dev]"`
+  from `backend/` (uv also works).
+- Clients: React student web app (mobile-first, 360 px, offline Service Worker for
   Emergency page) and a separate web admin console. They consume our OpenAPI schema via codegen,
   so every route needs explicit request/response models. Screen-level detail is in §2a.
 - Backend tiers: core API services; background scheduler/workers (reminders, digests); knowledge
@@ -31,7 +34,7 @@ to the ones that apply, in dependency order, with real addresses, hours and dead
 
 ## 2a. Frontend clients (what our API serves)
 
-The frontend is built by a separate team, but the backend's response shapes follow from these
+The frontend lives in `frontend/` (built by the client-facing half of the team); the backend's response shapes follow from these
 screens. Source: PRD Stage 0–9 tables, task-page anatomy, Q1/Q9/Q14/Q15/Q18; TechSpec §1.2, §2, §4, §6.
 
 **Two clients (PRD Q1):**
@@ -80,21 +83,26 @@ unconfirmed). A9 guide step editor. A10 emergency contacts with verified dates. 
 (e.g. daily question limit). Admin list endpoints need search, filter, sort and pagination.
 Personal tasks never appear in them.
 - GitLab: `https://git.cs.dal.ca/courses/2026-fall/csci-5308/group02.git`. CI (`.gitlab-ci.yml`)
-  runs `lint` (ruff check + format check) and `test` (pytest).
+  runs `backend-lint` (ruff check + format check) and `backend-test` (pytest) when `backend/`
+  changes, and `frontend-install/lint/test/build` (npm) when `frontend/` changes.
 
 ## 3. Repository layout
 
 ```text
-app/
-  main.py        create_app(): CORS + api_router
-  core/          config.py (Settings, get_settings, tz), db.py (async engine, get_db)
-  models/        SQLAlchemy models; base.py has Base with constraint naming convention
-  schemas/       Pydantic schemas
-  api/v1/        thin route handlers, mounted under /api/v1
-  services/      business logic (checklist engine, DAG, deadlines, notifications)
-  seed/          seed JSON + idempotent loaders (upsert on natural key, e.g. slug)
-alembic/         async env.py, reads DATABASE_URL from settings
-tests/           conftest.py provides an httpx AsyncClient `client` fixture
+backend/
+  app/
+    main.py        create_app(): CORS + api_router
+    core/          config.py (Settings, get_settings, tz), db.py (async engine, get_db)
+    models/        SQLAlchemy models; base.py has Base with constraint naming convention
+    schemas/       Pydantic schemas
+    api/v1/        thin route handlers, mounted under /api/v1
+    services/      business logic (checklist engine, DAG, deadlines, notifications)
+    seed/          seed JSON + idempotent loaders (upsert on natural key, e.g. slug)
+  alembic/         async env.py, reads DATABASE_URL from settings
+  tests/           conftest.py provides an httpx AsyncClient `client` fixture
+  pyproject.toml, alembic.ini, Dockerfile, .env.example
+frontend/        React + Vite student web app (npm; see frontend/README.md)
+docker-compose.yml   (repo root) Postgres 16 + pgvector and the API (build: ./backend)
 ```
 
 ## 4. Git workflow (full GitFlow)
@@ -117,7 +125,7 @@ tests/           conftest.py provides an httpx AsyncClient `client` fixture
 
 **Release flow**
 1. `git switch develop && git pull && git switch -c release/0.2.0`
-2. Bump `version` in `pyproject.toml`; only stabilisation fixes after this.
+2. Bump `version` in `backend/pyproject.toml`; only stabilisation fixes after this.
 3. MR `release/0.2.0` → `main`; after merge, tag on `main`: `git tag -a v0.2.0 -m "Release 0.2.0"`
    and `git push origin v0.2.0`.
 4. MR `release/0.2.0` → `develop` (or merge `main` back into `develop`) so fixes are not lost.
@@ -125,17 +133,17 @@ tests/           conftest.py provides an httpx AsyncClient `client` fixture
 
 **Hotfix flow**
 1. `git switch main && git pull && git switch -c hotfix/0.2.1`
-2. Fix + bump the patch version in `pyproject.toml`.
+2. Fix + bump the patch version in `backend/pyproject.toml`.
 3. MR → `main`, tag `v0.2.1`; then MR → `develop` (or into the current `release/*` if one is open).
 4. Delete the hotfix branch.
 
 **Rules**
 - Versions follow SemVer; tags are `vX.Y.Z` on `main` only. The single version source is
-  `pyproject.toml` (`/api/v1/health` reports it).
+  `backend/pyproject.toml` (`/api/v1/health` reports it).
 - Merges into `main`/`develop` are via MR with merge commits (no squash of release/hotfix branches,
   so history matches between `main` and `develop`). Delete source branches after merge.
 - Only `release/*` and `hotfix/*` may target `main`. Features/bugfixes always target `develop`.
-- Every MR must pass the `lint` and `test` pipeline stages and get one reviewer approval.
+- Every MR must pass the lint and test jobs for whichever of `backend/` and `frontend/` it touches and get one reviewer approval.
 - Conventional Commits referencing the GitLab issue: `feat(#16): add task library model`,
   `fix(#22): …`, `chore(release): 0.2.0`, `docs:`, `test:`, `refactor:`, `ci:`.
 - Rebase your feature branch on `develop` before opening the MR if it has fallen behind; never
@@ -150,7 +158,8 @@ tests/           conftest.py provides an httpx AsyncClient `client` fixture
 - Docker is not installed locally yet; Postgres via `docker compose up -d db` needs Docker Desktop,
   or point `DATABASE_URL` at another Postgres 16 + pgvector instance.
 - `tzdata` is a dependency because Windows has no system tz database for `ZoneInfo("America/Halifax")`.
-- Pre-commit check: `ruff check . && ruff format --check . && pytest`.
+- Pre-commit check (from `backend/`): `ruff check . && ruff format --check . && pytest`;
+  from `frontend/`: `npm run lint && npm test`.
 
 ## 5. Stage / feature map (GitLab issue numbers)
 

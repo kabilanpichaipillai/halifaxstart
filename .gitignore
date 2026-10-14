@@ -5,6 +5,10 @@ __pycache__/
 build/
 dist/
 
+# Node
+node_modules/
+.npm/
+
 # Virtual environments
 .venv/
 venv/
