@@ -1,15 +1,44 @@
-default:
-  image: node:24-alpine   # match local Node major (v24)
-
 stages:
   - install
+  - lint
   - test
   - build
 
-variables:
-  npm_config_cache: "$CI_PROJECT_DIR/.npm"
+# ---------- backend (FastAPI, backend/) ----------
+
+.backend:
+  image: python:3.12-slim
+  variables:
+    PIP_CACHE_DIR: "$CI_PROJECT_DIR/.cache/pip"
+  cache:
+    key: pip-$CI_COMMIT_REF_SLUG
+    paths:
+      - .cache/pip
+  before_script:
+    - cd backend
+    - pip install -e ".[dev]"
+  rules:
+    - changes: [backend/**/*, .gitlab-ci.yml]
+
+backend-lint:
+  extends: .backend
+  stage: lint
+  script:
+    - ruff check .
+    - ruff format --check .
+
+backend-test:
+  extends: .backend
+  stage: test
+  script:
+    - pytest -q
+
+# ---------- frontend (React + Vite, frontend/) ----------
 
 .frontend:
+  image: node:24-alpine
+  variables:
+    npm_config_cache: "$CI_PROJECT_DIR/.npm"
   before_script:
     - cd frontend
   cache:
@@ -30,7 +59,7 @@ frontend-install:
 
 frontend-lint:
   extends: .frontend
-  stage: test
+  stage: lint
   needs: [frontend-install]
   script:
     - npm run lint
