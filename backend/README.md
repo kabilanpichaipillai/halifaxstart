@@ -1,6 +1,6 @@
 # HfxStart Backend
 
-FastAPI backend for HfxStart. Built with async SQLAlchemy 2.0, Alembic and PostgreSQL (pgvector).
+FastAPI backend for HfxStart. Built with async SQLAlchemy 2.0 (aiomysql), Alembic and MySQL 8.
 The React student app and admin console (`../frontend`) consume this API via OpenAPI.
 
 All commands below run from this `backend/` directory.
@@ -8,7 +8,8 @@ All commands below run from this `backend/` directory.
 ## Prerequisites
 
 - Python 3.11+
-- PostgreSQL 16 with `pgvector` (easiest via Docker, see below)
+- MySQL 8: the `db` service from the root `docker-compose.yml`, or the course DEVINT database
+  (`db-5308.cs.dal.ca`, needs the Dal network or VPN; see the root README)
 
 ## Run locally
 
@@ -18,7 +19,7 @@ source .venv/bin/activate          # Windows: .venv\Scripts\activate
 pip install -e ".[dev]"
 cp .env.example .env
 
-# Start Postgres (or point DATABASE_URL in .env at your own instance)
+# Start MySQL (or point DATABASE_URL in .env at the course DEVINT database)
 docker compose up -d db
 
 alembic upgrade head
@@ -29,8 +30,8 @@ uvicorn app.main:app --reload
 - Interactive docs: <http://localhost:8000/docs>
 - OpenAPI schema (for frontend codegen): <http://localhost:8000/openapi.json>
 
-To run the API and database together in containers: `docker compose up --build` (from the repo root
-or here; Compose finds the root `docker-compose.yml`).
+To run the database, API and web app together in containers: `docker compose up --build` (from the
+repo root or here; Compose finds the root `docker-compose.yml`).
 
 ## Checks
 

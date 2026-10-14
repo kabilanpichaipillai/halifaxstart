@@ -20,8 +20,11 @@ to the ones that apply, in dependency order, with real addresses, hours and dead
 
 ## 2. Stack & topology
 
-- Python 3.11+, FastAPI (async), PostgreSQL 16 + `pgvector`, SQLAlchemy 2.0 async (`asyncpg`),
+- Python 3.11+, FastAPI (async), **MySQL 8** (course-provided; switched from PostgreSQL on
+  14 Oct 2026), SQLAlchemy 2.0 async (`aiomysql`, URL `mysql+aiomysql://...?charset=utf8mb4`),
   Alembic, Pydantic v2 + `pydantic-settings`, pytest + pytest-asyncio + httpx, ruff.
+- MySQL has no `pgvector`, so the assistant's embedding store / vector search (F5.3) is an open
+  decision (see §10). Do not add Postgres-only features (ARRAY, JSONB operators, `RETURNING`).
 - Monorepo: backend in `backend/`, React + Vite frontend in `frontend/`. Run backend commands
   from `backend/` and npm commands from `frontend/`.
 - Backend packaging: PEP 621 `backend/pyproject.toml` (hatchling); install with `pip install -e ".[dev]"`
@@ -102,7 +105,10 @@ backend/
   tests/           conftest.py provides an httpx AsyncClient `client` fixture
   pyproject.toml, alembic.ini, Dockerfile, .env.example
 frontend/        React + Vite student web app (npm; see frontend/README.md)
-docker-compose.yml   (repo root) Postgres 16 + pgvector and the API (build: ./backend)
+  nginx.conf, Dockerfile   production image: Vite build served by nginx, /api proxied to `api:8000`
+docker-compose.yml      local stack: db (mysql:8.4) + api + web; http://localhost:8080
+docker-compose.vm.yml   course VM: api + web only, DATABASE_URL -> course MySQL; port 80
+.env.example            compose variables (DATABASE_URL, ports, VITE_USE_MOCK_API)
 ```
 
 ## 4. Git workflow (full GitFlow)
@@ -160,11 +166,35 @@ docker-compose.yml   (repo root) Postgres 16 + pgvector and the API (build: ./ba
 - One dev machine is Windows (Git Bash + PowerShell); repo lives under OneDrive. `core.autocrlf` converts
   line endings, so expect LF→CRLF warnings; files are stored as LF in the repo.
 - Python 3.14 locally; CI and Docker use 3.12. Keep code compatible with 3.11+ (ruff `target-version = py311`).
-- Docker is not installed locally yet; Postgres via `docker compose up -d db` needs Docker Desktop,
-  or point `DATABASE_URL` at another Postgres 16 + pgvector instance.
+- Docker is not installed locally yet, so the compose files are untested on this machine. Without
+  Docker, point `DATABASE_URL` in `backend/.env` at the course DEVINT database (needs Dal VPN).
 - `tzdata` is a dependency because Windows has no system tz database for `ZoneInfo("America/Halifax")`.
 - Pre-commit check (from `backend/`): `ruff check . && ruff format --check . && pytest`;
   from `frontend/`: `npm run lint && npm test`.
+
+## 4b. Course infrastructure (VM and databases)
+
+Reachable only from the Dal network (on campus or Dal VPN). **The shared password is never
+committed**: not in code, `.env.example`, docs, CI files or commit messages. Locally it lives in
+git-ignored `.env` files. In CI, use masked GitLab CI/CD variables. On the VM, put it in the
+root `.env`.
+
+| Env | MySQL database | MySQL user | Use |
+|---|---|---|---|
+| DEVINT | `CSCI5308_2_DEVINT` | `CSCI5308_2_DEVINT_USER` | shared dev / integration (`develop`) |
+| TEST | `CSCI5308_2_TEST` | `CSCI5308_2_TEST_USER` | automated / integration tests (CI) |
+| PRODUCTION | `CSCI5308_2_PRODUCTION` | `CSCI5308_2_PRODUCTION_USER` | the deployed app (`main` releases on the VM) |
+
+- DB host `db-5308.cs.dal.ca:3306` (all three databases). URL form:
+  `mysql+aiomysql://<user>:<password>@db-5308.cs.dal.ca:3306/<database>?charset=utf8mb4`.
+- VM `csci5308-vm2.research.cs.dal.ca`, user `student`, same password as the DBs. Deploy with
+  `docker compose -f docker-compose.vm.yml up -d --build` from a checkout of `main`. The API
+  container runs `alembic upgrade head` on start.
+- Unverified as of 14 Oct 2026: the MySQL server version (local compose uses `mysql:8.4`), whether
+  Docker is installed on the VM, and whether its SSH port is reachable over the VPN (port 22 did
+  not answer in a first check).
+- AI assistants must not run queries or migrations against PRODUCTION (or TEST) without the
+  user's explicit go-ahead. Use the local `db` container or DEVINT for development.
 
 ## 5. Stage / feature map (GitLab issue numbers)
 
@@ -283,6 +313,11 @@ tasks; reporting the same thing twice updates the first report.
   for ORM serialization.
 - Business logic in `app/services/`; handlers in `app/api/v1/` stay thin.
 - Seed loaders are idempotent: upsert by natural key (`slug`, `short_name`, `country_code`).
+- MySQL portability: give every `String` a length (`String(255)`) because indexed VARCHARs need one;
+  use `sqlalchemy.Uuid` (stored as CHAR(32)) for UUID keys, `JSON` for JSON columns, and store
+  timestamps as UTC (MySQL DATETIME has no timezone; convert to `settings.tz` in services). DDL is
+  not transactional on MySQL, so a failed migration can leave partial changes. Keep migrations
+  small and reversible. Write upserts with `sqlalchemy.dialects.mysql.insert(...).on_duplicate_key_update`.
 - Every new route or service gets pytest coverage. Run `ruff check . && ruff format --check . && pytest`
   before committing.
 - Reference GitLab issue numbers in commit messages (and in comments where it explains a rule).
@@ -294,3 +329,7 @@ member powers (badge only) · Q10 offices only in Places (yes) · Q11 add study 
 drop address prerequisite (yes) · Q12 typical wait on Place (yes) · Q13 content owners and the
 15 consulate countries (unknown) · Q15 nearest office (maps link) · Q16 assistant provider and
 cost cap (unknown) · Q17 email only, Halifax time (yes) · Q19 account deletion (later).
+
+**Team decisions pending:** vector store for the assistant now that the DB is MySQL (options:
+embeddings in a MySQL JSON/BLOB column with in-app similarity, or a separate vector service).
+Whether the GitLab runner can reach `db-5308` for DB-backed tests against TEST.

@@ -8,24 +8,61 @@ ones that apply, in the right order, with real addresses and deadlines.
 ## Repository layout
 
 ```text
-backend/             FastAPI API, Alembic migrations, pytest suite  -> see backend/README.md
-frontend/            React + Vite student web app                    -> see frontend/README.md
-docker-compose.yml   Postgres 16 + pgvector and the API
-.gitlab-ci.yml       backend-* and frontend-* jobs, each run only when its folder changes
+backend/               FastAPI API, Alembic migrations, pytest suite  -> see backend/README.md
+frontend/              React + Vite student web app                    -> see frontend/README.md
+docker-compose.yml     local stack: MySQL 8.4 + API + web (nginx)
+docker-compose.vm.yml  course VM: API + web, using the course MySQL server
+.gitlab-ci.yml         backend-* and frontend-* jobs, each run only when its folder changes
 ```
 
-## Quick start
+## Run everything with Docker
 
 ```bash
-docker compose up -d db                       # Postgres (needs Docker)
+docker compose up --build
+```
 
+- Web app: <http://localhost:8080> (nginx serves the React build and proxies `/api` to the API)
+- API docs: <http://localhost:8000/docs>
+- MySQL: `localhost:3306`, database/user/password `hfxstart`
+
+Optional settings (ports, the course DEVINT database, real vs mock auth API) go in a root `.env`;
+see `.env.example`. The web app uses the in-browser mock auth API until the backend auth endpoints
+exist: set `VITE_USE_MOCK_API=false` and rebuild to call the real API.
+
+## Run without Docker
+
+```bash
 cd backend                                    # API on http://localhost:8000
-pip install -e ".[dev]" && cp .env.example .env
+pip install -e ".[dev]" && cp .env.example .env   # point DATABASE_URL at a MySQL 8 database
 alembic upgrade head && uvicorn app.main:app --reload
 
-cd frontend                                   # web app on http://localhost:5173
+cd frontend                                   # web app on http://localhost:5173 (proxies /api)
 npm ci && npm run dev
 ```
+
+## Course infrastructure
+
+Both need the Dal network (on campus or the Dal VPN). Passwords are shared privately by the team
+and never committed.
+
+| Resource | Host | Use |
+|---|---|---|
+| MySQL `CSCI5308_2_DEVINT` (user `CSCI5308_2_DEVINT_USER`) | `db-5308.cs.dal.ca:3306` | shared development / integration |
+| MySQL `CSCI5308_2_TEST` (user `CSCI5308_2_TEST_USER`) | `db-5308.cs.dal.ca:3306` | automated and integration tests |
+| MySQL `CSCI5308_2_PRODUCTION` (user `CSCI5308_2_PRODUCTION_USER`) | `db-5308.cs.dal.ca:3306` | the deployed app on the VM |
+| VM (user `student`) | `csci5308-vm2.research.cs.dal.ca` | shared deployment |
+
+Deploy on the VM (Docker and Docker Compose required there):
+
+```bash
+git clone https://git.cs.dal.ca/courses/2026-fall/csci-5308/group02.git && cd group02
+git switch main                                # deploy tagged releases only
+cp .env.example .env                           # set DATABASE_URL to the PRODUCTION database
+docker compose -f docker-compose.vm.yml up -d --build
+```
+
+The app is then served on port 80 of the VM. The API container runs `alembic upgrade head` on
+start, so migrations are applied on each deploy.
 
 ## Contributing
 

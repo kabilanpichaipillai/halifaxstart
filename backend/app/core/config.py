@@ -13,7 +13,9 @@ class Settings(BaseSettings):
     environment: str = "local"
     debug: bool = False
 
-    database_url: str = "postgresql+asyncpg://hfxstart:hfxstart@localhost:5432/hfxstart"
+    # MySQL 8 via aiomysql. Local default is the docker-compose `db` service; the course databases
+    # (DEVINT / TEST / PRODUCTION on db-5308.cs.dal.ca) are set through DATABASE_URL in .env.
+    database_url: str = "mysql+aiomysql://hfxstart:hfxstart@localhost:3306/hfxstart?charset=utf8mb4"
 
     # Origins allowed to call the API (React student app and admin console).
     cors_origins: list[str] = ["http://localhost:5173"]
