@@ -1,28 +1,53 @@
+# Full local stack: MySQL + FastAPI + React (served by nginx, which proxies /api to the API).
+#   docker compose up --build        -> app on http://localhost:8080, API docs on http://localhost:8000/docs
+# Optional overrides go in a root .env (see .env.example), e.g. DATABASE_URL for the course DEVINT DB.
+# The course VM uses docker-compose.vm.yml instead.
 services:
   db:
-    image: pgvector/pgvector:pg16
+    image: mysql:8.4
     environment:
-      POSTGRES_USER: hfxstart
-      POSTGRES_PASSWORD: hfxstart
-      POSTGRES_DB: hfxstart
+      MYSQL_DATABASE: hfxstart
+      MYSQL_USER: hfxstart
+      MYSQL_PASSWORD: hfxstart
+      MYSQL_ROOT_PASSWORD: hfxstart-root
+    command: ["--character-set-server=utf8mb4", "--collation-server=utf8mb4_0900_ai_ci"]
     ports:
-      - "5432:5432"
+      - "${MYSQL_HOST_PORT:-3306}:3306"
     volumes:
-      - pgdata:/var/lib/postgresql/data
+      - mysqldata:/var/lib/mysql
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U hfxstart"]
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uhfxstart -phfxstart --silent"]
       interval: 5s
-      retries: 10
+      timeout: 5s
+      retries: 20
 
   api:
     build: ./backend
     environment:
-      DATABASE_URL: postgresql+asyncpg://hfxstart:hfxstart@db:5432/hfxstart
+      ENVIRONMENT: local
+      DATABASE_URL: ${DATABASE_URL:-mysql+aiomysql://hfxstart:hfxstart@db:3306/hfxstart?charset=utf8mb4}
     ports:
-      - "8000:8000"
+      - "${API_HOST_PORT:-8000}:8000"
     depends_on:
       db:
         condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/api/v1/health')"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 15s
+
+  web:
+    build:
+      context: ./frontend
+      args:
+        VITE_USE_MOCK_API: ${VITE_USE_MOCK_API:-true}
+    ports:
+      - "${WEB_HOST_PORT:-8080}:80"
+    depends_on:
+      api:
+        condition: service_healthy
 
 volumes:
-  pgdata:
+  mysqldata:
