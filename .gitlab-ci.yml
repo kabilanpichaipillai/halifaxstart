@@ -69,7 +69,13 @@ frontend-test:
   stage: test
   needs: [frontend-install]
   script:
-    - npm test
+    - npm test -- --reporter=default --reporter=junit --outputFile.junit=junit.xml
+  # Test results show in the pipeline's Tests tab and on merge requests.
+  artifacts:
+    when: always
+    reports:
+      junit: frontend/junit.xml
+    expire_in: 1 week
 
 frontend-build:
   extends: .frontend
