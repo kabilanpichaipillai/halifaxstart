@@ -2,6 +2,7 @@ import { act, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { renderApp } from '../test/renderApp';
+import { signUp } from '../api/mockAuthApi';
 
 const EMAIL = 'new.student@dal.ca';
 
@@ -15,6 +16,7 @@ describe('Check your email page', () => {
   });
 
   it('resends and disables Resend for 60 seconds after each tap', async () => {
+    await signUp({ email: EMAIL, password: 'abcd1234' });
     vi.useFakeTimers({ shouldAdvanceTime: true });
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
     renderApp('/check-email', { email: EMAIL });
@@ -38,12 +40,14 @@ describe('Check your email page', () => {
   });
 
   it('Continue goes straight to onboarding without verifying', async () => {
+    await signUp({ email: EMAIL, password: 'abcd1234' });
     const user = userEvent.setup();
     renderApp('/check-email', { email: EMAIL });
 
     await user.click(screen.getByRole('button', { name: 'Continue' }));
 
-    expect(screen.getByRole('heading', { name: 'Welcome' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Welcome' })).toBeInTheDocument();
+    expect(screen.getByRole('region', { name: 'Verify your email' })).toBeInTheDocument();
   });
 
   it('sends the student back to sign up when no email is known', () => {

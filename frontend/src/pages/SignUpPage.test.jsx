@@ -78,7 +78,7 @@ describe('Sign up page', () => {
     await fillForm(user, { email: SEEDED_EMAIL.toUpperCase(), password: 'abcd1234' });
     await user.click(createAccountButton());
 
-    expect(await screen.findByRole('alert')).toHaveTextContent("That email can't be used.");
+    expect(await screen.findByRole('alert')).toHaveTextContent(MESSAGES.invalidCredentials);
     expect(screen.queryByText(/taken|already (registered|exists)|has an account/i)).toBeNull();
     expect(screen.getByRole('heading', { name: 'Create your account' })).toBeInTheDocument();
   });

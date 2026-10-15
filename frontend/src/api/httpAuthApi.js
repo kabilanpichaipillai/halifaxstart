@@ -1,18 +1,25 @@
 import { ApiError } from './ApiError';
 
 /*
- * Contract expected from the FastAPI backend (#6):
- *   POST /api/v1/auth/signup               {email, password} -> 201 {email}
- *        409 for an email that can't be used (generic, no account enumeration), 422 invalid input
+ * Contract expected from the FastAPI backend (#5, #6). The session lives in an HttpOnly cookie:
+ * a 30-day refresh cookie with remember_me, a browser-session cookie without it.
+ *   POST /api/v1/auth/signup               {email, password} -> 201 {email, is_verified}
+ *        signs the student in; 409 for an email that can't be used (generic), 422 invalid input
+ *   POST /api/v1/auth/login                {email, password, remember_me} -> 200 {email, is_verified}
+ *        401 for any bad credentials (generic); 429 + Retry-After after 10 failures in 15 minutes
+ *   POST /api/v1/auth/logout               -> 204, clears the session cookies
+ *   GET  /api/v1/auth/me                   -> 200 {email, is_verified}, 401 when not signed in
+ *   POST /api/v1/auth/verify-email         {token} -> 200 {email, is_verified: true}
+ *        400 when the link is invalid, already used, or older than 24 hours
  *   POST /api/v1/auth/resend-verification  {email} -> 202
  *        429 with Retry-After (seconds) during the 60 s cooldown
  */
-async function post(path, body) {
+async function request(method, path, body) {
   const response = await fetch(`/api/v1/auth${path}`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    method,
+    headers: body === undefined ? undefined : { 'Content-Type': 'application/json' },
     credentials: 'include',
-    body: JSON.stringify(body),
+    body: body === undefined ? undefined : JSON.stringify(body),
   });
 
   const data = await response.json().catch(() => null);
@@ -24,9 +31,25 @@ async function post(path, body) {
 }
 
 export function signUp({ email, password }) {
-  return post('/signup', { email, password });
+  return request('POST', '/signup', { email, password });
+}
+
+export function logIn({ email, password, rememberMe }) {
+  return request('POST', '/login', { email, password, remember_me: rememberMe });
+}
+
+export function logOut() {
+  return request('POST', '/logout');
+}
+
+export function getCurrentUser() {
+  return request('GET', '/me');
+}
+
+export function verifyEmail(token) {
+  return request('POST', '/verify-email', { token });
 }
 
 export function resendVerification(email) {
-  return post('/resend-verification', { email });
+  return request('POST', '/resend-verification', { email });
 }
