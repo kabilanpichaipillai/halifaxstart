@@ -237,3 +237,211 @@ body {
   clip: rect(0 0 0 0);
   white-space: nowrap;
 }
+
+.screen--center {
+  justify-content: center;
+  text-align: center;
+}
+
+/* A router <Link> styled as a button. */
+.button--link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+}
+
+/* Log in: "Remember me" and "Forgot password?" share a row and wrap on narrow phones. */
+.login-options {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+}
+
+.login-options__forgot {
+  font-size: 0.9375rem;
+}
+
+.checkbox {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  font-size: 0.9375rem;
+  cursor: pointer;
+}
+
+.checkbox__input {
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  accent-color: var(--color-primary);
+}
+
+.checkbox__input:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+/* Signed-in shell: header + verify banner at the top, bottom navigation pinned below. */
+.app {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: 440px;
+  min-height: 100vh;
+  min-height: 100dvh;
+  margin: 0 auto;
+  background: var(--color-surface);
+}
+
+.app__header {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: calc(8px + env(safe-area-inset-top, 0px)) var(--space) 8px;
+  border-bottom: 1px solid var(--color-disabled-bg);
+  background: var(--color-surface);
+}
+
+.app__brand {
+  color: var(--color-text);
+  font-size: 1.125rem;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.app__emergency {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: var(--color-error-bg);
+  color: var(--color-error);
+  font-size: 1.25rem;
+  text-decoration: none;
+}
+
+.app__content {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  padding: 24px var(--space);
+}
+
+/* Wireframe F: yellow box under the header with a "Resend email" link. */
+.banner {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  margin: 12px var(--space) 0;
+  padding: 10px 12px 4px;
+  border: 1px solid #f3d27a;
+  border-radius: var(--radius-input);
+  background: #fef4cf;
+  color: var(--color-text);
+  font-size: 0.875rem;
+}
+
+.banner__text,
+.banner__status {
+  margin: 0;
+}
+
+.banner__status {
+  margin-top: 4px;
+  color: var(--color-muted);
+}
+
+.banner__status:empty {
+  display: none;
+}
+
+.banner__button {
+  min-height: 36px;
+  padding: 4px 0;
+  border: 0;
+  background: none;
+  color: var(--color-primary);
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.banner__button:disabled {
+  color: var(--color-disabled-text);
+  text-decoration: none;
+  cursor: not-allowed;
+}
+
+.bottom-nav {
+  position: sticky;
+  bottom: 0;
+  display: flex;
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+  border-top: 1px solid var(--color-disabled-bg);
+  background: var(--color-surface);
+}
+
+.bottom-nav__link {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  min-height: 56px;
+  color: var(--color-muted);
+  font-size: 0.9375rem;
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.bottom-nav__link.active {
+  color: var(--color-primary);
+  font-weight: 700;
+}
+
+.menu {
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--color-disabled-bg);
+}
+
+.menu__item {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-height: 52px;
+  padding: 0 4px;
+  border: 0;
+  border-bottom: 1px solid var(--color-disabled-bg);
+  background: none;
+  color: var(--color-text);
+  font: inherit;
+  font-size: 1rem;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.menu__item:disabled {
+  color: var(--color-disabled-text);
+  cursor: not-allowed;
+}
+
+.app__brand:focus-visible,
+.app__emergency:focus-visible,
+.banner__button:focus-visible,
+.bottom-nav__link:focus-visible,
+.menu__item:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}

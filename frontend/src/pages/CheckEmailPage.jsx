@@ -1,37 +1,14 @@
-import { useState } from 'react';
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
-import { authApi, RESEND_COOLDOWN_SECONDS } from '../api';
-import { useCooldown } from '../hooks/useCooldown';
+import { useResendVerification } from '../hooks/useResendVerification';
 import { readPendingVerificationEmail } from '../utils/storage';
 
 export default function CheckEmailPage() {
   const navigate = useNavigate();
   const location = useLocation();
   const email = location.state?.email ?? readPendingVerificationEmail();
-  const { remaining, start } = useCooldown(`hfx.resendCooldownEndsAt.${email}`);
-  const [sending, setSending] = useState(false);
-  const [status, setStatus] = useState(null);
+  const { remaining, status, resend, disabled } = useResendVerification(email);
 
   if (!email) return <Navigate to="/signup" replace />;
-
-  async function handleResend() {
-    setSending(true);
-    setStatus(null);
-    try {
-      await authApi.resendVerification(email);
-      start(RESEND_COOLDOWN_SECONDS);
-      setStatus({ type: 'success', text: 'We sent another verification email.' });
-    } catch (error) {
-      if (error?.status === 429) {
-        start(error.retryAfter || RESEND_COOLDOWN_SECONDS);
-        setStatus({ type: 'error', text: 'Please wait before requesting another email.' });
-      } else {
-        setStatus({ type: 'error', text: "We couldn't resend the email. Please try again." });
-      }
-    } finally {
-      setSending(false);
-    }
-  }
 
   return (
     <main className="screen">
@@ -66,12 +43,7 @@ export default function CheckEmailPage() {
           >
             Continue
           </button>
-          <button
-            type="button"
-            className="link-button"
-            onClick={handleResend}
-            disabled={sending || remaining > 0}
-          >
+          <button type="button" className="link-button" onClick={resend} disabled={disabled}>
             {remaining > 0 ? `Resend email (${remaining}s)` : 'Resend email'}
           </button>
         </div>

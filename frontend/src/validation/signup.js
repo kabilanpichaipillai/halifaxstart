@@ -6,8 +6,10 @@ export const MESSAGES = {
   passwordRule: 'Password must be at least 8 characters and include a letter and a number.',
   confirmRequired: 'Re-enter your password.',
   confirmMismatch: "Passwords don't match.",
-  // #6: never confirm whether an account exists for an email.
-  emailUnavailable: "That email can't be used.",
+  // #5/#6: one generic message for bad credentials and for an already-registered email, so it
+  // never reveals whether an account exists.
+  invalidCredentials: 'Invalid email or password',
+  tooManyAttempts: 'Too many attempts, try again later.',
 };
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;

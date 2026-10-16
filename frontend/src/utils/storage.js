@@ -24,3 +24,11 @@ export function savePendingVerificationEmail(email) {
 export function readPendingVerificationEmail() {
   return readStorage(sessionStorage, PENDING_EMAIL_KEY);
 }
+
+export function removeStorage(storage, key) {
+  try {
+    storage.removeItem(key);
+  } catch {
+    // Storage unavailable: nothing to remove.
+  }
+}

@@ -1,22 +1,134 @@
 import { describe, expect, it, vi } from 'vitest';
-import { resendVerification, signUp } from './mockAuthApi';
+import {
+  getCurrentUser,
+  logIn,
+  logOut,
+  resendVerification,
+  SEEDED_EMAIL,
+  SEEDED_PASSWORD,
+  signUp,
+  verifyEmail,
+} from './mockAuthApi';
+
+const PASSWORD = 'abcd1234';
+
+function lastVerificationToken() {
+  const calls = console.info.mock.calls.map(([line]) => line);
+  return calls.at(-1).match(/token=([0-9a-f]+)/)[1];
+}
 
 describe('mock auth API', () => {
-  it('stores the email in lowercase and never stores the password', async () => {
-    const result = await signUp({ email: 'New.Student@Dal.ca', password: 'abcd1234' });
+  it('stores the email in lowercase and only a hash of the password', async () => {
+    const result = await signUp({ email: 'New.Student@Dal.ca', password: PASSWORD });
 
-    expect(result).toEqual({ email: 'new.student@dal.ca' });
-    const stored = JSON.stringify({ ...localStorage });
+    expect(result).toEqual({ email: 'new.student@dal.ca', is_verified: false });
+    const stored = JSON.stringify({ ...localStorage, ...sessionStorage });
     expect(stored).toContain('new.student@dal.ca');
-    expect(stored).not.toContain('abcd1234');
+    expect(stored).toContain('passwordHash');
+    expect(stored).not.toContain(PASSWORD);
   });
 
   it('rejects an already-registered email regardless of capitalisation with 409', async () => {
-    await signUp({ email: 'student@dal.ca', password: 'abcd1234' });
+    await signUp({ email: 'student@dal.ca', password: PASSWORD });
 
-    await expect(signUp({ email: 'STUDENT@dal.ca', password: 'abcd1234' })).rejects.toMatchObject({
+    await expect(signUp({ email: 'STUDENT@dal.ca', password: PASSWORD })).rejects.toMatchObject({
       status: 409,
     });
+  });
+
+  it('signs the student in after sign-up', async () => {
+    await signUp({ email: 'student@dal.ca', password: PASSWORD });
+
+    await expect(getCurrentUser()).resolves.toEqual({
+      email: 'student@dal.ca',
+      is_verified: false,
+    });
+  });
+
+  it('logs in with the right password, any capitalisation of the email', async () => {
+    await expect(
+      logIn({ email: SEEDED_EMAIL.toUpperCase(), password: SEEDED_PASSWORD, rememberMe: false }),
+    ).resolves.toEqual({ email: SEEDED_EMAIL, is_verified: true });
+  });
+
+  it('answers a wrong password and an unknown email the same way', async () => {
+    const wrongPassword = logIn({ email: SEEDED_EMAIL, password: 'wrong1234', rememberMe: false });
+    const unknownEmail = logIn({ email: 'nobody@dal.ca', password: SEEDED_PASSWORD });
+
+    await expect(wrongPassword).rejects.toMatchObject({
+      status: 401,
+      message: 'Invalid email or password',
+    });
+    await expect(unknownEmail).rejects.toMatchObject({
+      status: 401,
+      message: 'Invalid email or password',
+    });
+  });
+
+  it('locks the email for 15 minutes after 10 failed logins in 15 minutes', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    const attempt = (password) => logIn({ email: SEEDED_EMAIL, password, rememberMe: false });
+
+    for (let i = 0; i < 9; i += 1) {
+      await expect(attempt('wrong1234')).rejects.toMatchObject({ status: 401 });
+    }
+    await expect(attempt('wrong1234')).rejects.toMatchObject({ status: 429, retryAfter: 900 });
+    // Even the right password is refused during the lockout.
+    await expect(attempt(SEEDED_PASSWORD)).rejects.toMatchObject({ status: 429 });
+
+    vi.advanceTimersByTime(15 * 60 * 1000);
+    await expect(attempt(SEEDED_PASSWORD)).resolves.toMatchObject({ email: SEEDED_EMAIL });
+  });
+
+  it('forgets failures older than 15 minutes', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    const attempt = () => logIn({ email: SEEDED_EMAIL, password: 'wrong1234', rememberMe: false });
+
+    for (let i = 0; i < 9; i += 1) await attempt().catch(() => {});
+    vi.advanceTimersByTime(16 * 60 * 1000);
+
+    await expect(attempt()).rejects.toMatchObject({ status: 401 });
+  });
+
+  it('keeps a "Remember me" session for 30 days, otherwise only for the browser session', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    await logIn({ email: SEEDED_EMAIL, password: SEEDED_PASSWORD, rememberMe: true });
+    // Closing the browser clears sessionStorage but not localStorage.
+    sessionStorage.clear();
+    vi.advanceTimersByTime(29 * 24 * 60 * 60 * 1000);
+    await expect(getCurrentUser()).resolves.toMatchObject({ email: SEEDED_EMAIL });
+
+    vi.advanceTimersByTime(2 * 24 * 60 * 60 * 1000);
+    await expect(getCurrentUser()).rejects.toMatchObject({ status: 401 });
+
+    await logIn({ email: SEEDED_EMAIL, password: SEEDED_PASSWORD, rememberMe: false });
+    await expect(getCurrentUser()).resolves.toMatchObject({ email: SEEDED_EMAIL });
+    sessionStorage.clear();
+    await expect(getCurrentUser()).rejects.toMatchObject({ status: 401 });
+  });
+
+  it('ends the session on log out', async () => {
+    await logIn({ email: SEEDED_EMAIL, password: SEEDED_PASSWORD, rememberMe: true });
+    await logOut();
+
+    await expect(getCurrentUser()).rejects.toMatchObject({ status: 401 });
+  });
+
+  it('verifies the email once with a link that expires after 24 hours', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    await signUp({ email: 'student@dal.ca', password: PASSWORD });
+    const token = lastVerificationToken();
+
+    await expect(verifyEmail(token)).resolves.toEqual({
+      email: 'student@dal.ca',
+      is_verified: true,
+    });
+    await expect(verifyEmail(token)).rejects.toMatchObject({ status: 400 });
+
+    await signUp({ email: 'late@dal.ca', password: PASSWORD });
+    const lateToken = lastVerificationToken();
+    vi.advanceTimersByTime(24 * 60 * 60 * 1000 + 1);
+    await expect(verifyEmail(lateToken)).rejects.toMatchObject({ status: 400 });
   });
 
   it('refuses a resend within 60 seconds of the previous one', async () => {

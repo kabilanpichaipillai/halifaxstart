@@ -1,20 +1,22 @@
 import { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, Navigate, useNavigate } from 'react-router-dom';
 import TextField from '../components/TextField';
-import { authApi } from '../api';
+import { useAuth } from '../auth/AuthContext';
 import { MESSAGES, normalizeEmail, validateSignUp } from '../validation/signup';
 import { savePendingVerificationEmail } from '../utils/storage';
 
 const INITIAL_VALUES = { email: '', password: '', confirmPassword: '' };
 
 function submitErrorMessage(error) {
-  if (error?.status === 409) return MESSAGES.emailUnavailable;
+  // #5/#6: an already-registered email gets the same generic message as bad credentials.
+  if (error?.status === 409 || error?.status === 422) return MESSAGES.invalidCredentials;
   if (error?.status === 429) return 'Too many attempts. Please wait a minute and try again.';
   return 'Something went wrong. Please try again.';
 }
 
 export default function SignUpPage() {
   const navigate = useNavigate();
+  const { user, signUp } = useAuth();
   const [values, setValues] = useState(INITIAL_VALUES);
   const [touched, setTouched] = useState({});
   const [submitError, setSubmitError] = useState('');
@@ -23,6 +25,9 @@ export default function SignUpPage() {
   const errors = validateSignUp(values);
   const isValid = Object.keys(errors).length === 0;
   const visibleError = (field) => (touched[field] ? errors[field] : undefined);
+
+  // Already signed in (and not mid sign-up, which navigates to "Check your email" itself).
+  if (user && !submitting) return <Navigate to="/checklist" replace />;
 
   function handleChange(event) {
     const { name, value } = event.target;
@@ -43,7 +48,7 @@ export default function SignUpPage() {
     setSubmitting(true);
     setSubmitError('');
     try {
-      const { email } = await authApi.signUp({
+      const { email } = await signUp({
         email: normalizeEmail(values.email),
         password: values.password,
       });
