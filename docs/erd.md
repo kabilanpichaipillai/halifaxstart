@@ -1,8 +1,15 @@
 # HfxStart database (ERD)
 
-Full entity-relationship diagram for all four major sections as defined in the PRD. Integer ids, MariaDB 10.11.
-Draft for team review.  1 = users to student_task_states,  2 = guides and emergency,
- 3 = notifications, feedback, admin,  4 = assistant.
+Full entity-relationship diagram for all four major sections as defined in the PRD. Integer ids, MariaDB 10.11. Draft for team review.
+
+- Section 1 = accounts, onboarding and the checklist (Wave 1 in the PRD)
+- Section 2 = guides, visit pack, emergency numbers (Wave 2)
+- Section 3 = notifications, feedback and admin (Wave 3)
+- Section 4 = the assistant (Wave 4)
+
+Each section has its own diagram so it stays readable. A box that shows only `id` is a table already drawn in an earlier section; it appears again only to show the connection.
+
+## Section 1: accounts, onboarding and the checklist
 
 ```mermaid
 erDiagram
@@ -19,27 +26,6 @@ erDiagram
     places ||--o{ tasks : "used by"
     places ||--o{ place_schools : "serves"
     schools ||--o{ place_schools : "served by"
-    tasks ||--o{ guided_applications : "guided by"
-    guided_applications ||--o{ guide_steps : "made of"
-    users ||--o{ student_guide_progress : "progresses"
-    guided_applications ||--o{ student_guide_progress : "followed in"
-    users ||--o{ user_document_ticks : "ticks"
-    tasks ||--o{ user_document_ticks : "lists documents"
-    schools ||--o{ emergency_contacts : "has numbers"
-    users ||--o| notification_settings : "chooses"
-    users ||--o{ reminder_log : "emailed"
-    tasks ||--o{ reminder_log : "reminded about"
-    schools ||--o{ organisations : "has"
-    organisations ||--o{ organisation_invites : "invites"
-    users ||--o{ task_feedback : "rates"
-    tasks ||--o{ task_feedback : "rated in"
-    users ||--o{ problem_reports : "reports"
-    tasks ||--o{ problem_reports : "reported on"
-    users |o--o{ problem_reports : "handles"
-    users ||--o{ audit_log : "acts in"
-    users ||--o{ conversations : "asks in"
-    conversations ||--o{ messages : "contains"
-    users ||--o{ assistant_daily_usage : "counted in"
 
     users {
         int id PK
@@ -149,6 +135,29 @@ erDiagram
         datetime completed_at
         text notes
     }
+```
+
+## Section 2: guides, visit pack and emergency numbers
+
+```mermaid
+erDiagram
+    tasks ||--o{ guided_applications : "guided by"
+    guided_applications ||--o{ guide_steps : "made of"
+    users ||--o{ student_guide_progress : "progresses"
+    guided_applications ||--o{ student_guide_progress : "followed in"
+    users ||--o{ user_document_ticks : "ticks"
+    tasks ||--o{ user_document_ticks : "lists documents"
+    schools ||--o{ emergency_contacts : "has numbers"
+
+    users {
+        int id PK
+    }
+    tasks {
+        int id PK
+    }
+    schools {
+        int id PK
+    }
     guided_applications {
         int id PK
         int task_id FK
@@ -180,17 +189,6 @@ erDiagram
         string document_name
         datetime ticked_at
     }
-    consulates {
-        int id PK
-        string country_code
-        string country_name
-        string office_name
-        string address
-        string phone
-        string email
-        string official_url
-        boolean is_active
-    }
     emergency_contacts {
         int id PK
         int school_id FK "empty = all schools"
@@ -199,6 +197,44 @@ erDiagram
         string phone
         datetime last_verified_at
         boolean is_active
+    }
+    consulates {
+        int id PK
+        string country_code "matches home_country, no FK"
+        string country_name
+        string office_name
+        string address
+        string phone
+        string email
+        string official_url
+        boolean is_active
+    }
+```
+
+## Section 3: notifications, feedback and admin
+
+```mermaid
+erDiagram
+    users ||--o| notification_settings : "chooses"
+    users ||--o{ reminder_log : "emailed"
+    tasks ||--o{ reminder_log : "reminded about"
+    schools ||--o{ organisations : "has"
+    organisations ||--o{ organisation_invites : "invites"
+    users ||--o{ task_feedback : "rates"
+    tasks ||--o{ task_feedback : "rated in"
+    users ||--o{ problem_reports : "reports"
+    tasks ||--o{ problem_reports : "reported on"
+    users |o--o{ problem_reports : "handles"
+    users ||--o{ audit_log : "acts in"
+
+    users {
+        int id PK
+    }
+    tasks {
+        int id PK
+    }
+    schools {
+        int id PK
     }
     notification_settings {
         int user_id PK, FK
@@ -264,6 +300,19 @@ erDiagram
         json diff
         datetime created_at
     }
+```
+
+## Section 4: the assistant
+
+```mermaid
+erDiagram
+    users ||--o{ conversations : "asks in"
+    conversations ||--o{ messages : "contains"
+    users ||--o{ assistant_daily_usage : "counted in"
+
+    users {
+        int id PK
+    }
     conversations {
         int id PK
         int user_id FK
@@ -306,7 +355,7 @@ erDiagram
 
 ## Open questions for the team
 
-- `refresh_sessions`: this is needed only if "Remember me" has to be revocable (PRD Q8). 
-- `organisations`: i used only the fields the PRD gave so far; the four fields from story #50 still to be confirmed.
+- `refresh_sessions`: this is needed only if "Remember me" has to be revocable (PRD Q8).
+- `organisations`: I used only the fields the PRD gave so far; the four fields from story #50 still need to be confirmed.
 - `student_task_states` points at the user, not the profile (the tech spec uses the profile). Simpler queries; confirm.
 - Places hold the office details; tasks only reference a place (PRD finding N5).
