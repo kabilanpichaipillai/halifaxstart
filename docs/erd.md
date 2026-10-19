@@ -205,10 +205,12 @@ erDiagram
         string country_code "matches home_country, no FK"
         string country_name
         string office_name
+        string city
         string address
         string phone
         string email
         string official_url
+        datetime last_verified_at
         boolean is_active
     }
 ```

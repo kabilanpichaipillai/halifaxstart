@@ -2,8 +2,20 @@ from httpx import AsyncClient
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.models import EmergencyContact
+from app.models import Consulate, EmergencyContact
 from app.seed.loader import load_all, upsert
+from app.services.emergency import get_emergency_info
+
+INDIA = {
+    "country_code": "IN",
+    "country_name": "India",
+    "office_name": "High Commission of India",
+    "city": "Ottawa",
+    "address": "1 Test Street, Ottawa, ON",
+    "phone": "613-555-0150",
+    "email": None,
+    "official_url": "https://example.org/india",
+}
 
 
 async def test_emergency_returns_seeded_general_numbers(
@@ -50,6 +62,35 @@ async def test_seed_is_idempotent(db: AsyncSession) -> None:
     await load_all(db)
 
     assert await db.scalar(select(func.count()).select_from(EmergencyContact)) == 4
+
+
+async def test_upsert_updates_consulates_by_country_code(db: AsyncSession) -> None:
+    await upsert(db, Consulate, "country_code", [INDIA])
+    await upsert(db, Consulate, "country_code", [{**INDIA, "phone": "613-555-0199"}])
+    await db.commit()
+
+    rows = (await db.scalars(select(Consulate))).all()
+    assert [(r.country_code, r.phone) for r in rows] == [("IN", "613-555-0199")]
+
+
+async def test_consulate_for_home_country(db: AsyncSession) -> None:
+    await upsert(db, Consulate, "country_code", [INDIA])
+    await db.commit()
+
+    info = await get_emergency_info(db, home_country="in")
+
+    assert info.home_country == "in"
+    assert info.consulate is not None
+    assert info.consulate.office_name == "High Commission of India"
+    assert info.consulate.city == "Ottawa"
+
+
+async def test_no_consulate_for_unknown_or_inactive_country(db: AsyncSession) -> None:
+    await upsert(db, Consulate, "country_code", [{**INDIA, "is_active": False}])
+    await db.commit()
+
+    assert (await get_emergency_info(db, home_country="IN")).consulate is None
+    assert (await get_emergency_info(db, home_country="BR")).consulate is None
 
 
 async def test_upsert_updates_existing_rows_by_natural_key(db: AsyncSession) -> None:
