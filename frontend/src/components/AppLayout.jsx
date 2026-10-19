@@ -7,10 +7,14 @@ const NAV_ITEMS = [
   { to: '/profile', label: 'Profile' },
 ];
 
-/** Signed-in shell: header with the pinned Emergency icon, verify banner, bottom navigation. */
-export default function AppLayout() {
+/**
+ * Signed-in shell: header with the pinned Emergency icon, verify banner, bottom navigation.
+ * `variant="focused"` (onboarding, #13) is the full-width web layout without the bottom navigation.
+ */
+export default function AppLayout({ variant }) {
+  const focused = variant === 'focused';
   return (
-    <div className="app">
+    <div className={focused ? 'app app--focused' : 'app'}>
       <header className="app__header">
         <Link className="app__brand" to="/checklist">
           HfxStart
@@ -25,13 +29,15 @@ export default function AppLayout() {
         <Outlet />
       </main>
 
-      <nav className="bottom-nav" aria-label="Main">
-        {NAV_ITEMS.map(({ to, label }) => (
-          <NavLink key={to} to={to} className="bottom-nav__link">
-            {label}
-          </NavLink>
-        ))}
-      </nav>
+      {!focused && (
+        <nav className="bottom-nav" aria-label="Main">
+          {NAV_ITEMS.map(({ to, label }) => (
+            <NavLink key={to} to={to} className="bottom-nav__link">
+              {label}
+            </NavLink>
+          ))}
+        </nav>
+      )}
     </div>
   );
 }

@@ -21,12 +21,12 @@ npm run build
   the browser). Any bad credentials, and an already-registered email on sign-up, show the same
   "Invalid email or password". After 10 failures in 15 minutes: "Too many attempts, try again later."
 - `/verify-email?token=…`: the link from the verification email (24 h, single use).
-- Signed-in screens (`/checklist`, `/ask`, `/profile`, `/onboarding`) share a shell with the
+- Signed-in screens (`/checklist`, `/ask`, `/profile`) share a shell with the
   Emergency icon in the header, a "Please verify your email to use reminders." banner with **Resend email** until the email is
   verified (wireframe F), and the bottom navigation. **Log out** is at the bottom of the Profile menu (wireframe G). Signed-out visitors are
   sent to `/login` and brought back afterwards.
-- `/auth/google`, `/forgot-password` and the checklist/Ask/onboarding content are
-  placeholders for #10, #7, #17, #57 and #13.
+- `/auth/google`, `/forgot-password` and the checklist/Ask content are placeholders for #10, #7,
+  #17 and #57.
 
 ## Emergency (#63)
 
@@ -44,6 +44,40 @@ npm run build
 - Backend contract: `GET /api/v1/emergency` → `200 {school: {short_name, name} | null, contacts:
   [{id, section, name, description, phone, last_verified_at}]}` (see `src/api/httpEmergencyApi.js`).
 - Mock numbers in `902-555-01xx` are placeholders (Q13); all numbers need verifying before release.
+
+## Onboarding (#13)
+
+Five questions, one per screen at `/onboarding/<step>` (wireframes pp. 10–15), with "Question N of
+5" and a progress bar:
+
+| Step | Question | Answer |
+|---|---|---|
+| `school` | Which school are you starting at? | Radio cards; list from `getSchools()` (seeded DAL, SMU, MSVU, NSCC, Other) |
+| `program` | What will you study? | Optional text; **Skip** moves on and clears it |
+| `arrival` | When do you arrive in Halifax? | Type DD/MM/YYYY or pick from the calendar; within 12 months either side of today (Halifax time) |
+| `country` | What is your home country? | Type-ahead; must pick from the list (ISO 3166-1 alpha-2, `src/data/countries.json`) |
+| `international` | Are you an international student? | Yes / No; last button is **See my checklist** |
+
+Onboarding is laid out as a web page: the header (with the Emergency icon) spans the full width,
+the questions sit in a centred ~460px column, and there is no bottom navigation (phones get the same,
+narrower). Next stays disabled until the question is answered; Back is disabled on question 1. Each answer is
+saved when Next is clicked, so `/onboarding` resumes on the next unanswered question with earlier
+answers kept; answers not saved yet survive Back/Next. Later questions can't be opened by URL before
+earlier ones are answered. After finishing, Profile → **Edit my answers** reopens question 1 with
+the answers filled in.
+
+Until the backend has these endpoints, `src/api/mockOnboardingApi.js` keeps the answers per student
+in localStorage (so resuming works in the same browser only). The planned contract:
+
+| Call | Returns |
+|---|---|
+| `getSchools()` | `[{id, short_name, name}]` |
+| `getOnboarding()` | `{answers: {school_id, program, arrival_date, home_country, is_international}, current_step, completed}` |
+| `saveOnboardingAnswers(answers, currentStep)` | updated state; `422` for an unknown school/country or bad date; `program: null` clears it |
+| `completeOnboarding()` | `{…, completed: true}`; `422` if a required answer is missing |
+
+Not done yet: sending a new student to onboarding straight after their first log in, and keeping
+`/onboarding` reachable only from Profile once finished.
 
 ## Backend
 

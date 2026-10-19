@@ -560,3 +560,298 @@ body {
   outline: 2px solid var(--color-primary);
   outline-offset: 2px;
 }
+
+/* #13 onboarding (wireframes pp. 10–15): one question per screen, actions right below it. */
+.onboarding {
+  display: flex;
+  flex-direction: column;
+}
+
+.onboarding-progress {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 24px;
+}
+
+.onboarding-progress__label {
+  flex-shrink: 0;
+  color: var(--color-muted);
+  font-size: 0.875rem;
+}
+
+.onboarding-progress__track {
+  flex: 1;
+  height: 6px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--color-disabled-bg);
+}
+
+.onboarding-progress__fill {
+  height: 100%;
+  border-radius: 999px;
+  background: var(--color-primary);
+  transition: width 0.2s ease;
+}
+
+.onboarding__title {
+  margin-bottom: 8px;
+}
+
+.onboarding__title:focus {
+  outline: none;
+}
+
+.onboarding__hint {
+  margin-bottom: 20px;
+}
+
+.onboarding .alert {
+  margin-bottom: 12px;
+}
+
+/* Back on the left; Skip and Next (or "See my checklist") on the right. */
+.onboarding__actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 8px;
+}
+
+.onboarding__actions-end {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.onboarding__actions .button {
+  width: auto;
+  min-width: 96px;
+}
+
+.onboarding__actions .button--secondary:disabled {
+  border-color: var(--color-disabled-bg);
+  background: var(--color-disabled-bg);
+  color: var(--color-disabled-text);
+  cursor: not-allowed;
+}
+
+.option-cards {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: var(--space);
+}
+
+.option-card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 52px;
+  padding: 12px 16px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-input);
+  background: var(--color-surface);
+  font-size: 1rem;
+  cursor: pointer;
+}
+
+.option-card--selected {
+  border-color: var(--color-primary);
+  box-shadow: inset 0 0 0 1px var(--color-primary);
+}
+
+.option-card__input {
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  flex-shrink: 0;
+  accent-color: var(--color-primary);
+}
+
+.option-card:focus-within {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+/* Date field: the calendar button sits inside the right end of the input. */
+.date-field {
+  position: relative;
+}
+
+.date-field .field__input {
+  padding-right: 56px;
+}
+
+.date-field__toggle {
+  position: absolute;
+  top: 1px;
+  right: 1px;
+  bottom: 1px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  border: 0;
+  border-left: 1px solid var(--color-border);
+  border-radius: 0 var(--radius-input) var(--radius-input) 0;
+  background: var(--color-page);
+  color: var(--color-text);
+  cursor: pointer;
+}
+
+.calendar {
+  width: 100%;
+  max-width: 320px;
+  margin-top: 8px;
+  padding: 12px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-input);
+  background: var(--color-surface);
+}
+
+.calendar__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8px;
+}
+
+.calendar__title {
+  margin: 0;
+  font-size: 1rem;
+}
+
+.calendar__nav {
+  width: 40px;
+  height: 40px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-input);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font-size: 1.25rem;
+  cursor: pointer;
+}
+
+.calendar__nav:disabled {
+  border-color: var(--color-disabled-bg);
+  color: var(--color-disabled-text);
+  cursor: not-allowed;
+}
+
+.calendar__grid {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+  text-align: center;
+}
+
+.calendar__grid th {
+  padding-bottom: 4px;
+  color: var(--color-muted);
+  font-size: 0.8125rem;
+  font-weight: 500;
+}
+
+.calendar__grid td {
+  padding: 2px 0;
+}
+
+.calendar__day {
+  width: 100%;
+  max-width: 40px;
+  height: 40px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-input);
+  background: none;
+  color: var(--color-text);
+  font: inherit;
+  font-size: 0.9375rem;
+  cursor: pointer;
+}
+
+.calendar__day--today {
+  border-color: var(--color-text);
+}
+
+.calendar__day--selected {
+  border-color: var(--color-primary);
+  background: var(--color-primary);
+  color: #ffffff;
+  font-weight: 700;
+}
+
+.calendar__day:disabled {
+  color: var(--color-disabled-text);
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* Country type-ahead: the list pushes the buttons down rather than covering them. */
+.combobox__list {
+  max-height: 240px;
+  margin: 4px 0 0;
+  padding: 0;
+  overflow-y: auto;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-input);
+  list-style: none;
+}
+
+.combobox__option {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 8px 14px;
+  border-bottom: 1px solid var(--color-disabled-bg);
+  cursor: pointer;
+}
+
+.combobox__option:last-child {
+  border-bottom: 0;
+}
+
+.combobox__option--active {
+  background: var(--color-page);
+  font-weight: 700;
+}
+
+.date-field__toggle:focus-visible,
+.calendar__nav:focus-visible,
+.calendar__day:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+/*
+ * #13 onboarding is a web page (wireframes pp. 10–15): full-width header, the questions in a
+ * centred ~460px column, no bottom navigation. Phones get the same, just narrower.
+ */
+.app--focused {
+  max-width: none;
+}
+
+.app--focused .app__content {
+  width: 100%;
+  max-width: calc(460px + 2 * var(--space));
+  margin: 0 auto;
+}
+
+.app--focused .banner {
+  width: calc(100% - 2 * var(--space));
+  max-width: 460px;
+  margin: 12px auto 0;
+}
+
+@media (min-width: 768px) {
+  .app--focused .app__header {
+    padding-right: 28px;
+    padding-left: 28px;
+  }
+
+  .app--focused .app__content {
+    padding-top: 48px;
+  }
+}
