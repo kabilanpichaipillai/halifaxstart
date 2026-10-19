@@ -547,6 +547,32 @@ body {
   background: var(--color-error);
 }
 
+/* #64 Consulate section: office name and address above its Call / Email / Website rows. */
+.consulate {
+  padding: 12px 12px 4px;
+  overflow-wrap: anywhere;
+}
+
+.consulate__name {
+  margin: 0;
+  font-weight: 600;
+}
+
+.consulate__line {
+  margin: 2px 0 0;
+  color: var(--color-muted);
+  font-size: 0.9375rem;
+}
+
+.emergency-section--consulate .emergency-section__list {
+  border-top: 1px solid var(--color-disabled-bg);
+}
+
+.emergency-section--consulate .contact__number {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 .contact:focus-visible {
   outline: 2px solid var(--color-primary);
   outline-offset: -2px;

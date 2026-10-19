@@ -11,6 +11,7 @@ const SECTION_TITLES = [
   'Mental health',
   'Health',
   'Non-emergency police',
+  'Consulate',
 ];
 
 const section = (name) => screen.getByRole('region', { name });
@@ -24,7 +25,7 @@ async function renderEmergencyAs(email) {
 }
 
 describe('Emergency page', () => {
-  it('opens with the 911 line and five sections in order', async () => {
+  it('opens with the 911 line, the five sections in order, then the consulate', async () => {
     renderApp('/emergency');
 
     expect(await screen.findByRole('heading', { level: 1, name: 'Emergency' })).toBeVisible();

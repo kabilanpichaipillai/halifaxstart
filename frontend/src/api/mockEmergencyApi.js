@@ -1,5 +1,6 @@
 import { GENERAL_CONTACTS } from '../emergency/generalContacts';
 import { getCurrentUser, SEEDED_EMAIL } from './mockAuthApi';
+import { homeCountryFor, MOCK_CONSULATES } from './mockConsulates';
 
 /*
  * In-browser stand-in for GET /api/v1/emergency (see httpEmergencyApi.js) until the backend and
@@ -72,8 +73,11 @@ export async function getEmergencyContacts() {
     name,
     phone,
   }));
+  const homeCountry = user ? homeCountryFor(user.email) : null;
   return {
     school: school ? { short_name: shortName, name: school.name } : null,
+    home_country: homeCountry,
+    consulate: MOCK_CONSULATES[homeCountry] ?? null,
     // last_verified_at stays null: none of the mock numbers has been verified by an admin.
     contacts: [...GENERAL_CONTACTS, ...campusContacts].map((contact) => ({
       ...contact,

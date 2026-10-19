@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom';
+import ConsulateSection from '../components/ConsulateSection';
 import { GENERAL_CONTACTS } from '../emergency/generalContacts';
 import { toTelHref } from '../emergency/phone';
 import { useEmergencyContacts } from '../hooks/useEmergencyContacts';
@@ -114,6 +115,8 @@ export default function EmergencyPage() {
           </section>
         );
       })}
+
+      <ConsulateSection data={data} status={status} />
     </div>
   );
 }

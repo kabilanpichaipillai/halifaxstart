@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { getEmergencyContacts } from './mockEmergencyApi';
 import { logIn, logOut, SEEDED_EMAIL, SEEDED_PASSWORD, signUp } from './mockAuthApi';
+import { setMockHomeCountry } from './mockConsulates';
 
 const campusSecurity = ({ contacts }) => contacts.filter((c) => c.section === 'campus_security');
 
@@ -25,6 +26,20 @@ describe('mock emergency API', () => {
     expect(result.school).toEqual({ short_name: 'DAL', name: 'Dalhousie University' });
     expect(campusSecurity(result)).toHaveLength(1);
     for (const contact of result.contacts) expect(contact).toHaveProperty('last_verified_at');
+  });
+
+  it('returns the consulate for the student’s home country, or null', async () => {
+    await logIn({ email: SEEDED_EMAIL, password: SEEDED_PASSWORD, rememberMe: false });
+    expect(await getEmergencyContacts()).toMatchObject({
+      home_country: 'IN',
+      consulate: { country_code: 'IN', office_name: 'High Commission of India' },
+    });
+
+    setMockHomeCountry(SEEDED_EMAIL, 'FR');
+    expect(await getEmergencyContacts()).toMatchObject({ home_country: 'FR', consulate: null });
+
+    await logOut();
+    expect(await getEmergencyContacts()).toMatchObject({ home_country: null, consulate: null });
   });
 
   it('has no campus numbers for a student whose school is unknown', async () => {

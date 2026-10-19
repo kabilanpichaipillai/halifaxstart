@@ -44,6 +44,13 @@ npm run build
 - Backend contract: `GET /api/v1/emergency` → `200 {school: {short_name, name} | null, contacts:
   [{id, section, name, description, phone, last_verified_at}]}` (see `src/api/httpEmergencyApi.js`).
 - Mock numbers in `902-555-01xx` are placeholders (Q13); all numbers need verifying before release.
+- **Consulate (#64):** the last section shows the consulate for the student's home country (office
+  name, city, address, and Call / Email / Website rows). With no matching record it links to the
+  Government of Canada's foreign representatives directory, so it is never empty; it is hidden for
+  Canadian students. The API adds `home_country` and `consulate` to `GET /api/v1/emergency`, so the
+  consulate is saved for offline use with the rest of the page. In the mock, `existing@example.com`
+  is from India and new accounts have no home country (directory link) until onboarding (#13)
+  saves one; all consulate details in `src/api/mockConsulates.js` are placeholders.
 
 ## Backend
 
