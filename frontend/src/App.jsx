@@ -8,6 +8,7 @@ import VerifyEmailPage from './pages/VerifyEmailPage';
 import ProfilePage from './pages/ProfilePage';
 import ComingSoonPage from './pages/ComingSoonPage';
 import PlaceholderPage from './pages/PlaceholderPage';
+import EmergencyPage from './pages/EmergencyPage';
 
 // Opt in to React Router v7 behaviour now so the upgrade is a no-op.
 export const ROUTER_FUTURE_FLAGS = { v7_startTransition: true, v7_relativeSplatPath: true };
@@ -40,12 +41,10 @@ export default function App() {
           />
         }
       />
-      <Route
-        path="/emergency"
-        element={
-          <PlaceholderPage title="Emergency" description="Emergency contacts are coming soon (#63)." />
-        }
-      />
+      {/* #63: no sign-in needed, so the page still opens offline when the session can't be checked. */}
+      <Route element={<AppLayout />}>
+        <Route path="/emergency" element={<EmergencyPage />} />
+      </Route>
 
       <Route element={<RequireAuth />}>
         <Route element={<AppLayout />}>

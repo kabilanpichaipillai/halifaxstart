@@ -25,8 +25,25 @@ npm run build
   Emergency icon in the header, a "Please verify your email to use reminders." banner with **Resend email** until the email is
   verified (wireframe F), and the bottom navigation. **Log out** is at the bottom of the Profile menu (wireframe G). Signed-out visitors are
   sent to `/login` and brought back afterwards.
-- `/auth/google`, `/forgot-password`, `/emergency` and the checklist/Ask/onboarding content are
-  placeholders for #10, #7, #63, #17, #57 and #13.
+- `/auth/google`, `/forgot-password` and the checklist/Ask/onboarding content are
+  placeholders for #10, #7, #17, #57 and #13.
+
+## Emergency (#63)
+
+- `/emergency` (wireframe p. 36): "If someone is in immediate danger, call 911." then five sections
+  (Emergency, Campus security, Mental health, Health, Non-emergency police). Every row is a `tel:`
+  link. Reached from the header icon on every signed-in screen and from the Profile menu; it opens
+  without signing in.
+- Campus rows (security, counselling, health centre, walk-in clinic) follow the student's school.
+  The mock guesses the school from the email domain (`@dal.ca`, `@smu.ca`, `@msvu.ca`, `@nscc.ca`;
+  `existing@example.com` is Dalhousie) until onboarding (#13) saves it.
+- Offline: the last copy is saved in localStorage and shown straight away, with "You're offline.
+  These numbers were saved on [date]." 911, 811, the crisis line and police ship with the app, so
+  they show even on a first visit with no connection. `public/sw.js` (registered in production
+  builds only; try it with `npm run build && npm run preview`) keeps the app shell cached.
+- Backend contract: `GET /api/v1/emergency` → `200 {school: {short_name, name} | null, contacts:
+  [{id, section, name, description, phone, last_verified_at}]}` (see `src/api/httpEmergencyApi.js`).
+- Mock numbers in `902-555-01xx` are placeholders (Q13); all numbers need verifying before release.
 
 ## Backend
 

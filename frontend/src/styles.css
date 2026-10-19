@@ -437,6 +437,125 @@ body {
   cursor: not-allowed;
 }
 
+/* #63 Emergency page (wireframe p. 36): sections of big tap-to-call rows. */
+.alert--warning {
+  border: 1px solid #f3d27a;
+  background: #fef4cf;
+  color: var(--color-text);
+}
+
+.emergency__title {
+  margin-bottom: 4px;
+}
+
+.emergency__lead {
+  margin: 4px 0 16px;
+  padding: 10px 12px;
+  border-left: 4px solid var(--color-error);
+  border-radius: var(--radius-input);
+  background: var(--color-error-bg);
+  color: var(--color-error);
+  font-weight: 700;
+}
+
+.emergency__status {
+  margin-bottom: 16px;
+}
+
+.emergency-section {
+  margin-bottom: 16px;
+  overflow: hidden;
+  border: 1px solid var(--color-disabled-bg);
+  border-radius: var(--radius-input);
+}
+
+.emergency-section__title {
+  margin: 0;
+  padding: 10px 12px;
+  background: var(--color-page);
+  font-size: 0.875rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.emergency-section--emergency .emergency-section__title {
+  background: var(--color-error);
+  color: #ffffff;
+}
+
+.emergency-section__list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.emergency-section__list li + li {
+  border-top: 1px solid var(--color-disabled-bg);
+}
+
+.emergency-section__hint {
+  margin: 0;
+  padding: 12px;
+  color: var(--color-muted);
+  font-size: 0.9375rem;
+}
+
+/* The whole row dials, not just the Call pill, so it is easy to hit in a hurry. */
+.contact {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 64px;
+  padding: 10px 12px;
+  color: var(--color-text);
+  text-decoration: none;
+}
+
+.contact__info {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.contact__name {
+  font-weight: 600;
+}
+
+.contact__description {
+  color: var(--color-muted);
+  font-size: 0.875rem;
+}
+
+.contact__number {
+  margin-top: 2px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.contact__call {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  min-width: 72px;
+  min-height: 44px;
+  padding: 0 16px;
+  border-radius: 999px;
+  background: var(--color-primary);
+  color: #ffffff;
+  font-weight: 600;
+}
+
+.emergency-section--emergency .contact__call {
+  background: var(--color-error);
+}
+
+.contact:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: -2px;
+}
+
 .app__brand:focus-visible,
 .app__emergency:focus-visible,
 .banner__button:focus-visible,
