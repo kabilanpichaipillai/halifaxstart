@@ -4,6 +4,9 @@ import { BrowserRouter } from 'react-router-dom';
 import App, { ROUTER_FUTURE_FLAGS } from './App';
 import { AuthProvider } from './auth/AuthContext';
 import './styles.css';
+import { registerServiceWorker } from './serviceWorker';
+
+registerServiceWorker();
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>
