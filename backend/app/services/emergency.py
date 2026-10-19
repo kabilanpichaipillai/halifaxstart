@@ -1,25 +1,8 @@
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.models import Consulate, EmergencyContact
-from app.schemas.emergency import (
-    ConsulateOut,
-    EmergencyContactOut,
-    EmergencyResponse,
-    SchoolSummary,
-)
-
-
-async def get_consulate(db: AsyncSession, country_code: str | None) -> Consulate | None:
-    """#64: the active consulate for a home country, or None (the client shows the directory)."""
-    if not country_code:
-        return None
-    result = await db.execute(
-        select(Consulate).where(
-            Consulate.country_code == country_code.upper(), Consulate.is_active.is_(True)
-        )
-    )
-    return result.scalar_one_or_none()
+from app.models import EmergencyContact
+from app.schemas.emergency import EmergencyContactOut, EmergencyResponse, SchoolSummary
 
 
 async def get_emergency_info(
@@ -37,10 +20,10 @@ async def get_emergency_info(
         .where(EmergencyContact.is_active.is_(True))
         .order_by(EmergencyContact.sort_order, EmergencyContact.id)
     )
-    consulate = await get_consulate(db, home_country)
     return EmergencyResponse(
         school=school,
         contacts=[EmergencyContactOut.model_validate(row) for row in result.scalars()],
         home_country=home_country,
-        consulate=ConsulateOut.model_validate(consulate) if consulate else None,
+        # The consulate lookup arrives with #131.
+        consulate=None,
     )
