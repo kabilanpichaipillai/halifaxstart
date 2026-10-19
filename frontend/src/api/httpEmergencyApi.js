@@ -5,9 +5,13 @@ import { ApiError } from './ApiError';
  * the signed-in student's school (none when signed out or no school is set yet).
  *   GET /api/v1/emergency -> 200 {
  *     school: {short_name, name} | null,
- *     contacts: [{id, section, name, phone, last_verified_at}]
+ *     contacts: [{id, section, name, phone, last_verified_at}],
+ *     home_country: ISO 3166 alpha-2 | null,
+ *     consulate: {country_code, country_name, office_name, city, address, phone, email | null,
+ *                 official_url} | null
  *   }
  *   section is one of emergency | campus_security | mental_health | health | police.
+ *   #64: consulate is the active record for the student's home_country, or null when none exists.
  */
 export async function getEmergencyContacts() {
   const response = await fetch('/api/v1/emergency', { method: 'GET', credentials: 'include' });
