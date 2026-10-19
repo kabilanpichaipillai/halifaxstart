@@ -20,11 +20,14 @@ to the ones that apply, in dependency order, with real addresses, hours and dead
 
 ## 2. Stack & topology
 
-- Python 3.11+, FastAPI (async), **MySQL 8** (course-provided; switched from PostgreSQL on
-  14 Oct 2026), SQLAlchemy 2.0 async (`aiomysql`, URL `mysql+aiomysql://...?charset=utf8mb4`),
-  Alembic, Pydantic v2 + `pydantic-settings`, pytest + pytest-asyncio + httpx, ruff.
-- MySQL has no `pgvector`, so the assistant's embedding store / vector search (F5.3) is an open
-  decision (see §10). Do not add Postgres-only features (ARRAY, JSONB operators, `RETURNING`).
+- Python 3.11+, FastAPI (async), **MariaDB 10.11** on the course server (confirmed 19 Oct 2026;
+  switched from PostgreSQL on 14 Oct 2026; local compose still runs `mysql:8.4`), SQLAlchemy 2.0
+  async (`aiomysql`, URL `mysql+aiomysql://...?charset=utf8mb4`), Alembic, Pydantic v2 +
+  `pydantic-settings`, pytest + pytest-asyncio + httpx (+ `aiosqlite` for tests), ruff.
+- Write SQL that works on both MariaDB 10.11 and MySQL 8. MariaDB's `JSON` is an alias for
+  LONGTEXT with a validity check (no native JSON type or functional JSON indexes). There is no
+  `pgvector`, so the assistant's embedding store (F5.3) is an open decision (see §10). Do not add
+  Postgres-only features (ARRAY, JSONB operators, `RETURNING`).
 - Monorepo: backend in `backend/`, React + Vite frontend in `frontend/`. Run backend commands
   from `backend/` and npm commands from `frontend/`.
 - Backend packaging: PEP 621 `backend/pyproject.toml` (hatchling); install with `pip install -e ".[dev]"`
@@ -50,6 +53,21 @@ screens. Source: PRD Stage 0–9 tables, task-page anatomy, Q1/Q9/Q14/Q15/Q18; T
   Cookies and credentials are allowed.
 - Wave 0 (#3, #11, #12) delivers design tokens (colours, type, spacing, breakpoints) and
   wireframes for client review.
+- **API contract source:** the frontend codes against in-browser mocks (`frontend/src/api/mock*.js`,
+  default; `VITE_USE_MOCK_API=false` switches to the real backend). The expected endpoints, bodies
+  and status codes are written at the top of `frontend/src/api/http*Api.js` and in
+  `frontend/README.md`. Backend routes must match those contracts (or change both sides in one MR).
+  Onboarding has no `http*` file yet: its planned contract is in `frontend/README.md` (#13) and
+  `frontend/src/api/mockOnboardingApi.js` (`getSchools`, `getOnboarding` →
+  `{answers, current_step, completed}`, `saveOnboardingAnswers(answers, currentStep)`,
+  `completeOnboarding`; 422 for bad values; `program: null` clears it).
+- Onboarding steps are routed at `/onboarding/<school|program|arrival|country|international>` in a
+  "focused" shell (no bottom nav). The arrival date must fall within 12 months either side of today
+  (Halifax time). Home country uses ISO alpha-2 from `frontend/src/data/countries.json`.
+- `GET /api/v1/emergency` also returns `home_country` and `consulate` (`country_code, country_name,
+  office_name, city, address, phone, email?, official_url` or null), so the consulate is cached
+  offline with the rest of the page. With no record the client links to the Government of Canada
+  foreign-representatives directory, and it hides the section for `CA`.
 
 **Student app shell:** bottom navigation **Checklist · Ask · Profile**. An **Emergency icon is
 pinned in the global header on every screen** (Q18/N9), so the emergency page is always two taps
@@ -100,11 +118,15 @@ backend/
     schemas/       Pydantic schemas
     api/v1/        thin route handlers, mounted under /api/v1
     services/      business logic (checklist engine, DAG, deadlines, notifications)
-    seed/          seed JSON + idempotent loaders (upsert on natural key, e.g. slug)
+    seed/          data/*.json + loader.py (idempotent upsert on natural key); `python -m app.seed`
   alembic/         async env.py, reads DATABASE_URL from settings
-  tests/           conftest.py provides an httpx AsyncClient `client` fixture
+  tests/           conftest.py: `db` (fresh in-memory SQLite session per test, tables from
+                   Base.metadata) and `client` (httpx AsyncClient with get_db overridden to `db`)
   pyproject.toml, alembic.ini, Dockerfile, .env.example
+docs/erd.md      full ERD (mermaid, 4 sections = waves 1–4); source of truth for table/column names
 frontend/        React + Vite student web app (npm; see frontend/README.md)
+  src/api/         http*Api.js (real contract) + mock*Api.js (default); src/pages, src/auth, src/hooks
+  public/sw.js     Service Worker (production builds only) for the offline Emergency page
   nginx.conf, Dockerfile   production image: Vite build served by nginx, /api proxied to `api:8000`
 docker-compose.yml      local stack: db (mysql:8.4) + api + web; http://localhost:8080
 docker-compose.vm.yml   course VM: api + web only, DATABASE_URL -> course MySQL; port 80
@@ -131,7 +153,9 @@ docker-compose.vm.yml   course VM: api + web only, DATABASE_URL -> course MySQL;
 - Commit message subject: `^(feat|fix|docs|style|refactor|test|chore)(\(.+\))?: .{1,50}`.
   `ci:`, `build:` and `perf:` are rejected (use `chore:` for CI changes). Git's default
   `Merge branch ...` subject is rejected too, so give local merge commits a conforming subject,
-  e.g. `chore(#02): merge develop into project-setup`.
+  e.g. `chore(#02): merge develop into project-setup`. (Merge commits GitLab creates when an MR is
+  merged are made server-side and are not subject to the hook.) A non-numeric scope such as
+  `feat(email_login): ...` also passes.
 
 **Release flow**
 1. `git switch develop && git pull && git switch -c release/0.2.0`
@@ -171,6 +195,9 @@ docker-compose.vm.yml   course VM: api + web only, DATABASE_URL -> course MySQL;
 - `tzdata` is a dependency because Windows has no system tz database for `ZoneInfo("America/Halifax")`.
 - Pre-commit check (from `backend/`): `ruff check . && ruff format --check . && pytest`;
   from `frontend/`: `npm run lint && npm test`.
+- On this Windows machine ruff/pytest are not on PATH (no venv): use `python -m ruff ...` and
+  `python -m pytest`. Node/npm is **not installed** here, so frontend checks only run in CI.
+- Alembic autogenerated migrations (`alembic/versions`) are excluded from ruff.
 
 ## 4b. Course infrastructure (VM and databases)
 
@@ -190,8 +217,8 @@ root `.env`.
 - VM `csci5308-vm2.research.cs.dal.ca`, user `student`, same password as the DBs. Deploy with
   `docker compose -f docker-compose.vm.yml up -d --build` from a checkout of `main`. The API
   container runs `alembic upgrade head` on start.
-- Unverified as of 14 Oct 2026: the MySQL server version (local compose uses `mysql:8.4`), whether
-  Docker is installed on the VM, and whether its SSH port is reachable over the VPN (port 22 did
+- The DB server is MariaDB 10.11 (confirmed 19 Oct 2026). Unverified: whether Docker is installed
+  on the VM, and whether its SSH port is reachable over the VPN (port 22 did
   not answer in a first check).
 - AI assistants must not run queries or migrations against PRODUCTION (or TEST) without the
   user's explicit go-ahead. Use the local `db` container or DEVINT for development.
@@ -200,14 +227,14 @@ root `.env`.
 
 | Stage | Features | Stories |
 |---|---|---|
-| 0 Foundations | F0.1 project setup, F0.2 design, F0.3 minutes | #2, #3, #11, #12, #65, #68 |
+| 0 Foundations | F0.1 project setup, F0.2 design, F0.3 minutes, DB models + ERD | #2, #3, #11, #12, #65, #68, #126 |
 | 1 Auth | F1.1 sign-up + verify, F1.2 sign-in/out, F1.3 reset, F1.4 Google | #4 (parent), #5, #6, #7, #9, #10 (#8 removed) |
-| 2 Onboarding & profile | F2.1 quiz, F2.2 profile/redo, F2.3 optional address | #13, #14, #15 |
+| 2 Onboarding & profile | F2.1 quiz, F2.2 profile/redo, F2.3 optional address | #13 (UI branch used task-128), #14, #15 |
 | 3 Checklist | F3.1 task library, F3.2 home, F3.3 task detail, F3.4 filtering, F3.5 dependencies, F3.6 status/personal tasks, F3.7 deadlines | #16–#22 |
 | 4 Guides & visits | F4.1 guide engine, F4.2 SIN guide, F4.3 visit pack | #23, #24, #55 |
 | 5 Assistant | F5.1 Ask tab, F5.2 answers/guardrails, F5.3 retrieval, F5.4 knowledge sync, F5.5 daily limit | #57, #47, #46, #45, #52 |
 | 6 Notifications | F6.1 7/3/1-day reminders, F6.2 next-step, F6.3 weekly summary + settings | #60, #61, #62 |
-| 7 Safety | F7.1 emergency page, F7.2 consulate row | #63, #64 |
+| 7 Safety | F7.1 emergency page, F7.2 consulate row | #63 (frontend branch used #117), #64 (branch used #119) |
 | 8 Trust | F8.1 was-this-helpful, F8.2 report a problem | #59, #48 |
 | 9 Admin | A1 tasks (#58), A2 places (#56), A3 schools & orgs (#50), A4 consulates (#64), A5 report queue (#48), A6 feedback ranking (#49), A7 assistant monitor (#52); gaps with no story: A8 admin access/roles, A9 guide step editor, A10 emergency contacts, A11 app settings | |
 
@@ -216,9 +243,30 @@ seeded tasks/schools → Wave 2 Google, address, guides, visit pack, emergency/c
 Wave 3 notifications, feedback/report capture, admin RBAC + A1–A4, A9–A11 → Wave 4 assistant
 (F5.x) and A5–A7. Student features are built against **seed data first**; admin screens follow.
 
-## 6. Data model (TechSpec §3)
+## 6. Data model (TechSpec §3, as refined in `docs/erd.md`)
 
-- **User:** id UUID, email (lowercase, unique), password_hash, is_verified, role
+**The team ERD (`docs/erd.md`, #126) supersedes the TechSpec where they differ.** Key differences:
+- **Integer auto-increment ids everywhere** (not UUID).
+- `users`: id, email (unique), password_hash? (null for Google-only), google_sub? (unique),
+  email_verified_at? (API exposes `is_verified = email_verified_at is not null`), display_name?,
+  is_admin (bool, no role enum yet), created_at. Display name lives on `users`, not the profile.
+- Lockout is computed from a `login_attempts` table (email — no FK on purpose, ip, attempted_at,
+  succeeded), not counters on the user.
+- `email_tokens`: user_id, token_hash (SHA-256 hex, unique), purpose (`verify | reset`),
+  expires_at, used_at — one table for verification and reset links.
+- `refresh_sessions` (hashed token, remember_me, expires/revoked) is proposed only if
+  "Remember me" must be revocable.
+- List columns become join tables: `task_schools`, `place_schools`. Document ticks are
+  `user_document_ticks`. `student_task_states` and other per-student tables FK to `users`, not the profile.
+- Extra tables: `emergency_contacts` (school_id null = all schools, category, name, phone,
+  last_verified_at), `notification_settings` (3 switches + unsubscribe_token), `reminder_log`,
+  `organisation_invites`, `app_settings` (key/value), `audit_log` (entity, action, JSON diff),
+  `conversations`/`messages` (JSON sources), `assistant_daily_usage`, `knowledge_chunks` (JSON embedding).
+- **Implemented so far (migrations on develop):** `users`, `email_tokens`, `login_attempts`.
+
+TechSpec field list (for reference; names follow the ERD above when they disagree):
+
+- **User:** id, email (lowercase, unique), password_hash, is_verified, role
   (`student | admin | org_member`), failed_login_attempts, lockout_until, timestamps.
 - **StudentProfile:** user_id, display_name?, school_id, program?, arrival_date, home_country
   (ISO-3166 alpha-2), is_international, address? (**encrypted at rest**), address_lat/lng?.
@@ -258,6 +306,7 @@ Google sign-in links to an existing account after email verification. Admins are
 team, single admin role, `/admin/*` refuses non-admins.
 
 **Onboarding/profile (F2):** five questions (school, program?, arrival date — future allowed,
+within ±12 months of today per the #13 UI,
 home country, international?), resumable mid-way. Changing arrival_date, school or
 is_international recalculates tasks, deadlines and locks. Address is optional, never shown to
 others, **never a prerequisite**.
@@ -314,10 +363,17 @@ tasks; reporting the same thing twice updates the first report.
 - Business logic in `app/services/`; handlers in `app/api/v1/` stay thin.
 - Seed loaders are idempotent: upsert by natural key (`slug`, `short_name`, `country_code`).
 - MySQL portability: give every `String` a length (`String(255)`) because indexed VARCHARs need one;
-  use `sqlalchemy.Uuid` (stored as CHAR(32)) for UUID keys, `JSON` for JSON columns, and store
+  use integer primary keys (`id: Mapped[int] = mapped_column(primary_key=True)`, per the ERD),
+  `JSON` for JSON columns, and store
   timestamps as UTC (MySQL DATETIME has no timezone; convert to `settings.tz` in services). DDL is
   not transactional on MySQL, so a failed migration can leave partial changes. Keep migrations
-  small and reversible. Write upserts with `sqlalchemy.dialects.mysql.insert(...).on_duplicate_key_update`.
+  small and reversible. Seed upserts go through `app.seed.loader.upsert` (ORM select-then-update by
+  natural key, so tests can run it on SQLite). Use `sqlalchemy.dialects.mysql.insert(...)
+  .on_duplicate_key_update` only for hot-path upserts, and then test them against a real DB.
+- Tests must not need MariaDB: CI has no DB service. Use the `db`/`client` fixtures and avoid
+  dialect-only SQL in code paths under test. Check a migration's DDL offline with
+  `DATABASE_URL=mysql+aiomysql://u:p@localhost/x alembic upgrade <prev>:<rev> --sql`.
+- Use `Annotated[AsyncSession, Depends(get_db)]` for dependencies (ruff B008 rejects `= Depends()`).
 - Every new route or service gets pytest coverage. Run `ruff check . && ruff format --check . && pytest`
   before committing.
 - Reference GitLab issue numbers in commit messages (and in comments where it explains a rule).
@@ -330,6 +386,36 @@ drop address prerequisite (yes) · Q12 typical wait on Place (yes) · Q13 conten
 15 consulate countries (unknown) · Q15 nearest office (maps link) · Q16 assistant provider and
 cost cap (unknown) · Q17 email only, Halifax time (yes) · Q19 account deletion (later).
 
-**Team decisions pending:** vector store for the assistant now that the DB is MySQL (options:
-embeddings in a MySQL JSON/BLOB column with in-app similarity, or a separate vector service).
-Whether the GitLab runner can reach `db-5308` for DB-backed tests against TEST.
+**Team decisions pending:** vector store for the assistant now that the DB is MariaDB (the ERD
+drafts `knowledge_chunks.embedding` as JSON with in-app similarity; a separate vector service is
+the alternative). Whether the GitLab runner can reach `db-5308` for DB-backed tests against TEST.
+ERD open questions: is `refresh_sessions` needed (Q8 revocable Remember me); `organisations` fields
+from #50; `student_task_states` keyed to user vs profile.
+Frontend/ERD mismatches to settle: the onboarding mock uses the school `short_name` (`'DAL'`) as
+`school_id`, while the ERD uses integer ids. The ERD should be updated for the emergency tables
+as built: `emergency_contacts` (#130) uses `section` (the API field) instead of `category`, plus
+`slug` and `sort_order`; `consulates` (#131) adds `city` and `last_verified_at`. Each MR updates
+its own ERD box.
+
+## 11. Current status (19 Oct 2026, `develop` @ 621bcf9; version 0.1.0, no release yet)
+
+- **Backend:** `GET /api/v1/health`, settings, async DB, Alembic, Docker. Models + migrations for
+  `users`, `email_tokens`, `login_attempts`. Open MRs: `feature/task-130/emergency-contacts-api`
+  (#130: `emergency_contacts` table, seed loader with the four Halifax-wide numbers,
+  `GET /api/v1/emergency`) and, stacked on it, `feature/task-131/consulate-lookup-api` (#131:
+  `consulates` table + lookup; seed deliberately empty until Q13 is answered). The endpoint returns
+  `school`, `home_country` and `consulate` as null until auth and profiles exist.
+  **No auth or onboarding endpoints yet.**
+- **Backend ownership:** auth (#127 + login/logout/me) is Kabilan's. Schools model + seed is on
+  Ifeyinwa's #126. Daryl has #130 (emergency), #131 (consulates) and #132 (onboarding/profile API;
+  blocked on schools + auth). When schools land, add `emergency_contacts.school_id` (null = all
+  schools) and seed the campus rows.
+- **Frontend:** sign-up (#6), check-email/resend, email sign-in with Remember me, lockout message,
+  verify-email page, auth context + route guards, app shell (header Emergency icon, verify banner,
+  bottom nav), Profile menu with Log out and "Edit my answers", Emergency page (#63) with offline
+  cache + Service Worker and consulate section (#64), five-step resumable onboarding (#13).
+  All run against mocks. Checklist, Ask, notifications and account are placeholders. Onboarding
+  still lacks the redirect after first login and the "only from Profile once finished" rule.
+- **Next backend work to unblock the frontend:** the auth routes in `httpAuthApi.js` (#5, #6, #127);
+  `schools` (seeded, #126) then `student_profiles` + onboarding endpoints (#132); then connect the
+  emergency endpoint to the signed-in student's school and home country.
