@@ -46,7 +46,9 @@ describe('Check your email page', () => {
 
     await user.click(screen.getByRole('button', { name: 'Continue' }));
 
-    expect(await screen.findByRole('heading', { name: 'Welcome' })).toBeInTheDocument();
+    expect(
+      await screen.findByRole('heading', { name: 'Which school are you starting at?' }),
+    ).toBeInTheDocument();
     expect(screen.getByRole('region', { name: 'Verify your email' })).toBeInTheDocument();
   });
 

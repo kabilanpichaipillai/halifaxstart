@@ -9,6 +9,7 @@ import ProfilePage from './pages/ProfilePage';
 import ComingSoonPage from './pages/ComingSoonPage';
 import PlaceholderPage from './pages/PlaceholderPage';
 import EmergencyPage from './pages/EmergencyPage';
+import OnboardingPage from './pages/onboarding/OnboardingPage';
 
 // Opt in to React Router v7 behaviour now so the upgrade is a no-op.
 export const ROUTER_FUTURE_FLAGS = { v7_startTransition: true, v7_relativeSplatPath: true };
@@ -47,16 +48,10 @@ export default function App() {
       </Route>
 
       <Route element={<RequireAuth />}>
+        <Route element={<AppLayout variant="focused" />}>
+          <Route path="/onboarding/:step?" element={<OnboardingPage />} />
+        </Route>
         <Route element={<AppLayout />}>
-          <Route
-            path="/onboarding"
-            element={
-              <ComingSoonPage
-                title="Welcome"
-                description="Onboarding questions are coming soon (#13)."
-              />
-            }
-          />
           <Route
             path="/checklist"
             element={
