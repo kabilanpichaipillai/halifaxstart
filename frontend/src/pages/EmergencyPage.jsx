@@ -33,14 +33,12 @@ function statusMessage(status, savedAt) {
 }
 
 function ContactRow({ contact }) {
-  const { name, description, phone } = contact;
-  const label = name === phone ? `Call ${name}` : `Call ${name}, ${phone}`;
+  const { name, phone } = contact;
   return (
     <li>
-      <a className="contact" href={toTelHref(phone)} aria-label={label}>
+      <a className="contact" href={toTelHref(phone)} aria-label={`Call ${name}, ${phone}`}>
         <span className="contact__info">
           <span className="contact__name">{name}</span>
-          {description && <span className="contact__description">{description}</span>}
           <span className="contact__number">{phone}</span>
         </span>
         <span className="contact__call" aria-hidden="true">

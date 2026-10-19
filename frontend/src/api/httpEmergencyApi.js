@@ -5,7 +5,7 @@ import { ApiError } from './ApiError';
  * the signed-in student's school (none when signed out or no school is set yet).
  *   GET /api/v1/emergency -> 200 {
  *     school: {short_name, name} | null,
- *     contacts: [{id, section, name, description, phone, last_verified_at}]
+ *     contacts: [{id, section, name, phone, last_verified_at}]
  *   }
  *   section is one of emergency | campus_security | mental_health | health | police.
  */

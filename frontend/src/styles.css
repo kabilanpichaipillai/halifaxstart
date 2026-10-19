@@ -518,13 +518,9 @@ body {
   min-width: 0;
 }
 
+/* Semi-bold, one step lighter than the bold section headers. */
 .contact__name {
   font-weight: 600;
-}
-
-.contact__description {
-  color: var(--color-muted);
-  font-size: 0.875rem;
 }
 
 .contact__number {

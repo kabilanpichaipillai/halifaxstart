@@ -11,37 +11,37 @@ const SCHOOLS = {
   DAL: {
     name: 'Dalhousie University',
     contacts: [
-      ['campus_security', 'Dalhousie Security', '24 hours', '902-494-4109'],
-      ['mental_health', 'Campus counselling', 'Student Health & Wellness', '902-494-2171'],
-      ['health', 'Campus health centre', 'Student Health & Wellness', '902-494-2171'],
-      ['health', 'Walk-in clinic', 'Nearest to campus', '902-555-0101'],
+      ['campus_security', 'Dalhousie University', '902-494-4109'],
+      ['mental_health', 'Campus Counselling', '902-494-2171'],
+      ['health', 'Campus Health Centre', '902-494-2171'],
+      ['health', 'Walk-in Clinic', '902-555-0101'],
     ],
   },
   SMU: {
     name: "Saint Mary's University",
     contacts: [
-      ['campus_security', "Saint Mary's Security", '24 hours', '902-555-0120'],
-      ['mental_health', 'Campus counselling', 'Call for hours', '902-555-0121'],
-      ['health', 'Campus health centre', 'Call for hours', '902-555-0122'],
-      ['health', 'Walk-in clinic', 'Nearest to campus', '902-555-0123'],
+      ['campus_security', "Saint Mary's University", '902-555-0120'],
+      ['mental_health', 'Campus Counselling', '902-555-0121'],
+      ['health', 'Campus Health Centre', '902-555-0122'],
+      ['health', 'Walk-in Clinic', '902-555-0123'],
     ],
   },
   MSVU: {
     name: 'Mount Saint Vincent University',
     contacts: [
-      ['campus_security', 'MSVU Security', '24 hours', '902-555-0130'],
-      ['mental_health', 'Campus counselling', 'Call for hours', '902-555-0131'],
-      ['health', 'Campus health centre', 'Call for hours', '902-555-0132'],
-      ['health', 'Walk-in clinic', 'Nearest to campus', '902-555-0133'],
+      ['campus_security', 'Mount Saint Vincent University', '902-555-0130'],
+      ['mental_health', 'Campus Counselling', '902-555-0131'],
+      ['health', 'Campus Health Centre', '902-555-0132'],
+      ['health', 'Walk-in Clinic', '902-555-0133'],
     ],
   },
   NSCC: {
     name: 'Nova Scotia Community College',
     contacts: [
-      ['campus_security', 'NSCC Security', '24 hours', '902-555-0140'],
-      ['mental_health', 'Campus counselling', 'Call for hours', '902-555-0141'],
-      ['health', 'Campus health centre', 'Call for hours', '902-555-0142'],
-      ['health', 'Walk-in clinic', 'Nearest to campus', '902-555-0143'],
+      ['campus_security', 'Nova Scotia Community College', '902-555-0140'],
+      ['mental_health', 'Campus Counselling', '902-555-0141'],
+      ['health', 'Campus Health Centre', '902-555-0142'],
+      ['health', 'Walk-in Clinic', '902-555-0143'],
     ],
   },
 };
@@ -66,11 +66,10 @@ export async function getEmergencyContacts() {
   const shortName = user ? schoolFor(user.email) : null;
   const school = shortName ? SCHOOLS[shortName] : null;
 
-  const campusContacts = (school?.contacts ?? []).map(([section, name, description, phone]) => ({
+  const campusContacts = (school?.contacts ?? []).map(([section, name, phone]) => ({
     id: `${shortName.toLowerCase()}-${section}-${phone}`,
     section,
     name,
-    description,
     phone,
   }));
   return {
