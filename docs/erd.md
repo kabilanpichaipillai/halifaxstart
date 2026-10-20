@@ -1,6 +1,6 @@
 # HfxStart database (ERD)
 
-Full entity-relationship diagram for all four major sections as defined in the PRD. Integer ids, MariaDB 10.11. Draft for team review.
+Full entity-relationship diagram for all four major sections as defined in the PRD. Integer ids, MariaDB 10.11 (confirmed). Draft for team review.
 
 - Section 1 = accounts, onboarding and the checklist (Wave 1 in the PRD)
 - Section 2 = guides, visit pack, emergency numbers (Wave 2)
@@ -191,10 +191,12 @@ erDiagram
     }
     emergency_contacts {
         int id PK
-        int school_id FK "empty = all schools"
-        string category
+        string slug UK "seed key"
+        int school_id FK "empty = all schools; added with schools"
+        string section "emergency, campus_security, mental_health, health, police"
         string name
         string phone
+        int sort_order
         datetime last_verified_at
         boolean is_active
     }
@@ -203,10 +205,12 @@ erDiagram
         string country_code "matches home_country, no FK"
         string country_name
         string office_name
+        string city
         string address
         string phone
         string email
         string official_url
+        datetime last_verified_at
         boolean is_active
     }
 ```
