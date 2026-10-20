@@ -5,7 +5,7 @@ from typing import Any
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.models import Base, EmergencyContact
+from app.models import Base, Consulate, EmergencyContact
 
 DATA_DIR = Path(__file__).parent / "data"
 
@@ -40,9 +40,19 @@ async def load_emergency_contacts(db: AsyncSession) -> int:
     return await upsert(db, EmergencyContact, "slug", read_seed("emergency_contacts.json"))
 
 
+async def load_consulates(db: AsyncSession) -> int:
+    """#64: empty until Group 6 names the countries and a content owner verifies them (Q13).
+
+    No placeholder details are seeded, because wrong consulate details are worse than the
+    Government of Canada directory link the client shows when there is no record.
+    """
+    return await upsert(db, Consulate, "country_code", read_seed("consulates.json"))
+
+
 async def load_all(db: AsyncSession) -> dict[str, int]:
     counts = {
         "emergency_contacts": await load_emergency_contacts(db),
+        "consulates": await load_consulates(db),
     }
     await db.commit()
     return counts
