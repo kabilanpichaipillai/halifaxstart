@@ -69,6 +69,7 @@ describe('Log out', () => {
     expect(within(menu).getAllByRole('link').map((link) => link.textContent)).toEqual([
       'Edit my answers',
       'Reminders',
+      'Emergency contacts',
       'Account',
     ]);
     await user.click(screen.getByRole('button', { name: 'Log out' }));

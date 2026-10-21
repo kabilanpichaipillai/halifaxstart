@@ -1,0 +1,365 @@
+# HfxStart database (ERD)
+
+Full entity-relationship diagram for all four major sections as defined in the PRD. Integer ids, MariaDB 10.11 (confirmed). Draft for team review.
+
+- Section 1 = accounts, onboarding and the checklist (Wave 1 in the PRD)
+- Section 2 = guides, visit pack, emergency numbers (Wave 2)
+- Section 3 = notifications, feedback and admin (Wave 3)
+- Section 4 = the assistant (Wave 4)
+
+Each section has its own diagram so it stays readable. A box that shows only `id` is a table already drawn in an earlier section; it appears again only to show the connection.
+
+## Section 1: accounts, onboarding and the checklist
+
+```mermaid
+erDiagram
+    users ||--o| student_profiles : "has one"
+    users ||--o{ email_tokens : "gets"
+    users ||--o{ refresh_sessions : "signed in as"
+    schools ||--o{ student_profiles : "attended by"
+    users ||--o{ student_task_states : "tracks"
+    tasks ||--o{ student_task_states : "tracked as"
+    tasks ||--o{ task_schools : "applies to"
+    schools ||--o{ task_schools : "has"
+    tasks ||--o{ task_dependencies : "needs"
+    tasks ||--o{ task_dependencies : "unlocks"
+    places ||--o{ tasks : "used by"
+    places ||--o{ place_schools : "serves"
+    schools ||--o{ place_schools : "served by"
+
+    users {
+        int id PK
+        string email UK
+        string password_hash
+        string google_sub UK
+        datetime email_verified_at
+        string display_name
+        boolean is_admin
+        datetime created_at
+    }
+    email_tokens {
+        int id PK
+        int user_id FK
+        string token_hash UK
+        string purpose "verify or reset"
+        datetime expires_at
+        datetime used_at
+    }
+    login_attempts {
+        int id PK
+        string email "no FK on purpose"
+        string ip
+        datetime attempted_at
+        boolean succeeded
+    }
+    refresh_sessions {
+        int id PK
+        int user_id FK
+        string token_hash UK
+        boolean remember_me
+        datetime expires_at
+        datetime revoked_at
+    }
+    schools {
+        int id PK
+        string name
+        string short_name UK
+        string city
+        string website
+        boolean includes_transit_pass
+        boolean is_active
+    }
+    student_profiles {
+        int id PK
+        int user_id FK
+        int school_id FK
+        string program
+        date arrival_date
+        string home_country
+        boolean is_international
+        text address "encrypted, optional"
+    }
+    places {
+        int id PK
+        string name
+        string type
+        string address
+        json operating_hours
+        json holiday_closures
+        string phone
+        string website
+        int typical_wait_minutes
+        datetime last_verified_at
+        boolean is_active
+    }
+    place_schools {
+        int place_id PK, FK
+        int school_id PK, FK
+    }
+    tasks {
+        int id PK
+        string slug UK
+        string title
+        text short_description
+        text full_description
+        string category
+        string priority_group
+        int estimated_time_minutes
+        boolean is_international_only
+        int place_id FK
+        string deadline_type
+        int deadline_days_offset
+        date fixed_deadline_date
+        json required_documents
+        string source_url
+        datetime last_verified_at
+        boolean is_active
+        int created_by
+        int updated_by
+    }
+    task_schools {
+        int task_id PK, FK
+        int school_id PK, FK
+    }
+    task_dependencies {
+        int task_id PK, FK
+        int depends_on_task_id PK, FK
+    }
+    student_task_states {
+        int id PK
+        int user_id FK
+        int task_id FK "empty for personal tasks"
+        string custom_title
+        string status
+        date due_date
+        datetime completed_at
+        text notes
+    }
+```
+
+## Section 2: guides, visit pack and emergency numbers
+
+```mermaid
+erDiagram
+    tasks ||--o{ guided_applications : "guided by"
+    guided_applications ||--o{ guide_steps : "made of"
+    users ||--o{ student_guide_progress : "progresses"
+    guided_applications ||--o{ student_guide_progress : "followed in"
+    users ||--o{ user_document_ticks : "ticks"
+    tasks ||--o{ user_document_ticks : "lists documents"
+    schools ||--o{ emergency_contacts : "has numbers"
+
+    users {
+        int id PK
+    }
+    tasks {
+        int id PK
+    }
+    schools {
+        int id PK
+    }
+    guided_applications {
+        int id PK
+        int task_id FK
+        string title
+        int version
+        boolean is_active
+    }
+    guide_steps {
+        int id PK
+        int guide_id FK
+        int step_number
+        string step_type
+        json content_payload
+        json prerequisite_rule
+    }
+    student_guide_progress {
+        int id PK
+        int user_id FK
+        int guide_id FK
+        int current_step_id FK
+        json completed_steps
+        json responses "never a SIN"
+        string status
+    }
+    user_document_ticks {
+        int id PK
+        int user_id FK
+        int task_id FK
+        string document_name
+        datetime ticked_at
+    }
+    emergency_contacts {
+        int id PK
+        string slug UK "seed key"
+        int school_id FK "empty = all schools; added with schools"
+        string section "emergency, campus_security, mental_health, health, police"
+        string name
+        string phone
+        int sort_order
+        datetime last_verified_at
+        boolean is_active
+    }
+    consulates {
+        int id PK
+        string country_code "matches home_country, no FK"
+        string country_name
+        string office_name
+        string city
+        string address
+        string phone
+        string email
+        string official_url
+        datetime last_verified_at
+        boolean is_active
+    }
+```
+
+## Section 3: notifications, feedback and admin
+
+```mermaid
+erDiagram
+    users ||--o| notification_settings : "chooses"
+    users ||--o{ reminder_log : "emailed"
+    tasks ||--o{ reminder_log : "reminded about"
+    schools ||--o{ organisations : "has"
+    organisations ||--o{ organisation_invites : "invites"
+    users ||--o{ task_feedback : "rates"
+    tasks ||--o{ task_feedback : "rated in"
+    users ||--o{ problem_reports : "reports"
+    tasks ||--o{ problem_reports : "reported on"
+    users |o--o{ problem_reports : "handles"
+    users ||--o{ audit_log : "acts in"
+
+    users {
+        int id PK
+    }
+    tasks {
+        int id PK
+    }
+    schools {
+        int id PK
+    }
+    notification_settings {
+        int user_id PK, FK
+        boolean deadline_reminders
+        boolean next_step_emails
+        boolean weekly_summary
+        string unsubscribe_token UK
+    }
+    reminder_log {
+        int id PK
+        int user_id FK
+        int task_id FK
+        string kind "7, 3 or 1 day"
+        datetime sent_at
+    }
+    organisations {
+        int id PK
+        string name
+        string type
+        int school_id FK
+        boolean is_verified
+    }
+    organisation_invites {
+        int id PK
+        int organisation_id FK
+        string email
+        string token_hash UK
+        datetime expires_at
+        datetime accepted_at
+    }
+    task_feedback {
+        int id PK
+        int user_id FK
+        int task_id FK
+        boolean is_helpful
+        string comment "500 chars"
+        datetime created_at
+        datetime updated_at
+    }
+    problem_reports {
+        int id PK
+        int user_id FK
+        int task_id FK
+        string reason
+        text comment
+        string status
+        string action_taken
+        int handled_by FK
+        datetime resolved_at
+    }
+    app_settings {
+        string setting_key PK
+        string value
+        int updated_by
+        datetime updated_at
+    }
+    audit_log {
+        int id PK
+        int user_id FK
+        string entity_type
+        int entity_id
+        string action
+        json diff
+        datetime created_at
+    }
+```
+
+## Section 4: the assistant
+
+```mermaid
+erDiagram
+    users ||--o{ conversations : "asks in"
+    conversations ||--o{ messages : "contains"
+    users ||--o{ assistant_daily_usage : "counted in"
+
+    users {
+        int id PK
+    }
+    conversations {
+        int id PK
+        int user_id FK
+        datetime created_at
+    }
+    messages {
+        int id PK
+        int conversation_id FK
+        string role
+        text content
+        json sources
+        datetime created_at
+    }
+    assistant_daily_usage {
+        int id PK
+        int user_id FK
+        date usage_date
+        int question_count
+        decimal estimated_cost
+    }
+    assistant_unanswered_log {
+        int id PK
+        text question_text
+        text normalized_query
+        string student_type
+        int occurrence_count
+        datetime last_asked_at
+        boolean is_addressed
+    }
+    knowledge_chunks {
+        int id PK
+        string source_type
+        int source_id
+        text content
+        json embedding
+        boolean is_active
+        datetime updated_at
+    }
+```
+
+## Open questions for the team
+
+- `refresh_sessions`: this is needed only if "Remember me" has to be revocable (PRD Q8).
+- `organisations`: I used only the fields the PRD gave so far; the four fields from story #50 still need to be confirmed.
+- `student_task_states` points at the user, not the profile (the tech spec uses the profile). Simpler queries; confirm.
+- Places hold the office details; tasks only reference a place (PRD finding N5).

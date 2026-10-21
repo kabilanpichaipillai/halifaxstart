@@ -107,7 +107,7 @@ function endSession() {
   removeStorage(sessionStorage, SESSION_KEY);
 }
 
-function currentSessionEmail() {
+export function currentSessionEmail() {
   const session =
     readJson(sessionStorage, SESSION_KEY, null) ?? readJson(localStorage, SESSION_KEY, null);
   if (!session?.email) return null;
