@@ -1,6 +1,12 @@
-import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
+import { Navigate, useLocation, useNavigate } from 'react-router-dom';
+import GuestLayout from '../components/GuestLayout';
 import { useResendVerification } from '../hooks/useResendVerification';
 import { readPendingVerificationEmail } from '../utils/storage';
+
+// Wireframe page 4 shows the cooldown as "Resend email (0:42)".
+function formatCountdown(seconds) {
+  return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
+}
 
 export default function CheckEmailPage() {
   const navigate = useNavigate();
@@ -11,43 +17,37 @@ export default function CheckEmailPage() {
   if (!email) return <Navigate to="/signup" replace />;
 
   return (
-    <main className="screen">
-      <div className="screen__top-bar">
-        <Link className="back-link" to="/signup">
-          ← Back
-        </Link>
-      </div>
-      <h1 className="screen__title">Check your email</h1>
+    <GuestLayout>
+      <h1 className="guest__title">Check your email</h1>
+      <p className="guest__subtitle">
+        We sent a link to <strong className="email">{email}</strong>. Open it to confirm your
+        email. The link works once and expires in 24 hours.
+      </p>
 
-      <div className="screen__body">
-        <p className="screen__text">
-          We sent a verification link to <strong className="email">{email}</strong>.
+      <div className="guest__actions">
+        <button
+          type="button"
+          className="button button--secondary"
+          onClick={resend}
+          disabled={disabled}
+        >
+          {remaining > 0 ? `Resend email (${formatCountdown(remaining)})` : 'Resend email'}
+        </button>
+        <button
+          type="button"
+          className="button button--primary"
+          onClick={() => navigate('/onboarding')}
+        >
+          Continue for now
+        </button>
+        <p
+          className={status ? `alert alert--${status.type}` : 'visually-hidden'}
+          role="status"
+          aria-live="polite"
+        >
+          {status?.text}
         </p>
-        <p className="screen__text screen__text--muted">
-          The link works once and expires in 24 hours. You can start using HfxStart now, but we can
-          only send you reminder emails after you verify.
-        </p>
-
-        <div className="screen__actions">
-          <p
-            className={status ? `alert alert--${status.type}` : 'visually-hidden'}
-            role="status"
-            aria-live="polite"
-          >
-            {status?.text}
-          </p>
-          <button
-            type="button"
-            className="button button--primary"
-            onClick={() => navigate('/onboarding')}
-          >
-            Continue
-          </button>
-          <button type="button" className="link-button" onClick={resend} disabled={disabled}>
-            {remaining > 0 ? `Resend email (${remaining}s)` : 'Resend email'}
-          </button>
-        </div>
       </div>
-    </main>
+    </GuestLayout>
   );
 }

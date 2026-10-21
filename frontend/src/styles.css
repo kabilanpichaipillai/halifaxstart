@@ -251,6 +251,74 @@ body {
   text-decoration: none;
 }
 
+.button--secondary:disabled {
+  background: var(--color-disabled-bg);
+  color: var(--color-disabled-text);
+  cursor: not-allowed;
+}
+
+/* Signed-out pages (wireframes pages 3–4): top bar, then one centred column. */
+.guest {
+  min-height: 100vh;
+  min-height: 100dvh;
+  background: var(--color-surface);
+}
+
+.guest__header {
+  position: static;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  min-height: 56px;
+}
+
+.guest__header-aside {
+  margin: 0;
+  font-size: 0.9375rem;
+}
+
+.guest__content {
+  width: 100%;
+  max-width: calc(440px + 2 * var(--space));
+  margin: 0 auto;
+  padding: 32px var(--space) calc(32px + env(safe-area-inset-bottom, 0px));
+}
+
+.guest__title {
+  margin: 0 0 8px;
+  font-size: 1.625rem;
+  line-height: 1.2;
+}
+
+.guest__subtitle {
+  margin: 0 0 24px;
+  color: var(--color-muted);
+}
+
+.guest__actions {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 8px;
+}
+
+/* "or" between the Google button and the email form. */
+.divider {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 20px 0;
+  color: var(--color-muted);
+  font-size: 0.875rem;
+}
+
+.divider::before,
+.divider::after {
+  flex: 1;
+  height: 1px;
+  background: var(--color-disabled-bg);
+  content: '';
+}
+
 /* Log in: "Remember me" and "Forgot password?" share a row and wrap on narrow phones. */
 .login-options {
   display: flex;
@@ -879,5 +947,14 @@ body {
 
   .app--focused .app__content {
     padding-top: 48px;
+  }
+
+  .guest__header {
+    padding-right: 40px;
+    padding-left: 40px;
+  }
+
+  .guest__content {
+    padding-top: 56px;
   }
 }

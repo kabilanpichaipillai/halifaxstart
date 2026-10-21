@@ -26,7 +26,7 @@ describe('Check your email page', () => {
     expect(await screen.findByText('We sent another verification email.')).toBeInTheDocument();
     expect(console.info).toHaveBeenCalledWith(expect.stringContaining(`re-sent to ${EMAIL}`));
     expect(resend).toBeDisabled();
-    expect(resend).toHaveTextContent('Resend email (60s)');
+    expect(resend).toHaveTextContent('Resend email (1:00)');
 
     act(() => vi.advanceTimersByTime(59_000));
     expect(resend).toBeDisabled();
@@ -39,12 +39,12 @@ describe('Check your email page', () => {
     await vi.waitFor(() => expect(resend).toBeDisabled());
   });
 
-  it('Continue goes straight to onboarding without verifying', async () => {
+  it('Continue for now goes straight to onboarding without verifying', async () => {
     await signUp({ email: EMAIL, password: 'abcd1234' });
     const user = userEvent.setup();
     renderApp('/check-email', { email: EMAIL });
 
-    await user.click(screen.getByRole('button', { name: 'Continue' }));
+    await user.click(screen.getByRole('button', { name: 'Continue for now' }));
 
     expect(
       await screen.findByRole('heading', { name: 'Which school are you starting at?' }),
