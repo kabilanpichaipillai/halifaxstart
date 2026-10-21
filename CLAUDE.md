@@ -262,7 +262,12 @@ Wave 3 notifications, feedback/report capture, admin RBAC + A1–A4, A9–A11 �
   last_verified_at), `notification_settings` (3 switches + unsubscribe_token), `reminder_log`,
   `organisation_invites`, `app_settings` (key/value), `audit_log` (entity, action, JSON diff),
   `conversations`/`messages` (JSON sources), `assistant_daily_usage`, `knowledge_chunks` (JSON embedding).
-- **Implemented so far (migrations on develop):** `users`, `email_tokens`, `login_attempts`.
+- **Implemented so far (migrations on develop):** `users`, `email_tokens`, `login_attempts`,
+  `emergency_contacts`, `consulates`, `schools`; `student_profiles` in the #132 MR. Profile answers
+  are all nullable (saved one screen at a time) plus `onboarding_step` / `onboarding_completed_at`.
+- MariaDB/InnoDB will not drop an index that a foreign key needs, so a downgrade drops the table
+  rather than `drop_index` first. (`5a1e789e95f2` still does `drop_index` before `email_tokens`; fix
+  it in a bugfix.)
 
 TechSpec field list (for reference; names follow the ERD above when they disagree):
 
@@ -391,31 +396,34 @@ drafts `knowledge_chunks.embedding` as JSON with in-app similarity; a separate v
 the alternative). Whether the GitLab runner can reach `db-5308` for DB-backed tests against TEST.
 ERD open questions: is `refresh_sessions` needed (Q8 revocable Remember me); `organisations` fields
 from #50; `student_task_states` keyed to user vs profile.
-Frontend/ERD mismatches to settle: the onboarding mock uses the school `short_name` (`'DAL'`) as
-`school_id`, while the ERD uses integer ids. The ERD should be updated for the emergency tables
+The ERD should be updated for the emergency tables
 as built: `emergency_contacts` (#130) uses `section` (the API field) instead of `category`, plus
 `slug` and `sort_order`; `consulates` (#131) adds `city` and `last_verified_at`. Each MR updates
 its own ERD box.
 
-## 11. Current status (19 Oct 2026, `develop` @ 621bcf9; version 0.1.0, no release yet)
+## 11. Current status (21 Oct 2026, `develop` @ 925848c; version 0.1.0, no release yet)
 
-- **Backend:** `GET /api/v1/health`, settings, async DB, Alembic, Docker. Models + migrations for
-  `users`, `email_tokens`, `login_attempts`. Open MRs: `feature/task-130/emergency-contacts-api`
-  (#130: `emergency_contacts` table, seed loader with the four Halifax-wide numbers,
-  `GET /api/v1/emergency`) and, stacked on it, `feature/task-131/consulate-lookup-api` (#131:
-  `consulates` table + lookup; seed deliberately empty until Q13 is answered). The endpoint returns
-  `school`, `home_country` and `consulate` as null until auth and profiles exist.
-  **No auth or onboarding endpoints yet.**
-- **Backend ownership:** auth (#127 + login/logout/me) is Kabilan's. Schools model + seed is on
-  Ifeyinwa's #126. Daryl has #130 (emergency), #131 (consulates) and #132 (onboarding/profile API;
-  blocked on schools + auth). When schools land, add `emergency_contacts.school_id` (null = all
-  schools) and seed the campus rows.
+- **Backend on develop:** `GET /api/v1/health`; `GET /api/v1/emergency` (#130/#131: four
+  Halifax-wide numbers; `school`, `home_country`, `consulate` null until auth and profiles exist;
+  consulate seed deliberately empty until Q13); `schools` table (#113).
+- **Open branches:** `feature/task-113/schools-seed` (Ifeyinwa; seeds DAL/SMU/MSVU/NSCC, no
+  "Other" yet although onboarding offers it) and `feature/task-132/onboarding-api` (#132:
+  `student_profiles`, `GET /api/v1/schools`, `GET`/`PATCH /api/v1/onboarding`,
+  `POST /api/v1/onboarding/complete`).
+- **Signed-in user:** routes take `CurrentUser` from `app/api/deps.py`. Until #127 adds sessions,
+  `get_current_user` always answers 401; tests override it (`signed_in` fixture). Auth should
+  replace only that function's body.
+- **API vs mock:** the API returns `null` for unanswered onboarding fields, while the mock uses `''`
+  (and `ProgramStep` calls `answers.program.trim()`), so `httpOnboardingApi.js` must map nulls to
+  `EMPTY_ANSWERS` values. School ids are integers from `GET /schools`, not `'DAL'`.
+- **Backend ownership:** auth (#127 + login/logout/me) is Kabilan's; schools seed is Ifeyinwa's
+  (#113). Daryl has #132, then: emergency per-school campus rows (`emergency_contacts.school_id`)
+  and the emergency endpoint reading the student's school/home country once auth lands.
 - **Frontend:** sign-up (#6), check-email/resend, email sign-in with Remember me, lockout message,
   verify-email page, auth context + route guards, app shell (header Emergency icon, verify banner,
   bottom nav), Profile menu with Log out and "Edit my answers", Emergency page (#63) with offline
   cache + Service Worker and consulate section (#64), five-step resumable onboarding (#13).
   All run against mocks. Checklist, Ask, notifications and account are placeholders. Onboarding
   still lacks the redirect after first login and the "only from Profile once finished" rule.
-- **Next backend work to unblock the frontend:** the auth routes in `httpAuthApi.js` (#5, #6, #127);
-  `schools` (seeded, #126) then `student_profiles` + onboarding endpoints (#132); then connect the
-  emergency endpoint to the signed-in student's school and home country.
+- **Next backend work to unblock the frontend:** the auth routes in `httpAuthApi.js` (#5, #6, #127)
+  and the `get_current_user` session lookup; then the frontend's `httpOnboardingApi.js`.

@@ -5,9 +5,10 @@ from httpx import ASGITransport, AsyncClient
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 from sqlalchemy.pool import StaticPool
 
+from app.api.deps import get_current_user
 from app.core.db import get_db
 from app.main import app
-from app.models import Base
+from app.models import Base, User
 
 
 @pytest.fixture
@@ -27,3 +28,18 @@ async def client(db: AsyncSession) -> AsyncIterator[AsyncClient]:
     async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as ac:
         yield ac
     app.dependency_overrides.clear()
+
+
+@pytest.fixture
+async def student(db: AsyncSession) -> User:
+    user = User(email="student@dal.ca")
+    db.add(user)
+    await db.commit()
+    return user
+
+
+@pytest.fixture
+async def signed_in(client: AsyncClient, student: User) -> AsyncClient:
+    """`client` with `student` signed in (stands in for the session lookup from #127)."""
+    app.dependency_overrides[get_current_user] = lambda: student
+    return client
