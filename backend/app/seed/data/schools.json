@@ -1,0 +1,34 @@
+[
+  {
+    "short_name": "DAL",
+    "name": "Dalhousie University",
+    "city": "Halifax",
+    "website": "https://www.dal.ca",
+    "includes_transit_pass": false,
+    "is_active": true
+  },
+  {
+    "short_name": "SMU",
+    "name": "Saint Mary's University",
+    "city": "Halifax",
+    "website": "https://www.smu.ca",
+    "includes_transit_pass": false,
+    "is_active": true
+  },
+  {
+    "short_name": "MSVU",
+    "name": "Mount Saint Vincent University",
+    "city": "Halifax",
+    "website": "https://www.msvu.ca",
+    "includes_transit_pass": false,
+    "is_active": true
+  },
+  {
+    "short_name": "NSCC",
+    "name": "Nova Scotia Community College",
+    "city": "Halifax",
+    "website": "https://www.nscc.ca",
+    "includes_transit_pass": false,
+    "is_active": true
+  }
+]
