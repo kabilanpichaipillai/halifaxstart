@@ -20,7 +20,7 @@ export default function VerifyEmailPage() {
   }, [token, verifyEmail]);
 
   const continueTo = user ? '/checklist' : '/login';
-  const continueLabel = user ? 'Go to my checklist' : 'Log in';
+  const continueLabel = user ? 'Go to my checklist' : 'Sign in';
 
   return (
     <main className="screen">

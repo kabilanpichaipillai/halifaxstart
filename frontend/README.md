@@ -17,9 +17,10 @@ npm run build
   number; confirm must match. Signing up also signs the student in.
 - `/check-email`: says where the verification link went. **Continue** goes to onboarding (verifying
   is optional); **Resend email** is disabled for 60 s after each tap (survives a reload).
-- `/login`: email, password, **Remember me** (logged in for 30 days; otherwise the session ends with
-  the browser). Any bad credentials, and an already-registered email on sign-up, show the same
-  "Invalid email or password". After 10 failures in 15 minutes: "Too many attempts, try again later."
+- `/login` (Sign in, wireframe page 5): email, password, **Remember me** (logged in for 30 days;
+  otherwise the session ends with the browser). Any bad credentials show the same "Invalid email or
+  password." After 10 failures in 15 minutes: "Too many attempts. Try again in 15 minutes." and
+  **Sign in** is disabled for that email until the lockout ends.
 - `/verify-email?token=…`: the link from the verification email (24 h, single use).
 - Signed-in screens (`/checklist`, `/ask`, `/profile`) share a shell with the
   Emergency icon in the header, a "Please verify your email to use reminders." banner with **Resend email** until the email is

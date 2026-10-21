@@ -231,6 +231,6 @@ describe('Getting to the Emergency page', () => {
     renderApp('/emergency');
 
     expect(await screen.findByRole('heading', { level: 1, name: 'Emergency' })).toBeVisible();
-    expect(screen.queryByRole('heading', { name: 'Log in' })).toBeNull();
+    expect(screen.queryByRole('heading', { name: 'Sign in' })).toBeNull();
   });
 });
