@@ -319,7 +319,7 @@ body {
   content: '';
 }
 
-/* Log in: "Remember me" and "Forgot password?" share a row and wrap on narrow phones. */
+/* Sign in: "Remember me" and "Forgot password?" share a row and wrap on narrow phones. */
 .login-options {
   display: flex;
   flex-wrap: wrap;
