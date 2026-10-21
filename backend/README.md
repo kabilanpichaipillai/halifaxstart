@@ -33,6 +33,19 @@ uvicorn app.main:app --reload
 To run the database, API and web app together in containers: `docker compose up --build` (from the
 repo root or here; Compose finds the root `docker-compose.yml`).
 
+## Auth endpoints (#6 sign-up)
+
+| Endpoint | Body | Success | Errors |
+|---|---|---|---|
+| `POST /api/v1/auth/signup` | `{email, password, confirmPassword}` | 201 `{id, email, is_verified: false, access_token, token_type}`; sets `access_token` and `refresh_token` HttpOnly cookies; emails a verification link | 409 "That email can't be used", 422 field errors |
+| `POST /api/v1/auth/resend-verification` | none; signed in via `Authorization: Bearer` or the cookie | 202; older links stop working | 401, 409 already verified, 429 + `Retry-After` within 60 s of the last email |
+| `POST /api/v1/auth/verify-email` | `{token}` | 200 `{id, email, is_verified: true}` | 400 "This link is invalid or expired" |
+
+Verification links go to `FRONTEND_URL/verify-email?token=...`, are single use and last 24 hours.
+Only the SHA-256 of a token and the Argon2id hash of a password are stored. Emails are sent after
+the response; without `SMTP_HOST` they are skipped with a warning (use Mailpit locally, see
+`.env.example`). Set `SECRET_KEY` in any environment other than `local`/`test`.
+
 ## Checks
 
 These run in GitLab CI (`backend-lint`, `backend-test`) and must pass before merge:
