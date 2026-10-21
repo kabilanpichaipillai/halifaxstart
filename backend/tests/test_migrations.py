@@ -46,14 +46,27 @@ def _tables(url: str) -> set[str]:
 def test_upgrade_on_empty_database_creates_auth_tables(sqlite_url: str) -> None:
     command.upgrade(_alembic_config(), "head")
 
-    assert {"users", "email_tokens", "login_attempts"} <= _tables(sqlite_url)
+    assert {"users", "email_tokens", "login_attempts", "refresh_tokens"} <= _tables(sqlite_url)
     engine = sa.create_engine(sqlite_url.replace("+aiosqlite", ""))
     try:
         inspector = sa.inspect(engine)
         users = {c["name"]: c for c in inspector.get_columns("users")}
         tokens = {c["name"] for c in inspector.get_columns("email_tokens")}
+        attempts = {c["name"] for c in inspector.get_columns("login_attempts")}
+        refresh = {c["name"]: c for c in inspector.get_columns("refresh_tokens")}
     finally:
         engine.dispose()
+    assert attempts == {"id", "email", "ip", "attempted_at", "succeeded"}
+    assert set(refresh) == {
+        "id",
+        "user_id",
+        "token_hash",
+        "remember_me",
+        "expires_at",
+        "revoked_at",
+        "created_at",
+    }
+    assert refresh["revoked_at"]["nullable"] is True
     assert {"id", "email", "password_hash", "email_verified_at", "created_at"} <= set(users)
     assert users["email_verified_at"]["nullable"] is True
     # Integer ids everywhere, per the team ERD (docs/erd.md).
@@ -93,5 +106,7 @@ def test_mysql_ddl_renders_for_upgrade_and_downgrade(monkeypatch: pytest.MonkeyP
 
     assert "CREATE TABLE users" in up.getvalue()
     assert "CREATE TABLE email_tokens" in up.getvalue()
+    assert "CREATE TABLE refresh_tokens" in up.getvalue()
+    assert "DROP TABLE refresh_tokens" in down.getvalue()
     assert "DROP TABLE email_tokens" in down.getvalue()
     assert "DROP TABLE users" in down.getvalue()

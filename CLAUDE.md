@@ -254,15 +254,15 @@ Wave 3 notifications, feedback/report capture, admin RBAC + A1–A4, A9–A11 �
   succeeded), not counters on the user.
 - `email_tokens`: user_id, token_hash (SHA-256 hex, unique), purpose (`verify | reset`),
   expires_at, used_at — one table for verification and reset links.
-- `refresh_sessions` (hashed token, remember_me, expires/revoked) is proposed only if
-  "Remember me" must be revocable.
+- `refresh_tokens` (#5: hashed token, remember_me, expires_at, revoked_at): one row per signed-in
+  browser, rotated on every refresh and revoked on log out (the ERD draft called it `refresh_sessions`).
 - List columns become join tables: `task_schools`, `place_schools`. Document ticks are
   `user_document_ticks`. `student_task_states` and other per-student tables FK to `users`, not the profile.
 - Extra tables: `emergency_contacts` (school_id null = all schools, category, name, phone,
   last_verified_at), `notification_settings` (3 switches + unsubscribe_token), `reminder_log`,
   `organisation_invites`, `app_settings` (key/value), `audit_log` (entity, action, JSON diff),
   `conversations`/`messages` (JSON sources), `assistant_daily_usage`, `knowledge_chunks` (JSON embedding).
-- **Implemented so far (migrations on develop):** `users`, `email_tokens`, `login_attempts`.
+- **Implemented so far (migrations on develop):** `users`, `email_tokens`, `login_attempts`, `refresh_tokens` (#5).
 
 TechSpec field list (for reference; names follow the ERD above when they disagree):
 
@@ -389,7 +389,7 @@ cost cap (unknown) · Q17 email only, Halifax time (yes) · Q19 account deletion
 **Team decisions pending:** vector store for the assistant now that the DB is MariaDB (the ERD
 drafts `knowledge_chunks.embedding` as JSON with in-app similarity; a separate vector service is
 the alternative). Whether the GitLab runner can reach `db-5308` for DB-backed tests against TEST.
-ERD open questions: is `refresh_sessions` needed (Q8 revocable Remember me); `organisations` fields
+ERD open questions: `organisations` fields
 from #50; `student_task_states` keyed to user vs profile.
 Frontend/ERD mismatches to settle: the onboarding mock uses the school `short_name` (`'DAL'`) as
 `school_id`, while the ERD uses integer ids. The ERD should be updated for the emergency tables
