@@ -6,7 +6,7 @@ from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.security import hash_token, verify_password
-from app.models import EmailVerificationToken, User
+from app.models import EmailToken, User
 from app.services import auth as auth_service
 from tests.conftest import Outbox
 from tests.helpers import VALID_PASSWORD, sign_up, token_from
@@ -27,7 +27,7 @@ async def test_signup_creates_unverified_account_and_signs_in(
     assert "access_token" in response.cookies
 
     user = await db.scalar(select(User))
-    assert str(user.id).replace("-", "") == body["id"].replace("-", "")
+    assert body["id"] == user.id
     assert user.email == "student@dal.ca"
     assert user.email_verified_at is None
     assert user.created_at is not None
@@ -170,7 +170,7 @@ async def test_only_the_token_hash_is_stored(
     await sign_up(client)
     token = token_from(outbox.messages[0])
 
-    record = await db.scalar(select(EmailVerificationToken))
+    record = await db.scalar(select(EmailToken))
     assert record.token_hash == hash_token(token)
     assert token not in record.token_hash
 

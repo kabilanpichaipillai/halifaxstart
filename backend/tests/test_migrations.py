@@ -46,18 +46,27 @@ def _tables(url: str) -> set[str]:
 def test_upgrade_on_empty_database_creates_auth_tables(sqlite_url: str) -> None:
     command.upgrade(_alembic_config(), "head")
 
-    assert {"users", "email_verification_tokens"} <= _tables(sqlite_url)
+    assert {"users", "email_tokens", "login_attempts"} <= _tables(sqlite_url)
     engine = sa.create_engine(sqlite_url.replace("+aiosqlite", ""))
     try:
         inspector = sa.inspect(engine)
         users = {c["name"]: c for c in inspector.get_columns("users")}
-        tokens = {c["name"] for c in inspector.get_columns("email_verification_tokens")}
+        tokens = {c["name"] for c in inspector.get_columns("email_tokens")}
     finally:
         engine.dispose()
     assert {"id", "email", "password_hash", "email_verified_at", "created_at"} <= set(users)
     assert users["email_verified_at"]["nullable"] is True
-    assert isinstance(users["id"]["type"], sa.CHAR)
-    assert tokens == {"id", "user_id", "token_hash", "expires_at", "used_at", "created_at"}
+    # Integer ids everywhere, per the team ERD (docs/erd.md).
+    assert isinstance(users["id"]["type"], sa.INTEGER)
+    assert tokens == {
+        "id",
+        "user_id",
+        "token_hash",
+        "purpose",
+        "expires_at",
+        "used_at",
+        "created_at",
+    }
 
 
 def test_migrations_roll_back_and_reapply(sqlite_url: str) -> None:
@@ -68,24 +77,7 @@ def test_migrations_roll_back_and_reapply(sqlite_url: str) -> None:
     assert _tables(sqlite_url) == {"alembic_version"}
 
     command.upgrade(config, "head")
-    assert {"users", "email_verification_tokens"} <= _tables(sqlite_url)
-
-
-def test_uuid_migration_refuses_to_convert_existing_integer_users(sqlite_url: str) -> None:
-    config = _alembic_config()
-    command.upgrade(config, "ccc4afceaf9f")
-    engine = sa.create_engine(sqlite_url.replace("+aiosqlite", ""))
-    with engine.begin() as conn:
-        conn.execute(
-            sa.text(
-                "INSERT INTO users (email, is_admin, created_at) "
-                "VALUES ('old@dal.ca', 0, CURRENT_TIMESTAMP)"
-            )
-        )
-    engine.dispose()
-
-    with pytest.raises(RuntimeError, match="users has 1 row"):
-        command.upgrade(config, "head")
+    assert {"users", "email_tokens"} <= _tables(sqlite_url)
 
 
 def test_mysql_ddl_renders_for_upgrade_and_downgrade(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -99,8 +91,7 @@ def test_mysql_ddl_renders_for_upgrade_and_downgrade(monkeypatch: pytest.MonkeyP
     finally:
         get_settings.cache_clear()
 
-    assert "ALTER TABLE users MODIFY id CHAR(32) NOT NULL" in up.getvalue()
-    assert "CREATE TABLE email_verification_tokens" in up.getvalue()
-    assert "DROP TABLE email_verification_tokens" in down.getvalue()
-    assert "ALTER TABLE users MODIFY id INTEGER NOT NULL AUTO_INCREMENT" in down.getvalue()
+    assert "CREATE TABLE users" in up.getvalue()
+    assert "CREATE TABLE email_tokens" in up.getvalue()
+    assert "DROP TABLE email_tokens" in down.getvalue()
     assert "DROP TABLE users" in down.getvalue()

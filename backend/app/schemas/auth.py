@@ -1,5 +1,4 @@
 import re
-import uuid
 
 from pydantic import (
     BaseModel,
@@ -74,7 +73,7 @@ class AuthUser(BaseModel):
 
     model_config = ConfigDict(from_attributes=True)
 
-    id: uuid.UUID
+    id: int
     email: str
     is_verified: bool
 

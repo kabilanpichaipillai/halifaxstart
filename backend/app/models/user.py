@@ -1,7 +1,6 @@
-import uuid
 from datetime import datetime
 
-from sqlalchemy import DateTime, String, Uuid
+from sqlalchemy import DateTime, String
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.core.clock import utcnow
@@ -11,8 +10,7 @@ from app.models.base import Base
 class User(Base):
     __tablename__ = "users"
 
-    # UUID (stored as CHAR(32) on MySQL), per TechSpec §3 and the sign-up story (#6).
-    id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
+    id: Mapped[int] = mapped_column(primary_key=True)
     # Always trimmed and lowercased before saving, so uniqueness is case-insensitive.
     email: Mapped[str] = mapped_column(String(255), unique=True)
     password_hash: Mapped[str | None] = mapped_column(String(255))

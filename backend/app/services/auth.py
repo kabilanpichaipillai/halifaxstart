@@ -10,7 +10,10 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.clock import utcnow
 from app.core.config import get_settings
 from app.core.security import generate_url_token, hash_password, hash_token
-from app.models import EmailVerificationToken, User
+from app.models import EmailToken, User
+
+# email_tokens holds both verify and reset links (ERD); this module only issues verify ones.
+VERIFY_PURPOSE = "verify"
 
 
 class EmailUnavailableError(Exception):
@@ -34,14 +37,17 @@ class ResendCooldownError(Exception):
 async def _issue_verification_token(db: AsyncSession, user: User) -> str:
     """Replace any earlier links with a new one and return the raw token (never stored)."""
     await db.execute(
-        delete(EmailVerificationToken).where(EmailVerificationToken.user_id == user.id)
+        delete(EmailToken).where(
+            EmailToken.user_id == user.id, EmailToken.purpose == VERIFY_PURPOSE
+        )
     )
     token = generate_url_token()
     now = utcnow()
     db.add(
-        EmailVerificationToken(
+        EmailToken(
             user_id=user.id,
             token_hash=hash_token(token),
+            purpose=VERIFY_PURPOSE,
             expires_at=now + timedelta(hours=get_settings().verification_token_hours),
             created_at=now,
         )
@@ -83,8 +89,8 @@ async def resend_verification(db: AsyncSession, user: User) -> str:
         raise AlreadyVerifiedError
 
     last_sent = await db.scalar(
-        select(func.max(EmailVerificationToken.created_at)).where(
-            EmailVerificationToken.user_id == user.id
+        select(func.max(EmailToken.created_at)).where(
+            EmailToken.user_id == user.id, EmailToken.purpose == VERIFY_PURPOSE
         )
     )
     cooldown = timedelta(seconds=get_settings().verification_resend_seconds)
@@ -102,8 +108,8 @@ async def resend_verification(db: AsyncSession, user: User) -> str:
 async def verify_email(db: AsyncSession, token: str) -> User:
     """Mark the token's account verified. The token works once and only before it expires."""
     record = await db.scalar(
-        select(EmailVerificationToken)
-        .where(EmailVerificationToken.token_hash == hash_token(token))
+        select(EmailToken)
+        .where(EmailToken.token_hash == hash_token(token), EmailToken.purpose == VERIFY_PURPOSE)
         .with_for_update()
     )
     now = utcnow()

@@ -5,7 +5,7 @@ from httpx import AsyncClient, Response
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.models import EmailVerificationToken
+from app.models import EmailToken
 from app.services.email import OutgoingEmail
 
 VALID_PASSWORD = "maple2026"
@@ -43,7 +43,7 @@ async def resend(client: AsyncClient, headers: dict[str, str] | None = None) -> 
 
 async def age_tokens(db: AsyncSession, by: timedelta) -> None:
     """Move every verification token back in time, as if it was sent `by` ago."""
-    for record in await db.scalars(select(EmailVerificationToken)):
+    for record in await db.scalars(select(EmailToken)):
         record.created_at -= by
         record.expires_at -= by
     await db.commit()

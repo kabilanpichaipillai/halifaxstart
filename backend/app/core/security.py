@@ -40,7 +40,7 @@ def hash_token(token: str) -> str:
     return hashlib.sha256(token.encode()).hexdigest()
 
 
-def _create_jwt(user_id: uuid.UUID, token_type: str, lifetime: timedelta) -> str:
+def _create_jwt(user_id: int, token_type: str, lifetime: timedelta) -> str:
     now = datetime.now(UTC)
     payload = {
         "sub": str(user_id),
@@ -52,24 +52,24 @@ def _create_jwt(user_id: uuid.UUID, token_type: str, lifetime: timedelta) -> str
     return jwt.encode(payload, get_settings().secret_key, algorithm=JWT_ALGORITHM)
 
 
-def create_access_token(user_id: uuid.UUID) -> str:
+def create_access_token(user_id: int) -> str:
     return _create_jwt(
         user_id, ACCESS_TOKEN_TYPE, timedelta(minutes=get_settings().access_token_minutes)
     )
 
 
-def create_refresh_token(user_id: uuid.UUID) -> str:
+def create_refresh_token(user_id: int) -> str:
     return _create_jwt(
         user_id, REFRESH_TOKEN_TYPE, timedelta(days=get_settings().refresh_token_days)
     )
 
 
-def decode_token(token: str, expected_type: str) -> uuid.UUID | None:
+def decode_token(token: str, expected_type: str) -> int | None:
     """Return the user id from a valid, unexpired JWT of the expected type, else None."""
     try:
         payload = jwt.decode(token, get_settings().secret_key, algorithms=[JWT_ALGORITHM])
         if payload.get("type") != expected_type:
             return None
-        return uuid.UUID(payload["sub"])
+        return int(payload["sub"])
     except (jwt.PyJWTError, KeyError, ValueError):
         return None

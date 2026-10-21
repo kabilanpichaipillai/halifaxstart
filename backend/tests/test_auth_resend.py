@@ -4,7 +4,7 @@ from httpx import AsyncClient
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.models import EmailVerificationToken
+from app.models import EmailToken
 from tests.conftest import Outbox
 from tests.helpers import age_tokens, resend, sign_up, token_from, verify
 
@@ -99,7 +99,7 @@ async def test_new_link_replaces_the_previous_one(
     assert old_token != new_token
     assert (await verify(client, old_token)).status_code == 400
     assert (await verify(client, new_token)).status_code == 200
-    assert await db.scalar(select(func.count()).select_from(EmailVerificationToken)) == 1
+    assert await db.scalar(select(func.count()).select_from(EmailToken)) == 1
 
 
 async def test_resend_after_verifying_returns_409(
