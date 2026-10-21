@@ -9,6 +9,8 @@ export const MESSAGES = {
   // #5/#6: one generic message for bad credentials and for an already-registered email, so it
   // never reveals whether an account exists.
   invalidCredentials: 'Invalid email or password',
+  // #6: sign-up wording for an already-registered email (wireframe page 3).
+  emailUnavailable: "That email can't be used.",
   tooManyAttempts: 'Too many attempts, try again later.',
 };
 
