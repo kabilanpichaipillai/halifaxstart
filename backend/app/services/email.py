@@ -1,0 +1,88 @@
+"""Outgoing email. Callers run these in the background; failures are logged, never raised.
+
+Never log message bodies: they contain one-time links.
+"""
+
+import asyncio
+import logging
+import smtplib
+from dataclasses import dataclass
+from email.message import EmailMessage
+from typing import Protocol
+from urllib.parse import urlencode
+
+from app.core.config import Settings, get_settings
+
+logger = logging.getLogger(__name__)
+
+
+@dataclass(frozen=True)
+class OutgoingEmail:
+    to: str
+    subject: str
+    body: str
+
+
+class EmailSender(Protocol):
+    async def send(self, email: OutgoingEmail) -> None: ...
+
+
+class SmtpEmailSender:
+    def __init__(self, settings: Settings) -> None:
+        self._settings = settings
+
+    def _send_sync(self, email: OutgoingEmail) -> None:
+        s = self._settings
+        message = EmailMessage()
+        message["From"] = s.email_from
+        message["To"] = email.to
+        message["Subject"] = email.subject
+        message.set_content(email.body)
+        with smtplib.SMTP(s.smtp_host, s.smtp_port, timeout=15) as smtp:
+            if s.smtp_starttls:
+                smtp.starttls()
+            if s.smtp_username and s.smtp_password:
+                smtp.login(s.smtp_username, s.smtp_password)
+            smtp.send_message(message)
+
+    async def send(self, email: OutgoingEmail) -> None:
+        await asyncio.to_thread(self._send_sync, email)
+
+
+class DisabledEmailSender:
+    """Used when SMTP is not configured. Logs that a message was skipped, not its content."""
+
+    async def send(self, email: OutgoingEmail) -> None:
+        logger.warning("SMTP_HOST is not set; skipped email %r", email.subject)
+
+
+def get_email_sender() -> EmailSender:
+    """FastAPI dependency; tests override it with an in-memory outbox."""
+    settings = get_settings()
+    return SmtpEmailSender(settings) if settings.smtp_host else DisabledEmailSender()
+
+
+def verification_link(token: str) -> str:
+    base = get_settings().frontend_url.rstrip("/")
+    return f"{base}/verify-email?{urlencode({'token': token})}"
+
+
+async def send_verification_email(sender: EmailSender, to: str, token: str) -> None:
+    hours = get_settings().verification_token_hours
+    email = OutgoingEmail(
+        to=to,
+        subject="Verify your HfxStart email",
+        body=(
+            "Welcome to HfxStart!\n\n"
+            "Confirm your email address to get deadline reminders:\n"
+            f"{verification_link(token)}\n\n"
+            f"This link works once and expires in {hours} hours. If it has expired, "
+            "use Resend in the app to get a new one.\n\n"
+            "If you didn't create an HfxStart account, you can ignore this email.\n"
+        ),
+    )
+    try:
+        await sender.send(email)
+    except Exception as exc:
+        # The student can still use Resend. Log the failure type only: the body holds the link.
+        logger.error("Verification email could not be sent: %s", type(exc).__name__)

@@ -1,0 +1,84 @@
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { authApi } from '../api';
+
+const AuthContext = createContext(null);
+
+function toUser(data) {
+  return data ? { email: data.email, isVerified: Boolean(data.is_verified) } : null;
+}
+
+/**
+ * Holds the signed-in student. On load it asks the backend who is signed in (the session cookie
+ * survives a browser restart only with "Remember me"), so the checklist is there on any device.
+ */
+export function AuthProvider({ children }) {
+  const [user, setUser] = useState(null);
+  const [loading, setLoading] = useState(true);
+  // True after an explicit log out, so the next log in starts on the checklist again.
+  const [loggedOut, setLoggedOut] = useState(false);
+  // Bumped by every action that changes who is signed in, so a slower earlier session check
+  // can't overwrite the result (e.g. log in or verify while the first check is still running).
+  const version = useRef(0);
+
+  const applyUser = useCallback((nextUser) => {
+    version.current += 1;
+    setUser(nextUser);
+    setLoading(false);
+  }, []);
+
+  useEffect(() => {
+    const startedAt = version.current;
+    const isCurrent = () => version.current === startedAt;
+    authApi
+      .getCurrentUser()
+      .then((data) => isCurrent() && applyUser(toUser(data)))
+      .catch(() => isCurrent() && applyUser(null));
+    return () => {
+      version.current += 1;
+    };
+  }, [applyUser]);
+
+  const signUp = useCallback(async (credentials) => {
+    const signedUp = toUser(await authApi.signUp(credentials));
+    setLoggedOut(false);
+    applyUser(signedUp);
+    return signedUp;
+  }, [applyUser]);
+
+  const logIn = useCallback(async (credentials) => {
+    const loggedIn = toUser(await authApi.logIn(credentials));
+    setLoggedOut(false);
+    applyUser(loggedIn);
+    return loggedIn;
+  }, [applyUser]);
+
+  const logOut = useCallback(async () => {
+    try {
+      await authApi.logOut();
+    } finally {
+      setLoggedOut(true);
+      applyUser(null);
+    }
+  }, [applyUser]);
+
+  const verifyEmail = useCallback(async (token) => {
+    const verified = toUser(await authApi.verifyEmail(token));
+    // Re-read the session: the link may be opened signed out, or signed in as someone else.
+    const current = await authApi.getCurrentUser().catch(() => null);
+    applyUser(toUser(current));
+    return verified;
+  }, [applyUser]);
+
+  const value = useMemo(
+    () => ({ user, loading, loggedOut, signUp, logIn, logOut, verifyEmail }),
+    [user, loading, loggedOut, signUp, logIn, logOut, verifyEmail],
+  );
+
+  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
+}
+
+export function useAuth() {
+  const context = useContext(AuthContext);
+  if (!context) throw new Error('useAuth must be used inside <AuthProvider>');
+  return context;
+}

@@ -1,0 +1,335 @@
+# HfxStart — AI Collaborator Context
+
+> Shared context for AI coding assistants used by the team. It condenses the PRD
+> (Edition 1 / Draft v2.0, 11 Oct 2026, Group 2 dev team for Group 6 client) and the Technical Spec v1.0
+> (12 Oct 2026), which are not stored in the repo. Keep it in sync when the PRD/spec changes.
+
+## 1. Product
+
+**HfxStart** is a Halifax-specific, profile-driven onboarding checklist for new post-secondary
+students (Dalhousie, Saint Mary's, MSVU, NSCC, Other). Five onboarding questions filter a library
+of 15+ tasks (SIN, MSI health coverage, bank account, phone, transit pass, study permit, taxes...)
+to the ones that apply, in dependency order, with real addresses, hours and deadlines.
+
+- **Users:** students (primary), admins (keep content correct), organisation members (student
+  unions / international offices invited by admins; badge only for now).
+- **Why admin matters:** the top risk is wrong/outdated info. Every task/guide carries a source
+  link and a last-verified date; admins edit content without a deploy; feedback flags bad content.
+- **Out of scope (this edition):** calculator, student map, community chat, housing board, events,
+  account deletion/data export, push/SMS (email only).
+
+## 2. Stack & topology
+
+- Python 3.11+, FastAPI (async), **MySQL 8** (course-provided; switched from PostgreSQL on
+  14 Oct 2026), SQLAlchemy 2.0 async (`aiomysql`, URL `mysql+aiomysql://...?charset=utf8mb4`),
+  Alembic, Pydantic v2 + `pydantic-settings`, pytest + pytest-asyncio + httpx, ruff.
+- MySQL has no `pgvector`, so the assistant's embedding store / vector search (F5.3) is an open
+  decision (see §10). Do not add Postgres-only features (ARRAY, JSONB operators, `RETURNING`).
+- Monorepo: backend in `backend/`, React + Vite frontend in `frontend/`. Run backend commands
+  from `backend/` and npm commands from `frontend/`.
+- Backend packaging: PEP 621 `backend/pyproject.toml` (hatchling); install with `pip install -e ".[dev]"`
+  from `backend/` (uv also works).
+- Clients: React student web app (mobile-first, 360 px, offline Service Worker for
+  Emergency page) and a separate web admin console. They consume our OpenAPI schema via codegen,
+  so every route needs explicit request/response models. Screen-level detail is in §2a.
+- Backend tiers: core API services; background scheduler/workers (reminders, digests); knowledge
+  engine (embeddings + retrieval for the grounded assistant).
+
+## 2a. Frontend clients (what our API serves)
+
+The frontend lives in `frontend/` (built by the client-facing half of the team); the backend's response shapes follow from these
+screens. Source: PRD Stage 0–9 tables, task-page anatomy, Q1/Q9/Q14/Q15/Q18; TechSpec §1.2, §2, §4, §6.
+
+**Two clients (PRD Q1):**
+- **Student web app**: responsive, mobile-first PWA. Must work at 360 px width with no sideways
+  scrolling, including with the keyboard open on the Ask screen. The stories mention "app" and
+  swiping, but it is a web app, not native.
+- **Admin console**: a separate web app with its own sign-in page (Q4). `/admin/*` shows
+  "Not allowed" to non-admins, and the API must return 403 for them too.
+- Both origins must be listed in `settings.cors_origins` (default `http://localhost:5173`).
+  Cookies and credentials are allowed.
+- Wave 0 (#3, #11, #12) delivers design tokens (colours, type, spacing, breakpoints) and
+  wireframes for client review.
+
+**Student app shell:** bottom navigation **Checklist · Ask · Profile**. An **Emergency icon is
+pinned in the global header on every screen** (Q18/N9), so the emergency page is always two taps
+away.
+
+**Student screens, and what each needs from the API:**
+
+| Area | Screen behaviour | Backend implication |
+|---|---|---|
+| Sign-up (#6) | Email, password, confirm; "Continue with Google"; "Check your email" screen with Resend (60 s cooldown); persistent banner until verified | Generic response for an existing email; return the resend cooldown (429 + retry time) |
+| Sign-in (#5) | "Remember me" checkbox; one generic error; "Too many attempts"; log out from the Profile menu; Forgot password | 401 generic; 429 on lockout; 30-day refresh vs session cookie |
+| Onboarding (#13) | Five one-question screens with a progress bar; resumes mid-way; under 2 min; ends on the checklist; afterwards reachable only from Profile | Save partial answers per step; school list comes from the API, not hard-coded (N4) |
+| Profile (#14, #15) | 7 items, 6 editable (display name, email read-only, school, program, arrival date, home country, international?); "Redo onboarding" pre-filled; links to Notifications, Emergency, Log out; optional address with autocomplete after 3 chars, clearable | Display name is optional and only set here (Q9); edits trigger recalculation; address is never echoed to anyone else |
+| Checklist home (#17) | Greeting, progress bar, four collapsible groups (Do now / Do soon / Explore / Later); rows show due date, status, lock, est. time; red Overdue chip, orange ≤ 3 days; Hide completed; Add a task; footer hint to check school in Profile | One call returning grouped tasks with **computed** due date, deadline state (`ok/warning/overdue`), effective group (overdue → `do_now`), lock flag, progress counts (personal tasks count toward progress) |
+| Task detail (#18; anatomy, Q14) | Header (title, short desc, coloured deadline, est. time) → status selector / Mark done / Undo → blocked banner "You need to finish first" with prerequisite links (only when locked) → full description, tickable documents, official links, source + last verified → Office block (Place name, address, hours, holiday closures) → "Start guided application" / "Prepare my visit" (only if a guide/place exists) → Was this helpful? (not on personal tasks) → Report a problem | Detail payload with prerequisites (id + title), place, guide availability, the student's document ticks and feedback. Status change on a locked task succeeds; the client shows a non-blocking confirm. A non-applicable task link must say so (not a bare 404 page) |
+| Personal tasks (#21) | Title, optional due date, notes; private | Never exposed outside the owner |
+| Guide player (#23, #24) | One step at a time (info/question/checklist/link_out); Back, Next, "Save and finish later"; resumes where left | Progress endpoint; server enforces branching (no-permit path cannot reach the apply step); never accept SIN input |
+| Visit pack (#55) | Printable / Save-as-PDF page: documents (ticks shared with the task), address + map link, today's and tomorrow's hours, phone, typical wait, official link; directions open the phone's maps app (Q15) | One aggregate endpoint; hours resolved for today/tomorrow in Halifax time, with holidays applied |
+| Ask (#57) | Four starter questions, message bubbles with **Source chips** that open the task/place, pinned input, New conversation, loading/error with Retry, conversation kept between visits, daily-limit message | Answers return structured source refs (type + id), never outside URLs; 429 when the limit is reached; conversation history persisted |
+| Notifications (#62) | Settings page with three switches; next-step **in-app toast** listing unlocked tasks (#61) | Status-update response includes newly unlocked tasks (empty on undo) |
+| Emergency (#63, #64) | Five sections of tap-to-dial (`tel:`) rows: 911, campus security (per school), mental-health crisis line, 811, non-emergency police; "Your consulate" row or Global Affairs Canada link | Service Worker caches the emergency and consulate routes **and their data** on first visit. Keep it to a small, cacheable GET payload |
+| Feedback (#59, #48) | Thumbs up/down + optional 500-char comment at the bottom of each non-personal task; "Report a problem" link with reason + comment | Upsert semantics (one per student per task; a repeat report updates the first) |
+
+**Admin console screens (A1–A11):** A1 task list (search; filter by school, category, active;
+sort by last verified) and an editor for the **full** Task model (N6) with Save / "Save & Mark
+Verified" / Deactivate, plus dependency loops named on save. A2 places editor (hours per day,
+holidays, typical wait). A3 schools + organisations (7-day email invites, "Org" badge, Verified
+toggle for admins only). A4 consulates. A5 report queue with Open/Resolved/Dismissed tabs and
+Resolve / Dismiss / Hide item. A6 feedback ranking (worst % helpful first; fewer than 3 responses
+listed separately; anonymous comments; "Open in editor"). A7 unanswered questions grouped with
+count + last asked and "Mark addressed", plus today's questions, unanswered count and estimated
+cost. A8 access/roles (TechSpec mentions MFA; PRD default is seeded single role, so treat MFA as
+unconfirmed). A9 guide step editor. A10 emergency contacts with verified dates. A11 app settings
+(e.g. daily question limit). Admin list endpoints need search, filter, sort and pagination.
+Personal tasks never appear in them.
+- GitLab: `https://git.cs.dal.ca/courses/2026-fall/csci-5308/group02.git`. CI (`.gitlab-ci.yml`)
+  runs `backend-lint` (ruff check + format check) and `backend-test` (pytest) when `backend/`
+  changes, and `frontend-install/lint/test/build` (npm) when `frontend/` changes.
+
+## 3. Repository layout
+
+```text
+backend/
+  app/
+    main.py        create_app(): CORS + api_router
+    core/          config.py (Settings, get_settings, tz), db.py (async engine, get_db)
+    models/        SQLAlchemy models; base.py has Base with constraint naming convention
+    schemas/       Pydantic schemas
+    api/v1/        thin route handlers, mounted under /api/v1
+    services/      business logic (checklist engine, DAG, deadlines, notifications)
+    seed/          seed JSON + idempotent loaders (upsert on natural key, e.g. slug)
+  alembic/         async env.py, reads DATABASE_URL from settings
+  tests/           conftest.py provides an httpx AsyncClient `client` fixture
+  pyproject.toml, alembic.ini, Dockerfile, .env.example
+frontend/        React + Vite student web app (npm; see frontend/README.md)
+  nginx.conf, Dockerfile   production image: Vite build served by nginx, /api proxied to `api:8000`
+docker-compose.yml      local stack: db (mysql:8.4) + api + web; http://localhost:8080
+docker-compose.vm.yml   course VM: api + web only, DATABASE_URL -> course MySQL; port 80
+.env.example            compose variables (DATABASE_URL, ports, VITE_USE_MOCK_API)
+```
+
+## 4. Git workflow (full GitFlow)
+
+| Branch | Created from | Merges into | Purpose |
+|---|---|---|---|
+| `main` | — | — | Production / shared deployment. Every commit on it is a tagged release. No direct pushes. |
+| `develop` | `main` (once) | — | Integration branch for the next release. No direct pushes; MRs only. |
+| `feature/issue-NN/<slug>` | `develop` | `develop` | New work, e.g. `feature/issue-16/task-library`. |
+| `bugfix/issue-NN/<slug>` | `develop` | `develop` | Non-urgent fix for something not yet released. |
+| `release/<x.y.z>` | `develop` | `main` **and** `develop` | Stabilise a sprint/wave: bump version, fix bugs, docs only. No new features. |
+| `hotfix/<x.y.z>` | `main` | `main` **and** `develop` (or the open `release/*`) | Urgent fix to what is deployed. |
+
+**Server-enforced push rules (GitLab pre-receive hooks):**
+- Branch names: `^(?:(?:feature|bugfix)\/(issue|task)-(0[1-9]|[1-9][0-9])\/.+|(?:release|hotfix)\/.+)$`
+  → `feature/issue-02/project-setup`, `bugfix/task-16/fix-offset`. The issue number is always two
+  digits (`02`, not `2`).
+- Committer email must match `@dal.ca`. Set it per repo:
+  `git config user.email "<netid>@dal.ca"`.
+- Commit message subject: `^(feat|fix|docs|style|refactor|test|chore)(\(.+\))?: .{1,50}`.
+  `ci:`, `build:` and `perf:` are rejected (use `chore:` for CI changes). Git's default
+  `Merge branch ...` subject is rejected too, so give local merge commits a conforming subject,
+  e.g. `chore(#02): merge develop into project-setup`.
+
+**Release flow**
+1. `git switch develop && git pull && git switch -c release/0.2.0`
+2. Bump `version` in `backend/pyproject.toml`; only stabilisation fixes after this.
+3. MR `release/0.2.0` → `main`; after merge, tag on `main`: `git tag -a v0.2.0 -m "Release 0.2.0"`
+   and `git push origin v0.2.0`.
+4. MR `release/0.2.0` → `develop` (or merge `main` back into `develop`) so fixes are not lost.
+5. Delete the release branch.
+
+**Hotfix flow**
+1. `git switch main && git pull && git switch -c hotfix/0.2.1`
+2. Fix + bump the patch version in `backend/pyproject.toml`.
+3. MR → `main`, tag `v0.2.1`; then MR → `develop` (or into the current `release/*` if one is open).
+4. Delete the hotfix branch.
+
+**Rules**
+- Versions follow SemVer; tags are `vX.Y.Z` on `main` only. The single version source is
+  `backend/pyproject.toml` (`/api/v1/health` reports it).
+- Merges into `main`/`develop` are via MR with merge commits (no squash of release/hotfix branches,
+  so history matches between `main` and `develop`). Delete source branches after merge.
+- Only `release/*` and `hotfix/*` may target `main`. Features/bugfixes always target `develop`.
+- Every MR must pass the lint and test jobs for whichever of `backend/` and `frontend/` it touches and get one reviewer approval.
+- Conventional Commits referencing the GitLab issue, limited to the types the push hook accepts:
+  `feat(#16): add task library model`, `fix(#22): …`, `chore(release): 0.2.0`, `docs:`, `style:`,
+  `refactor:`, `test:`, `chore:` (also for CI changes).
+- Rebase your feature branch on `develop` before opening the MR if it has fallen behind; never
+  rewrite history on `main`, `develop`, `release/*` or `hotfix/*`.
+- Never commit `.env`, secrets, or the PRD/TechSpec documents.
+
+## 4a. Local environment notes
+
+- One dev machine is Windows (Git Bash + PowerShell); repo lives under OneDrive. `core.autocrlf` converts
+  line endings, so expect LF→CRLF warnings; files are stored as LF in the repo.
+- Python 3.14 locally; CI and Docker use 3.12. Keep code compatible with 3.11+ (ruff `target-version = py311`).
+- Docker is not installed locally yet, so the compose files are untested on this machine. Without
+  Docker, point `DATABASE_URL` in `backend/.env` at the course DEVINT database (needs Dal VPN).
+- `tzdata` is a dependency because Windows has no system tz database for `ZoneInfo("America/Halifax")`.
+- Pre-commit check (from `backend/`): `ruff check . && ruff format --check . && pytest`;
+  from `frontend/`: `npm run lint && npm test`.
+
+## 4b. Course infrastructure (VM and databases)
+
+Reachable only from the Dal network (on campus or Dal VPN). **The shared password is never
+committed**: not in code, `.env.example`, docs, CI files or commit messages. Locally it lives in
+git-ignored `.env` files. In CI, use masked GitLab CI/CD variables. On the VM, put it in the
+root `.env`.
+
+| Env | MySQL database | MySQL user | Use |
+|---|---|---|---|
+| DEVINT | `CSCI5308_2_DEVINT` | `CSCI5308_2_DEVINT_USER` | shared dev / integration (`develop`) |
+| TEST | `CSCI5308_2_TEST` | `CSCI5308_2_TEST_USER` | automated / integration tests (CI) |
+| PRODUCTION | `CSCI5308_2_PRODUCTION` | `CSCI5308_2_PRODUCTION_USER` | the deployed app (`main` releases on the VM) |
+
+- DB host `db-5308.cs.dal.ca:3306` (all three databases). URL form:
+  `mysql+aiomysql://<user>:<password>@db-5308.cs.dal.ca:3306/<database>?charset=utf8mb4`.
+- VM `csci5308-vm2.research.cs.dal.ca`, user `student`, same password as the DBs. Deploy with
+  `docker compose -f docker-compose.vm.yml up -d --build` from a checkout of `main`. The API
+  container runs `alembic upgrade head` on start.
+- Unverified as of 14 Oct 2026: the MySQL server version (local compose uses `mysql:8.4`), whether
+  Docker is installed on the VM, and whether its SSH port is reachable over the VPN (port 22 did
+  not answer in a first check).
+- AI assistants must not run queries or migrations against PRODUCTION (or TEST) without the
+  user's explicit go-ahead. Use the local `db` container or DEVINT for development.
+
+## 5. Stage / feature map (GitLab issue numbers)
+
+| Stage | Features | Stories |
+|---|---|---|
+| 0 Foundations | F0.1 project setup, F0.2 design, F0.3 minutes | #2, #3, #11, #12, #65, #68 |
+| 1 Auth | F1.1 sign-up + verify, F1.2 sign-in/out, F1.3 reset, F1.4 Google | #4 (parent), #5, #6, #7, #9, #10 (#8 removed) |
+| 2 Onboarding & profile | F2.1 quiz, F2.2 profile/redo, F2.3 optional address | #13, #14, #15 |
+| 3 Checklist | F3.1 task library, F3.2 home, F3.3 task detail, F3.4 filtering, F3.5 dependencies, F3.6 status/personal tasks, F3.7 deadlines | #16–#22 |
+| 4 Guides & visits | F4.1 guide engine, F4.2 SIN guide, F4.3 visit pack | #23, #24, #55 |
+| 5 Assistant | F5.1 Ask tab, F5.2 answers/guardrails, F5.3 retrieval, F5.4 knowledge sync, F5.5 daily limit | #57, #47, #46, #45, #52 |
+| 6 Notifications | F6.1 7/3/1-day reminders, F6.2 next-step, F6.3 weekly summary + settings | #60, #61, #62 |
+| 7 Safety | F7.1 emergency page, F7.2 consulate row | #63, #64 |
+| 8 Trust | F8.1 was-this-helpful, F8.2 report a problem | #59, #48 |
+| 9 Admin | A1 tasks (#58), A2 places (#56), A3 schools & orgs (#50), A4 consulates (#64), A5 report queue (#48), A6 feedback ranking (#49), A7 assistant monitor (#52); gaps with no story: A8 admin access/roles, A9 guide step editor, A10 emergency contacts, A11 app settings | |
+
+**Build order (proposal):** Wave 0 foundations → Wave 1 auth, onboarding, full checklist with
+seeded tasks/schools → Wave 2 Google, address, guides, visit pack, emergency/consulates (seeded) →
+Wave 3 notifications, feedback/report capture, admin RBAC + A1–A4, A9–A11 → Wave 4 assistant
+(F5.x) and A5–A7. Student features are built against **seed data first**; admin screens follow.
+
+## 6. Data model (TechSpec §3)
+
+- **User:** id UUID, email (lowercase, unique), password_hash, is_verified, role
+  (`student | admin | org_member`), failed_login_attempts, lockout_until, timestamps.
+- **StudentProfile:** user_id, display_name?, school_id, program?, arrival_date, home_country
+  (ISO-3166 alpha-2), is_international, address? (**encrypted at rest**), address_lat/lng?.
+- **Task (21 attrs):** id, slug (unique natural key), title, short_description, full_description,
+  category (settling_in, legal_immigration, finance, health, ...), priority_group
+  (`do_now | do_soon | explore | later`), estimated_time_minutes, is_international_only,
+  target_schools (empty = all), place_id?, deadline_type (`arrival_relative | fixed_date | none`),
+  deadline_days_offset?, fixed_deadline_date?, required_documents (JSON list), source_url,
+  last_verified_at, is_active, created_by, updated_by. Office address/hours live on **Place**, not Task.
+- **TaskDependency:** (task_id, depends_on_task_id). Must stay a DAG.
+- **StudentTaskState:** student_id, task_id? (null for personal), is_personal, custom_title?,
+  status (`not_started | in_progress | applied | done`; `applied` only for application tasks),
+  due_date, completed_at?, is_dismissed, notes?.
+- **Place:** name, type (government, clinic, bank, campus_office, ...), address, lat/lng,
+  operating_hours (JSON 7-day), holiday_closures (JSON), phone, website, typical_wait_minutes?,
+  associated_schools, last_verified_at, is_active. Single source of truth for offices.
+- **GuidedApplication / GuideStep / StudentGuideProgress:** step types `info | question |
+  checklist | link_out`; content_payload JSON; prerequisite_rule JSON (e.g. no study permit).
+- **School:** name, short_name (DAL, SMU, MSVU, NSCC), city, website, includes_transit_pass
+  (informational only), is_active. **Organisation:** name, type, school_id, is_verified (admin-only).
+- **Consulate:** country_code, country_name, office_name, address, phone, email?, official_url, is_active.
+- **TaskFeedback** (one per student per task, is_helpful, comment ≤ 500), **ProblemReport**
+  (reason `wrong_information | scam | spam | harassment | other`, status `open | resolved |
+  dismissed`, action_taken, handled_by), **AssistantUnansweredLog** (normalized_query,
+  student_type, occurrence_count, last_asked_at, is_addressed).
+- **Audit log:** every admin change to tasks, guides, places, emergency data records user, time, diff.
+
+## 7. Business rules
+
+**Auth (F1):** email lowercased; password ≥ 8 chars with ≥ 1 letter and ≥ 1 number; hash with
+Argon2id or bcrypt (cost ≥ 12). Sign-up with an existing email gets a generic response (#6 owns
+sign-up copy; #5 owns sign-in). Verification link: 24 h, single use; resend cooldown 60 s;
+unverified users can use the app but get no reminder emails. Sign-in: one generic error for any
+bad credentials; 10 failures in 15 min → 15-min lockout ("Too many attempts"). "Remember me" =
+30-day refresh token; unticked = session ends with the browser. Reset link: 1 h, single use.
+Google sign-in links to an existing account after email verification. Admins are seeded by the
+team, single admin role, `/admin/*` refuses non-admins.
+
+**Onboarding/profile (F2):** five questions (school, program?, arrival date — future allowed,
+home country, international?), resumable mid-way. Changing arrival_date, school or
+is_international recalculates tasks, deadlines and locks. Address is optional, never shown to
+others, **never a prerequisite**.
+
+**Checklist (F3):**
+- Visible iff `is_active AND (NOT is_international_only OR student.is_international) AND
+  (target_schools empty OR student.school_id IN target_schools)`. Bus-pass visibility uses the
+  task's school list only.
+- Deadline = arrival_date + offset, or fixed date, or none. ≤ 3 days → warning (orange); past →
+  overdue (red) and promoted to `do_now`. Personal-task dates never move.
+- Locked if any prerequisite is not `done` or `applied`; changing a locked task's status is
+  allowed with a non-blocking warning. Unlocks/re-locks are immediate.
+- Cycle validation (DFS or Kahn) on every dependency write: admin edits and seed loading. Report
+  the cycle path.
+- Seed must include "Study permit" and "File taxes" tasks (#20 depends on them).
+
+**Guides (F4):** SIN guide has 6 steps with a study-permit branch; "no permit" cannot reach the
+application step; finishing sets SIN to `applied` and unlocks Bank account. Visit pack: documents
+(ticks shared with task), address + maps link, today's/tomorrow's hours, phone, typical wait,
+directions (open phone maps app with the address).
+
+**Assistant (F5):** answers only from admin-verified content with source links, never outside
+links; fallback "I don't have verified information" logs the question; fixed redirect for
+immigration/tax/legal advice; fallback contact depends on student type. Retrieval < 500 ms p95,
+answer ≤ 6 s; admin edits indexed within 5 min, nightly refresh, deactivated content removed,
+**never index student data**. Limit 30 questions/student/day (admin-configurable), resets at
+midnight Halifax time.
+
+**Notifications (F6):** one email each at T-7/T-3/T-1 days, never repeated, skipped if done,
+unverified, or muted. Next-step: one email + toast when completing a task unlocks others (not on
+undo). Weekly summary Monday 08:00 Halifax time. Three notification switches; RFC 8058 one-click
+unsubscribe without login. Settings (#62a) must exist before #60/#61.
+
+**Safety (F7):** sections 911, campus security (per school), mental-health crisis line, 811,
+non-emergency police; consulate by home_country else Global Affairs Canada link; offline-capable;
+emergency icon in the global header.
+
+**Feedback (F8):** one helpful/not-helpful per student per task (changeable), not on personal
+tasks; reporting the same thing twice updates the first report.
+
+## 8. Non-negotiables
+
+- **Never accept, log, or store SIN numbers or financial credentials**, including in guide responses.
+- Personal tasks are private: never in admin views, feedback ranking, telemetry, or the assistant index.
+- Address encrypted at rest; never shown to others.
+- All time logic (deadlines, daily limits, schedules) uses `America/Halifax` (`settings.tz`).
+- Generic auth errors (no account enumeration). Status codes: 400, 401, 403, 404, 409, 422, 429.
+
+## 9. Coding conventions
+
+- `async def` endpoints; async SQLAlchemy sessions via `Depends(get_db)`.
+- Explicit Pydantic v2 schemas for every input/output; `model_config = ConfigDict(from_attributes=True)`
+  for ORM serialization.
+- Business logic in `app/services/`; handlers in `app/api/v1/` stay thin.
+- Seed loaders are idempotent: upsert by natural key (`slug`, `short_name`, `country_code`).
+- MySQL portability: give every `String` a length (`String(255)`) because indexed VARCHARs need one;
+  use `sqlalchemy.Uuid` (stored as CHAR(32)) for UUID keys, `JSON` for JSON columns, and store
+  timestamps as UTC (MySQL DATETIME has no timezone; convert to `settings.tz` in services). DDL is
+  not transactional on MySQL, so a failed migration can leave partial changes. Keep migrations
+  small and reversible. Write upserts with `sqlalchemy.dialects.mysql.insert(...).on_duplicate_key_update`.
+- Every new route or service gets pytest coverage. Run `ruff check . && ruff format --check . && pytest`
+  before committing.
+- Reference GitLab issue numbers in commit messages (and in comments where it explains a rule).
+
+## 10. Open questions for Group 6 (defaults in use until answered)
+
+Q4 admin roles (default: seeded, single role) · Q5 bus-pass rule (task school list) · Q6 org
+member powers (badge only) · Q10 offices only in Places (yes) · Q11 add study permit / file taxes,
+drop address prerequisite (yes) · Q12 typical wait on Place (yes) · Q13 content owners and the
+15 consulate countries (unknown) · Q15 nearest office (maps link) · Q16 assistant provider and
+cost cap (unknown) · Q17 email only, Halifax time (yes) · Q19 account deletion (later).
+
+**Team decisions pending:** vector store for the assistant now that the DB is MySQL (options:
+embeddings in a MySQL JSON/BLOB column with in-app similarity, or a separate vector service).
+Whether the GitLab runner can reach `db-5308` for DB-backed tests against TEST.

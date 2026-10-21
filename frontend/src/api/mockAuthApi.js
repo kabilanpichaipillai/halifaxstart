@@ -1,0 +1,243 @@
+import { ApiError } from './ApiError';
+import { isValidEmail, isValidPassword, normalizeEmail } from '../validation/signup';
+import { readStorage, removeStorage, writeStorage } from '../utils/storage';
+import {
+  LOCKOUT_MINUTES,
+  LOGIN_ATTEMPT_LIMIT,
+  LOGIN_ATTEMPT_WINDOW_MINUTES,
+  REMEMBER_ME_DAYS,
+  RESEND_COOLDOWN_SECONDS,
+  VERIFICATION_LINK_HOURS,
+} from './constants';
+
+/*
+ * In-browser stand-in for the FastAPI auth endpoints until they are merged.
+ * It mirrors the HTTP contract in httpAuthApi.js. Passwords are never stored in plain text: only a
+ * salted PBKDF2 hash is kept (the real backend uses Argon2id/bcrypt). The session stands in for the
+ * backend's cookies: localStorage for 30 days with "Remember me", sessionStorage (ends with the
+ * browser) without it.
+ */
+
+export const SEEDED_EMAIL = 'existing@example.com';
+export const SEEDED_PASSWORD = 'abcd1234';
+
+const ACCOUNTS_KEY = 'hfx.mock.accounts';
+const TOKENS_KEY = 'hfx.mock.verificationTokens';
+const FAILED_LOGINS_KEY = 'hfx.mock.failedLogins';
+const SESSION_KEY = 'hfx.mock.session';
+
+const MINUTE_MS = 60 * 1000;
+const LATENCY_MS = import.meta.env.MODE === 'test' ? 0 : 400;
+const lastResendAt = new Map();
+
+function readJson(storage, key, fallback) {
+  try {
+    return JSON.parse(readStorage(storage, key)) ?? fallback;
+  } catch {
+    return fallback;
+  }
+}
+
+function writeJson(storage, key, value) {
+  writeStorage(storage, key, JSON.stringify(value));
+}
+
+async function simulateLatency() {
+  if (LATENCY_MS) await new Promise((resolve) => setTimeout(resolve, LATENCY_MS));
+}
+
+function toHex(buffer) {
+  return [...new Uint8Array(buffer)].map((byte) => byte.toString(16).padStart(2, '0')).join('');
+}
+
+function randomHex(bytes) {
+  return toHex(crypto.getRandomValues(new Uint8Array(bytes)));
+}
+
+async function hashPassword(password, salt) {
+  const key = await crypto.subtle.importKey(
+    'raw',
+    new TextEncoder().encode(password),
+    'PBKDF2',
+    false,
+    ['deriveBits'],
+  );
+  const bits = await crypto.subtle.deriveBits(
+    { name: 'PBKDF2', hash: 'SHA-256', salt: new TextEncoder().encode(salt), iterations: 10_000 },
+    key,
+    256,
+  );
+  return toHex(bits);
+}
+
+async function createAccount(password, isVerified) {
+  const salt = randomHex(16);
+  return { salt, passwordHash: await hashPassword(password, salt), isVerified };
+}
+
+async function loadAccounts() {
+  const accounts = readJson(localStorage, ACCOUNTS_KEY, null);
+  if (accounts) return accounts;
+  // A verified account so the duplicate-email message and log in can be tried straight away.
+  const seeded = { [SEEDED_EMAIL]: await createAccount(SEEDED_PASSWORD, true) };
+  writeJson(localStorage, ACCOUNTS_KEY, seeded);
+  return seeded;
+}
+
+function saveAccounts(accounts) {
+  writeJson(localStorage, ACCOUNTS_KEY, accounts);
+}
+
+function toUser(email, account) {
+  return { email, is_verified: Boolean(account?.isVerified) };
+}
+
+function startSession(email, rememberMe) {
+  endSession();
+  if (rememberMe) {
+    const expiresAt = Date.now() + REMEMBER_ME_DAYS * 24 * 60 * MINUTE_MS;
+    writeJson(localStorage, SESSION_KEY, { email, expiresAt });
+  } else {
+    writeJson(sessionStorage, SESSION_KEY, { email });
+  }
+}
+
+function endSession() {
+  removeStorage(localStorage, SESSION_KEY);
+  removeStorage(sessionStorage, SESSION_KEY);
+}
+
+function currentSessionEmail() {
+  const session =
+    readJson(sessionStorage, SESSION_KEY, null) ?? readJson(localStorage, SESSION_KEY, null);
+  if (!session?.email) return null;
+  if (session.expiresAt && session.expiresAt <= Date.now()) {
+    endSession();
+    return null;
+  }
+  return session.email;
+}
+
+function sendVerificationEmail(email, verb) {
+  // A new link replaces any earlier one; each link works once and expires after 24 hours.
+  const tokens = Object.fromEntries(
+    Object.entries(readJson(localStorage, TOKENS_KEY, {})).filter(([, t]) => t.email !== email),
+  );
+  const token = randomHex(16);
+  tokens[token] = { email, expiresAt: Date.now() + VERIFICATION_LINK_HOURS * 60 * MINUTE_MS };
+  writeJson(localStorage, TOKENS_KEY, tokens);
+  console.info(
+    `[mock] Verification email ${verb} to ${email} (link valid 24 h, single use): ` +
+      `${window.location.origin}/verify-email?token=${token}`,
+  );
+  return token;
+}
+
+export async function signUp({ email, password }) {
+  await simulateLatency();
+  const normalized = normalizeEmail(email);
+  if (!isValidEmail(normalized) || !isValidPassword(password)) {
+    throw new ApiError(422, 'Invalid email or password');
+  }
+
+  const accounts = await loadAccounts();
+  if (accounts[normalized]) throw new ApiError(409);
+
+  accounts[normalized] = await createAccount(password, false);
+  saveAccounts(accounts);
+  sendVerificationEmail(normalized, 'sent');
+  // Signing up also signs the student in (session ends with the browser).
+  startSession(normalized, false);
+  return toUser(normalized, accounts[normalized]);
+}
+
+export async function logIn({ email, password, rememberMe }) {
+  await simulateLatency();
+  const normalized = normalizeEmail(email);
+  const now = Date.now();
+  const failedLogins = readJson(localStorage, FAILED_LOGINS_KEY, {});
+  const record = failedLogins[normalized] ?? { failures: [], lockedUntil: 0 };
+
+  if (record.lockedUntil > now) {
+    throw new ApiError(429, 'Too many attempts', Math.ceil((record.lockedUntil - now) / 1000));
+  }
+
+  const accounts = await loadAccounts();
+  const account = accounts[normalized];
+  // Unknown emails and wrong passwords take the same path, so neither reveals which was wrong.
+  const passwordHash = await hashPassword(password, account?.salt ?? 'no-account');
+  if (account && passwordHash === account.passwordHash) {
+    delete failedLogins[normalized];
+    writeJson(localStorage, FAILED_LOGINS_KEY, failedLogins);
+    startSession(normalized, rememberMe);
+    return toUser(normalized, account);
+  }
+
+  const windowStart = now - LOGIN_ATTEMPT_WINDOW_MINUTES * MINUTE_MS;
+  const failures = [...record.failures.filter((at) => at > windowStart), now];
+  if (failures.length >= LOGIN_ATTEMPT_LIMIT) {
+    failedLogins[normalized] = { failures: [], lockedUntil: now + LOCKOUT_MINUTES * MINUTE_MS };
+    writeJson(localStorage, FAILED_LOGINS_KEY, failedLogins);
+    throw new ApiError(429, 'Too many attempts', LOCKOUT_MINUTES * 60);
+  }
+  failedLogins[normalized] = { failures, lockedUntil: 0 };
+  writeJson(localStorage, FAILED_LOGINS_KEY, failedLogins);
+  throw new ApiError(401, 'Invalid email or password');
+}
+
+export async function logOut() {
+  await simulateLatency();
+  endSession();
+  return null;
+}
+
+export async function getCurrentUser() {
+  await simulateLatency();
+  const email = currentSessionEmail();
+  const account = email ? (await loadAccounts())[email] : null;
+  if (!account) {
+    endSession();
+    throw new ApiError(401, 'Not signed in');
+  }
+  return toUser(email, account);
+}
+
+export async function verifyEmail(token) {
+  await simulateLatency();
+  const tokens = readJson(localStorage, TOKENS_KEY, {});
+  const entry = tokens[token];
+  if (!entry || entry.expiresAt <= Date.now()) {
+    throw new ApiError(400, 'This verification link is invalid or has expired');
+  }
+
+  delete tokens[token];
+  writeJson(localStorage, TOKENS_KEY, tokens);
+  const accounts = await loadAccounts();
+  if (!accounts[entry.email]) throw new ApiError(400, 'This verification link is invalid');
+  accounts[entry.email].isVerified = true;
+  saveAccounts(accounts);
+  return toUser(entry.email, accounts[entry.email]);
+}
+
+export async function resendVerification(email) {
+  await simulateLatency();
+  const normalized = normalizeEmail(email);
+  const elapsedMs = Date.now() - (lastResendAt.get(normalized) ?? -Infinity);
+  const cooldownMs = RESEND_COOLDOWN_SECONDS * 1000;
+  if (elapsedMs < cooldownMs) {
+    throw new ApiError(429, 'Too many requests', Math.ceil((cooldownMs - elapsedMs) / 1000));
+  }
+
+  lastResendAt.set(normalized, Date.now());
+  // Same 202 whether or not the email is registered or already verified (no account enumeration).
+  const account = (await loadAccounts())[normalized];
+  if (account && !account.isVerified) sendVerificationEmail(normalized, 're-sent');
+  return null;
+}
+
+/** Test helper: forget accounts, tokens, sessions, failed logins and resend timestamps. */
+export function resetMockAuth() {
+  lastResendAt.clear();
+  for (const key of [ACCOUNTS_KEY, TOKENS_KEY, FAILED_LOGINS_KEY]) removeStorage(localStorage, key);
+  endSession();
+}
