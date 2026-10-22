@@ -21,15 +21,24 @@ from app.core.security import create_access_token
 from app.models import User
 from app.schemas.auth import (
     AuthUser,
+    ForgotPasswordRequest,
     LoginRequest,
     MessageResponse,
+    ResetPasswordRequest,
+    ResetTokenRequest,
     SessionResponse,
     SignupRequest,
     VerifyEmailRequest,
 )
 from app.services import auth as auth_service
+from app.services import password_reset as reset_service
 from app.services import sessions as session_service
-from app.services.email import EmailSender, get_email_sender, send_verification_email
+from app.services.email import (
+    EmailSender,
+    get_email_sender,
+    send_password_reset_email,
+    send_verification_email,
+)
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 
@@ -225,3 +234,58 @@ async def verify_email(body: VerifyEmailRequest, db: DbSession) -> AuthUser:
     except auth_service.InvalidVerificationTokenError:
         raise HTTPException(status.HTTP_400_BAD_REQUEST, detail=INVALID_LINK) from None
     return AuthUser.model_validate(user)
+
+
+@router.post(
+    "/forgot-password",
+    response_model=MessageResponse,
+    status_code=status.HTTP_202_ACCEPTED,
+)
+async def forgot_password(
+    body: ForgotPasswordRequest,
+    background_tasks: BackgroundTasks,
+    db: DbSession,
+    sender: Sender,
+) -> MessageResponse:
+    """Email a reset link (#9). Same 202 whether or not the email has an account."""
+    issued = await reset_service.request_password_reset(db, body.email)
+    if issued is not None:
+        user, token = issued
+        background_tasks.add_task(send_password_reset_email, sender, user.email, token)
+    return MessageResponse(message="If an account uses that email, we've sent a link")
+
+
+@router.post(
+    "/reset-password/check",
+    status_code=status.HTTP_204_NO_CONTENT,
+    responses={400: {"description": INVALID_LINK}},
+)
+async def check_reset_password_link(body: ResetTokenRequest, db: DbSession) -> None:
+    """Whether the reset link still works, so the page can show the form or "no longer works"."""
+    try:
+        await reset_service.check_reset_token(db, body.token)
+    except reset_service.InvalidResetTokenError:
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, detail=INVALID_LINK) from None
+
+
+@router.post(
+    "/reset-password",
+    response_model=SessionResponse,
+    responses={400: {"description": INVALID_LINK}},
+)
+async def reset_password(
+    body: ResetPasswordRequest, request: Request, response: Response, db: DbSession
+) -> SessionResponse:
+    """Set a new password with the link from the email, then sign the student in (#9).
+
+    The link works once. Other sessions are signed out. There is no "Remember me" on this page,
+    so the new session ends with the browser.
+    """
+    ip = request.client.host if request.client else None
+    try:
+        user = await reset_service.reset_password(db, body.token, body.password, ip)
+    except reset_service.InvalidResetTokenError:
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, detail=INVALID_LINK) from None
+
+    session = await session_service.start_session(db, user, remember_me=False)
+    return _set_session_cookies(response, session)

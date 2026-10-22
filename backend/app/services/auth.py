@@ -12,7 +12,8 @@ from app.core.config import get_settings
 from app.core.security import generate_url_token, hash_password, hash_token
 from app.models import EmailToken, User
 
-# email_tokens holds both verify and reset links (ERD); this module only issues verify ones.
+# email_tokens holds both verify and reset links (ERD); this module only issues verify ones
+# (reset links are in password_reset.py).
 VERIFY_PURPOSE = "verify"
 
 

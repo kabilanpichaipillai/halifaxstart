@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom';
 
-// Stand-in for public screens owned by other stories (reset #7, Google #10, emergency #63).
+// Stand-in for public screens owned by other stories (Google #10, emergency #63).
 export default function PlaceholderPage({ title, description }) {
   return (
     <main className="screen">

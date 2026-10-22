@@ -1,9 +1,12 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
+  checkResetToken,
   getCurrentUser,
   logIn,
   logOut,
+  requestPasswordReset,
   resendVerification,
+  resetPassword,
   signUp,
   verifyEmail,
 } from './httpAuthApi';
@@ -103,5 +106,30 @@ describe('HTTP auth API (backend contract)', () => {
       ['/api/v1/auth/verify-email', { token: 'token123' }],
       ['/api/v1/auth/resend-verification', { email: 'a@dal.ca' }],
     ]);
+  });
+
+  it('requests, checks and uses a password reset link against the documented paths', async () => {
+    const fetchMock = mockFetch(new Response(null, { status: 202 }));
+    await requestPasswordReset('a@dal.ca');
+    fetchMock.mockResolvedValueOnce(new Response(null, { status: 204 }));
+    await checkResetToken('token123');
+    fetchMock.mockResolvedValueOnce(respond(200, { email: 'a@dal.ca', is_verified: true }));
+    await expect(resetPassword({ token: 'token123', password: 'newpass99' })).resolves.toEqual({
+      email: 'a@dal.ca',
+      is_verified: true,
+    });
+
+    const calls = fetchMock.mock.calls.map(([url, options]) => [url, JSON.parse(options.body)]);
+    expect(calls).toEqual([
+      ['/api/v1/auth/forgot-password', { email: 'a@dal.ca' }],
+      ['/api/v1/auth/reset-password/check', { token: 'token123' }],
+      ['/api/v1/auth/reset-password', { token: 'token123', password: 'newpass99' }],
+    ]);
+  });
+
+  it('rejects with 400 when a reset link is used, expired or invalid', async () => {
+    mockFetch(respond(400, { detail: 'This link no longer works' }));
+
+    await expect(checkResetToken('old')).rejects.toMatchObject({ status: 400 });
   });
 });

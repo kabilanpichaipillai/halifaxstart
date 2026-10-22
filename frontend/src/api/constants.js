@@ -11,3 +11,6 @@ export const REMEMBER_ME_DAYS = 30;
 export const LOGIN_ATTEMPT_LIMIT = 10;
 export const LOGIN_ATTEMPT_WINDOW_MINUTES = 15;
 export const LOCKOUT_MINUTES = 15;
+
+// #9: the password reset link works once and expires after 1 hour.
+export const RESET_LINK_HOURS = 1;

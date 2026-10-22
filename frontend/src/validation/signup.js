@@ -38,6 +38,13 @@ export function validateSignUp({ email, password, confirmPassword }) {
   if (!email.trim()) errors.email = MESSAGES.emailRequired;
   else if (!isValidEmail(email)) errors.email = MESSAGES.emailInvalid;
 
+  return { ...errors, ...validateNewPassword({ password, confirmPassword }) };
+}
+
+/** #9: Set new password uses the same password rule and confirm check as sign-up. */
+export function validateNewPassword({ password, confirmPassword }) {
+  const errors = {};
+
   if (!isValidPassword(password)) errors.password = MESSAGES.passwordRule;
 
   if (!confirmPassword) errors.confirmPassword = MESSAGES.confirmRequired;

@@ -42,6 +42,10 @@ class Settings(BaseSettings):
     cookie_secure: bool = False
     verification_token_hours: int = 24
     verification_resend_seconds: int = 60
+    # Password reset (#9): the link works once for 1 hour (Q7 default). A repeat request for the
+    # same email inside the cooldown sends nothing but still gets the same 202.
+    reset_token_hours: int = 1
+    reset_request_cooldown_seconds: int = 60
 
     # Base URL of the student web app, used to build links in emails (/verify-email?token=...).
     frontend_url: str = "http://localhost:5173"

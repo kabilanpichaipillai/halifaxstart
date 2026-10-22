@@ -5,6 +5,8 @@ import SignUpPage from './pages/SignUpPage';
 import CheckEmailPage from './pages/CheckEmailPage';
 import LoginPage from './pages/LoginPage';
 import VerifyEmailPage from './pages/VerifyEmailPage';
+import ForgotPasswordPage from './pages/ForgotPasswordPage';
+import ResetPasswordPage from './pages/ResetPasswordPage';
 import ProfilePage from './pages/ProfilePage';
 import ComingSoonPage from './pages/ComingSoonPage';
 import PlaceholderPage from './pages/PlaceholderPage';
@@ -25,15 +27,9 @@ export default function App() {
       <Route element={<GuestOnly />}>
         <Route path="/login" element={<LoginPage />} />
       </Route>
-      <Route
-        path="/forgot-password"
-        element={
-          <PlaceholderPage
-            title="Forgot password"
-            description="Resetting your password is coming soon (#7)."
-          />
-        }
-      />
+      {/* #9: not guest-only, so a reset link still works in a browser that is signed in. */}
+      <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+      <Route path="/reset-password" element={<ResetPasswordPage />} />
       <Route
         path="/auth/google"
         element={
