@@ -30,5 +30,13 @@
     "website": "https://www.nscc.ca",
     "includes_transit_pass": false,
     "is_active": true
+  },
+   {
+    "short_name": "Other",
+    "name": "null",
+    "city": "null",
+    "website": "null",
+    "includes_transit_pass": false,
+    "is_active": true
   }
 ]
