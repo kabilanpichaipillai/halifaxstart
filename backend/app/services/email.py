@@ -86,3 +86,29 @@ async def send_verification_email(sender: EmailSender, to: str, token: str) -> N
     except Exception as exc:
         # The student can still use Resend. Log the failure type only: the body holds the link.
         logger.error("Verification email could not be sent: %s", type(exc).__name__)
+
+
+def reset_link(token: str) -> str:
+    base = get_settings().frontend_url.rstrip("/")
+    return f"{base}/reset-password?{urlencode({'token': token})}"
+
+
+async def send_password_reset_email(sender: EmailSender, to: str, token: str) -> None:
+    hours = get_settings().reset_token_hours
+    email = OutgoingEmail(
+        to=to,
+        subject="Reset your HfxStart password",
+        body=(
+            "Someone asked to reset the password for your HfxStart account.\n\n"
+            "Choose a new password here:\n"
+            f"{reset_link(token)}\n\n"
+            f"This link works once and expires in {hours} hour{'' if hours == 1 else 's'}. "
+            "If it has expired, use Forgot password in the app to get a new one.\n\n"
+            "If you didn't ask for this, you can ignore this email; your password stays the same.\n"
+        ),
+    )
+    try:
+        await sender.send(email)
+    except Exception as exc:
+        # The student can ask again. Log the failure type only: the body holds the link.
+        logger.error("Password reset email could not be sent: %s", type(exc).__name__)

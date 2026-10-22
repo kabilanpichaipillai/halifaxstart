@@ -15,6 +15,13 @@ import { ApiError } from './ApiError';
  *        400 when the link is invalid, already used, or older than 24 hours
  *   POST /api/v1/auth/resend-verification  {email} -> 202
  *        429 with Retry-After (seconds) during the 60 s cooldown
+ *   POST /api/v1/auth/forgot-password      {email} -> 202, whether or not the email has an account
+ *        (no account enumeration); emails a reset link that works once and expires after 1 hour
+ *   POST /api/v1/auth/reset-password/check {token} -> 204 while the link can still be used
+ *        400 when the link is invalid, already used, or older than 1 hour (doesn't use it up)
+ *   POST /api/v1/auth/reset-password       {token, password} -> 200 {email, is_verified}
+ *        uses up the link, signs the student in (browser-session cookie) and ends their other
+ *        sessions; 400 for an invalid/used/expired link, 422 when the password breaks the rule
  */
 async function request(method, path, body) {
   const response = await fetch(`/api/v1/auth${path}`, {
@@ -54,4 +61,16 @@ export function verifyEmail(token) {
 
 export function resendVerification(email) {
   return request('POST', '/resend-verification', { email });
+}
+
+export function requestPasswordReset(email) {
+  return request('POST', '/forgot-password', { email });
+}
+
+export function checkResetToken(token) {
+  return request('POST', '/reset-password/check', { token });
+}
+
+export function resetPassword({ token, password }) {
+  return request('POST', '/reset-password', { token, password });
 }

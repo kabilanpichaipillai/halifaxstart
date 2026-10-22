@@ -7,6 +7,7 @@ import {
   LOGIN_ATTEMPT_WINDOW_MINUTES,
   REMEMBER_ME_DAYS,
   RESEND_COOLDOWN_SECONDS,
+  RESET_LINK_HOURS,
   VERIFICATION_LINK_HOURS,
 } from './constants';
 
@@ -23,6 +24,7 @@ export const SEEDED_PASSWORD = 'abcd1234';
 
 const ACCOUNTS_KEY = 'hfx.mock.accounts';
 const TOKENS_KEY = 'hfx.mock.verificationTokens';
+const RESET_TOKENS_KEY = 'hfx.mock.resetTokens';
 const FAILED_LOGINS_KEY = 'hfx.mock.failedLogins';
 const SESSION_KEY = 'hfx.mock.session';
 
@@ -235,9 +237,69 @@ export async function resendVerification(email) {
   return null;
 }
 
+export async function requestPasswordReset(email) {
+  await simulateLatency();
+  const normalized = normalizeEmail(email);
+  // Same 202 whether or not the email has an account, so nobody can fish for registered emails.
+  if (!(await loadAccounts())[normalized]) return null;
+
+  // A new link replaces any earlier one; each link works once and expires after 1 hour.
+  const tokens = Object.fromEntries(
+    Object.entries(readJson(localStorage, RESET_TOKENS_KEY, {})).filter(
+      ([, t]) => t.email !== normalized,
+    ),
+  );
+  const token = randomHex(16);
+  tokens[token] = { email: normalized, expiresAt: Date.now() + RESET_LINK_HOURS * 60 * MINUTE_MS };
+  writeJson(localStorage, RESET_TOKENS_KEY, tokens);
+  console.info(
+    `[mock] Password reset email sent to ${normalized} (link valid 1 h, single use): ` +
+      `${window.location.origin}/reset-password?token=${token}`,
+  );
+  return null;
+}
+
+function usableResetToken(token) {
+  const tokens = readJson(localStorage, RESET_TOKENS_KEY, {});
+  const entry = tokens[token];
+  if (!entry || entry.expiresAt <= Date.now()) {
+    throw new ApiError(400, 'This reset link is invalid or has expired');
+  }
+  return { tokens, entry };
+}
+
+export async function checkResetToken(token) {
+  await simulateLatency();
+  usableResetToken(token);
+  return null;
+}
+
+export async function resetPassword({ token, password }) {
+  await simulateLatency();
+  const { tokens, entry } = usableResetToken(token);
+  if (!isValidPassword(password)) throw new ApiError(422, 'Invalid password');
+
+  delete tokens[token];
+  writeJson(localStorage, RESET_TOKENS_KEY, tokens);
+  const accounts = await loadAccounts();
+  if (!accounts[entry.email]) throw new ApiError(400, 'This reset link is invalid');
+  const { isVerified } = accounts[entry.email];
+  accounts[entry.email] = await createAccount(password, isVerified);
+  saveAccounts(accounts);
+
+  // A new password also clears any lockout from the failed attempts that led here.
+  const failedLogins = readJson(localStorage, FAILED_LOGINS_KEY, {});
+  delete failedLogins[entry.email];
+  writeJson(localStorage, FAILED_LOGINS_KEY, failedLogins);
+  startSession(entry.email, false);
+  return toUser(entry.email, accounts[entry.email]);
+}
+
 /** Test helper: forget accounts, tokens, sessions, failed logins and resend timestamps. */
 export function resetMockAuth() {
   lastResendAt.clear();
-  for (const key of [ACCOUNTS_KEY, TOKENS_KEY, FAILED_LOGINS_KEY]) removeStorage(localStorage, key);
+  for (const key of [ACCOUNTS_KEY, TOKENS_KEY, RESET_TOKENS_KEY, FAILED_LOGINS_KEY]) {
+    removeStorage(localStorage, key);
+  }
   endSession();
 }

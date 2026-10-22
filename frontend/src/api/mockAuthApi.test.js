@@ -1,9 +1,12 @@
 import { describe, expect, it, vi } from 'vitest';
 import {
+  checkResetToken,
   getCurrentUser,
   logIn,
   logOut,
+  requestPasswordReset,
   resendVerification,
+  resetPassword,
   SEEDED_EMAIL,
   SEEDED_PASSWORD,
   signUp,
@@ -129,6 +132,55 @@ describe('mock auth API', () => {
     const lateToken = lastVerificationToken();
     vi.advanceTimersByTime(24 * 60 * 60 * 1000 + 1);
     await expect(verifyEmail(lateToken)).rejects.toMatchObject({ status: 400 });
+  });
+
+  it('answers a reset request the same way for unknown emails and sends no link', async () => {
+    await expect(requestPasswordReset('nobody@dal.ca')).resolves.toBeNull();
+    expect(console.info).not.toHaveBeenCalled();
+
+    await expect(requestPasswordReset(SEEDED_EMAIL.toUpperCase())).resolves.toBeNull();
+    expect(console.info).toHaveBeenCalledTimes(1);
+  });
+
+  it('resets the password once with a link that expires after 1 hour', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    await requestPasswordReset(SEEDED_EMAIL);
+    const token = lastVerificationToken();
+
+    await expect(checkResetToken(token)).resolves.toBeNull();
+    await expect(resetPassword({ token, password: 'short' })).rejects.toMatchObject({
+      status: 422,
+    });
+    await expect(resetPassword({ token, password: 'newpass99' })).resolves.toEqual({
+      email: SEEDED_EMAIL,
+      is_verified: true,
+    });
+    await expect(getCurrentUser()).resolves.toMatchObject({ email: SEEDED_EMAIL });
+    await expect(checkResetToken(token)).rejects.toMatchObject({ status: 400 });
+    await expect(resetPassword({ token, password: 'other1234' })).rejects.toMatchObject({
+      status: 400,
+    });
+
+    await expect(
+      logIn({ email: SEEDED_EMAIL, password: SEEDED_PASSWORD, rememberMe: false }),
+    ).rejects.toMatchObject({ status: 401 });
+    await expect(
+      logIn({ email: SEEDED_EMAIL, password: 'newpass99', rememberMe: false }),
+    ).resolves.toMatchObject({ email: SEEDED_EMAIL });
+
+    await requestPasswordReset(SEEDED_EMAIL);
+    const lateToken = lastVerificationToken();
+    vi.advanceTimersByTime(60 * 60 * 1000 + 1);
+    await expect(checkResetToken(lateToken)).rejects.toMatchObject({ status: 400 });
+  });
+
+  it('replaces an earlier reset link with the newest one', async () => {
+    await requestPasswordReset(SEEDED_EMAIL);
+    const first = lastVerificationToken();
+    await requestPasswordReset(SEEDED_EMAIL);
+
+    await expect(checkResetToken(first)).rejects.toMatchObject({ status: 400 });
+    await expect(checkResetToken(lastVerificationToken())).resolves.toBeNull();
   });
 
   it('refuses a resend within 60 seconds of the previous one', async () => {

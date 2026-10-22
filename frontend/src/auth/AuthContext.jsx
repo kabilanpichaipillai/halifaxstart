@@ -69,9 +69,17 @@ export function AuthProvider({ children }) {
     return verified;
   }, [applyUser]);
 
+  // #9: saving a new password also signs the student in.
+  const resetPassword = useCallback(async (input) => {
+    const signedIn = toUser(await authApi.resetPassword(input));
+    setLoggedOut(false);
+    applyUser(signedIn);
+    return signedIn;
+  }, [applyUser]);
+
   const value = useMemo(
-    () => ({ user, loading, loggedOut, signUp, logIn, logOut, verifyEmail }),
-    [user, loading, loggedOut, signUp, logIn, logOut, verifyEmail],
+    () => ({ user, loading, loggedOut, signUp, logIn, logOut, verifyEmail, resetPassword }),
+    [user, loading, loggedOut, signUp, logIn, logOut, verifyEmail, resetPassword],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

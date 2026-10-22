@@ -26,8 +26,16 @@ npm run build
   Emergency icon in the header, a "Please verify your email to use reminders." banner with **Resend email** until the email is
   verified (wireframe F), and the bottom navigation. **Log out** is at the bottom of the Profile menu (wireframe G). Signed-out visitors are
   sent to `/login` and brought back afterwards.
-- `/auth/google`, `/forgot-password` and the checklist/Ask content are placeholders for #10, #7,
-  #17 and #57.
+- `/forgot-password` (#9, wireframe page 6): "Reset your password", an email field and **Send
+  reset link**, with **Back to sign in** in the top bar. After sending, the form is replaced by
+  "If an account uses that email, we've sent a link." whether or not the email has an account (no
+  account enumeration). The mock logs the reset link to the console.
+- `/reset-password?token=…` (#9, wireframe page 7): "Choose a new password" with **New password**
+  and **Confirm new password**. The link works once and expires after 1 hour. It is checked first;
+  an expired or used link shows "This link no longer works" with a link back to Forgot password
+  instead of the form. **Save and sign in** uses the sign-up password rule, signs the student in
+  (session ends with the browser) and opens the checklist.
+- `/auth/google` and the checklist/Ask content are placeholders for #10, #17 and #57.
 
 ## Emergency (#63)
 
