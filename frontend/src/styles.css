@@ -958,3 +958,232 @@ body {
     padding-top: 56px;
   }
 }
+
+/* #17 checklist home (wireframe p. 21): header with progress, then four collapsible groups. */
+:root {
+  --color-warning: #9a4a00;
+}
+
+.checklist {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.checklist__header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 8px 16px;
+}
+
+.checklist__summary {
+  flex: 1 1 220px;
+  min-width: 0;
+}
+
+.checklist__greeting {
+  margin: 0 0 8px;
+  font-size: 1.625rem;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.checklist__progress {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.checklist__progress-label {
+  flex: none;
+  font-size: 0.9375rem;
+}
+
+.checklist__progress-track {
+  flex: 1;
+  height: 8px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--color-disabled-bg);
+}
+
+.checklist__progress-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: var(--color-primary);
+  transition: width 0.2s ease-out;
+}
+
+.checklist__tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 16px;
+}
+
+.checklist__add,
+.checklist__retry {
+  width: auto;
+  min-height: 44px;
+  padding: 8px 18px;
+}
+
+.checklist__notice {
+  margin: 0;
+}
+
+.checklist__notice:empty {
+  display: none;
+}
+
+.checklist__hint {
+  margin-top: 4px;
+}
+
+.checklist-group {
+  border: 1px solid var(--color-disabled-bg);
+  border-radius: var(--radius-input);
+  overflow: hidden;
+}
+
+.checklist-group__heading {
+  margin: 0;
+  font-size: 1rem;
+}
+
+.checklist-group__toggle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 48px;
+  padding: 8px 12px;
+  border: 0;
+  background: var(--color-page);
+  color: var(--color-text);
+  font: inherit;
+  font-weight: 700;
+  text-align: left;
+  cursor: pointer;
+}
+
+.checklist-group__toggle:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: -2px;
+}
+
+.checklist-group__caret {
+  width: 1em;
+}
+
+.checklist-group__count {
+  color: var(--color-muted);
+  font-weight: 500;
+}
+
+.checklist-group__list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.checklist-group__empty {
+  margin: 0;
+  padding: 12px;
+  color: var(--color-muted);
+  font-size: 0.9375rem;
+}
+
+.task-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 0 12px;
+  border-top: 1px solid var(--color-disabled-bg);
+}
+
+.task-row__check {
+  flex: none;
+  margin-top: 14px;
+  cursor: pointer;
+}
+
+.task-row__link {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  padding: 12px 0;
+  color: var(--color-text);
+  text-decoration: none;
+}
+
+.task-row__link:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+.task-row__heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.task-row--done .task-row__title {
+  color: var(--color-muted);
+  text-decoration: line-through;
+}
+
+.task-row__lock {
+  flex: none;
+  color: var(--color-muted);
+}
+
+.task-row__blocked {
+  color: var(--color-muted);
+  font-size: 0.875rem;
+}
+
+.task-row__meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 16px;
+  color: var(--color-muted);
+  font-size: 0.875rem;
+}
+
+.task-row__due--overdue {
+  color: var(--color-error);
+  font-weight: 700;
+}
+
+.task-row__due--warning {
+  color: var(--color-warning);
+  font-weight: 700;
+}
+
+.chip,
+.tag {
+  padding: 1px 6px;
+  border-radius: 4px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  line-height: 1.4;
+}
+
+.chip--overdue {
+  background: var(--color-error);
+  color: #ffffff;
+}
+
+.tag {
+  border: 1px solid var(--color-border);
+  color: var(--color-muted);
+  font-weight: 500;
+}
