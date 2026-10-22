@@ -7,6 +7,8 @@ import { ApiError } from './ApiError';
  *        signs the student in; 409 for an email that can't be used (generic), 422 invalid input
  *   POST /api/v1/auth/login                {email, password, remember_me} -> 200 {email, is_verified}
  *        401 for any bad credentials (generic); 429 + Retry-After after 10 failures in 15 minutes
+ *   POST /api/v1/auth/refresh              -> 200 {email, is_verified}, rotates the refresh cookie
+ *        401 when the session has expired or was logged out (cookies cleared)
  *   POST /api/v1/auth/logout               -> 204, clears the session cookies
  *   GET  /api/v1/auth/me                   -> 200 {email, is_verified}, 401 when not signed in
  *   POST /api/v1/auth/verify-email         {token} -> 200 {email, is_verified: true}

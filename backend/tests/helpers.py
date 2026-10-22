@@ -5,7 +5,7 @@ from httpx import AsyncClient, Response
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.models import EmailToken
+from app.models import EmailToken, LoginAttempt
 from app.services.email import OutgoingEmail
 
 VALID_PASSWORD = "maple2026"
@@ -46,4 +46,46 @@ async def age_tokens(db: AsyncSession, by: timedelta) -> None:
     for record in await db.scalars(select(EmailToken)):
         record.created_at -= by
         record.expires_at -= by
+    await db.commit()
+
+
+async def log_in(
+    client: AsyncClient,
+    email: str = "student@dal.ca",
+    password: str = VALID_PASSWORD,
+    remember_me: bool = False,
+) -> Response:
+    return await client.post(
+        "/api/v1/auth/login",
+        json={"email": email, "password": password, "remember_me": remember_me},
+    )
+
+
+async def refresh(client: AsyncClient, token: str | None = None) -> Response:
+    """Refresh with the cookie jar, or with only `token` as the refresh cookie when given."""
+    if token is None:
+        return await client.post("/api/v1/auth/refresh")
+    client.cookies.clear()
+    return await client.post("/api/v1/auth/refresh", headers={"Cookie": f"refresh_token={token}"})
+
+
+async def me(client: AsyncClient) -> Response:
+    return await client.get("/api/v1/auth/me")
+
+
+def close_browser(client: AsyncClient) -> None:
+    """Drop cookies without an expiry, as a browser does when it closes."""
+    client.cookies.jar.clear_session_cookies()
+
+
+def set_cookie_header(response: Response, name: str) -> str:
+    headers = [h for h in response.headers.get_list("set-cookie") if h.startswith(f"{name}=")]
+    assert len(headers) == 1, f"expected one Set-Cookie for {name}"
+    return headers[0]
+
+
+async def age_login_attempts(db: AsyncSession, by: timedelta) -> None:
+    """Move every recorded log-in attempt back in time."""
+    for attempt in await db.scalars(select(LoginAttempt)):
+        attempt.attempted_at -= by
     await db.commit()

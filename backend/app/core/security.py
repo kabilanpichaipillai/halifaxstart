@@ -16,7 +16,6 @@ _password_hasher = PasswordHasher()
 
 JWT_ALGORITHM = "HS256"
 ACCESS_TOKEN_TYPE = "access"
-REFRESH_TOKEN_TYPE = "refresh"
 
 
 def hash_password(password: str) -> str:
@@ -55,12 +54,6 @@ def _create_jwt(user_id: int, token_type: str, lifetime: timedelta) -> str:
 def create_access_token(user_id: int) -> str:
     return _create_jwt(
         user_id, ACCESS_TOKEN_TYPE, timedelta(minutes=get_settings().access_token_minutes)
-    )
-
-
-def create_refresh_token(user_id: int) -> str:
-    return _create_jwt(
-        user_id, REFRESH_TOKEN_TYPE, timedelta(days=get_settings().refresh_token_days)
     )
 
 

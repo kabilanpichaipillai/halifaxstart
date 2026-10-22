@@ -27,10 +27,17 @@ class Settings(BaseSettings):
     # All deadlines, daily limits and scheduled jobs run on Halifax time (PRD Q17).
     timezone: str = "America/Halifax"
 
-    # Auth (#4, #6). Short-lived access JWTs; the refresh token lives in an HttpOnly cookie.
+    # Auth (#4, #5, #6). Short-lived access JWTs; the refresh token lives in an HttpOnly cookie.
     secret_key: str = DEV_SECRET_KEY
     access_token_minutes: int = 15
+    # Refresh-token lifetime counted from log in; rotation does not extend it. "Remember me"
+    # keeps the student signed in for up to 30 days. Without it the cookie ends with the browser,
+    # and the server also caps the token in case the browser restores the session (#5).
     refresh_token_days: int = 30
+    session_refresh_hours: int = 24
+    # Lockout: this many failed log ins for one email within the window -> 429 (#5).
+    login_max_failures: int = 10
+    login_window_minutes: int = 15
     # Secure cookies need HTTPS; the course VM is served over plain HTTP for now.
     cookie_secure: bool = False
     verification_token_hours: int = 24

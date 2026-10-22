@@ -97,6 +97,7 @@ the backend (30-day refresh cookie with `remember_me`, browser-session cookie wi
 |---|---|---|
 | `POST /api/v1/auth/signup` `{email, password}` | `201 {email, is_verified}` (lowercased), signs in | `409` email can't be used (generic), `422` invalid |
 | `POST /api/v1/auth/login` `{email, password, remember_me}` | `200 {email, is_verified}` | `401` generic, `429` + `Retry-After` after 10 failures in 15 min |
+| `POST /api/v1/auth/refresh` | `200 {email, is_verified}`, replaces the refresh cookie | `401` session expired or logged out |
 | `POST /api/v1/auth/logout` | `204`, clears the cookies | |
 | `GET /api/v1/auth/me` | `200 {email, is_verified}` | `401` not signed in |
 | `POST /api/v1/auth/verify-email` `{token}` | `200 {email, is_verified: true}` | `400` invalid, used or expired |

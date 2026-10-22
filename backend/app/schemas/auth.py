@@ -64,6 +64,21 @@ class SignupRequest(BaseModel):
         return value
 
 
+class LoginRequest(BaseModel):
+    """Log-in form (#5). No password rules here: any wrong password gets the same 401."""
+
+    model_config = ConfigDict(populate_by_name=True)
+
+    email: str = Field(min_length=1, max_length=255)
+    password: str = Field(min_length=1, max_length=PASSWORD_MAX_LENGTH)
+    remember_me: bool = Field(default=False, alias="rememberMe")
+
+    @field_validator("email")
+    @classmethod
+    def _normalise_email(cls, value: str) -> str:
+        return value.strip().lower()
+
+
 class VerifyEmailRequest(BaseModel):
     token: str = Field(min_length=1, max_length=255)
 
@@ -78,7 +93,9 @@ class AuthUser(BaseModel):
     is_verified: bool
 
 
-class SignupResponse(AuthUser):
+class SessionResponse(AuthUser):
+    """Returned when a session starts or is refreshed (sign-up, log in, refresh)."""
+
     access_token: str
     token_type: str = "bearer"
 
