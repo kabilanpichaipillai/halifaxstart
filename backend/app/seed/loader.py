@@ -5,7 +5,8 @@ from typing import Any
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.models import Base, Consulate, EmergencyContact
+# from app.models import Base, Consulate, EmergencyContact
+from app.models import Base, Consulate, EmergencyContact, School
 
 DATA_DIR = Path(__file__).parent / "data"
 
@@ -35,6 +36,11 @@ async def upsert(db: AsyncSession, model: type[Base], key: str, rows: list[dict[
     return len(rows)
 
 
+async def load_schools(db: AsyncSession) -> int:
+    """#113: the schools students pick in onboarding. Matched on short_name."""
+    return await upsert(db, School, "short_name", read_seed("schools.json"))
+
+
 async def load_emergency_contacts(db: AsyncSession) -> int:
     """#63: the Halifax-wide numbers. Campus rows come with schools (#126)."""
     return await upsert(db, EmergencyContact, "slug", read_seed("emergency_contacts.json"))
@@ -51,6 +57,7 @@ async def load_consulates(db: AsyncSession) -> int:
 
 async def load_all(db: AsyncSession) -> dict[str, int]:
     counts = {
+        "schools": await load_schools(db),
         "emergency_contacts": await load_emergency_contacts(db),
         "consulates": await load_consulates(db),
     }
