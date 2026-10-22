@@ -55,14 +55,17 @@ describe('mock auth API', () => {
   });
 
   it('answers a wrong password and an unknown email the same way', async () => {
-    const wrongPassword = logIn({ email: SEEDED_EMAIL, password: 'wrong1234', rememberMe: false });
-    const unknownEmail = logIn({ email: 'nobody@dal.ca', password: SEEDED_PASSWORD });
-
-    await expect(wrongPassword).rejects.toMatchObject({
+    // Await each call before starting the next: a second promise created up front rejects
+    // before a handler is attached and Vitest reports it as an unhandled rejection.
+    await expect(
+      logIn({ email: SEEDED_EMAIL, password: 'wrong1234', rememberMe: false }),
+    ).rejects.toMatchObject({
       status: 401,
       message: 'Invalid email or password',
     });
-    await expect(unknownEmail).rejects.toMatchObject({
+    await expect(
+      logIn({ email: 'nobody@dal.ca', password: SEEDED_PASSWORD }),
+    ).rejects.toMatchObject({
       status: 401,
       message: 'Invalid email or password',
     });
