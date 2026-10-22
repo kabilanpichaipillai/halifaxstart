@@ -5,6 +5,7 @@ from app.models.emergency_contact import EmergencyContact
 from app.models.login_attempt import LoginAttempt
 from app.models.refresh_token import RefreshToken
 from app.models.schools import School
+from app.models.student_profile import StudentProfile
 from app.models.user import User
 
 __all__ = [
@@ -15,5 +16,6 @@ __all__ = [
     "LoginAttempt",
     "RefreshToken",
     "School",
+    "StudentProfile",
     "User",
 ]

@@ -1,0 +1,109 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { ApiError, checklistApi } from '../api';
+
+function sameTask(a, b) {
+  return a.id === b.id && a.is_personal === b.is_personal;
+}
+
+function taskKey(task) {
+  return `${task.is_personal ? 'personal' : 'task'}-${task.id}`;
+}
+
+/**
+ * #17: loads the signed-in student's checklist and changes task statuses.
+ * status: 'loading' | 'ready' | 'needs_onboarding' (409) | 'error'.
+ * A change shows straight away (so the progress bar moves instantly), is saved, and the list is
+ * then reloaded because finishing a task can unlock others (#20). If saving fails it is undone.
+ */
+export function useChecklist() {
+  const [state, setState] = useState({ status: 'loading', tasks: [], displayName: null });
+  // { kind: 'info' | 'error', text } shown under the header, or null.
+  const [notice, setNotice] = useState(null);
+  const mounted = useRef(true);
+  // Changes still being saved: a reload that finishes meanwhile would show their old status.
+  const pending = useRef(0);
+  // Status each task had before it was ticked, so unticking puts it back (e.g. In progress).
+  const beforeDone = useRef(new Map());
+
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
+
+  const load = useCallback(async () => {
+    try {
+      const data = await checklistApi.getChecklist();
+      if (!mounted.current || pending.current) return;
+      setState({ status: 'ready', tasks: data.tasks, displayName: data.display_name });
+    } catch (error) {
+      if (!mounted.current || pending.current) return;
+      const status = error instanceof ApiError && error.status === 409 ? 'needs_onboarding' : 'error';
+      // A failed refresh keeps the list on screen; only a failed first load shows the error.
+      setState((previous) => (previous.status === 'ready' ? previous : { ...previous, status }));
+    }
+  }, []);
+
+  useEffect(() => {
+    load();
+  }, [load]);
+
+  const retry = useCallback(() => {
+    setState((previous) => ({ ...previous, status: 'loading' }));
+    load();
+  }, [load]);
+
+  const applyStatus = useCallback((task, status) => {
+    setState((previous) => ({
+      ...previous,
+      tasks: previous.tasks.map((item) => (sameTask(item, task) ? { ...item, status } : item)),
+    }));
+  }, []);
+
+  const setTaskStatus = useCallback(
+    async (task, status) => {
+      const previous = task.status;
+      pending.current += 1;
+      applyStatus(task, status);
+      // #20: allowed, but say what is still unfinished (a non-blocking warning).
+      const names = task.blocked_by.map((blocker) => blocker.title).join(', ');
+      setNotice(
+        status === 'done' && task.locked
+          ? { kind: 'info', text: `Marked as done. You haven't finished ${names} yet.` }
+          : null,
+      );
+
+      try {
+        if (task.is_personal) await checklistApi.updatePersonalTaskStatus(task.id, status);
+        else await checklistApi.updateTaskStatus(task.id, status);
+      } catch {
+        pending.current -= 1;
+        if (!mounted.current) return;
+        applyStatus(task, previous);
+        setNotice({ kind: 'error', text: "We couldn't save that change. Please try again." });
+        return;
+      }
+      pending.current -= 1;
+      await load();
+    },
+    [applyStatus, load],
+  );
+
+  /** Tick (Done) or untick (back to the status it had before) from the row. */
+  const toggleDone = useCallback(
+    (task) => {
+      const key = taskKey(task);
+      if (task.status === 'done') {
+        const restored = beforeDone.current.get(key) ?? 'not_started';
+        beforeDone.current.delete(key);
+        return setTaskStatus(task, restored);
+      }
+      beforeDone.current.set(key, task.status);
+      return setTaskStatus(task, 'done');
+    },
+    [setTaskStatus],
+  );
+
+  return { ...state, notice, retry, toggleDone };
+}
