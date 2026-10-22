@@ -93,7 +93,7 @@ Not done yet: sending a new student to onboarding straight after their first log
 - Header: "Hi there" (or the display name once Profile sets one), "X of Y done" with a progress
   bar, a **Hide completed** switch (remembered in this browser) and **Add a task**.
 - Four groups in this order, each opening and closing, with a count: **Do now · Do soon · Explore ·
-  Later**. Do now and Do soon start open. An empty group shows a friendly line.
+  Later**. All four start open. An empty group shows a friendly line.
 - Each row: tick box (mark done), title, due date or "No deadline", status, a lock with "Finish …
   first" when a prerequisite isn't Done or Applied (#20), and the estimated time. Personal tasks get
   a "Personal" tag and count toward progress.

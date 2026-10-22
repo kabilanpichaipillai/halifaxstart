@@ -6,8 +6,8 @@ import { groupTasks, progress } from '../checklist/rules';
 import { readHideCompleted, saveHideCompleted } from '../checklist/preferences';
 import { todayInHalifax } from '../utils/dates';
 
-// Wireframe p. 21: Do now and Do soon start open, Explore and Later closed.
-const INITIALLY_OPEN = { do_now: true, do_soon: true, explore: false, later: false };
+// Every group starts open (the wireframe had Explore and Later closed); each can still be closed.
+const INITIALLY_OPEN = { do_now: true, do_soon: true, explore: true, later: true };
 
 /**
  * #17 checklist home (wireframe p. 21): the first screen after log in and onboarding. Greeting,

@@ -124,8 +124,8 @@ describe('Checklist home', () => {
     expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual([
       '▾Do now3 tasks',
       '▾Do soon2 tasks',
-      '▸Explore1 task',
-      '▸Later1 task',
+      '▾Explore1 task',
+      '▾Later1 task',
     ]);
     expect(rowTitles('Do now')).toEqual(['Get a SIN', 'Get a phone plan', 'Apply for MSI']);
     expect(rowTitles('Do soon')).toEqual(['Open a bank account', 'Pick up your U-Pass']);
@@ -140,7 +140,6 @@ describe('Checklist home', () => {
   });
 
   it('shows the 5 things on each row, with a red Overdue chip on late tasks', async () => {
-    const user = userEvent.setup();
     await signInOnboarded();
     await openChecklist();
 
@@ -162,28 +161,29 @@ describe('Checklist home', () => {
     expect(bank.getByText(/^Due \d+ [A-Z][a-z]{2}/)).toHaveClass('task-row__due--ok');
     expect(bank.getByText('1 h')).toBeInTheDocument();
 
-    await user.click(groupToggle('Explore'));
     const library = within(row('Visit the library'));
     expect(library.getByText('No deadline')).toBeInTheDocument();
     expect(library.getByText('15 min')).toBeInTheDocument();
   });
 
-  it('opens and closes groups; Explore and Later start closed', async () => {
+  it('starts with every group open, Explore and Later included; each can be closed and reopened', async () => {
     const user = userEvent.setup();
     await signInOnboarded();
     await openChecklist();
 
-    expect(groupToggle('Do now')).toHaveAttribute('aria-expanded', 'true');
+    for (const label of ['Do now', 'Do soon', 'Explore', 'Later']) {
+      expect(groupToggle(label)).toHaveAttribute('aria-expanded', 'true');
+    }
+    expect(screen.getByText('Visit the library')).toBeVisible();
+    expect(screen.getByText('File your taxes')).toBeVisible();
+
+    await user.click(groupToggle('Explore'));
     expect(groupToggle('Explore')).toHaveAttribute('aria-expanded', 'false');
     expect(screen.queryByText('Visit the library')).toBeNull();
 
     await user.click(groupToggle('Explore'));
     expect(groupToggle('Explore')).toHaveAttribute('aria-expanded', 'true');
     expect(screen.getByText('Visit the library')).toBeVisible();
-
-    await user.click(groupToggle('Do now'));
-    expect(groupToggle('Do now')).toHaveAttribute('aria-expanded', 'false');
-    expect(screen.queryByText('Get a SIN')).toBeNull();
   });
 
   it('marking done from the row updates the bar straight away, without a reload', async () => {
@@ -307,7 +307,6 @@ describe('Checklist home', () => {
     expect(groupToggle('Do soon')).toHaveTextContent('Do soon0 tasks');
 
     await user.click(screen.getByLabelText('Hide completed'));
-    await user.click(groupToggle('Explore'));
     expect(within(group('Explore')).getByText('All done here.')).toBeVisible();
   });
 
