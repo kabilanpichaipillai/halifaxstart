@@ -21,7 +21,7 @@ to the ones that apply, in dependency order, with real addresses, hours and dead
 ## 2. Stack & topology
 
 - Python 3.11+, FastAPI (async), **MariaDB 10.11** on the course server (confirmed 19 Oct 2026;
-  switched from PostgreSQL on 14 Oct 2026; local compose still runs `mysql:8.4`), SQLAlchemy 2.0
+  switched from PostgreSQL on 14 Oct 2026; local compose runs `mariadb:10.11` too), SQLAlchemy 2.0
   async (`aiomysql`, URL `mysql+aiomysql://...?charset=utf8mb4`), Alembic, Pydantic v2 +
   `pydantic-settings`, pytest + pytest-asyncio + httpx (+ `aiosqlite` for tests), ruff.
 - Write SQL that works on both MariaDB 10.11 and MySQL 8. MariaDB's `JSON` is an alias for
@@ -128,8 +128,9 @@ frontend/        React + Vite student web app (npm; see frontend/README.md)
   src/api/         http*Api.js (real contract) + mock*Api.js (default); src/pages, src/auth, src/hooks
   public/sw.js     Service Worker (production builds only) for the offline Emergency page
   nginx.conf, Dockerfile   production image: Vite build served by nginx, /api proxied to `api:8000`
-docker-compose.yml      local stack: db (mysql:8.4) + api + web; http://localhost:8080
-docker-compose.vm.yml   course VM: api + web only, DATABASE_URL -> course MySQL; port 80
+docker-compose.yml      local stack: db (mariadb:10.11) + mailpit + api + web; app http://localhost:8080,
+                        API docs :8000/docs, caught emails :8025
+docker-compose.vm.yml   course VM: api + web only, DATABASE_URL -> course MariaDB; port 80
 .env.example            compose variables (DATABASE_URL, ports, VITE_USE_MOCK_API)
 ```
 
@@ -192,6 +193,11 @@ docker-compose.vm.yml   course VM: api + web only, DATABASE_URL -> course MySQL;
 - Python 3.14 locally; CI and Docker use 3.12. Keep code compatible with 3.11+ (ruff `target-version = py311`).
 - Docker is not installed locally yet, so the compose files are untested on this machine. Without
   Docker, point `DATABASE_URL` in `backend/.env` at the course DEVINT database (needs Dal VPN).
+- The API container runs `alembic upgrade head`, then `python -m app.seed` when
+  `SEED_ON_START=true` (default in both compose files), then uvicorn. Seed upserts overwrite rows
+  with the same natural key, so switch it off on the VM once admins edit content (A1–A10).
+- Local compose sends auth emails to Mailpit (`SMTP_HOST=mailpit`, port 1025, no STARTTLS), so
+  sign-up → verify can be demoed from the inbox at http://localhost:8025.
 - `tzdata` is a dependency because Windows has no system tz database for `ZoneInfo("America/Halifax")`.
 - Pre-commit check (from `backend/`): `ruff check . && ruff format --check . && pytest`;
   from `frontend/`: `npm run lint && npm test`.
