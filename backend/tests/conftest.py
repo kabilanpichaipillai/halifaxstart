@@ -9,6 +9,7 @@ from app.core.db import get_db
 from app.main import app
 from app.models import Base
 from app.services.email import OutgoingEmail, get_email_sender
+from tests.helpers import log_in, sign_up
 
 
 class Outbox:
@@ -61,3 +62,11 @@ async def client(
     async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as ac:
         yield ac
     app.dependency_overrides.clear()
+
+
+@pytest.fixture
+async def signed_in(client: AsyncClient) -> AsyncClient:
+    """`client` holding the session cookies of a freshly signed-up and logged-in student."""
+    assert (await sign_up(client)).status_code == 201
+    assert (await log_in(client)).status_code == 200
+    return client

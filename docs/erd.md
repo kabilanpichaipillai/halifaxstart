@@ -72,13 +72,17 @@ erDiagram
     }
     student_profiles {
         int id PK
-        int user_id FK
-        int school_id FK
+        int user_id FK, UK
+        int school_id FK "null until answered"
         string program
         date arrival_date
         string home_country
         boolean is_international
-        text address "encrypted, optional"
+        string onboarding_step "screen to resume on"
+        datetime onboarding_completed_at
+        text address "encrypted, optional (#15, not built yet)"
+        datetime created_at
+        datetime updated_at
     }
     places {
         int id PK
