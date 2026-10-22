@@ -8,8 +8,10 @@ export const MESSAGES = {
   confirmMismatch: "Passwords don't match.",
   // #5/#6: one generic message for bad credentials and for an already-registered email, so it
   // never reveals whether an account exists.
-  invalidCredentials: 'Invalid email or password',
-  tooManyAttempts: 'Too many attempts, try again later.',
+  invalidCredentials: 'Invalid email or password.',
+  // #6: sign-up wording for an already-registered email (wireframe page 3).
+  emailUnavailable: "That email can't be used.",
+  tooManyAttempts: 'Too many attempts. Try again in 15 minutes.',
 };
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;

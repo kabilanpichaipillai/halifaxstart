@@ -1,0 +1,91 @@
+import re
+from datetime import timedelta
+
+from httpx import AsyncClient, Response
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.models import EmailToken, LoginAttempt
+from app.services.email import OutgoingEmail
+
+VALID_PASSWORD = "maple2026"
+
+
+async def sign_up(
+    client: AsyncClient,
+    email: str = "student@dal.ca",
+    password: str = VALID_PASSWORD,
+    confirm_password: str | None = None,
+) -> Response:
+    return await client.post(
+        "/api/v1/auth/signup",
+        json={
+            "email": email,
+            "password": password,
+            "confirmPassword": password if confirm_password is None else confirm_password,
+        },
+    )
+
+
+def token_from(email: OutgoingEmail) -> str:
+    match = re.search(r"/verify-email\?token=([A-Za-z0-9_\-]+)", email.body)
+    assert match, "verification email has no link"
+    return match.group(1)
+
+
+async def verify(client: AsyncClient, token: str) -> Response:
+    return await client.post("/api/v1/auth/verify-email", json={"token": token})
+
+
+async def resend(client: AsyncClient, headers: dict[str, str] | None = None) -> Response:
+    return await client.post("/api/v1/auth/resend-verification", headers=headers)
+
+
+async def age_tokens(db: AsyncSession, by: timedelta) -> None:
+    """Move every verification token back in time, as if it was sent `by` ago."""
+    for record in await db.scalars(select(EmailToken)):
+        record.created_at -= by
+        record.expires_at -= by
+    await db.commit()
+
+
+async def log_in(
+    client: AsyncClient,
+    email: str = "student@dal.ca",
+    password: str = VALID_PASSWORD,
+    remember_me: bool = False,
+) -> Response:
+    return await client.post(
+        "/api/v1/auth/login",
+        json={"email": email, "password": password, "remember_me": remember_me},
+    )
+
+
+async def refresh(client: AsyncClient, token: str | None = None) -> Response:
+    """Refresh with the cookie jar, or with only `token` as the refresh cookie when given."""
+    if token is None:
+        return await client.post("/api/v1/auth/refresh")
+    client.cookies.clear()
+    return await client.post("/api/v1/auth/refresh", headers={"Cookie": f"refresh_token={token}"})
+
+
+async def me(client: AsyncClient) -> Response:
+    return await client.get("/api/v1/auth/me")
+
+
+def close_browser(client: AsyncClient) -> None:
+    """Drop cookies without an expiry, as a browser does when it closes."""
+    client.cookies.jar.clear_session_cookies()
+
+
+def set_cookie_header(response: Response, name: str) -> str:
+    headers = [h for h in response.headers.get_list("set-cookie") if h.startswith(f"{name}=")]
+    assert len(headers) == 1, f"expected one Set-Cookie for {name}"
+    return headers[0]
+
+
+async def age_login_attempts(db: AsyncSession, by: timedelta) -> None:
+    """Move every recorded log-in attempt back in time."""
+    for attempt in await db.scalars(select(LoginAttempt)):
+        attempt.attempted_at -= by
+    await db.commit()

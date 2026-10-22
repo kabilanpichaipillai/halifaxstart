@@ -74,11 +74,11 @@ describe('Log out', () => {
     ]);
     await user.click(screen.getByRole('button', { name: 'Log out' }));
 
-    expect(await screen.findByRole('heading', { name: 'Log in' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Sign in' })).toBeInTheDocument();
 
     cleanup();
     renderApp('/checklist');
-    expect(await screen.findByRole('heading', { name: 'Log in' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Sign in' })).toBeInTheDocument();
   });
 
   it('lands on the checklist (not Profile) when logging back in', async () => {
@@ -89,7 +89,7 @@ describe('Log out', () => {
     await user.click(await screen.findByRole('button', { name: 'Log out' }));
     await user.type(await screen.findByLabelText('Email'), SEEDED_EMAIL);
     await user.type(screen.getByLabelText('Password'), SEEDED_PASSWORD);
-    await user.click(screen.getByRole('button', { name: 'Log in' }));
+    await user.click(screen.getByRole('button', { name: 'Sign in' }));
 
     expect(await screen.findByRole('heading', { name: 'My checklist' })).toBeInTheDocument();
   });

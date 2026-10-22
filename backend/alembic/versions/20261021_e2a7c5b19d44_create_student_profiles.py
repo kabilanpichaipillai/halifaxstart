@@ -1,7 +1,7 @@
 """create student_profiles
 
 Revision ID: e2a7c5b19d44
-Revises: 8589349b586e
+Revises: 3f6b9c2d1e47
 Create Date: 2026-10-21 12:00:00.000000
 
 """
@@ -12,7 +12,7 @@ from alembic import op
 
 
 revision: str = 'e2a7c5b19d44'
-down_revision: str | None = '8589349b586e'
+down_revision: str | None = '3f6b9c2d1e47'
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 

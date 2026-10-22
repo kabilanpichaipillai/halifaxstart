@@ -17,9 +17,10 @@ npm run build
   number; confirm must match. Signing up also signs the student in.
 - `/check-email`: says where the verification link went. **Continue** goes to onboarding (verifying
   is optional); **Resend email** is disabled for 60 s after each tap (survives a reload).
-- `/login`: email, password, **Remember me** (logged in for 30 days; otherwise the session ends with
-  the browser). Any bad credentials, and an already-registered email on sign-up, show the same
-  "Invalid email or password". After 10 failures in 15 minutes: "Too many attempts, try again later."
+- `/login` (Sign in, wireframe page 5): email, password, **Remember me** (logged in for 30 days;
+  otherwise the session ends with the browser). Any bad credentials show the same "Invalid email or
+  password." After 10 failures in 15 minutes: "Too many attempts. Try again in 15 minutes." and
+  **Sign in** is disabled for that email until the lockout ends.
 - `/verify-email?token=…`: the link from the verification email (24 h, single use).
 - Signed-in screens (`/checklist`, `/ask`, `/profile`) share a shell with the
   Emergency icon in the header, a "Please verify your email to use reminders." banner with **Resend email** until the email is
@@ -96,6 +97,7 @@ the backend (30-day refresh cookie with `remember_me`, browser-session cookie wi
 |---|---|---|
 | `POST /api/v1/auth/signup` `{email, password}` | `201 {email, is_verified}` (lowercased), signs in | `409` email can't be used (generic), `422` invalid |
 | `POST /api/v1/auth/login` `{email, password, remember_me}` | `200 {email, is_verified}` | `401` generic, `429` + `Retry-After` after 10 failures in 15 min |
+| `POST /api/v1/auth/refresh` | `200 {email, is_verified}`, replaces the refresh cookie | `401` session expired or logged out |
 | `POST /api/v1/auth/logout` | `204`, clears the cookies | |
 | `GET /api/v1/auth/me` | `200 {email, is_verified}` | `401` not signed in |
 | `POST /api/v1/auth/verify-email` `{token}` | `200 {email, is_verified: true}` | `400` invalid, used or expired |

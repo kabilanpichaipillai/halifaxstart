@@ -11,6 +11,15 @@ services:
       DEBUG: "false"
       DATABASE_URL: ${DATABASE_URL:?Set DATABASE_URL in .env (see .env.example)}
       CORS_ORIGINS: ${CORS_ORIGINS:-["http://csci5308-vm2.research.cs.dal.ca"]}
+      SECRET_KEY: ${SECRET_KEY:?Set SECRET_KEY in .env (see .env.example)}
+      COOKIE_SECURE: ${COOKIE_SECURE:-false}
+      FRONTEND_URL: ${FRONTEND_URL:-http://csci5308-vm2.research.cs.dal.ca}
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_STARTTLS: ${SMTP_STARTTLS:-true}
+      SMTP_USERNAME: ${SMTP_USERNAME:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      EMAIL_FROM: ${EMAIL_FROM:-HfxStart <no-reply@hfxstart.local>}
     # Not published: the browser reaches the API through nginx on the same origin.
     expose:
       - "8000"

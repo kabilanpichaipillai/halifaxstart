@@ -33,6 +33,29 @@ uvicorn app.main:app --reload
 To run the database, API and web app together in containers: `docker compose up --build` (from the
 repo root or here; Compose finds the root `docker-compose.yml`).
 
+## Auth endpoints (#5 log in, #6 sign-up)
+
+| Endpoint | Body | Success | Errors |
+|---|---|---|---|
+| `POST /api/v1/auth/signup` | `{email, password, confirmPassword}` | 201 `{id, email, is_verified: false, access_token, token_type}`; sets `access_token` and `refresh_token` HttpOnly browser-session cookies; emails a verification link | 409 "That email can't be used", 422 field errors |
+| `POST /api/v1/auth/login` | `{email, password, remember_me}` (`rememberMe` also accepted) | 200, same body as sign-up; sets both cookies (30-day refresh cookie with `remember_me`, browser-session cookies without it) | 401 "Invalid email or password" for any bad credentials, 429 "Too many attempts, try again later" + `Retry-After` after 10 failures in 15 minutes |
+| `POST /api/v1/auth/refresh` | none; uses the `refresh_token` cookie | 200, same body as log in; the refresh token is replaced and the old one stops working | 401 "Session expired, please log in again" (cookies cleared) |
+| `POST /api/v1/auth/logout` | none | 204; revokes the refresh token and clears both cookies | |
+| `GET /api/v1/auth/me` | none; signed in via `Authorization: Bearer` or the cookie | 200 `{id, email, is_verified}` | 401 |
+| `POST /api/v1/auth/resend-verification` | none; signed in via `Authorization: Bearer` or the cookie | 202; older links stop working | 401, 409 already verified, 429 + `Retry-After` within 60 s of the last email |
+| `POST /api/v1/auth/verify-email` | `{token}` | 200 `{id, email, is_verified: true}` | 400 "This link is invalid or expired" |
+
+Access tokens are 15-minute JWTs. Refresh tokens are random, stored only as SHA-256 hashes in
+`refresh_tokens`, and rotated on every refresh. Rotation never extends a session: a "Remember me"
+session lasts at most 30 days from log in, and one without it at most 24 hours. Every log-in attempt
+is recorded in `login_attempts`. Failures before the student's last successful log in don't count
+toward the lockout. While locked out, even the correct password is refused.
+
+Verification links go to `FRONTEND_URL/verify-email?token=...`, are single use and last 24 hours.
+Only the SHA-256 of a token and the Argon2id hash of a password are stored. Emails are sent after
+the response; without `SMTP_HOST` they are skipped with a warning (use Mailpit locally, see
+`.env.example`). Set `SECRET_KEY` in any environment other than `local`/`test`.
+
 ## Checks
 
 These run in GitLab CI (`backend-lint`, `backend-test`) and must pass before merge:

@@ -254,8 +254,8 @@ Wave 3 notifications, feedback/report capture, admin RBAC + A1–A4, A9–A11 �
   succeeded), not counters on the user.
 - `email_tokens`: user_id, token_hash (SHA-256 hex, unique), purpose (`verify | reset`),
   expires_at, used_at — one table for verification and reset links.
-- `refresh_sessions` (hashed token, remember_me, expires/revoked) is proposed only if
-  "Remember me" must be revocable.
+- `refresh_tokens` (#5: hashed token, remember_me, expires_at, revoked_at): one row per signed-in
+  browser, rotated on every refresh and revoked on log out (the ERD draft called it `refresh_sessions`).
 - List columns become join tables: `task_schools`, `place_schools`. Document ticks are
   `user_document_ticks`. `student_task_states` and other per-student tables FK to `users`, not the profile.
 - Extra tables: `emergency_contacts` (school_id null = all schools, category, name, phone,
@@ -263,8 +263,9 @@ Wave 3 notifications, feedback/report capture, admin RBAC + A1–A4, A9–A11 �
   `organisation_invites`, `app_settings` (key/value), `audit_log` (entity, action, JSON diff),
   `conversations`/`messages` (JSON sources), `assistant_daily_usage`, `knowledge_chunks` (JSON embedding).
 - **Implemented so far (migrations on develop):** `users`, `email_tokens`, `login_attempts`,
-  `emergency_contacts`, `consulates`, `schools`; `student_profiles` in the #132 MR. Profile answers
-  are all nullable (saved one screen at a time) plus `onboarding_step` / `onboarding_completed_at`.
+  `refresh_tokens` (#5), `emergency_contacts`, `consulates`, `schools`; `student_profiles` in the
+  #132 MR. Profile answers are all nullable (saved one screen at a time) plus `onboarding_step` /
+  `onboarding_completed_at`.
 - MariaDB/InnoDB will not drop an index that a foreign key needs, so a downgrade drops the table
   rather than `drop_index` first. (`5a1e789e95f2` still does `drop_index` before `email_tokens`; fix
   it in a bugfix.)
@@ -394,36 +395,52 @@ cost cap (unknown) · Q17 email only, Halifax time (yes) · Q19 account deletion
 **Team decisions pending:** vector store for the assistant now that the DB is MariaDB (the ERD
 drafts `knowledge_chunks.embedding` as JSON with in-app similarity; a separate vector service is
 the alternative). Whether the GitLab runner can reach `db-5308` for DB-backed tests against TEST.
-ERD open questions: is `refresh_sessions` needed (Q8 revocable Remember me); `organisations` fields
+ERD open questions: `organisations` fields
 from #50; `student_task_states` keyed to user vs profile.
 The ERD should be updated for the emergency tables
 as built: `emergency_contacts` (#130) uses `section` (the API field) instead of `category`, plus
 `slug` and `sort_order`; `consulates` (#131) adds `city` and `last_verified_at`. Each MR updates
 its own ERD box.
 
-## 11. Current status (21 Oct 2026, `develop` @ 925848c; version 0.1.0, no release yet)
+## 11. Current status (22 Oct 2026, `develop` @ f092ff8; version 0.1.0, no release yet)
 
-- **Backend on develop:** `GET /api/v1/health`; `GET /api/v1/emergency` (#130/#131: four
-  Halifax-wide numbers; `school`, `home_country`, `consulate` null until auth and profiles exist;
-  consulate seed deliberately empty until Q13); `schools` table (#113).
-- **Open branches:** `feature/task-113/schools-seed` (Ifeyinwa; seeds DAL/SMU/MSVU/NSCC, no
-  "Other" yet although onboarding offers it) and `feature/task-132/onboarding-api` (#132:
-  `student_profiles`, `GET /api/v1/schools`, `GET`/`PATCH /api/v1/onboarding`,
-  `POST /api/v1/onboarding/complete`).
-- **Signed-in user:** routes take `CurrentUser` from `app/api/deps.py`. Until #127 adds sessions,
-  `get_current_user` always answers 401; tests override it (`signed_in` fixture). Auth should
-  replace only that function's body.
-- **API vs mock:** the API returns `null` for unanswered onboarding fields, while the mock uses `''`
+- **Backend on develop:**
+  - Auth (#127 sign-up/verify/resend, #136 email login): `POST /api/v1/auth/signup | login |
+    refresh | logout | resend-verification | verify-email`, `GET /api/v1/auth/me`. Short-lived
+    access JWT (15 min) + rotating refresh token (`refresh_tokens`), both HttpOnly cookies; Remember
+    me = 30-day refresh, otherwise a browser-session cookie. Argon2 hashes; lockout from
+    `login_attempts`. Settings: `SECRET_KEY` (required outside local/test), `COOKIE_SECURE`,
+    `FRONTEND_URL`, `SMTP_*` (no `SMTP_HOST` → emails skipped with a warning; Mailpit on 1025 for
+    local testing).
+  - `GET /api/v1/emergency` (#130/#131): four Halifax-wide numbers; `school`, `home_country`,
+    `consulate` still null (not yet read from the signed-in student's profile); consulate seed
+    deliberately empty until Q13. `schools` table (#113).
+  - The 422 handler in `main.py` strips the rejected `input` from validation errors (never echo
+    passwords back).
+- **Signed-in user:** routes take `CurrentUser` (`app/api/deps.py`): `get_current_user` reads the
+  `access_token` cookie or an `Authorization: Bearer` header, else 401. Tests sign in for real with
+  the `signed_in` fixture (sign-up + log-in via `tests/helpers.py`); the `client` fixture swaps in a
+  fake mail `outbox`.
+- **Open branches / MRs:** `feature/task-132/onboarding-api` (!15, #132: `student_profiles`,
+  `GET /api/v1/schools`, `GET`/`PATCH /api/v1/onboarding`, `POST /api/v1/onboarding/complete`;
+  merged with develop, migration chained after `refresh_tokens`); `feature/task-113/schools-seed`
+  (Ifeyinwa; DAL/SMU/MSVU/NSCC, no "Other" yet although onboarding offers it);
+  `feature/task-09/forgot_password` (Kabilan; reset request/confirm endpoints + pages).
+- **Migration chain:** … → `8589349b586e` schools → `3f6b9c2d1e47` refresh_tokens →
+  `e2a7c5b19d44` student_profiles (!15). `tests/test_migrations.py` upgrades/downgrades the whole
+  chain on SQLite, so a second head fails CI; rebase new migrations onto the current head.
+- **API vs mock:** the onboarding API returns `null` for unanswered fields, while the mock uses `''`
   (and `ProgramStep` calls `answers.program.trim()`), so `httpOnboardingApi.js` must map nulls to
   `EMPTY_ANSWERS` values. School ids are integers from `GET /schools`, not `'DAL'`.
-- **Backend ownership:** auth (#127 + login/logout/me) is Kabilan's; schools seed is Ifeyinwa's
-  (#113). Daryl has #132, then: emergency per-school campus rows (`emergency_contacts.school_id`)
-  and the emergency endpoint reading the student's school/home country once auth lands.
-- **Frontend:** sign-up (#6), check-email/resend, email sign-in with Remember me, lockout message,
-  verify-email page, auth context + route guards, app shell (header Emergency icon, verify banner,
-  bottom nav), Profile menu with Log out and "Edit my answers", Emergency page (#63) with offline
-  cache + Service Worker and consulate section (#64), five-step resumable onboarding (#13).
-  All run against mocks. Checklist, Ask, notifications and account are placeholders. Onboarding
-  still lacks the redirect after first login and the "only from Profile once finished" rule.
-- **Next backend work to unblock the frontend:** the auth routes in `httpAuthApi.js` (#5, #6, #127)
-  and the `get_current_user` session lookup; then the frontend's `httpOnboardingApi.js`.
+- **Incident 21 Oct:** `feature/task-127/signup_backend` was merged into `main` by mistake and
+  reverted (`0cf2d46`). Features target `develop` only; `main` still has no release tag.
+- **Backend ownership:** auth (#4/#5/#6/#9/#127/#136) is Kabilan's; schools seed is Ifeyinwa's
+  (#113). Daryl has #130/#131 (merged) and #132 (!15).
+- **Frontend:** sign-up and log-in updated to the latest wireframes, check-email/resend,
+  verify-email, auth context + route guards, app shell (header Emergency icon, verify banner,
+  bottom nav), Profile menu, Emergency page with offline cache + consulate section, five-step
+  onboarding. `VITE_USE_MOCK_API=false` switches auth and emergency to the real backend, but
+  onboarding always uses its mock, which reads the *mock* auth session, so onboarding fails (401)
+  in real mode until `httpOnboardingApi.js` exists and `src/api/index.js` uses it. Checklist, Ask, notifications and
+  account are placeholders. Onboarding still lacks the redirect after first login and the
+  "only from Profile once finished" rule.

@@ -30,8 +30,15 @@ backend-lint:
 backend-test:
   extends: .backend
   stage: test
+  # Tests use in-memory SQLite and a fake mail outbox, so the job needs no MySQL or SMTP.
   script:
-    - pytest -q
+    - pytest -q --junitxml=junit.xml
+  # Test results show in the pipeline's Tests tab and on merge requests.
+  artifacts:
+    when: always
+    reports:
+      junit: backend/junit.xml
+    expire_in: 1 week
 
 # ---------- frontend (React + Vite, frontend/) ----------
 

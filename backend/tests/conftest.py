@@ -5,41 +5,68 @@ from httpx import ASGITransport, AsyncClient
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 from sqlalchemy.pool import StaticPool
 
-from app.api.deps import get_current_user
 from app.core.db import get_db
 from app.main import app
-from app.models import Base, User
+from app.models import Base
+from app.services.email import OutgoingEmail, get_email_sender
+from tests.helpers import log_in, sign_up
+
+
+class Outbox:
+    """In-memory email sender: records messages instead of sending them."""
+
+    def __init__(self) -> None:
+        self.messages: list[OutgoingEmail] = []
+        self.fail = False
+
+    async def send(self, email: OutgoingEmail) -> None:
+        if self.fail:
+            raise ConnectionError("SMTP server unavailable")
+        self.messages.append(email)
 
 
 @pytest.fixture
-async def db() -> AsyncIterator[AsyncSession]:
-    """A fresh in-memory SQLite database per test (CI has no MariaDB service)."""
-    engine = create_async_engine("sqlite+aiosqlite://", poolclass=StaticPool)
+async def session_factory() -> AsyncIterator[async_sessionmaker[AsyncSession]]:
+    """A fresh in-memory SQLite database per test, with the current model tables."""
+    engine = create_async_engine(
+        "sqlite+aiosqlite://", connect_args={"check_same_thread": False}, poolclass=StaticPool
+    )
     async with engine.begin() as conn:
         await conn.run_sync(Base.metadata.create_all)
-    async with async_sessionmaker(engine, expire_on_commit=False)() as session:
-        yield session
+    yield async_sessionmaker(engine, expire_on_commit=False)
     await engine.dispose()
 
 
 @pytest.fixture
-async def client(db: AsyncSession) -> AsyncIterator[AsyncClient]:
-    app.dependency_overrides[get_db] = lambda: db
+async def db(session_factory: async_sessionmaker[AsyncSession]) -> AsyncIterator[AsyncSession]:
+    """A session for assertions and arranging data directly in the test database."""
+    async with session_factory() as session:
+        yield session
+
+
+@pytest.fixture
+def outbox() -> Outbox:
+    return Outbox()
+
+
+@pytest.fixture
+async def client(
+    session_factory: async_sessionmaker[AsyncSession], outbox: Outbox
+) -> AsyncIterator[AsyncClient]:
+    async def override_get_db() -> AsyncIterator[AsyncSession]:
+        async with session_factory() as session:
+            yield session
+
+    app.dependency_overrides[get_db] = override_get_db
+    app.dependency_overrides[get_email_sender] = lambda: outbox
     async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as ac:
         yield ac
     app.dependency_overrides.clear()
 
 
 @pytest.fixture
-async def student(db: AsyncSession) -> User:
-    user = User(email="student@dal.ca")
-    db.add(user)
-    await db.commit()
-    return user
-
-
-@pytest.fixture
-async def signed_in(client: AsyncClient, student: User) -> AsyncClient:
-    """`client` with `student` signed in (stands in for the session lookup from #127)."""
-    app.dependency_overrides[get_current_user] = lambda: student
+async def signed_in(client: AsyncClient) -> AsyncClient:
+    """`client` holding the session cookies of a freshly signed-up and logged-in student."""
+    assert (await sign_up(client)).status_code == 201
+    assert (await log_in(client)).status_code == 200
     return client

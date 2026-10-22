@@ -1,7 +1,11 @@
 from functools import lru_cache
 from zoneinfo import ZoneInfo
 
+from pydantic import model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+# Only for local development and tests; any other environment must set SECRET_KEY.
+DEV_SECRET_KEY = "dev-only-insecure-secret-key-change-me"
 
 
 class Settings(BaseSettings):
@@ -22,6 +26,39 @@ class Settings(BaseSettings):
 
     # All deadlines, daily limits and scheduled jobs run on Halifax time (PRD Q17).
     timezone: str = "America/Halifax"
+
+    # Auth (#4, #5, #6). Short-lived access JWTs; the refresh token lives in an HttpOnly cookie.
+    secret_key: str = DEV_SECRET_KEY
+    access_token_minutes: int = 15
+    # Refresh-token lifetime counted from log in; rotation does not extend it. "Remember me"
+    # keeps the student signed in for up to 30 days. Without it the cookie ends with the browser,
+    # and the server also caps the token in case the browser restores the session (#5).
+    refresh_token_days: int = 30
+    session_refresh_hours: int = 24
+    # Lockout: this many failed log ins for one email within the window -> 429 (#5).
+    login_max_failures: int = 10
+    login_window_minutes: int = 15
+    # Secure cookies need HTTPS; the course VM is served over plain HTTP for now.
+    cookie_secure: bool = False
+    verification_token_hours: int = 24
+    verification_resend_seconds: int = 60
+
+    # Base URL of the student web app, used to build links in emails (/verify-email?token=...).
+    frontend_url: str = "http://localhost:5173"
+
+    # Outgoing email. With no SMTP_HOST, emails are skipped (a warning is logged, never the link).
+    smtp_host: str | None = None
+    smtp_port: int = 587
+    smtp_username: str | None = None
+    smtp_password: str | None = None
+    smtp_starttls: bool = True
+    email_from: str = "HfxStart <no-reply@hfxstart.local>"
+
+    @model_validator(mode="after")
+    def _require_real_secret_outside_dev(self) -> "Settings":
+        if self.environment not in {"local", "test"} and self.secret_key == DEV_SECRET_KEY:
+            raise ValueError("SECRET_KEY must be set outside local development")
+        return self
 
     @property
     def tz(self) -> ZoneInfo:

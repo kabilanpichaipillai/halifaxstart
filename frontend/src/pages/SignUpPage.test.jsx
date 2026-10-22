@@ -15,16 +15,20 @@ async function fillForm(user, { email, password, confirmPassword = password }) {
 const createAccountButton = () => screen.getByRole('button', { name: 'Create account' });
 
 describe('Sign up page', () => {
-  it('shows the three fields, Create account, Google and Log in options', () => {
+  it('shows the subtitle, Google, the three fields, Create account and Sign in', () => {
     renderApp('/signup');
 
     expect(screen.getByRole('heading', { name: 'Create your account' })).toBeInTheDocument();
+    expect(screen.getByText('For students starting out in Halifax.')).toBeInTheDocument();
+    expect(
+      screen.getByText('At least 8 characters, with a letter and a number.'),
+    ).toBeInTheDocument();
     expect(screen.getByLabelText('Email')).toBeInTheDocument();
     expect(screen.getByLabelText('Password')).toHaveAttribute('type', 'password');
     expect(screen.getByLabelText('Confirm password')).toHaveAttribute('type', 'password');
     expect(createAccountButton()).toBeDisabled();
     expect(screen.getByRole('button', { name: 'Continue with Google' })).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Log in' })).toHaveAttribute('href', '/login');
+    expect(screen.getByRole('link', { name: 'Sign in' })).toHaveAttribute('href', '/login');
     expect(screen.getByText(/Already have an account\?/)).toBeInTheDocument();
   });
 
@@ -71,14 +75,15 @@ describe('Sign up page', () => {
     expect(createAccountButton()).toBeDisabled();
   });
 
-  it('shows a generic message for an existing email without saying it is taken', async () => {
+  it('shows "That email can\'t be used." under Email for an existing email', async () => {
     const user = userEvent.setup();
     renderApp('/signup');
 
     await fillForm(user, { email: SEEDED_EMAIL.toUpperCase(), password: 'abcd1234' });
     await user.click(createAccountButton());
 
-    expect(await screen.findByRole('alert')).toHaveTextContent(MESSAGES.invalidCredentials);
+    expect(await screen.findByText(MESSAGES.emailUnavailable)).toHaveAttribute('id', 'email-error');
+    expect(screen.getByLabelText('Email')).toHaveAttribute('aria-invalid', 'true');
     expect(screen.queryByText(/taken|already (registered|exists)|has an account/i)).toBeNull();
     expect(screen.getByRole('heading', { name: 'Create your account' })).toBeInTheDocument();
   });

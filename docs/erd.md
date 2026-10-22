@@ -15,7 +15,7 @@ Each section has its own diagram so it stays readable. A box that shows only `id
 erDiagram
     users ||--o| student_profiles : "has one"
     users ||--o{ email_tokens : "gets"
-    users ||--o{ refresh_sessions : "signed in as"
+    users ||--o{ refresh_tokens : "signed in as"
     schools ||--o{ student_profiles : "attended by"
     users ||--o{ student_task_states : "tracks"
     tasks ||--o{ student_task_states : "tracked as"
@@ -52,13 +52,14 @@ erDiagram
         datetime attempted_at
         boolean succeeded
     }
-    refresh_sessions {
+    refresh_tokens {
         int id PK
         int user_id FK
         string token_hash UK
         boolean remember_me
         datetime expires_at
         datetime revoked_at
+        datetime created_at
     }
     schools {
         int id PK
@@ -363,7 +364,6 @@ erDiagram
 
 ## Open questions for the team
 
-- `refresh_sessions`: this is needed only if "Remember me" has to be revocable (PRD Q8).
 - `organisations`: I used only the fields the PRD gave so far; the four fields from story #50 still need to be confirmed.
 - `student_task_states` points at the user, not the profile (the tech spec uses the profile). Simpler queries; confirm.
 - Places hold the office details; tasks only reference a place (PRD finding N5).

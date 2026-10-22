@@ -1,0 +1,227 @@
+from typing import Annotated
+
+from fastapi import (
+    APIRouter,
+    BackgroundTasks,
+    Cookie,
+    Depends,
+    HTTPException,
+    Request,
+    Response,
+    status,
+)
+from fastapi.responses import JSONResponse
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.api.deps import ACCESS_COOKIE, REFRESH_COOKIE, get_current_user
+from app.core.clock import utcnow
+from app.core.config import get_settings
+from app.core.db import get_db
+from app.core.security import create_access_token
+from app.models import User
+from app.schemas.auth import (
+    AuthUser,
+    LoginRequest,
+    MessageResponse,
+    SessionResponse,
+    SignupRequest,
+    VerifyEmailRequest,
+)
+from app.services import auth as auth_service
+from app.services import sessions as session_service
+from app.services.email import EmailSender, get_email_sender, send_verification_email
+
+router = APIRouter(prefix="/auth", tags=["auth"])
+
+EMAIL_UNAVAILABLE = "That email can't be used"
+INVALID_LINK = "This link is invalid or expired"
+INVALID_CREDENTIALS = "Invalid email or password"
+TOO_MANY_ATTEMPTS = "Too many attempts, try again later"
+SESSION_EXPIRED = "Session expired, please log in again"
+
+ACCESS_COOKIE_PATH = "/api"
+REFRESH_COOKIE_PATH = "/api/v1/auth"
+
+DbSession = Annotated[AsyncSession, Depends(get_db)]
+Sender = Annotated[EmailSender, Depends(get_email_sender)]
+RefreshCookie = Annotated[str | None, Cookie(alias=REFRESH_COOKIE)]
+
+
+def _set_session_cookies(
+    response: Response, session: session_service.IssuedSession
+) -> SessionResponse:
+    """Access token in the body and a cookie, refresh token in a cookie.
+
+    With "Remember me" both cookies persist (the refresh cookie until the token expires).
+    Without it they have no max_age, so they end when the browser closes.
+    """
+    settings = get_settings()
+    access_token = create_access_token(session.user.id)
+    if session.remember_me:
+        access_max_age = settings.access_token_minutes * 60
+        refresh_max_age = max(0, int((session.expires_at - utcnow()).total_seconds()))
+    else:
+        access_max_age = refresh_max_age = None
+    response.set_cookie(
+        ACCESS_COOKIE,
+        access_token,
+        max_age=access_max_age,
+        path=ACCESS_COOKIE_PATH,
+        httponly=True,
+        secure=settings.cookie_secure,
+        samesite="lax",
+    )
+    response.set_cookie(
+        REFRESH_COOKIE,
+        session.refresh_token,
+        max_age=refresh_max_age,
+        path=REFRESH_COOKIE_PATH,
+        httponly=True,
+        secure=settings.cookie_secure,
+        samesite="lax",
+    )
+    return SessionResponse(
+        id=session.user.id,
+        email=session.user.email,
+        is_verified=session.user.is_verified,
+        access_token=access_token,
+    )
+
+
+def _clear_session_cookies(response: Response) -> None:
+    secure = get_settings().cookie_secure
+    for name, path in ((ACCESS_COOKIE, ACCESS_COOKIE_PATH), (REFRESH_COOKIE, REFRESH_COOKIE_PATH)):
+        response.delete_cookie(name, path=path, httponly=True, secure=secure, samesite="lax")
+
+
+@router.post(
+    "/signup",
+    response_model=SessionResponse,
+    status_code=status.HTTP_201_CREATED,
+    responses={409: {"description": EMAIL_UNAVAILABLE}},
+)
+async def signup(
+    body: SignupRequest,
+    response: Response,
+    background_tasks: BackgroundTasks,
+    db: DbSession,
+    sender: Sender,
+) -> SessionResponse:
+    """Create an unverified account, sign the student in and email a verification link."""
+    try:
+        user, token = await auth_service.register_user(db, body.email, body.password)
+    except auth_service.EmailUnavailableError:
+        raise HTTPException(status.HTTP_409_CONFLICT, detail=EMAIL_UNAVAILABLE) from None
+
+    background_tasks.add_task(send_verification_email, sender, user.email, token)
+    # Sign-up has no "Remember me", so this session ends with the browser.
+    session = await session_service.start_session(db, user, remember_me=False)
+    return _set_session_cookies(response, session)
+
+
+@router.post(
+    "/login",
+    response_model=SessionResponse,
+    responses={
+        401: {"description": INVALID_CREDENTIALS},
+        429: {"description": f"{TOO_MANY_ATTEMPTS}; see the Retry-After header"},
+    },
+)
+async def login(
+    body: LoginRequest, request: Request, response: Response, db: DbSession
+) -> SessionResponse:
+    """Log in with email and password. Unverified students can log in too."""
+    ip = request.client.host if request.client else None
+    try:
+        user = await session_service.authenticate(db, body.email, body.password, ip)
+    except session_service.TooManyAttemptsError as exc:
+        raise HTTPException(
+            status.HTTP_429_TOO_MANY_REQUESTS,
+            detail=TOO_MANY_ATTEMPTS,
+            headers={"Retry-After": str(exc.retry_after_seconds)},
+        ) from None
+    except session_service.InvalidCredentialsError:
+        raise HTTPException(status.HTTP_401_UNAUTHORIZED, detail=INVALID_CREDENTIALS) from None
+
+    session = await session_service.start_session(db, user, body.remember_me)
+    return _set_session_cookies(response, session)
+
+
+@router.post(
+    "/refresh",
+    response_model=SessionResponse,
+    responses={401: {"description": SESSION_EXPIRED}},
+)
+async def refresh(
+    response: Response, db: DbSession, refresh_cookie: RefreshCookie = None
+) -> SessionResponse | JSONResponse:
+    """Swap the refresh cookie for a new one and a fresh access token. Each token works once."""
+    try:
+        if not refresh_cookie:
+            raise session_service.InvalidRefreshTokenError
+        session = await session_service.rotate_session(db, refresh_cookie)
+    except session_service.InvalidRefreshTokenError:
+        failed = JSONResponse({"detail": SESSION_EXPIRED}, status.HTTP_401_UNAUTHORIZED)
+        _clear_session_cookies(failed)
+        return failed
+    return _set_session_cookies(response, session)
+
+
+@router.post("/logout", status_code=status.HTTP_204_NO_CONTENT)
+async def logout(response: Response, db: DbSession, refresh_cookie: RefreshCookie = None) -> None:
+    """Revoke the refresh token and clear both cookies. Safe to call when already signed out."""
+    if refresh_cookie:
+        await session_service.revoke_session(db, refresh_cookie)
+    _clear_session_cookies(response)
+
+
+@router.get("/me", response_model=AuthUser, responses={401: {"description": "Not signed in"}})
+async def me(user: Annotated[User, Depends(get_current_user)]) -> AuthUser:
+    """The signed-in student; `is_verified` is false until the email link is clicked."""
+    return AuthUser.model_validate(user)
+
+
+@router.post(
+    "/resend-verification",
+    response_model=MessageResponse,
+    status_code=status.HTTP_202_ACCEPTED,
+    responses={
+        401: {"description": "Not signed in"},
+        409: {"description": "Email already verified"},
+        429: {"description": "Cooldown active; see the Retry-After header"},
+    },
+)
+async def resend_verification(
+    background_tasks: BackgroundTasks,
+    db: DbSession,
+    sender: Sender,
+    user: Annotated[User, Depends(get_current_user)],
+) -> MessageResponse:
+    """Email a new verification link; earlier links stop working. Once per 60 seconds."""
+    try:
+        token = await auth_service.resend_verification(db, user)
+    except auth_service.AlreadyVerifiedError:
+        raise HTTPException(status.HTTP_409_CONFLICT, detail="Email is already verified") from None
+    except auth_service.ResendCooldownError as exc:
+        raise HTTPException(
+            status.HTTP_429_TOO_MANY_REQUESTS,
+            detail="Please wait before requesting another email",
+            headers={"Retry-After": str(exc.retry_after_seconds)},
+        ) from None
+
+    background_tasks.add_task(send_verification_email, sender, user.email, token)
+    return MessageResponse(message="Verification email sent")
+
+
+@router.post(
+    "/verify-email",
+    response_model=AuthUser,
+    responses={400: {"description": INVALID_LINK}},
+)
+async def verify_email(body: VerifyEmailRequest, db: DbSession) -> AuthUser:
+    """Mark the account verified. Works signed out, so the link can be opened on any device."""
+    try:
+        user = await auth_service.verify_email(db, body.token)
+    except auth_service.InvalidVerificationTokenError:
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, detail=INVALID_LINK) from None
+    return AuthUser.model_validate(user)
