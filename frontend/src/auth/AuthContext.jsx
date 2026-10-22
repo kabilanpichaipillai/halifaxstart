@@ -52,9 +52,13 @@ export function AuthProvider({ children }) {
     return loggedIn;
   }, [applyUser]);
 
-  // #10: the real API leaves the page for Google, so this only resolves with the mock.
-  const continueWithGoogle = useCallback(async (options) => {
-    const data = await authApi.continueWithGoogle(options);
+  // #10: the real API leaves the page for Google and never resolves; the mock resolves with
+  // { redirect_to } for its pretend account chooser. Nobody is signed in at this point.
+  const continueWithGoogle = useCallback((options) => authApi.continueWithGoogle(options), []);
+
+  // #10 (mock only): the account picked on the mock chooser, standing in for the backend callback.
+  const finishGoogleSignIn = useCallback(async (choice) => {
+    const data = await authApi.finishGoogleSignIn(choice);
     const signedIn = toUser(data);
     setLoggedOut(false);
     applyUser(signedIn);
@@ -94,11 +98,23 @@ export function AuthProvider({ children }) {
       signUp,
       logIn,
       continueWithGoogle,
+      finishGoogleSignIn,
       logOut,
       verifyEmail,
       resetPassword,
     }),
-    [user, loading, loggedOut, signUp, logIn, continueWithGoogle, logOut, verifyEmail, resetPassword],
+    [
+      user,
+      loading,
+      loggedOut,
+      signUp,
+      logIn,
+      continueWithGoogle,
+      finishGoogleSignIn,
+      logOut,
+      verifyEmail,
+      resetPassword,
+    ],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

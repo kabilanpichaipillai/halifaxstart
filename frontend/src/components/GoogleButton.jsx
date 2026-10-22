@@ -1,10 +1,12 @@
 import { useState } from 'react';
-import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../auth/AuthContext';
 
 // #10: the backend sends the student back to /login or /signup with ?google_error=<code>.
+// AC6: ?google_error=cancelled (the student closed Google's screen) is a normal exit, not an error,
+// so it has no message and the page simply shows the button again.
+export const GOOGLE_SILENT_ERRORS = new Set(['cancelled']);
 export const GOOGLE_ERROR_MESSAGES = {
-  cancelled: 'Google sign-in was cancelled.',
   unverified: "Your Google account's email isn't verified, so we can't use it.",
   conflict: 'That email is already linked to a different Google account.',
   unavailable: "Google sign-in isn't available right now. Use your email instead.",
@@ -34,29 +36,37 @@ function GoogleLogo() {
   );
 }
 
+export function googleErrorMessage(code) {
+  if (!code || GOOGLE_SILENT_ERRORS.has(code)) return '';
+  return GOOGLE_ERROR_MESSAGES[code] ?? GOOGLE_ERROR_MESSAGES.failed;
+}
+
 /**
- * "Continue with Google" on Sign up and Sign in (#10, wireframe pages 3 and 5). The real API
- * leaves the app for Google and comes back through the backend, which lands a new account on
- * onboarding and everyone else on the checklist. The mock signs in straight away.
+ * "Continue with Google" on Sign up and Sign in (#10, wireframe pages 3 and 5). Clicking only
+ * starts the flow: nobody is signed in until an account is chosen on Google's screen. The real
+ * API leaves the app for Google and comes back through the backend, which lands a new account on
+ * onboarding and everyone else on the checklist. The mock opens its pretend account chooser.
  */
 export default function GoogleButton({ origin, rememberMe = false }) {
   const navigate = useNavigate();
-  const location = useLocation();
-  const [searchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useSearchParams();
   const { continueWithGoogle } = useAuth();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
 
-  const errorCode = searchParams.get('google_error');
-  const message =
-    error || (errorCode ? GOOGLE_ERROR_MESSAGES[errorCode] ?? GOOGLE_ERROR_MESSAGES.failed : '');
+  const message = error || googleErrorMessage(searchParams.get('google_error'));
 
   async function handleClick() {
     setBusy(true);
     setError('');
+    if (searchParams.has('google_error')) {
+      const next = new URLSearchParams(searchParams);
+      next.delete('google_error');
+      setSearchParams(next, { replace: true });
+    }
     try {
-      const { isNew } = await continueWithGoogle({ origin, rememberMe });
-      navigate(isNew ? '/onboarding' : location.state?.from ?? '/checklist', { replace: true });
+      const result = await continueWithGoogle({ origin, rememberMe });
+      if (result?.redirect_to) navigate(result.redirect_to);
     } catch (caught) {
       setError(GOOGLE_ERROR_MESSAGES[caught?.code] ?? GOOGLE_ERROR_MESSAGES.failed);
       setBusy(false);

@@ -6,7 +6,8 @@ import * as mockOnboardingApi from './mockOnboardingApi';
 import * as mockChecklistApi from './mockChecklistApi';
 
 // The mock is the default until the FastAPI auth endpoints exist; set VITE_USE_MOCK_API=false to use them.
-const useMock = import.meta.env.VITE_USE_MOCK_API !== 'false';
+export const USE_MOCK_API = import.meta.env.VITE_USE_MOCK_API !== 'false';
+const useMock = USE_MOCK_API;
 
 export const authApi = useMock ? mockAuthApi : httpAuthApi;
 export const emergencyApi = useMock ? mockEmergencyApi : httpEmergencyApi;

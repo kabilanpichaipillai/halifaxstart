@@ -39,9 +39,11 @@ npm run build
   real API it goes to `/api/v1/auth/google/start`; the backend does the Google round trip, signs
   the student in with the same cookies as email log in (Sign in passes the Remember me choice) and
   lands a new account on onboarding and anyone else on the checklist. Problems come back as
-  `?google_error=cancelled|unverified|conflict|unavailable|failed` and show above the button. A
-  Google account is verified straight away; an existing account with the same email is linked.
-  The mock signs in as `google.student@gmail.com` without leaving the app.
+  `?google_error=unverified|conflict|unavailable|failed` and show above the button;
+  `?google_error=cancelled` is a normal exit and shows nothing. A Google account is verified
+  straight away; an existing account with the same email is linked. The mock opens a stand-in
+  "Choose an account" page at `/mock-google` (two sample accounts, "Use another account", Cancel,
+  "Simulate a Google error") and only signs in once an account is picked.
 - The Ask content is a placeholder for #57.
 
 ## Emergency (#63)
