@@ -21,6 +21,8 @@ import {
 
 export const SEEDED_EMAIL = 'existing@example.com';
 export const SEEDED_PASSWORD = 'abcd1234';
+// #10: the Google account the mock "signs in" with (there is no real Google round trip).
+export const MOCK_GOOGLE_EMAIL = 'google.student@gmail.com';
 
 const ACCOUNTS_KEY = 'hfx.mock.accounts';
 const TOKENS_KEY = 'hfx.mock.verificationTokens';
@@ -185,6 +187,23 @@ export async function logIn({ email, password, rememberMe }) {
   failedLogins[normalized] = { failures, lockedUntil: 0 };
   writeJson(localStorage, FAILED_LOGINS_KEY, failedLogins);
   throw new ApiError(401, 'Invalid email or password');
+}
+
+/**
+ * #10: stands in for the Google round trip. Like the backend, a new Google account is created
+ * verified with no password, and an existing account with the same email is linked (an unverified
+ * one loses its password, since nobody proved they own the inbox when it was set).
+ */
+export async function continueWithGoogle({ rememberMe = false } = {}) {
+  await simulateLatency();
+  const accounts = await loadAccounts();
+  const existing = accounts[MOCK_GOOGLE_EMAIL];
+  if (!existing?.isVerified) {
+    accounts[MOCK_GOOGLE_EMAIL] = { salt: null, passwordHash: null, isVerified: true };
+    saveAccounts(accounts);
+  }
+  startSession(MOCK_GOOGLE_EMAIL, rememberMe);
+  return { ...toUser(MOCK_GOOGLE_EMAIL, accounts[MOCK_GOOGLE_EMAIL]), is_new: !existing };
 }
 
 export async function logOut() {

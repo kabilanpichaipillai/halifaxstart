@@ -301,6 +301,18 @@ body {
   margin-top: 8px;
 }
 
+/* #10: Google "G" logo beside the label. */
+.button--google {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+}
+
+.button__icon {
+  flex-shrink: 0;
+}
+
 /* "or" between the Google button and the email form. */
 .divider {
   display: flex;

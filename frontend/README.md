@@ -35,7 +35,14 @@ npm run build
   an expired or used link shows "This link no longer works" with a link back to Forgot password
   instead of the form. **Save and sign in** uses the sign-up password rule, signs the student in
   (session ends with the browser) and opens the checklist.
-- `/auth/google` and the checklist/Ask content are placeholders for #10, #17 and #57.
+- **Continue with Google** (#10) is on Sign up (above the form) and Sign in (below it). With the
+  real API it goes to `/api/v1/auth/google/start`; the backend does the Google round trip, signs
+  the student in with the same cookies as email log in (Sign in passes the Remember me choice) and
+  lands a new account on onboarding and anyone else on the checklist. Problems come back as
+  `?google_error=cancelled|unverified|conflict|unavailable|failed` and show above the button. A
+  Google account is verified straight away; an existing account with the same email is linked.
+  The mock signs in as `google.student@gmail.com` without leaving the app.
+- The Ask content is a placeholder for #57.
 
 ## Emergency (#63)
 

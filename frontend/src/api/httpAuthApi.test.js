@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   checkResetToken,
+  continueWithGoogle,
   getCurrentUser,
   logIn,
   logOut,
@@ -131,5 +132,17 @@ describe('HTTP auth API (backend contract)', () => {
     mockFetch(respond(400, { detail: 'This link no longer works' }));
 
     await expect(checkResetToken('old')).rejects.toMatchObject({ status: 400 });
+  });
+});
+
+describe('HTTP auth API: Continue with Google (#10)', () => {
+  it('navigates the page to the backend start route with origin and remember_me', () => {
+    const assign = vi.fn();
+    vi.stubGlobal('location', { ...window.location, assign });
+
+    const result = continueWithGoogle({ origin: 'login', rememberMe: true });
+
+    expect(assign).toHaveBeenCalledWith('/api/v1/auth/google/start?origin=login&remember_me=true');
+    expect(result).toBeInstanceOf(Promise);
   });
 });

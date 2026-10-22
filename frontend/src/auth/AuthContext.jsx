@@ -52,6 +52,15 @@ export function AuthProvider({ children }) {
     return loggedIn;
   }, [applyUser]);
 
+  // #10: the real API leaves the page for Google, so this only resolves with the mock.
+  const continueWithGoogle = useCallback(async (options) => {
+    const data = await authApi.continueWithGoogle(options);
+    const signedIn = toUser(data);
+    setLoggedOut(false);
+    applyUser(signedIn);
+    return { user: signedIn, isNew: Boolean(data?.is_new) };
+  }, [applyUser]);
+
   const logOut = useCallback(async () => {
     try {
       await authApi.logOut();
@@ -78,8 +87,18 @@ export function AuthProvider({ children }) {
   }, [applyUser]);
 
   const value = useMemo(
-    () => ({ user, loading, loggedOut, signUp, logIn, logOut, verifyEmail, resetPassword }),
-    [user, loading, loggedOut, signUp, logIn, logOut, verifyEmail, resetPassword],
+    () => ({
+      user,
+      loading,
+      loggedOut,
+      signUp,
+      logIn,
+      continueWithGoogle,
+      logOut,
+      verifyEmail,
+      resetPassword,
+    }),
+    [user, loading, loggedOut, signUp, logIn, continueWithGoogle, logOut, verifyEmail, resetPassword],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

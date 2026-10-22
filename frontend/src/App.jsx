@@ -9,7 +9,6 @@ import ForgotPasswordPage from './pages/ForgotPasswordPage';
 import ResetPasswordPage from './pages/ResetPasswordPage';
 import ProfilePage from './pages/ProfilePage';
 import ComingSoonPage from './pages/ComingSoonPage';
-import PlaceholderPage from './pages/PlaceholderPage';
 import EmergencyPage from './pages/EmergencyPage';
 import OnboardingPage from './pages/onboarding/OnboardingPage';
 import ChecklistPage from './pages/ChecklistPage';
@@ -30,15 +29,6 @@ export default function App() {
       {/* #9: not guest-only, so a reset link still works in a browser that is signed in. */}
       <Route path="/forgot-password" element={<ForgotPasswordPage />} />
       <Route path="/reset-password" element={<ResetPasswordPage />} />
-      <Route
-        path="/auth/google"
-        element={
-          <PlaceholderPage
-            title="Continue with Google"
-            description="Google sign-in is coming soon (#10)."
-          />
-        }
-      />
       {/* #63: no sign-in needed, so the page still opens offline when the session can't be checked. */}
       <Route element={<AppLayout />}>
         <Route path="/emergency" element={<EmergencyPage />} />
