@@ -26,8 +26,7 @@ npm run build
   Emergency icon in the header, a "Please verify your email to use reminders." banner with **Resend email** until the email is
   verified (wireframe F), and the bottom navigation. **Log out** is at the bottom of the Profile menu (wireframe G). Signed-out visitors are
   sent to `/login` and brought back afterwards.
-- `/auth/google`, `/forgot-password` and the checklist/Ask content are placeholders for #10, #7,
-  #17 and #57.
+- `/auth/google`, `/forgot-password` and the Ask content are placeholders for #10, #7 and #57.
 
 ## Emergency (#63)
 
@@ -86,6 +85,34 @@ in localStorage (so resuming works in the same browser only). The planned contra
 
 Not done yet: sending a new student to onboarding straight after their first log in, and keeping
 `/onboarding` reachable only from Profile once finished.
+
+## Checklist (#17)
+
+`/checklist` (wireframe p. 21) is the first screen after log in and after onboarding.
+
+- Header: "Hi there" (or the display name once Profile sets one), "X of Y done" with a progress
+  bar, a **Hide completed** switch (remembered in this browser) and **Add a task**.
+- Four groups in this order, each opening and closing, with a count: **Do now · Do soon · Explore ·
+  Later**. All four start open. An empty group shows a friendly line.
+- Each row: tick box (mark done), title, due date or "No deadline", status, a lock with "Finish …
+  first" when a prerequisite isn't Done or Applied (#20), and the estimated time. Personal tasks get
+  a "Personal" tag and count toward progress.
+- Rules (`src/checklist/rules.js`): an unfinished task due within **7 days** or overdue moves into
+  Do now, whatever its usual group. Overdue rows show a red **Overdue** chip and "Was due 31 Aug".
+  Due within 3 days is orange ("Due in 2 days · 5 Sep"). Done tasks drop to the bottom of their
+  group, struck through.
+- Ticking a row updates the bar at once, saves, then reloads the list so unlocks show. Unticking
+  puts back the previous status. Ticking a locked task is allowed, with a warning.
+- A student who hasn't finished onboarding gets "Start the questions" instead of the list.
+- Tapping a row opens `/tasks/<id>` (or `/tasks/personal/<id>`), and **Add a task** opens
+  `/checklist/add`. Both are placeholders for #18 and #21.
+- The mock (`src/api/mockChecklistApi.js`) builds the list from the onboarding answers and the
+  placeholder library in `src/api/mockTaskLibrary.js` (15 tasks; content unverified, Q13).
+- Backend contract (see `src/api/httpChecklistApi.js`): `GET /api/v1/checklist` → `200
+  {display_name, tasks: [{id, title, short_description, category, priority_group,
+  estimated_time_minutes, is_personal, due_date, status, locked, blocked_by: [{id, title}]}]}`, `409`
+  until onboarding is finished. `PATCH /api/v1/checklist/tasks/{id}` and
+  `/api/v1/checklist/personal-tasks/{id}` `{status}` → `200 {id, status, unlocked: [{id, title}]}`.
 
 ## Backend
 

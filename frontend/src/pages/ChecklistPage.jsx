@@ -1,0 +1,167 @@
+import { useState } from 'react';
+import { Link } from 'react-router-dom';
+import ChecklistGroup from '../components/ChecklistGroup';
+import { useChecklist } from '../hooks/useChecklist';
+import { groupTasks, progress } from '../checklist/rules';
+import { readHideCompleted, saveHideCompleted } from '../checklist/preferences';
+import { todayInHalifax } from '../utils/dates';
+
+// Every group starts open (the wireframe had Explore and Later closed); each can still be closed.
+const INITIALLY_OPEN = { do_now: true, do_soon: true, explore: true, later: true };
+
+/**
+ * #17 checklist home (wireframe p. 21): the first screen after log in and onboarding. Greeting,
+ * "X of Y done" with a progress bar, Hide completed, Add a task, then the four groups.
+ */
+export default function ChecklistPage() {
+  const { status, tasks, displayName, notice, retry, toggleDone } = useChecklist();
+  const [today] = useState(todayInHalifax);
+  const [hideCompleted, setHideCompleted] = useState(readHideCompleted);
+  const [open, setOpen] = useState(INITIALLY_OPEN);
+
+  function changeHideCompleted(event) {
+    setHideCompleted(event.target.checked);
+    saveHideCompleted(event.target.checked);
+  }
+
+  // One heading for every state, so it stays put (for screen readers) when loading finishes.
+  return (
+    <div className="checklist">
+      <h1 className="visually-hidden">My checklist</h1>
+      <ChecklistBody
+        status={status}
+        tasks={tasks}
+        displayName={displayName}
+        notice={notice}
+        retry={retry}
+        toggleDone={toggleDone}
+        today={today}
+        hideCompleted={hideCompleted}
+        onHideCompletedChange={changeHideCompleted}
+        open={open}
+        setOpen={setOpen}
+      />
+    </div>
+  );
+}
+
+function ChecklistBody({
+  status,
+  tasks,
+  displayName,
+  notice,
+  retry,
+  toggleDone,
+  today,
+  hideCompleted,
+  onHideCompletedChange,
+  open,
+  setOpen,
+}) {
+  if (status === 'loading') {
+    return (
+      <p className="screen__text screen__text--muted" role="status">
+        Loading your checklist…
+      </p>
+    );
+  }
+
+  if (status === 'needs_onboarding') {
+    return (
+      <>
+        <p className="checklist__greeting">Hi there</p>
+        <p className="screen__text">
+          Answer five quick questions and we&apos;ll build a checklist for your school and arrival
+          date.
+        </p>
+        <Link className="button button--primary button--link" to="/onboarding">
+          Start the questions
+        </Link>
+      </>
+    );
+  }
+
+  if (status === 'error') {
+    return (
+      <>
+        <p className="alert alert--error" role="alert">
+          We couldn&apos;t load your checklist.
+        </p>
+        <button type="button" className="button button--secondary checklist__retry" onClick={retry}>
+          Retry
+        </button>
+      </>
+    );
+  }
+
+  const { done, total } = progress(tasks);
+  const groups = groupTasks(tasks, today, { hideCompleted });
+
+  return (
+    <>
+      <div className="checklist__header">
+        <div className="checklist__summary">
+          <p className="checklist__greeting">{displayName ? `Hi ${displayName}` : 'Hi there'}</p>
+          <div className="checklist__progress">
+            <span id="checklist-progress-label" className="checklist__progress-label">
+              {done} of {total} done
+            </span>
+            <div
+              className="checklist__progress-track"
+              role="progressbar"
+              aria-labelledby="checklist-progress-label"
+              aria-valuemin={0}
+              aria-valuemax={total}
+              aria-valuenow={done}
+            >
+              <div
+                className="checklist__progress-fill"
+                style={{ width: total ? `${(done / total) * 100}%` : '0%' }}
+              />
+            </div>
+          </div>
+        </div>
+        <div className="checklist__tools">
+          <label className="checkbox">
+            <input
+              type="checkbox"
+              className="checkbox__input"
+              checked={hideCompleted}
+              onChange={onHideCompletedChange}
+            />
+            Hide completed
+          </label>
+          <Link className="button button--secondary button--link checklist__add" to="/checklist/add">
+            Add a task
+          </Link>
+        </div>
+      </div>
+
+      <p
+        className={notice ? `alert alert--${notice.kind === 'error' ? 'error' : 'warning'}` : 'checklist__notice'}
+        role="status"
+      >
+        {notice?.text}
+      </p>
+
+      {groups.map((group) => (
+        <ChecklistGroup
+          key={group.key}
+          group={group}
+          today={today}
+          open={open[group.key]}
+          onToggleOpen={() => setOpen((previous) => ({ ...previous, [group.key]: !previous[group.key] }))}
+          onToggleDone={toggleDone}
+        />
+      ))}
+
+      <p className="screen__text screen__text--muted checklist__hint">
+        Missing a task you expected? Check your school and student type in{' '}
+        <Link className="link" to="/profile">
+          Profile
+        </Link>
+        .
+      </p>
+    </>
+  );
+}
