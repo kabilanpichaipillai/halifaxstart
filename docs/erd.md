@@ -138,12 +138,15 @@ erDiagram
     student_task_states {
         int id PK
         int user_id FK
-        int task_id FK "empty for personal tasks"
-        string custom_title
-        string status
-        date due_date
-        datetime completed_at
+        int task_id FK "empty for personal tasks; unique with user_id"
+        boolean is_personal
+        string custom_title "personal tasks"
+        date due_date "personal tasks; library dates are computed"
         text notes
+        string status
+        datetime completed_at "set on Done, cleared on undo"
+        datetime created_at
+        datetime updated_at
     }
 ```
 
