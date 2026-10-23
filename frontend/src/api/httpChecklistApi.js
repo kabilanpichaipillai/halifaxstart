@@ -32,12 +32,18 @@ import { ApiError } from './ApiError';
  *   #18 Task page:
  *   GET /api/v1/checklist/tasks/{id}
  *     -> 200 the checklist item (fields above) plus {full_description,
- *        required_documents: [string], official_links: [{label, url}], source_url,
+ *        required_documents: [string], ticked_documents: [string] (the ones this student has
+ *        ticked, only names still in required_documents), official_links: [{label, url}], source_url,
  *        last_verified_at: "YYYY-MM-DD" | null, is_application, has_guide,
  *        place: {name, address, phone, operating_hours: {mon..sun: [{opens, closes}]},
  *                holiday_closures: [{date, name}]} | null}
  *        Office details come from the Place linked to the task, not the task itself (Q10).
  *     -> 404 when the task doesn't exist or doesn't apply to the student (#19).
+ *
+ *   PATCH /api/v1/checklist/tasks/{id}/documents  {document: string, ticked: boolean}
+ *     -> 200 {id, ticked_documents: [string]}. Saved per student (user_document_ticks); the
+ *        visit pack (#55) shows the same ticks.
+ *     -> 404 as above, 422 when document isn't in the task's required_documents.
  *
  *   #21 Personal task page:
  *   GET /api/v1/checklist/personal-tasks/{id}
@@ -73,6 +79,14 @@ export function updatePersonalTaskStatus(personalTaskId, status) {
 
 export function getTask(taskId) {
   return request(`/api/v1/checklist/tasks/${taskId}`, { method: 'GET' });
+}
+
+export function setDocumentTick(taskId, document, ticked) {
+  return request(`/api/v1/checklist/tasks/${taskId}/documents`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ document, ticked }),
+  });
 }
 
 export function getPersonalTask(personalTaskId) {

@@ -1372,17 +1372,17 @@ body {
 .task-page__documents,
 .task-page__plain-list {
   margin: 0;
-  padding-left: 20px;
-}
-
-.task-page__plain-list {
   padding-left: 0;
   list-style: none;
 }
 
-.task-page__documents li + li,
 .task-page__plain-list li + li {
   margin-top: 6px;
+}
+
+/* Each tick box row is already 44px tall (touch target), so no extra gap. */
+.task-page__documents .checkbox {
+  display: flex;
 }
 
 .task-page__source {
@@ -1492,4 +1492,31 @@ body {
 
 .task-page__status-message {
   margin: 0;
+}
+
+/* Status selector with Mark done beside it (wraps underneath on a phone). */
+.task-page__status-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin-top: 4px;
+}
+
+.task-page__status-row .status-selector {
+  margin: 0;
+}
+
+.task-page__mark-done {
+  width: auto;
+  min-height: 44px;
+  padding: 8px 20px;
+  border-radius: var(--radius-input);
+}
+
+.task-page__undo {
+  min-height: 24px;
+  padding: 0 4px;
+  color: inherit;
+  font-weight: 700;
 }

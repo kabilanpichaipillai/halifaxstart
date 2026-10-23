@@ -36,7 +36,8 @@ function readAll() {
 }
 
 function loadState(email) {
-  return { statuses: {}, personal: [], nextPersonalId: 1, ...readAll()[email] };
+  // documentTicks: { [taskId]: [document name] } (user_document_ticks in the ERD).
+  return { statuses: {}, personal: [], nextPersonalId: 1, documentTicks: {}, ...readAll()[email] };
 }
 
 function saveState(email, state) {
@@ -141,11 +142,19 @@ function taskDetails(task) {
   return { ...MOCK_TASK_DETAILS[task.slug], ...task.details };
 }
 
+// The ticked documents that are still on the task's list (an admin may have removed one since).
+function tickedDocuments(state, task) {
+  const documents = taskDetails(task).required_documents ?? [];
+  const ticked = state.documentTicks[task.id] ?? [];
+  return documents.filter((document) => ticked.includes(document));
+}
+
 /**
  * #18 Task page (wireframe p. 23): the checklist item plus full_description, required_documents,
- * official_links [{label, url}], source_url, last_verified_at, is_application, has_guide and
- * place ({name, address, phone, operating_hours, holiday_closures} or null). A task that doesn't
- * exist or doesn't apply to the student is a 404, like the status update (#19).
+ * ticked_documents (the ones this student has ticked), official_links [{label, url}], source_url,
+ * last_verified_at, is_application, has_guide and place ({name, address, phone, operating_hours,
+ * holiday_closures} or null). A task that doesn't exist or doesn't apply to the student is a 404,
+ * like the status update (#19).
  */
 export async function getTask(taskId) {
   await simulateLatency();
@@ -156,10 +165,12 @@ export async function getTask(taskId) {
   if (!task) throw new ApiError(404, 'Task not found');
 
   const details = taskDetails(task);
+  const state = loadState(email);
   return {
-    ...toLibraryItem(task, visible, loadState(email), answers),
+    ...toLibraryItem(task, visible, state, answers),
     full_description: details.full_description ?? task.short_description,
     required_documents: details.required_documents ?? [],
+    ticked_documents: tickedDocuments(state, task),
     official_links: details.official_links ?? [],
     source_url: details.source_url ?? null,
     last_verified_at: details.last_verified_at ?? null,
@@ -202,6 +213,33 @@ export async function updateTaskStatus(taskId, status) {
     .filter((item) => lockedBefore.has(item.id) && blockers(item, visible, next).length === 0)
     .map((item) => ({ id: item.id, title: item.title }));
   return { id: taskId, status, unlocked };
+}
+
+/**
+ * #18 Ticks one of a library task's documents on or off for the signed-in student; the ticks are
+ * saved for them (the visit pack, #55, will share them). Returns `{ id, ticked_documents }`.
+ * 404 like the other task calls; 422 when the document isn't on the task's list or ticked isn't
+ * true/false.
+ */
+export async function setDocumentTick(taskId, document, ticked) {
+  await simulateLatency();
+  const email = signedInEmail();
+  if (typeof ticked !== 'boolean') throw new ApiError(422, 'Invalid tick');
+  const answers = await profileAnswers();
+  const task = visibleTasks(answers).find((item) => item.id === taskId);
+  if (!task) throw new ApiError(404, 'Task not found');
+  if (!(taskDetails(task).required_documents ?? []).includes(document)) {
+    throw new ApiError(422, "Not one of this task's documents");
+  }
+
+  const state = loadState(email);
+  const others = (state.documentTicks[taskId] ?? []).filter((name) => name !== document);
+  const next = {
+    ...state,
+    documentTicks: { ...state.documentTicks, [taskId]: ticked ? [...others, document] : others },
+  };
+  saveState(email, next);
+  return { id: taskId, ticked_documents: tickedDocuments(next, task) };
 }
 
 /** Sets a personal task's status. Personal tasks are private to their owner (CLAUDE.md §8). */

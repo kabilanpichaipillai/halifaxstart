@@ -1,4 +1,4 @@
-import { cleanup, screen, within } from '@testing-library/react';
+import { cleanup, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { checklistApi } from '../api';
@@ -145,8 +145,11 @@ describe('Task page (#18, wireframe p. 23)', () => {
     await title('Get a Social Insurance Number (SIN)');
 
     expect(within(section('What to do')).getByText(/Service Canada Centre/)).toBeInTheDocument();
-    const documents = within(section('Bring these documents')).getAllByRole('listitem');
-    expect(documents.map((item) => item.textContent)).toEqual(['Passport', 'Study permit']);
+    const documents = within(section('Bring these documents')).getAllByRole('checkbox');
+    expect(documents.map((box) => box.closest('label').textContent)).toEqual([
+      'Passport',
+      'Study permit',
+    ]);
     const link = within(section('Official links')).getByRole('link', { name: /Apply for a SIN/ });
     expect(link).toHaveAttribute('href', 'https://example.org/sin');
     expect(link).toHaveAttribute('target', '_blank');
@@ -270,15 +273,6 @@ describe('Task page (#18, wireframe p. 23)', () => {
     await title('Guided only');
     expect(screen.queryByRole('complementary')).toBeNull();
     expect(screen.getByRole('link', { name: 'Start guided application' })).toBeInTheDocument();
-  });
-
-  it('has no Mark done button or document tick boxes yet', async () => {
-    await signInOnboarded();
-    renderApp('/tasks/1');
-    await title('Get a Social Insurance Number (SIN)');
-
-    expect(screen.queryByRole('button', { name: /Mark done/ })).toBeNull();
-    expect(screen.queryAllByRole('checkbox')).toEqual([]);
   });
 
   it('goes back to the checklist', async () => {
@@ -521,6 +515,265 @@ describe('Status selector on the task page (#21)', () => {
     expect(await screen.findByText("We couldn't save that. Please try again.")).toBeVisible();
     expect(screen.getByRole('radio', { name: 'Not started' })).toBeChecked();
     expect(await savedStatus(3)).toBe('not_started');
+  });
+});
+
+describe('Mark done with Undo (wireframe p. 23)', () => {
+  const markDone = () => screen.getByRole('button', { name: 'Mark done' });
+  const undo = () => screen.findByRole('button', { name: 'Undo' });
+  const saved = async (id) => (await checklistApi.getTask(id)).status;
+
+  it('marks the task done and shows a short message with Undo', async () => {
+    const user = userEvent.setup();
+    await signInOnboarded();
+    renderApp('/tasks/3');
+    await title('Get a phone plan');
+
+    await user.click(markDone());
+
+    expect(await screen.findByText('Marked as done.')).toBeVisible();
+    expect(await undo()).toBeInTheDocument();
+    expect(screen.getByRole('radio', { name: 'Done' })).toBeChecked();
+    expect(await saved(3)).toBe('done');
+  });
+
+  it('hides Mark done once the task is done', async () => {
+    const user = userEvent.setup();
+    await signInOnboarded();
+    renderApp('/tasks/3');
+    await title('Get a phone plan');
+
+    await user.click(markDone());
+    await undo();
+
+    expect(screen.queryByRole('button', { name: 'Mark done' })).toBeNull();
+  });
+
+  it('moves keyboard focus to Undo, since Mark done goes away', async () => {
+    const user = userEvent.setup();
+    await signInOnboarded();
+    renderApp('/tasks/3');
+    await title('Get a phone plan');
+
+    await user.click(markDone());
+
+    expect(await undo()).toHaveFocus();
+  });
+
+  it('Undo puts the status back to what it was', async () => {
+    const user = userEvent.setup();
+    await signInOnboarded();
+    await updateTaskStatus(3, 'in_progress');
+    renderApp('/tasks/3');
+    await title('Get a phone plan');
+
+    await user.click(markDone());
+    await user.click(await undo());
+
+    expect(await screen.findByText('Undone. Status is back to In progress.')).toBeVisible();
+    expect(screen.getByRole('radio', { name: 'In progress' })).toBeChecked();
+    expect(screen.queryByRole('button', { name: 'Undo' })).toBeNull();
+    expect(markDone()).toBeInTheDocument();
+    expect(await saved(3)).toBe('in_progress');
+  });
+
+  it('says what Mark done unlocked, and Undo locks it again', async () => {
+    const user = userEvent.setup();
+    await signInOnboarded();
+    renderApp('/tasks/1');
+    await title('Get a Social Insurance Number (SIN)');
+
+    await user.click(markDone());
+    expect(
+      await screen.findByText('Marked as done. Unlocked: Open a bank account.', { exact: false }),
+    ).toBeVisible();
+    expect((await checklistApi.getTask(2)).locked).toBe(false);
+
+    await user.click(await undo());
+    expect(
+      await screen.findByText(
+        'Undone. Status is back to Not started. Locked again: Open a bank account.',
+      ),
+    ).toBeVisible();
+    expect((await checklistApi.getTask(2)).locked).toBe(true);
+
+    await user.click(screen.getByRole('link', { name: 'Back to checklist' }));
+    const bank = (await screen.findByText('Open a bank account')).closest('li');
+    expect(within(bank).getByText('(locked)')).toBeInTheDocument();
+  });
+
+  it("doesn't re-lock anything when the task was already Applied", async () => {
+    const user = userEvent.setup();
+    await signInOnboarded();
+    await updateTaskStatus(1, 'applied');
+    renderApp('/tasks/1');
+    await title('Get a Social Insurance Number (SIN)');
+
+    await user.click(markDone());
+    expect(await screen.findByText('Marked as done.', { exact: false })).toBeVisible();
+    await user.click(await undo());
+
+    expect(await screen.findByText('Undone. Status is back to Applied.')).toBeVisible();
+    expect(await saved(1)).toBe('applied');
+    expect((await checklistApi.getTask(2)).locked).toBe(false);
+  });
+
+  it("marks a locked task done with the gentle warning (#20), still with Undo", async () => {
+    const user = userEvent.setup();
+    await signInOnboarded();
+    renderApp('/tasks/2');
+    await title('Open a bank account');
+
+    await user.click(markDone());
+
+    expect(
+      await screen.findByText(
+        "Marked as done. You haven't finished Get a Social Insurance Number (SIN) yet.",
+        { exact: false },
+      ),
+    ).toBeVisible();
+    expect(await undo()).toBeInTheDocument();
+    expect(await saved(2)).toBe('done');
+  });
+
+  it('offers no Undo when Done is picked in the status selector', async () => {
+    const user = userEvent.setup();
+    await signInOnboarded();
+    renderApp('/tasks/3');
+    await title('Get a phone plan');
+
+    await user.click(screen.getByRole('radio', { name: 'Done' }));
+
+    expect(await screen.findByText('Status saved: Done.')).toBeVisible();
+    expect(screen.queryByRole('button', { name: 'Undo' })).toBeNull();
+  });
+
+  it('puts the old status back, with no Undo, when saving fails', async () => {
+    const user = userEvent.setup();
+    vi.spyOn(checklistApi, 'updateTaskStatus').mockRejectedValueOnce(new TypeError('Failed to fetch'));
+    await signInOnboarded();
+    renderApp('/tasks/3');
+    await title('Get a phone plan');
+
+    await user.click(markDone());
+
+    expect(await screen.findByText("We couldn't save that. Please try again.")).toBeVisible();
+    expect(screen.getByRole('radio', { name: 'Not started' })).toBeChecked();
+    expect(screen.queryByRole('button', { name: 'Undo' })).toBeNull();
+    expect(await saved(3)).toBe('not_started');
+  });
+
+  it('keeps it done when Undo fails, and says so', async () => {
+    const user = userEvent.setup();
+    await signInOnboarded();
+    renderApp('/tasks/3');
+    await title('Get a phone plan');
+    await user.click(markDone());
+    const undoButton = await undo();
+
+    vi.spyOn(checklistApi, 'updateTaskStatus').mockRejectedValueOnce(new TypeError('Failed to fetch'));
+    await user.click(undoButton);
+
+    expect(await screen.findByText("We couldn't save that. Please try again.")).toBeVisible();
+    expect(screen.getByRole('radio', { name: 'Done' })).toBeChecked();
+    expect(await saved(3)).toBe('done');
+  });
+});
+
+describe('Ticking off documents (#18)', () => {
+  const box = (name) => screen.getByRole('checkbox', { name });
+  const savedTicks = async (id) => (await checklistApi.getTask(id)).ticked_documents;
+
+  it('starts with every document unticked', async () => {
+    await signInOnboarded();
+    renderApp('/tasks/1');
+    await title('Get a Social Insurance Number (SIN)');
+
+    expect(box('Passport')).not.toBeChecked();
+    expect(box('Study permit')).not.toBeChecked();
+  });
+
+  it('ticks and unticks a document, and saves it for the student', async () => {
+    const user = userEvent.setup();
+    await signInOnboarded();
+    renderApp('/tasks/1');
+    await title('Get a Social Insurance Number (SIN)');
+
+    await user.click(box('Passport'));
+    await user.click(box('Study permit'));
+    expect(box('Passport')).toBeChecked();
+    await waitFor(async () => expect(await savedTicks(1)).toEqual(['Passport', 'Study permit']));
+
+    await user.click(box('Passport'));
+    expect(box('Passport')).not.toBeChecked();
+    await waitFor(async () => expect(await savedTicks(1)).toEqual(['Study permit']));
+  });
+
+  it('can be ticked by tapping the document name', async () => {
+    const user = userEvent.setup();
+    await signInOnboarded();
+    renderApp('/tasks/1');
+    await title('Get a Social Insurance Number (SIN)');
+
+    await user.click(screen.getByText('Study permit'));
+
+    expect(box('Study permit')).toBeChecked();
+  });
+
+  it('keeps the ticks after leaving the page, and after logging out and back in', async () => {
+    const user = userEvent.setup();
+    await signInOnboarded();
+    renderApp('/tasks/1');
+    await title('Get a Social Insurance Number (SIN)');
+    await user.click(box('Study permit'));
+    await waitFor(async () => expect(await savedTicks(1)).toEqual(['Study permit']));
+
+    await user.click(screen.getByRole('link', { name: 'Back to checklist' }));
+    await user.click(await screen.findByText('Get a Social Insurance Number (SIN)'));
+    await title('Get a Social Insurance Number (SIN)');
+    expect(box('Study permit')).toBeChecked();
+    cleanup();
+
+    await logOut();
+    await logIn({ email: SEEDED_EMAIL, password: SEEDED_PASSWORD, rememberMe: false });
+    renderApp('/tasks/1');
+    await title('Get a Social Insurance Number (SIN)');
+    expect(box('Study permit')).toBeChecked();
+    expect(box('Passport')).not.toBeChecked();
+  });
+
+  it("doesn't change the task's status", async () => {
+    const user = userEvent.setup();
+    await signInOnboarded();
+    renderApp('/tasks/1');
+    await title('Get a Social Insurance Number (SIN)');
+
+    await user.click(box('Passport'));
+    await user.click(box('Study permit'));
+
+    expect(screen.getByRole('radio', { name: 'Not started' })).toBeChecked();
+    await waitFor(async () => expect(await savedTicks(1)).toHaveLength(2));
+    expect((await checklistApi.getTask(1)).status).toBe('not_started');
+  });
+
+  it('unticks the box again and says so when saving fails', async () => {
+    const user = userEvent.setup();
+    vi.spyOn(checklistApi, 'setDocumentTick').mockRejectedValueOnce(new TypeError('Failed to fetch'));
+    await signInOnboarded();
+    renderApp('/tasks/1');
+    await title('Get a Social Insurance Number (SIN)');
+
+    await user.click(box('Passport'));
+
+    expect(await screen.findByText("We couldn't save that tick. Please try again.")).toBeVisible();
+    expect(box('Passport')).not.toBeChecked();
+    expect(await savedTicks(1)).toEqual([]);
+
+    // Trying again works and clears the message.
+    await user.click(box('Passport'));
+    expect(box('Passport')).toBeChecked();
+    expect(screen.queryByText("We couldn't save that tick. Please try again.")).toBeNull();
+    await waitFor(async () => expect(await savedTicks(1)).toEqual(['Passport']));
   });
 });
 

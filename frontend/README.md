@@ -178,8 +178,19 @@ PRD, Q14):
   personal tasks included. A change shows at once, saves, and says "Status saved: …"; the checklist
   shows it and it survives logging out. On a locked task it saves with "Saved. You haven't finished
   … yet." If saving fails, the old status comes back with a message.
+- **Mark done** sits beside the selector (hidden once the task is Done). It saves Done and shows a
+  short message with **Undo**: "Marked as done." plus "Unlocked: …" when that freed other tasks
+  (from the `unlocked` list in the status response). Keyboard focus moves to Undo. **Undo** saves
+  the status it had before (Not started, In progress or Applied) and says "Undone. Status is back
+  to …", plus "Locked again: …" for the tasks it had unlocked. Locks come from the statuses, so the
+  checklist shows them locked again too. Picking Done in the selector has no Undo (picking the old
+  status is the undo there).
 - **What to do**, **Bring these documents** (left out when there are none), **Official links**
   (open in a new tab), then "Source: … · Last checked …" on every task.
+- Each document has a **tick box** (tap the box or the name). A tick shows at once and is saved
+  for that student, so it is still there after leaving the page or logging out; other students
+  don't see it. Ticking doesn't change the task's status. If saving fails, the box goes back and
+  says "We couldn't save that tick. Please try again." The visit pack (#55) will share these ticks.
 - **Where to go**, only when the task is linked to a Place (Q10): office, address, phone (tap to
   call), today's hours in Halifax time ("Closed today (Remembrance Day)" on a holiday) and the
   next three holiday closures. Beside the main column on screens 900 px and wider.
@@ -193,12 +204,14 @@ PRD, Q14):
 - **Start guided application** shows only when the task has a guide (`has_guide`; in the mock,
   only SIN), under Where to go. It opens `/tasks/<id>/guide`, a placeholder until the guide is
   built (#23, #24, p. 30).
-- Not yet: **Mark done** with Undo, ticking documents, and the "Start this before your SIN?"
-  dialog on page 24 (a saved-with-warning message for now).
+- Not yet: the "Start this before your SIN?" dialog on page 24 (a saved-with-warning message for
+  now).
 - Backend contract (see `src/api/httpChecklistApi.js`): `GET /api/v1/checklist/tasks/{id}` → `200`
-  the checklist item plus `{full_description, required_documents, official_links: [{label, url}],
-  source_url, last_verified_at, is_application, has_guide, place}`, `404` when it doesn't exist or
-  doesn't apply.
+  the checklist item plus `{full_description, required_documents, ticked_documents,
+  official_links: [{label, url}], source_url, last_verified_at, is_application, has_guide, place}`,
+  `404` when it doesn't exist or doesn't apply.
+  `PATCH /api/v1/checklist/tasks/{id}/documents` `{document, ticked}` → `200 {id, ticked_documents}`
+  (stored in `user_document_ticks`), `404` as above, `422` when the document isn't on the task.
 
 ## Backend
 

@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { checklistApi } from '../api';
 import BackLink from '../components/BackToChecklist';
@@ -41,6 +41,37 @@ function LockedBanner({ blockers }) {
         </span>
       ))}
     </div>
+  );
+}
+
+const titles = (tasks) => tasks.map((item) => item.title).join(', ');
+
+// #18: the student ticks off each document as they get it ready; ticks are saved for them.
+function DocumentList({ documents, ticked, onToggle, error }) {
+  return (
+    <>
+      <ul className="task-page__documents">
+        {documents.map((document) => (
+          <li key={document}>
+            <label className="checkbox">
+              <input
+                type="checkbox"
+                className="checkbox__input"
+                checked={ticked.includes(document)}
+                onChange={(event) => onToggle(document, event.target.checked)}
+              />
+              {document}
+            </label>
+          </li>
+        ))}
+      </ul>
+      <p
+        className={error ? 'alert alert--error task-page__status-message' : 'checklist__notice'}
+        role="status"
+      >
+        {error && "We couldn't save that tick. Please try again."}
+      </p>
+    </>
   );
 }
 
@@ -87,8 +118,8 @@ function WhereToGo({ place, today }) {
 }
 
 /**
- * #18 Task page (wireframe p. 23, layout from the PRD, Q14), with the #21 status selector. Mark
- * done with Undo, ticking documents and Start guided application come later.
+ * #18 Task page (wireframe p. 23, layout from the PRD, Q14), with the #21 status selector, Mark
+ * done with Undo and tickable documents.
  */
 export default function TaskPage() {
   const { taskId } = useParams();
@@ -98,28 +129,87 @@ export default function TaskPage() {
   const [statusMessage, setStatusMessage] = useState(null);
   // Only the newest change may show its result, if the student clicks quickly.
   const latestChange = useRef(0);
+  const undoButton = useRef(null);
+  const [tickError, setTickError] = useState(false);
 
-  async function changeStatus(next) {
+  // Mark done hides itself, so keyboard focus moves to Undo instead of being lost.
+  useEffect(() => {
+    if (statusMessage?.undo) undoButton.current?.focus();
+  }, [statusMessage]);
+
+  function setTicked(document, ticked) {
+    updateTask((current) => {
+      const others = (current.ticked_documents ?? []).filter((name) => name !== document);
+      return { ...current, ticked_documents: ticked ? [...others, document] : others };
+    });
+  }
+
+  async function toggleDocument(document, ticked) {
+    setTicked(document, ticked);
+    setTickError(false);
+    try {
+      await checklistApi.setDocumentTick(task.id, document, ticked);
+    } catch {
+      // Only this document goes back, so other ticks still on their way are kept.
+      setTicked(document, !ticked);
+      setTickError(true);
+    }
+  }
+
+  // Shows `next` at once and saves it; puts the old status back if saving fails. Returns the
+  // server's answer, or null when it failed or a newer change has overtaken it.
+  async function saveStatus(next) {
     const previous = task.status;
     const change = ++latestChange.current;
     updateTask((current) => ({ ...current, status: next }));
     setStatusMessage(null);
+    let result;
     try {
-      await checklistApi.updateTaskStatus(task.id, next);
+      result = await checklistApi.updateTaskStatus(task.id, next);
     } catch {
-      if (change !== latestChange.current) return;
+      if (change !== latestChange.current) return null;
       updateTask((current) => ({ ...current, status: previous }));
       setStatusMessage({ kind: 'error', text: "We couldn't save that. Please try again." });
-      return;
+      return null;
     }
-    if (change !== latestChange.current) return;
-    // #20: allowed, but gently say what is still unfinished.
-    const names = task.blocked_by.map((blocker) => blocker.title).join(', ');
+    return change === latestChange.current ? result : null;
+  }
+
+  // #20: allowed, but gently say what is still unfinished.
+  const unfinishedNames = () => task.blocked_by.map((blocker) => blocker.title).join(', ');
+
+  async function changeStatus(next) {
+    if (!(await saveStatus(next))) return;
     setStatusMessage(
       task.locked && next !== 'not_started'
-        ? { kind: 'warning', text: `Saved. You haven't finished ${names} yet.` }
+        ? { kind: 'warning', text: `Saved. You haven't finished ${unfinishedNames()} yet.` }
         : { kind: 'success', text: `Status saved: ${STATUS_LABELS[next]}.` },
     );
+  }
+
+  // Wireframe p. 23: Mark done shows a short message with Undo.
+  async function markDone() {
+    const previous = task.status;
+    const result = await saveStatus('done');
+    if (!result) return;
+    const unlocked = result.unlocked ?? [];
+    const parts = ['Marked as done.'];
+    if (task.locked) parts.push(`You haven't finished ${unfinishedNames()} yet.`);
+    if (unlocked.length) parts.push(`Unlocked: ${titles(unlocked)}.`);
+    setStatusMessage({
+      kind: task.locked ? 'warning' : 'success',
+      text: parts.join(' '),
+      undo: { previous, unlocked },
+    });
+  }
+
+  // Undo puts the status back; locks follow from the statuses, so whatever Mark done unlocked is
+  // locked again.
+  async function undoMarkDone({ previous, unlocked }) {
+    if (!(await saveStatus(previous))) return;
+    const parts = [`Undone. Status is back to ${STATUS_LABELS[previous]}.`];
+    if (unlocked.length) parts.push(`Locked again: ${titles(unlocked)}.`);
+    setStatusMessage({ kind: 'success', text: parts.join(' ') });
   }
 
   if (status === 'loading') {
@@ -188,12 +278,23 @@ export default function TaskPage() {
             {time && <span className="task-page__meta-item">About {time}</span>}
             {group && <span className="task-page__meta-item">{group.label}</span>}
           </p>
-          <StatusSelector
-            value={task.status}
-            isApplication={task.is_application}
-            onChange={changeStatus}
-          />
-          <p
+          <div className="task-page__status-row">
+            <StatusSelector
+              value={task.status}
+              isApplication={task.is_application}
+              onChange={changeStatus}
+            />
+            {task.status !== 'done' && (
+              <button
+                type="button"
+                className="button button--primary task-page__mark-done"
+                onClick={markDone}
+              >
+                Mark done
+              </button>
+            )}
+          </div>
+          <div
             className={
               statusMessage
                 ? `alert alert--${statusMessage.kind} task-page__status-message`
@@ -202,7 +303,20 @@ export default function TaskPage() {
             role="status"
           >
             {statusMessage?.text}
-          </p>
+            {statusMessage?.undo && (
+              <>
+                {' '}
+                <button
+                  ref={undoButton}
+                  type="button"
+                  className="link-button task-page__undo"
+                  onClick={() => undoMarkDone(statusMessage.undo)}
+                >
+                  Undo
+                </button>
+              </>
+            )}
+          </div>
         </header>
 
         <Section id="task-what-heading" title="What to do">
@@ -211,11 +325,12 @@ export default function TaskPage() {
 
         {task.required_documents.length > 0 && (
           <Section id="task-documents-heading" title="Bring these documents">
-            <ul className="task-page__documents">
-              {task.required_documents.map((document) => (
-                <li key={document}>{document}</li>
-              ))}
-            </ul>
+            <DocumentList
+              documents={task.required_documents}
+              ticked={task.ticked_documents ?? []}
+              onToggle={toggleDocument}
+              error={tickError}
+            />
           </Section>
         )}
 

@@ -9,6 +9,7 @@ import {
   getTask,
   mockPersonalTaskNotes,
   resetMockChecklist,
+  setDocumentTick,
   setMockTaskLibrary,
   updatePersonalTaskStatus,
   updateTaskStatus,
@@ -436,6 +437,93 @@ describe('mock checklist API', () => {
       await expect(getTask(1)).rejects.toMatchObject({ status: 401 });
       await logIn({ email: SEEDED_EMAIL, password: SEEDED_PASSWORD, rememberMe: false });
       await expect(getTask(1)).rejects.toMatchObject({ status: 409 });
+    });
+  });
+
+  describe('setDocumentTick (#18 documents can be ticked off)', () => {
+    const DOCS_TASK = libraryTask({
+      id: 1,
+      slug: 'docs',
+      details: { required_documents: ['Passport', 'Study permit', 'Proof of address'] },
+    });
+
+    it('starts with nothing ticked', async () => {
+      setMockTaskLibrary([DOCS_TASK]);
+      await signInOnboarded();
+
+      expect((await getTask(1)).ticked_documents).toEqual([]);
+    });
+
+    it('saves ticks and unticks, in the order of the task list', async () => {
+      setMockTaskLibrary([DOCS_TASK]);
+      await signInOnboarded();
+
+      await setDocumentTick(1, 'Proof of address', true);
+      await setDocumentTick(1, 'Passport', true);
+      await setDocumentTick(1, 'Passport', true);
+      expect(await setDocumentTick(1, 'Study permit', false)).toEqual({
+        id: 1,
+        ticked_documents: ['Passport', 'Proof of address'],
+      });
+      await setDocumentTick(1, 'Proof of address', false);
+
+      expect((await getTask(1)).ticked_documents).toEqual(['Passport']);
+    });
+
+    it('keeps ticks after logging out, and keeps them per student', async () => {
+      setMockTaskLibrary([DOCS_TASK]);
+      await signInOnboarded();
+      await setDocumentTick(1, 'Passport', true);
+      await logOut();
+
+      await signUp({ email: OTHER_EMAIL, password: OTHER_PASSWORD });
+      await saveOnboardingAnswers(
+        {
+          school_id: 'DAL',
+          program: null,
+          arrival_date: ARRIVAL,
+          home_country: 'IN',
+          is_international: true,
+        },
+        'international',
+      );
+      await completeOnboarding();
+      expect((await getTask(1)).ticked_documents).toEqual([]);
+
+      await logOut();
+      await logIn({ email: SEEDED_EMAIL, password: SEEDED_PASSWORD, rememberMe: false });
+      expect((await getTask(1)).ticked_documents).toEqual(['Passport']);
+    });
+
+    it('forgets a tick on a document the task no longer lists', async () => {
+      setMockTaskLibrary([DOCS_TASK]);
+      await signInOnboarded();
+      await setDocumentTick(1, 'Study permit', true);
+
+      setMockTaskLibrary([
+        { ...DOCS_TASK, details: { required_documents: ['Passport', 'Proof of address'] } },
+      ]);
+
+      expect((await getTask(1)).ticked_documents).toEqual([]);
+    });
+
+    it("answers 422 for a document that isn't on the task or a tick that isn't true/false", async () => {
+      setMockTaskLibrary([DOCS_TASK]);
+      await signInOnboarded();
+
+      await expect(setDocumentTick(1, 'Birth certificate', true)).rejects.toMatchObject({
+        status: 422,
+      });
+      await expect(setDocumentTick(1, 'Passport', 'yes')).rejects.toMatchObject({ status: 422 });
+      expect((await getTask(1)).ticked_documents).toEqual([]);
+    });
+
+    it("answers 404 for a task that doesn't apply and 401 when signed out", async () => {
+      setMockTaskLibrary([{ ...DOCS_TASK, school_ids: ['SMU'] }]);
+      await expect(setDocumentTick(1, 'Passport', true)).rejects.toMatchObject({ status: 401 });
+      await signInOnboarded({ school_id: 'DAL' });
+
+      await expect(setDocumentTick(1, 'Passport', true)).rejects.toMatchObject({ status: 404 });
     });
   });
 });

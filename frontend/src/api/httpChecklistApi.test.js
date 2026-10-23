@@ -4,6 +4,7 @@ import {
   getChecklist,
   getPersonalTask,
   getTask,
+  setDocumentTick,
   updatePersonalTaskStatus,
   updateTaskStatus,
 } from './httpChecklistApi';
@@ -102,6 +103,20 @@ describe('HTTP checklist API (backend contract)', () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(respond(404, { detail: 'Task not found' })));
 
     await expect(getTask(7)).rejects.toMatchObject({ status: 404 });
+  });
+
+  it('PATCHes a document tick on a library task (#18)', async () => {
+    const body = { id: 1, ticked_documents: ['Passport'] };
+    const fetchMock = vi.fn().mockResolvedValue(respond(200, body));
+    vi.stubGlobal('fetch', fetchMock);
+
+    await expect(setDocumentTick(1, 'Passport', true)).resolves.toEqual(body);
+    expect(fetchMock).toHaveBeenCalledWith('/api/v1/checklist/tasks/1/documents', {
+      method: 'PATCH',
+      credentials: 'include',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ document: 'Passport', ticked: true }),
+    });
   });
 
   it('GETs one personal task with cookies (#21)', async () => {
