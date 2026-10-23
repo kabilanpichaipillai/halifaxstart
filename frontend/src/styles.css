@@ -1187,3 +1187,23 @@ body {
   color: var(--color-muted);
   font-weight: 500;
 }
+/* #113 admin layout */
+.admin { min-height: 100vh; background: #fff; color: #1f1f1f; }
+.admin__bar { background: #2a2a2a; color: #fff; padding: 1.1rem 2rem; }
+.admin__brand { font-weight: 700; letter-spacing: 0.2em; }
+.admin__body { display: flex; min-height: calc(100vh - 3.5rem); }
+.admin__nav { width: 15rem; background: #efefef; border-right: 1px solid #ccc; padding: 1rem 0; }
+.admin__nav a { display: block; padding: 0.7rem 1.5rem; color: inherit; text-decoration: none; }
+.admin__nav a.active { background: #1f1f1f; color: #fff; font-weight: 600; }
+.admin__main { flex: 1; padding: 2rem 2.5rem; }
+.admin-toolbar { display: flex; justify-content: space-between; gap: 1rem; margin: 1.5rem 0; }
+.admin-toolbar input { padding: 0.6rem 0.8rem; width: 20rem; max-width: 100%; border: 1px solid #999; }
+.admin-btn { background: #1f1f1f; color: #fff; padding: 0.6rem 1.2rem; text-decoration: none; font-weight: 600; }
+.admin-table { width: 100%; border-collapse: collapse; }
+.admin-table th { text-align: left; background: #f2f2f2; border-bottom: 2px solid #1f1f1f; padding: 0.7rem; }
+.admin-table td { padding: 0.7rem; border-bottom: 1px solid #ddd; }
+@media (max-width: 700px) {
+  .admin__body { flex-direction: column; }
+  .admin__nav { width: auto; border-right: 0; border-bottom: 1px solid #ccc; }
+  .admin__main { padding: 1rem; overflow-x: auto; }
+}

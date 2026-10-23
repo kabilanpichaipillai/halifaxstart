@@ -13,6 +13,8 @@ import PlaceholderPage from './pages/PlaceholderPage';
 import EmergencyPage from './pages/EmergencyPage';
 import OnboardingPage from './pages/onboarding/OnboardingPage';
 import ChecklistPage from './pages/ChecklistPage';
+import AdminSchoolsPage from './pages/AdminSchoolsPage';
+import AdminLayout from './components/AdminLayout';
 
 // Opt in to React Router v7 behaviour now so the upgrade is a no-op.
 export const ROUTER_FUTURE_FLAGS = { v7_startTransition: true, v7_relativeSplatPath: true };
@@ -88,6 +90,10 @@ export default function App() {
               <ComingSoonPage title="Account" description="Account settings are coming soon (#14)." />
             }
           />
+        </Route>
+                {/* #113: the is_admin check is not enforced yet, so any signed-in user can open this. */}
+        <Route element={<AdminLayout />}>
+          <Route path="/admin/schools" element={<AdminSchoolsPage />} />
         </Route>
       </Route>
 
