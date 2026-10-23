@@ -411,51 +411,38 @@ as built: `emergency_contacts` (#130) uses `section` (the API field) instead of 
 `slug` and `sort_order`; `consulates` (#131) adds `city` and `last_verified_at`. Each MR updates
 its own ERD box.
 
-## 11. Current status (22 Oct 2026, `develop` @ f092ff8; version 0.1.0, no release yet)
+## 11. Current status (23 Oct 2026, `develop` @ b93c92d; version 0.1.0, no release yet)
 
-- **Backend on develop:**
-  - Auth (#127 sign-up/verify/resend, #136 email login): `POST /api/v1/auth/signup | login |
-    refresh | logout | resend-verification | verify-email`, `GET /api/v1/auth/me`. Short-lived
-    access JWT (15 min) + rotating refresh token (`refresh_tokens`), both HttpOnly cookies; Remember
-    me = 30-day refresh, otherwise a browser-session cookie. Argon2 hashes; lockout from
-    `login_attempts`. Settings: `SECRET_KEY` (required outside local/test), `COOKIE_SECURE`,
-    `FRONTEND_URL`, `SMTP_*` (no `SMTP_HOST` → emails skipped with a warning; Mailpit on 1025 for
-    local testing).
-  - `GET /api/v1/emergency` (#130/#131): four Halifax-wide numbers; `school`, `home_country`,
-    `consulate` still null (not yet read from the signed-in student's profile); consulate seed
-    deliberately empty until Q13. `schools` table (#113).
-  - The 422 handler in `main.py` strips the rejected `input` from validation errors (never echo
-    passwords back).
-- **Signed-in user:** routes take `CurrentUser` (`app/api/deps.py`): `get_current_user` reads the
-  `access_token` cookie or an `Authorization: Bearer` header, else 401. Tests sign in for real with
-  the `signed_in` fixture (sign-up + log-in via `tests/helpers.py`); the `client` fixture swaps in a
-  fake mail `outbox`.
-- **Open branches / MRs:** `feature/task-132/onboarding-api` (!15, #132: `student_profiles`,
-  `GET /api/v1/schools`, `GET`/`PATCH /api/v1/onboarding`, `POST /api/v1/onboarding/complete`;
-  merged with develop, migration chained after `refresh_tokens`); `feature/task-113/schools-seed`
-  (Ifeyinwa; DAL/SMU/MSVU/NSCC, no "Other" yet although onboarding offers it);
-  `feature/task-09/forgot_password` (Kabilan; reset request/confirm endpoints + pages).
-- **Migration chain:** … → `8589349b586e` schools → `3f6b9c2d1e47` refresh_tokens →
-  `e2a7c5b19d44` student_profiles (!15). `tests/test_migrations.py` upgrades/downgrades the whole
-  chain on SQLite, so a second head fails CI; rebase new migrations onto the current head.
-- **API vs mock:** the onboarding API returns `null` for unanswered fields, while the mock uses `''`
-  (and `ProgramStep` calls `answers.program.trim()`), so `httpOnboardingApi.js` (#129) maps nulls
-  to `EMPTY_ANSWERS` values. School ids are integers from `GET /schools`, not `'DAL'`.
-  The "Other" school in `seed/data/schools.json` has `"name": "null"` (a string), so the picker
-  shows "null"; fix in #113.
+- **Backend API on develop** (`/api/v1`): `health`; auth `signup | login | refresh | logout |
+  me | resend-verification | verify-email | forgot-password | reset-password/check |
+  reset-password` (#127, #136, #9); `emergency` (#130/#131); `schools` (seeded: DAL, SMU, MSVU,
+  NSCC, Other); `onboarding` GET/PATCH + `onboarding/complete` (#132).
+- **Auth:** short-lived access JWT (15 min) + rotating refresh token (`refresh_tokens`), both
+  HttpOnly cookies; Remember me = 30-day refresh, otherwise a browser-session cookie. Argon2
+  hashes; lockout from `login_attempts`. Settings: `SECRET_KEY` (required outside local/test),
+  `COOKIE_SECURE`, `FRONTEND_URL`, `SMTP_*` (no `SMTP_HOST` → emails skipped with a warning).
+  Routes take `CurrentUser` (`app/api/deps.py`: `access_token` cookie or Bearer header, else 401).
+  Tests sign in for real with the `signed_in` fixture; `client` swaps in a fake mail `outbox`.
+  The 422 handler in `main.py` strips the rejected `input` (never echo passwords back).
+- **Migration chain:** users → email_tokens/login_attempts → emergency_contacts → consulates →
+  schools → refresh_tokens → `e2a7c5b19d44` student_profiles (head). `tests/test_migrations.py`
+  runs the whole chain up and down on SQLite, so a second head fails CI; base new migrations on
+  the current head.
+- **Emergency:** `school`, `home_country`, `consulate` are still null (not yet read from the
+  signed-in student's profile); consulate seed deliberately empty until Q13.
+- **Frontend:** auth screens (latest wireframes, forgot/reset password), onboarding wired to the
+  real API (`httpOnboardingApi.js`, #129), Emergency page (offline) with consulate section, checklist
+  home (#17) with Add a task (#139) and the personal task page (#140), Profile menu. In
+  `src/api/index.js` the mock flag switches auth, emergency and onboarding; **the checklist is
+  always the mock** until the backend serves the contract in `src/api/httpChecklistApi.js`.
+- **In progress:** #107 (task model + loader) and #138 (checklist API) are Daryl's, building
+  toward `httpChecklistApi.js`. Remote branches: `feature/issue-14/profile-page`,
+  `feature/task-10/google-signup`, `feature/task-113/schools-admin-ui`.
 - **Incident 21 Oct:** `feature/task-127/signup_backend` was merged into `main` by mistake and
   reverted (`0cf2d46`). Features target `develop` only; `main` still has no release tag.
-- **Backend ownership:** auth (#4/#5/#6/#9/#127/#136) is Kabilan's; schools seed is Ifeyinwa's
-  (#113). Daryl has #130/#131 (merged) and #132 (!15).
-- **Frontend:** sign-up and log-in updated to the latest wireframes, check-email/resend,
-  verify-email, auth context + route guards, app shell (header Emergency icon, verify banner,
-  bottom nav), Profile menu, Emergency page with offline cache + consulate section, five-step
-  onboarding, checklist home (#17, mock only). `VITE_USE_MOCK_API=false` switches auth, emergency
-  and onboarding (`httpOnboardingApi.js`, #129, with dev-only `console.debug` tracing) to the real
-  backend. The checklist always uses its mock, which reads the *mock* onboarding answers, so in
-  real mode it keeps asking the student to start the questions. Ask, notifications and account are
-  placeholders. Onboarding still lacks the redirect after first login and the "only from Profile
-  once finished" rule.
+- **Ownership:** auth (#4/#5/#6/#9/#10/#127/#136) Kabilan; schools (#113) and the #16 story
+  Ifeyinwa; frontend checklist/tasks (#17, #21, #139–#141) and emergency UI Sabrina; onboarding UI
+  Kanika; Daryl #2, #130–#132, #107, #138.
 
 ## 12. Grading rubric (CSCI 5308 F26) — how the project is judged
 
