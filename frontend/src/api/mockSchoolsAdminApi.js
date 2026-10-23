@@ -14,7 +14,7 @@ const INITIAL_SCHOOLS = [
   { id: 2, short_name: 'SMU', name: "Saint Mary's University", city: 'Halifax', website: 'https://www.smu.ca', includes_transit_pass: false, is_active: true },
   { id: 3, short_name: 'MSVU', name: 'Mount Saint Vincent University', city: 'Halifax', website: 'https://www.msvu.ca', includes_transit_pass: false, is_active: true },
   { id: 4, short_name: 'NSCC', name: 'Nova Scotia Community College', city: 'Halifax', website: 'https://www.nscc.ca', includes_transit_pass: false, is_active: true },
-  { id: 5, short_name: 'Other', name: 'Other', city: null, website: null, includes_transit_pass: false, is_active: true },
+  { id: 5, short_name: 'Other', name: 'Other', city: 'Halifax', website: null, includes_transit_pass: false, is_active: true },
 ];
 
 async function simulateLatency() {
@@ -73,7 +73,11 @@ export async function updateSchool(id, data) {
   const schools = readSchools();
   const current = schools.find((school) => school.id === id);
   if (!current) throw new ApiError(404, 'School not found');
-  const updated = { ...current, ...validate(data, schools, id) };
+   const updated = {
+    ...current,
+    ...validate(data, schools, id),
+    is_active: data.is_active ?? current.is_active,
+  };
   saveSchools(schools.map((school) => (school.id === id ? updated : school)));
   return updated;
 }

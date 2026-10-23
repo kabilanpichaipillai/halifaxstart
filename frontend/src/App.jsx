@@ -15,6 +15,7 @@ import OnboardingPage from './pages/onboarding/OnboardingPage';
 import ChecklistPage from './pages/ChecklistPage';
 import AdminSchoolsPage from './pages/AdminSchoolsPage';
 import AdminLayout from './components/AdminLayout';
+import AdminSchoolFormPage from './pages/AdminSchoolFormPage';
 
 // Opt in to React Router v7 behaviour now so the upgrade is a no-op.
 export const ROUTER_FUTURE_FLAGS = { v7_startTransition: true, v7_relativeSplatPath: true };
@@ -94,6 +95,8 @@ export default function App() {
                 {/* #113: the is_admin check is not enforced yet, so any signed-in user can open this. */}
         <Route element={<AdminLayout />}>
           <Route path="/admin/schools" element={<AdminSchoolsPage />} />
+          <Route path="/admin/schools/new" element={<AdminSchoolFormPage />} />
+          <Route path="/admin/schools/:shortName" element={<AdminSchoolFormPage />} />
         </Route>
       </Route>
 
