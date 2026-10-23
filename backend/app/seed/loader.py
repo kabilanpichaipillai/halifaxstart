@@ -1,14 +1,32 @@
 import json
+from datetime import date
 from pathlib import Path
 from typing import Any
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import selectinload
 
 # from app.models import Base, Consulate, EmergencyContact
-from app.models import Base, Consulate, EmergencyContact, School
+from app.models import Base, Consulate, EmergencyContact, Place, School, Task
+from app.services.task_graph import find_cycle
 
 DATA_DIR = Path(__file__).parent / "data"
+
+# Seed-row keys that name other rows instead of being Task columns.
+TASK_LINK_FIELDS = ("schools", "depends_on", "place")
+
+
+class SeedError(ValueError):
+    """Seed content that can't be loaded as it stands; nothing is written."""
+
+
+class DependencyCycleError(SeedError):
+    """#20: the dependencies would form a loop, e.g. gic → bank → sin → gic."""
+
+    def __init__(self, cycle: list[str]) -> None:
+        self.cycle = cycle
+        super().__init__("Dependency loop: " + " → ".join(cycle))
 
 
 def read_seed(name: str) -> list[dict[str, Any]]:
@@ -55,11 +73,87 @@ async def load_consulates(db: AsyncSession) -> int:
     return await upsert(db, Consulate, "country_code", read_seed("consulates.json"))
 
 
+async def load_places(db: AsyncSession) -> int:
+    """Offices tasks point to (Q10). Empty until addresses and hours are verified (Q13)."""
+    return await upsert(db, Place, "slug", read_seed("places.json"))
+
+
+async def load_tasks(db: AsyncSession, rows: list[dict[str, Any]] | None = None) -> int:
+    """#107: insert or update library tasks by slug, with their schools and dependencies.
+
+    `rows` defaults to tasks.json. Each row is a Task's columns plus `schools` (short names; empty
+    = every school), `depends_on` (slugs of tasks loaded now or earlier) and `place` (a place
+    slug). Every reference is checked and the whole dependency graph (earlier tasks included)
+    must stay a DAG before anything is written, so a bad file changes nothing.
+    """
+    rows = read_seed("tasks.json") if rows is None else rows
+    if not rows:
+        return 0
+    tasks = await _tasks_by_slug(db)
+    schools = {school.short_name: school for school in await db.scalars(select(School))}
+    places = {place.slug: place for place in await db.scalars(select(Place))}
+    _check_task_rows(rows, tasks, schools, places)
+
+    for row in rows:
+        task = tasks.get(row["slug"])
+        if task is None:
+            task = tasks[row["slug"]] = Task()
+            db.add(task)
+        for field, value in _task_columns(row).items():
+            setattr(task, field, value)
+        task.schools = [schools[code] for code in row.get("schools", [])]
+        task.place_id = places[row["place"]].id if row.get("place") else None
+    # Second pass, so a task may depend on one that appears later in the file.
+    for row in rows:
+        tasks[row["slug"]].prerequisites = [tasks[slug] for slug in row.get("depends_on", [])]
+    await db.flush()
+    return len(rows)
+
+
+async def _tasks_by_slug(db: AsyncSession) -> dict[str, Task]:
+    result = await db.scalars(
+        select(Task).options(selectinload(Task.schools), selectinload(Task.prerequisites))
+    )
+    return {task.slug: task for task in result}
+
+
+def _check_task_rows(
+    rows: list[dict[str, Any]],
+    tasks: dict[str, Task],
+    schools: dict[str, School],
+    places: dict[str, Place],
+) -> None:
+    graph = {slug: [p.slug for p in task.prerequisites] for slug, task in tasks.items()}
+    graph |= {row["slug"]: list(row.get("depends_on", [])) for row in rows}
+    for row in rows:
+        slug = row["slug"]
+        for prerequisite in row.get("depends_on", []):
+            if prerequisite not in graph:
+                raise SeedError(f"{slug} depends on unknown task {prerequisite}")
+        for code in row.get("schools", []):
+            if code not in schools:
+                raise SeedError(f"{slug} names unknown school {code}")
+        if row.get("place") and row["place"] not in places:
+            raise SeedError(f"{slug} names unknown place {row['place']}")
+    cycle = find_cycle(graph)
+    if cycle:
+        raise DependencyCycleError(cycle)
+
+
+def _task_columns(row: dict[str, Any]) -> dict[str, Any]:
+    columns = {key: value for key, value in row.items() if key not in TASK_LINK_FIELDS}
+    if isinstance(columns.get("fixed_deadline_date"), str):
+        columns["fixed_deadline_date"] = date.fromisoformat(columns["fixed_deadline_date"])
+    return columns
+
+
 async def load_all(db: AsyncSession) -> dict[str, int]:
     counts = {
         "schools": await load_schools(db),
         "emergency_contacts": await load_emergency_contacts(db),
         "consulates": await load_consulates(db),
+        "places": await load_places(db),
+        "tasks": await load_tasks(db),
     }
     await db.commit()
     return counts
