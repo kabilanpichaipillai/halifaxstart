@@ -103,7 +103,7 @@ describe('mock checklist API', () => {
 
   it('locks a task until its prerequisite is Done or Applied, and reports the unlock', async () => {
     setMockTaskLibrary([
-      libraryTask({ id: 1, slug: 'sin', title: 'Get a SIN' }),
+      libraryTask({ id: 1, slug: 'sin', title: 'Get a SIN', details: { is_application: true } }),
       libraryTask({ id: 2, slug: 'bank', title: 'Open a bank account', depends_on: ['sin'] }),
     ]);
     await signInOnboarded();
@@ -332,6 +332,38 @@ describe('mock checklist API', () => {
 
     it('needs a signed-in student (401)', async () => {
       await expect(getPersonalTask(1)).rejects.toMatchObject({ status: 401 });
+    });
+  });
+
+  describe('Applied only on application tasks (#21)', () => {
+    it('accepts Applied on an application task', async () => {
+      setMockTaskLibrary([
+        libraryTask({ id: 1, slug: 'msi', title: 'Apply for MSI', details: { is_application: true } }),
+      ]);
+      await signInOnboarded();
+
+      await expect(updateTaskStatus(1, 'applied')).resolves.toMatchObject({ status: 'applied' });
+      expect((await getChecklist()).tasks[0].status).toBe('applied');
+    });
+
+    it('refuses Applied (422) on a task that is not an application, and saves nothing', async () => {
+      setMockTaskLibrary([libraryTask({ id: 1, slug: 'phone', title: 'Get a phone plan' })]);
+      await signInOnboarded();
+
+      await expect(updateTaskStatus(1, 'applied')).rejects.toMatchObject({ status: 422 });
+      expect((await getChecklist()).tasks[0].status).toBe('not_started');
+      await expect(updateTaskStatus(1, 'in_progress')).resolves.toMatchObject({
+        status: 'in_progress',
+      });
+    });
+
+    it('refuses Applied on a personal task', async () => {
+      await signInOnboarded();
+      const boots = await addPersonalTask({ title: 'Buy winter boots' });
+
+      await expect(updatePersonalTaskStatus(boots.id, 'applied')).rejects.toMatchObject({
+        status: 422,
+      });
     });
   });
 

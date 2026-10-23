@@ -18,7 +18,8 @@ import { ApiError } from './ApiError';
  *
  *   PATCH /api/v1/checklist/tasks/{id}           {status} -> 200 {id, status, unlocked: [{id, title}]}
  *   PATCH /api/v1/checklist/personal-tasks/{id}  {status} -> 200 {id, status, unlocked: []}
- *   -> 404 for a task that doesn't exist or doesn't apply to the student, 422 for a bad status.
+ *   -> 404 for a task that doesn't exist or doesn't apply to the student, 422 for a bad status
+ *      (including applied on a task that isn't an application; personal tasks never are).
  *   A locked task can still be changed. unlocked lists tasks the change just unlocked (#61).
  *
  *   #21 Add a task:

@@ -136,6 +136,11 @@ export async function getChecklist() {
   };
 }
 
+// A test library can carry its page content inline as `details`.
+function taskDetails(task) {
+  return { ...MOCK_TASK_DETAILS[task.slug], ...task.details };
+}
+
 /**
  * #18 Task page (wireframe p. 23): the checklist item plus full_description, required_documents,
  * official_links [{label, url}], source_url, last_verified_at, is_application, has_guide and
@@ -150,8 +155,7 @@ export async function getTask(taskId) {
   const task = visible.find((item) => item.id === taskId);
   if (!task) throw new ApiError(404, 'Task not found');
 
-  // A test library can carry its content inline as `details`.
-  const details = { ...MOCK_TASK_DETAILS[task.slug], ...task.details };
+  const details = taskDetails(task);
   return {
     ...toLibraryItem(task, visible, loadState(email), answers),
     full_description: details.full_description ?? task.short_description,
@@ -171,6 +175,7 @@ function checkStatus(status) {
 
 /**
  * Sets a library task's status. A locked task can still be changed (the page warns, #20).
+ * Applied is only for tasks that are applications (422 otherwise, #21).
  * Returns `{ id, status, unlocked }`, where unlocked lists tasks this change just unlocked (#61).
  */
 export async function updateTaskStatus(taskId, status) {
@@ -182,6 +187,9 @@ export async function updateTaskStatus(taskId, status) {
   // A task that doesn't apply to this student is a 404, same as one that doesn't exist.
   const task = visible.find((item) => item.id === taskId);
   if (!task) throw new ApiError(404, 'Task not found');
+  if (status === 'applied' && !taskDetails(task).is_application) {
+    throw new ApiError(422, 'Applied is only for application tasks');
+  }
 
   const state = loadState(email);
   const lockedBefore = new Set(
@@ -201,6 +209,8 @@ export async function updatePersonalTaskStatus(personalTaskId, status) {
   await simulateLatency();
   const email = signedInEmail();
   checkStatus(status);
+  // Personal tasks are never applications (wireframe p. 26: no Applied).
+  if (status === 'applied') throw new ApiError(422, 'Applied is only for application tasks');
   const state = loadState(email);
   if (!state.personal.some((task) => task.id === personalTaskId)) {
     throw new ApiError(404, 'Task not found');

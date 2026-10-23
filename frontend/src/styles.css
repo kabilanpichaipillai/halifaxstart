@@ -1432,3 +1432,58 @@ body {
     grid-column: 1 / -1;
   }
 }
+
+/* #21 status selector (wireframe p. 23): one row of joined buttons, the chosen one filled. */
+.status-selector {
+  display: flex;
+  flex-wrap: wrap;
+  margin: 4px 0 0;
+  padding: 0;
+  border: 0;
+}
+
+.status-selector__option {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  margin: 0 -1px -1px 0;
+  padding: 8px 14px;
+  border: 1px solid var(--color-border);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font-size: 0.9375rem;
+  cursor: pointer;
+}
+
+.status-selector__option:first-of-type {
+  border-radius: var(--radius-input) 0 0 var(--radius-input);
+}
+
+.status-selector__option:last-of-type {
+  border-radius: 0 var(--radius-input) var(--radius-input) 0;
+}
+
+.status-selector__option--selected {
+  z-index: 1;
+  border-color: var(--color-primary);
+  background: var(--color-primary);
+  color: #ffffff;
+  font-weight: 700;
+}
+
+.status-selector__input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.status-selector__option:focus-within {
+  z-index: 2;
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+.task-page__status-message {
+  margin: 0;
+}

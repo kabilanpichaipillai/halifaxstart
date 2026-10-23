@@ -171,7 +171,13 @@ PRD, Q14):
 
 - **‹ Back to checklist**, the title and short description, the deadline in words and colour
   (red **Overdue** chip + "Was due …", orange within 3 days), "About 30 min", the group it's in on
-  the checklist (so a task due within 7 days says Do now), and the current status.
+  the checklist (so a task due within 7 days says Do now).
+- **Status selector** (#21): Not started · In progress · Applied · Done as one row of buttons
+  (radio buttons underneath, so arrow keys and screen readers work). **Applied** only appears on
+  tasks that are applications (`is_application`); the mock refuses it elsewhere with a `422`,
+  personal tasks included. A change shows at once, saves, and says "Status saved: …"; the checklist
+  shows it and it survives logging out. On a locked task it saves with "Saved. You haven't finished
+  … yet." If saving fails, the old status comes back with a message.
 - **What to do**, **Bring these documents** (left out when there are none), **Official links**
   (open in a new tab), then "Source: … · Last checked …" on every task.
 - **Where to go**, only when the task is linked to a Place (Q10): office, address, phone (tap to
@@ -184,8 +190,9 @@ PRD, Q14):
   **Check my profile** (#19, p. 25). It doesn't say the reason yet.
 - Mock content is in `MOCK_TASK_DETAILS` (`src/api/mockTaskLibrary.js`) and `src/api/mockPlaces.js`:
   placeholders (example.org links, 555 numbers) until verified (Q13).
-- Not yet: the status selector, **Mark done** with Undo, ticking documents, the locked-task
-  warning on page 24, and **Start guided application** (needs the guide, #23).
+- Not yet: **Mark done** with Undo, ticking documents, the "Start this before your SIN?" dialog on
+  page 24 (a saved-with-warning message for now), and **Start guided application** (needs the
+  guide, #23).
 - Backend contract (see `src/api/httpChecklistApi.js`): `GET /api/v1/checklist/tasks/{id}` → `200`
   the checklist item plus `{full_description, required_documents, official_links: [{label, url}],
   source_url, last_verified_at, is_application, has_guide, place}`, `404` when it doesn't exist or

@@ -1,7 +1,8 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
+import { checklistApi } from '../api';
 import BackLink from '../components/BackToChecklist';
-import { STATUS_ICONS } from '../components/TaskRow';
+import StatusSelector from '../components/StatusSelector';
 import { useTask } from '../hooks/usePersonalTask';
 import {
   deadlineState,
@@ -86,14 +87,40 @@ function WhereToGo({ place, today }) {
 }
 
 /**
- * #18 Task page (wireframe p. 23, layout from the PRD, Q14). Shows the details only for now: the
- * status is shown as text; the status selector, Mark done with Undo, ticking documents and
- * Start guided application come later.
+ * #18 Task page (wireframe p. 23, layout from the PRD, Q14), with the #21 status selector. Mark
+ * done with Undo, ticking documents and Start guided application come later.
  */
 export default function TaskPage() {
   const { taskId } = useParams();
-  const { status, task, retry } = useTask(taskId);
+  const { status, task, retry, updateTask } = useTask(taskId);
   const [today] = useState(todayInHalifax);
+  // { kind: 'success' | 'warning' | 'error', text } under the selector, or null.
+  const [statusMessage, setStatusMessage] = useState(null);
+  // Only the newest change may show its result, if the student clicks quickly.
+  const latestChange = useRef(0);
+
+  async function changeStatus(next) {
+    const previous = task.status;
+    const change = ++latestChange.current;
+    updateTask((current) => ({ ...current, status: next }));
+    setStatusMessage(null);
+    try {
+      await checklistApi.updateTaskStatus(task.id, next);
+    } catch {
+      if (change !== latestChange.current) return;
+      updateTask((current) => ({ ...current, status: previous }));
+      setStatusMessage({ kind: 'error', text: "We couldn't save that. Please try again." });
+      return;
+    }
+    if (change !== latestChange.current) return;
+    // #20: allowed, but gently say what is still unfinished.
+    const names = task.blocked_by.map((blocker) => blocker.title).join(', ');
+    setStatusMessage(
+      task.locked && next !== 'not_started'
+        ? { kind: 'warning', text: `Saved. You haven't finished ${names} yet.` }
+        : { kind: 'success', text: `Status saved: ${STATUS_LABELS[next]}.` },
+    );
+  }
 
   if (status === 'loading') {
     return (
@@ -159,9 +186,20 @@ export default function TaskPage() {
             {time && <span className="task-page__meta-item">About {time}</span>}
             {group && <span className="task-page__meta-item">{group.label}</span>}
           </p>
-          <p className={`task-page__status task-row__status--${task.status}`}>
-            <span className="task-page__status-label">Status: </span>
-            <span aria-hidden="true">{STATUS_ICONS[task.status]}</span> {STATUS_LABELS[task.status]}
+          <StatusSelector
+            value={task.status}
+            isApplication={task.is_application}
+            onChange={changeStatus}
+          />
+          <p
+            className={
+              statusMessage
+                ? `alert alert--${statusMessage.kind} task-page__status-message`
+                : 'checklist__notice'
+            }
+            role="status"
+          >
+            {statusMessage?.text}
           </p>
         </header>
 

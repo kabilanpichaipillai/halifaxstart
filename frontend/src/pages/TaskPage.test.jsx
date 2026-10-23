@@ -1,11 +1,12 @@
-import { screen, within } from '@testing-library/react';
+import { cleanup, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { checklistApi } from '../api';
-import { logIn, SEEDED_EMAIL, SEEDED_PASSWORD } from '../api/mockAuthApi';
+import { logIn, logOut, SEEDED_EMAIL, SEEDED_PASSWORD } from '../api/mockAuthApi';
 import { completeOnboarding, saveOnboardingAnswers } from '../api/mockOnboardingApi';
 import { MOCK_PLACES } from '../api/mockPlaces';
 import {
+  getChecklist,
   resetMockChecklist,
   setMockTaskLibrary,
   updateTaskStatus,
@@ -126,14 +127,14 @@ describe('Task page (#18, wireframe p. 23)', () => {
     expect(screen.queryByText('Do soon')).toBeNull();
   });
 
-  it('shows the current status as text', async () => {
+  it('shows the current status as the chosen option', async () => {
     await signInOnboarded();
     await updateTaskStatus(1, 'in_progress');
     renderApp('/tasks/1');
 
     await title('Get a Social Insurance Number (SIN)');
-    expect(screen.getByText('Status:')).toBeInTheDocument();
-    expect(screen.getByText('In progress')).toBeInTheDocument();
+    expect(screen.getByRole('radio', { name: 'In progress' })).toBeChecked();
+    expect(screen.getByRole('radio', { name: 'Not started' })).not.toBeChecked();
   });
 
   it('shows What to do, the documents to bring and the official links', async () => {
@@ -229,13 +230,12 @@ describe('Task page (#18, wireframe p. 23)', () => {
     expect(screen.queryByRole('note')).toBeNull();
   });
 
-  it('only displays for now: no status buttons, Mark done or document tick boxes', async () => {
+  it('has no Mark done button or document tick boxes yet', async () => {
     await signInOnboarded();
     renderApp('/tasks/1');
     await title('Get a Social Insurance Number (SIN)');
 
-    expect(screen.queryByRole('button', { name: /Mark done|Not started|In progress|Applied/ }))
-      .toBeNull();
+    expect(screen.queryByRole('button', { name: /Mark done/ })).toBeNull();
     expect(screen.queryAllByRole('checkbox')).toEqual([]);
   });
 
@@ -318,6 +318,136 @@ describe('Task page (#18, wireframe p. 23)', () => {
     expect(screen.getByRole('complementary', { name: 'Where to go' })).toHaveTextContent(
       'Service Canada Centre',
     );
+  });
+});
+
+describe('Status selector on the task page (#21)', () => {
+  const statusGroup = () => screen.getByRole('group', { name: 'Status' });
+  const optionNames = () =>
+    within(statusGroup())
+      .getAllByRole('radio')
+      .map((radio) => radio.closest('label').textContent);
+  const savedStatus = async (id) =>
+    (await getChecklist()).tasks.find((task) => task.id === id && !task.is_personal).status;
+
+  it('offers Not started · In progress · Applied · Done on an application task', async () => {
+    await signInOnboarded();
+    renderApp('/tasks/1');
+    await title('Get a Social Insurance Number (SIN)');
+
+    expect(optionNames()).toEqual(['Not started', 'In progress', 'Applied', 'Done']);
+    expect(screen.getByRole('radio', { name: 'Not started' })).toBeChecked();
+  });
+
+  it('leaves out Applied on a task that is not an application', async () => {
+    await signInOnboarded();
+    renderApp('/tasks/3');
+    await title('Get a phone plan');
+
+    expect(optionNames()).toEqual(['Not started', 'In progress', 'Done']);
+  });
+
+  it('saves the new status straight away and says so', async () => {
+    const user = userEvent.setup();
+    await signInOnboarded();
+    renderApp('/tasks/3');
+    await title('Get a phone plan');
+
+    await user.click(screen.getByRole('radio', { name: 'In progress' }));
+
+    expect(screen.getByRole('radio', { name: 'In progress' })).toBeChecked();
+    expect(await screen.findByText('Status saved: In progress.')).toBeVisible();
+    expect(await savedStatus(3)).toBe('in_progress');
+  });
+
+  it('is one labelled group of real radio buttons, so browsers give it arrow-key support', async () => {
+    await signInOnboarded();
+    renderApp('/tasks/3');
+    await title('Get a phone plan');
+
+    // (jsdom doesn't simulate arrow keys on radios; real browsers do for a group like this.)
+    const radios = within(statusGroup()).getAllByRole('radio');
+    expect(statusGroup().tagName).toBe('FIELDSET');
+    expect(radios.every((radio) => radio.type === 'radio')).toBe(true);
+    expect(new Set(radios.map((radio) => radio.name)).size).toBe(1);
+  });
+
+  it('marks an application task Applied, which unlocks the tasks waiting on it', async () => {
+    const user = userEvent.setup();
+    await signInOnboarded();
+    renderApp('/tasks/1');
+    await title('Get a Social Insurance Number (SIN)');
+
+    await user.click(screen.getByRole('radio', { name: 'Applied' }));
+    await screen.findByText('Status saved: Applied.');
+    await user.click(screen.getByRole('link', { name: 'Back to checklist' }));
+
+    const bank = (await screen.findByText('Open a bank account')).closest('li');
+    expect(within(bank).queryByText('(locked)')).toBeNull();
+    const sin = screen.getByText('Get a Social Insurance Number (SIN)').closest('li');
+    expect(within(sin).getByText('Applied')).toBeInTheDocument();
+  });
+
+  it('shows the new status on the checklist', async () => {
+    const user = userEvent.setup();
+    await signInOnboarded();
+    renderApp('/tasks/3');
+    await title('Get a phone plan');
+
+    await user.click(screen.getByRole('radio', { name: 'Done' }));
+    await screen.findByText('Status saved: Done.');
+    await user.click(screen.getByRole('link', { name: 'Back to checklist' }));
+
+    const phone = (await screen.findByText('Get a phone plan')).closest('li');
+    expect(phone).toHaveClass('task-row--done');
+    expect(screen.getByText(/^1 of \d+ done$/)).toBeInTheDocument();
+  });
+
+  it('keeps the status after logging out and back in', async () => {
+    const user = userEvent.setup();
+    await signInOnboarded();
+    renderApp('/tasks/3');
+    await title('Get a phone plan');
+    await user.click(screen.getByRole('radio', { name: 'In progress' }));
+    await screen.findByText('Status saved: In progress.');
+    cleanup();
+
+    await logOut();
+    await logIn({ email: SEEDED_EMAIL, password: SEEDED_PASSWORD, rememberMe: false });
+    renderApp('/tasks/3');
+
+    await title('Get a phone plan');
+    expect(screen.getByRole('radio', { name: 'In progress' })).toBeChecked();
+  });
+
+  it("lets a locked task's status change, with a gentle warning (#20)", async () => {
+    const user = userEvent.setup();
+    await signInOnboarded();
+    renderApp('/tasks/2');
+    await title('Open a bank account');
+
+    await user.click(screen.getByRole('radio', { name: 'In progress' }));
+
+    expect(
+      await screen.findByText(
+        "Saved. You haven't finished Get a Social Insurance Number (SIN) yet.",
+      ),
+    ).toBeVisible();
+    expect(await savedStatus(2)).toBe('in_progress');
+  });
+
+  it('puts the old status back and says so when saving fails', async () => {
+    const user = userEvent.setup();
+    vi.spyOn(checklistApi, 'updateTaskStatus').mockRejectedValueOnce(new TypeError('Failed to fetch'));
+    await signInOnboarded();
+    renderApp('/tasks/3');
+    await title('Get a phone plan');
+
+    await user.click(screen.getByRole('radio', { name: 'Done' }));
+
+    expect(await screen.findByText("We couldn't save that. Please try again.")).toBeVisible();
+    expect(screen.getByRole('radio', { name: 'Not started' })).toBeChecked();
+    expect(await savedStatus(3)).toBe('not_started');
   });
 });
 

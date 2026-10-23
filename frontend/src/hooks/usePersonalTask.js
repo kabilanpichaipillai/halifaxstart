@@ -51,5 +51,10 @@ function useTaskById(rawId, fetchById) {
     };
   }, [load]);
 
-  return { ...state, retry: load };
+  // Changes the loaded task on screen, e.g. right after the student picks a new status.
+  const updateTask = useCallback((change) => {
+    setState((previous) => (previous.task ? { ...previous, task: change(previous.task) } : previous));
+  }, []);
+
+  return { ...state, retry: load, updateTask };
 }
