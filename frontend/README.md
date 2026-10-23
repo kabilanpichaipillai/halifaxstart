@@ -82,8 +82,12 @@ answers kept; answers not saved yet survive Back/Next. Later questions can't be 
 earlier ones are answered. After finishing, Profile → **Edit my answers** reopens question 1 with
 the answers filled in.
 
-Until the backend has these endpoints, `src/api/mockOnboardingApi.js` keeps the answers per student
-in localStorage (so resuming works in the same browser only). The planned contract:
+With `VITE_USE_MOCK_API=false`, `src/api/httpOnboardingApi.js` calls the backend (#129):
+`GET /api/v1/schools`, `GET`/`PATCH /api/v1/onboarding` and `POST /api/v1/onboarding/complete`. It
+maps the API's `null` answers to the empty values the screens use, and in dev mode it logs each
+request and response to the console (`console.debug`, shown at the Verbose level). In mock mode,
+`src/api/mockOnboardingApi.js` keeps the answers per student in localStorage, so resuming works in
+the same browser only. Both follow this contract:
 
 | Call | Returns |
 |---|---|
