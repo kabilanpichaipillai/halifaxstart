@@ -1286,3 +1286,80 @@ body {
     padding: 28px 32px;
   }
 }
+
+/* #21 Personal task page (wireframe p. 26). */
+.task-page {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.task-page__back {
+  align-self: flex-start;
+  text-decoration: underline;
+}
+
+.task-page__header {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.task-page__heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+}
+
+.task-page__title {
+  margin: 0;
+  font-size: 1.625rem;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+.task-page__meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  margin: 0;
+  color: var(--color-muted);
+  font-size: 0.9375rem;
+}
+
+.task-page__status {
+  align-self: flex-start;
+  margin: 4px 0 0;
+  padding: 6px 12px;
+  border: 1px solid var(--color-border);
+  border-radius: 999px;
+  font-size: 0.9375rem;
+  font-weight: 600;
+}
+
+.task-page__status-label {
+  color: var(--color-muted);
+  font-weight: 500;
+}
+
+.task-page__section {
+  padding-top: 16px;
+  border-top: 1px solid var(--color-disabled-bg);
+}
+
+.task-page__section-title {
+  margin: 0 0 8px;
+  color: var(--color-muted);
+  font-size: 0.8125rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.task-page__notes {
+  margin: 0;
+  /* Keep the line breaks the student typed. */
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}

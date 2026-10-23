@@ -5,6 +5,7 @@ import {
   addMockPersonalTask,
   addPersonalTask,
   getChecklist,
+  getPersonalTask,
   mockPersonalTaskNotes,
   resetMockChecklist,
   setMockTaskLibrary,
@@ -284,5 +285,51 @@ describe('mock checklist API', () => {
     addMockPersonalTask('someone.else@dal.ca', { title: 'Not yours' });
     expect(titles(await getChecklist())).not.toContain('Not yours');
     await expect(updatePersonalTaskStatus(99, 'done')).rejects.toMatchObject({ status: 404 });
+  });
+
+  describe('getPersonalTask (#21 personal task page)', () => {
+    it('returns the title, due date, notes and status', async () => {
+      await signInOnboarded();
+      const added = await addPersonalTask({
+        title: 'Buy winter boots',
+        due_date: '2026-11-15',
+        notes: 'Check the student union sale first.',
+      });
+
+      expect(await getPersonalTask(added.id)).toEqual({
+        id: added.id,
+        title: 'Buy winter boots',
+        due_date: '2026-11-15',
+        notes: 'Check the student union sale first.',
+        status: 'not_started',
+      });
+    });
+
+    it('shows the latest status', async () => {
+      await signInOnboarded();
+      const added = await addPersonalTask({ title: 'Call home' });
+      await updatePersonalTaskStatus(added.id, 'in_progress');
+
+      expect((await getPersonalTask(added.id)).status).toBe('in_progress');
+    });
+
+    it('answers 404 for a task that does not exist', async () => {
+      await signInOnboarded();
+      await expect(getPersonalTask(42)).rejects.toMatchObject({ status: 404 });
+    });
+
+    it("answers the same 404 for another student's task", async () => {
+      await signInOnboarded();
+      const mine = await addPersonalTask({ title: 'My secret errand' });
+      await logOut();
+      await signUp({ email: OTHER_EMAIL, password: OTHER_PASSWORD });
+
+      const error = await getPersonalTask(mine.id).catch((e) => e);
+      expect(error).toMatchObject({ status: 404, message: 'Task not found' });
+    });
+
+    it('needs a signed-in student (401)', async () => {
+      await expect(getPersonalTask(1)).rejects.toMatchObject({ status: 401 });
+    });
   });
 });

@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   addPersonalTask,
   getChecklist,
+  getPersonalTask,
   updatePersonalTaskStatus,
   updateTaskStatus,
 } from './httpChecklistApi';
@@ -82,6 +83,24 @@ describe('HTTP checklist API (backend contract)', () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(respond(422, { detail: 'Invalid task' })));
 
     await expect(addPersonalTask({ title: '' })).rejects.toMatchObject({ status: 422 });
+  });
+
+  it('GETs one personal task with cookies (#21)', async () => {
+    const body = { id: 3, title: 'Buy winter boots', due_date: null, notes: '', status: 'done' };
+    const fetchMock = vi.fn().mockResolvedValue(respond(200, body));
+    vi.stubGlobal('fetch', fetchMock);
+
+    await expect(getPersonalTask(3)).resolves.toEqual(body);
+    expect(fetchMock).toHaveBeenCalledWith('/api/v1/checklist/personal-tasks/3', {
+      method: 'GET',
+      credentials: 'include',
+    });
+  });
+
+  it("turns a 404 (missing or someone else's personal task) into an ApiError", async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(respond(404, { detail: 'Task not found' })));
+
+    await expect(getPersonalTask(9)).rejects.toMatchObject({ status: 404 });
   });
 
   it('turns a 409 (onboarding not finished) into an ApiError', async () => {

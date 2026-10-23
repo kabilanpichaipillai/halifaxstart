@@ -10,6 +10,9 @@ services:
       ENVIRONMENT: ${ENVIRONMENT:-production}
       DEBUG: "false"
       DATABASE_URL: ${DATABASE_URL:?Set DATABASE_URL in .env (see .env.example)}
+      # Seed upserts overwrite rows with the same natural key, so turn this off once admins edit
+      # content in the database (A1-A10).
+      SEED_ON_START: ${SEED_ON_START:-true}
       CORS_ORIGINS: ${CORS_ORIGINS:-["http://csci5308-vm2.research.cs.dal.ca"]}
       SECRET_KEY: ${SECRET_KEY:?Set SECRET_KEY in .env (see .env.example)}
       COOKIE_SECURE: ${COOKIE_SECURE:-false}
