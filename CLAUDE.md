@@ -471,9 +471,11 @@ scores well on every line below; when a change affects one of them, keep the evi
 | **Quality (14)** | Design principles 4: SOLID, cohesion, coupling followed throughout. Architecture / design / implementation smells 2 each: almost none. Clean code 4: small methods, comments explain *why*, no double negatives | **The README must explain how design principles are followed, with metric values (e.g. LCOM) and code examples, or design principles score 0.** Provide one smell report CSV per category (architecture, design, implementation), each with an extra column justifying every instance that is not refactored. No DesigniteJava for Python/JS, so use any applicable tool or do it by hand |
 
 **Working rules that follow from the rubric:**
-- **TDD commits:** for new behaviour, commit the failing test first (`test(#NN): …`), then the
-  code that makes it pass (`feat(#NN): …`), and keep them as separate commits (no squashing them
-  together). Add the pair's hashes to the README's TDD section when the MR merges.
+- **TDD commits (do this now):** for new behaviour, commit the failing test first
+  (`test(#NN): …`), then the code that makes it pass (`feat(#NN): …`), and keep them as separate
+  commits (no squashing them together). Record each cycle's hashes in `docs/tdd.md` (linked from the
+  README's "Test-driven development" section) as soon as the MR merges, rather than collecting
+  them at the end. No cycles were recorded before 23 Oct 2026; `0b347f8` is a test fix, not a cycle.
 - **Border conditions:** cover limits explicitly (e.g. 60 s resend cooldown at 59/60/61 s, the
   ±12-month arrival range at its exclusive bounds, 10 failures in 15 min, 500-char comments).
 - **Integration tests:** API tests through the `client` fixture (real routing, services and DB)
@@ -483,6 +485,10 @@ scores well on every line below; when a change affects one of them, keep the evi
 - **Design:** thin handlers → services → models (§9) is our main cohesion/coupling story; keep
   services free of FastAPI types (raise domain errors, map them to HTTP in the handler, as
   `app/services/onboarding.py` does) so the README can show it with real examples.
+
+**Deferred until covered in class:** CI build/coverage/code-quality jobs, coverage thresholds,
+smell reports and the design-metrics README section. Do not add them unless the team asks; they
+are listed here so nothing is forgotten when they are taught.
 
 **Gaps as of 23 Oct 2026** (`develop` @ b93c92d):
 - CI has no backend build stage (only frontend `npm run build`), no code-quality job, and no
