@@ -212,15 +212,36 @@ export async function addPersonalTask({ title, due_date = null, notes = '' }) {
   return toPersonalItem(task);
 }
 
+/**
+ * #21 Personal task page (wireframe p. 26): `{ id, title, due_date, notes, status }`. A task that
+ * doesn't exist and someone else's task both give the same 404, so nobody learns the other exists.
+ */
+export async function getPersonalTask(personalTaskId) {
+  await simulateLatency();
+  const email = signedInEmail();
+  const task = loadState(email).personal.find((item) => item.id === personalTaskId);
+  if (!task) throw new ApiError(404, 'Task not found');
+  return {
+    id: task.id,
+    title: task.title,
+    due_date: task.due_date,
+    notes: task.notes ?? '',
+    status: task.status,
+  };
+}
+
 /** Test helper: the notes saved on one of `email`'s personal tasks (the list doesn't show them). */
 export function mockPersonalTaskNotes(email, personalTaskId) {
   return loadState(email).personal.find((task) => task.id === personalTaskId)?.notes;
 }
 
 /** Test helper: adds a personal task for `email` without going through the page. */
-export function addMockPersonalTask(email, { title, due_date = null, status = 'not_started' }) {
+export function addMockPersonalTask(
+  email,
+  { title, due_date = null, notes = '', status = 'not_started' },
+) {
   const state = loadState(email);
-  const task = { id: state.nextPersonalId, title, due_date, status };
+  const task = { id: state.nextPersonalId, title, due_date, notes, status };
   saveState(email, { ...state, personal: [...state.personal, task], nextPersonalId: task.id + 1 });
   return task;
 }

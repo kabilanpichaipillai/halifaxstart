@@ -7,7 +7,7 @@ import {
 } from '../checklist/rules';
 
 // Shape plus words, never colour alone (#22).
-const STATUS_ICONS = { not_started: '○', in_progress: '◐', applied: '◉', done: '✓' };
+export const STATUS_ICONS = { not_started: '○', in_progress: '◐', applied: '◉', done: '✓' };
 
 export function taskPath(task) {
   return task.is_personal ? `/tasks/personal/${task.id}` : `/tasks/${task.id}`;
