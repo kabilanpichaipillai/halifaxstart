@@ -61,6 +61,98 @@ afterEach(() => {
   resetMockChecklist();
 });
 
+describe('Status selector on a personal task (#21, p. 26)', () => {
+  const optionNames = () =>
+    within(screen.getByRole('group', { name: 'Status' }))
+      .getAllByRole('radio')
+      .map((radio) => radio.closest('label').textContent);
+  const savedStatus = async (id) => (await checklistApi.getPersonalTask(id)).status;
+
+  it('offers Not started · In progress · Done, with no Applied', async () => {
+    await signInOnboarded();
+    const task = addBoots();
+    renderApp(`/tasks/personal/${task.id}`);
+    await title('Buy winter boots');
+
+    expect(optionNames()).toEqual(['Not started', 'In progress', 'Done']);
+    expect(screen.queryByRole('radio', { name: 'Applied' })).toBeNull();
+  });
+
+  it('saves the new status straight away and says so', async () => {
+    const user = userEvent.setup();
+    await signInOnboarded();
+    const task = addBoots();
+    renderApp(`/tasks/personal/${task.id}`);
+    await title('Buy winter boots');
+
+    await user.click(screen.getByRole('radio', { name: 'In progress' }));
+
+    expect(screen.getByRole('radio', { name: 'In progress' })).toBeChecked();
+    expect(await screen.findByText('Status saved: In progress.')).toBeVisible();
+    expect(await savedStatus(task.id)).toBe('in_progress');
+  });
+
+  it('shows the new status on the checklist and counts it towards progress', async () => {
+    const user = userEvent.setup();
+    await signInOnboarded();
+    const task = addBoots();
+    renderApp(`/tasks/personal/${task.id}`);
+    await title('Buy winter boots');
+
+    await user.click(screen.getByRole('radio', { name: 'Done' }));
+    await screen.findByText('Status saved: Done.');
+    await user.click(screen.getByRole('link', { name: 'Back to checklist' }));
+
+    const boots = (await screen.findByText('Buy winter boots')).closest('li');
+    expect(boots).toHaveClass('task-row--done');
+    expect(screen.getByText('1 of 2 done')).toBeInTheDocument();
+  });
+
+  it('keeps the status after logging out and back in', async () => {
+    const user = userEvent.setup();
+    await signInOnboarded();
+    const task = addBoots();
+    renderApp(`/tasks/personal/${task.id}`);
+    await title('Buy winter boots');
+    await user.click(screen.getByRole('radio', { name: 'In progress' }));
+    await screen.findByText('Status saved: In progress.');
+    cleanup();
+
+    await logOut();
+    await logIn({ email: SEEDED_EMAIL, password: SEEDED_PASSWORD, rememberMe: false });
+    renderApp(`/tasks/personal/${task.id}`);
+
+    await title('Buy winter boots');
+    expect(screen.getByRole('radio', { name: 'In progress' })).toBeChecked();
+  });
+
+  it('puts the old status back and says so when saving fails', async () => {
+    const user = userEvent.setup();
+    vi.spyOn(checklistApi, 'updatePersonalTaskStatus').mockRejectedValueOnce(
+      new TypeError('Failed to fetch'),
+    );
+    await signInOnboarded();
+    const task = addBoots();
+    renderApp(`/tasks/personal/${task.id}`);
+    await title('Buy winter boots');
+
+    await user.click(screen.getByRole('radio', { name: 'Done' }));
+
+    expect(await screen.findByText("We couldn't save that. Please try again.")).toBeVisible();
+    expect(screen.getByRole('radio', { name: 'Not started' })).toBeChecked();
+    expect(await savedStatus(task.id)).toBe('not_started');
+  });
+
+  it('has no Mark done button (not on the personal task wireframe)', async () => {
+    await signInOnboarded();
+    const task = addBoots();
+    renderApp(`/tasks/personal/${task.id}`);
+    await title('Buy winter boots');
+
+    expect(screen.queryByRole('button', { name: 'Mark done' })).toBeNull();
+  });
+});
+
 describe('Personal task page (#21, wireframe p. 26)', () => {
   it('opens when a personal task is tapped on the checklist', async () => {
     const user = userEvent.setup();
@@ -83,7 +175,7 @@ describe('Personal task page (#21, wireframe p. 26)', () => {
     expect(screen.getByText('Personal')).toHaveClass('tag');
     expect(screen.getByText(`Due ${formatShortDate(due, todayInHalifax())}`)).toBeInTheDocument();
     expect(screen.getByText('Only you can see this task.')).toBeInTheDocument();
-    expect(screen.getByText('Not started')).toBeInTheDocument();
+    expect(screen.getByRole('radio', { name: 'Not started' })).toBeChecked();
     const notes = screen.getByRole('region', { name: 'Notes' });
     expect(within(notes).getByText('Check the student union sale first.')).toBeInTheDocument();
   });
@@ -140,7 +232,7 @@ describe('Personal task page (#21, wireframe p. 26)', () => {
     await user.click(screen.getByText('Buy winter boots'));
 
     expect(await title('Buy winter boots')).toBeInTheDocument();
-    expect(await screen.findByText('Done')).toBeInTheDocument();
+    expect(screen.getByRole('radio', { name: 'Done' })).toBeChecked();
   });
 
   it('shows the notes typed into Add a task', async () => {

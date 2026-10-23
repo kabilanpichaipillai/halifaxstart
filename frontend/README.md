@@ -153,16 +153,22 @@ Tapping a personal task on the checklist opens `/tasks/personal/<id>` (wireframe
 simpler page than a library task:
 
 - **‹ Back to checklist**, the title with a "Personal" tag, the due date (or "No deadline") with
-  "Only you can see this task.", the current status, and the **Notes** (or "No notes."). Line breaks
-  in the notes are kept.
+  "Only you can see this task.", the **status selector**, and the **Notes** (or "No notes."). Line
+  breaks in the notes are kept.
+- **Status selector**: Not started · In progress · Done (the same buttons as the task page, without
+  Applied). A change shows at once, saves, and says "Status saved: …"; the checklist and its
+  progress bar show it, and it survives logging out. If saving fails, the old status comes back
+  with a message. No Mark done (not on p. 26).
 - Due dates use the checklist colours and words: red "Was due …" with an **Overdue** chip, orange
   "Due in 2 days · …".
 - No Applied, office, source or feedback (wireframe p. 26).
 - A task that doesn't exist, someone else's task, and a link that isn't a task number all show the
   same "We can't find this task", so it never hints that another student's task exists.
-- Not yet: the status selector, **Edit** and **Delete** (the status is shown as text for now).
+- Not yet: **Edit** and **Delete**.
 - Backend contract: `GET /api/v1/checklist/personal-tasks/{id}` → `200 {id, title, due_date,
-  notes, status}`, `404` when it doesn't exist or isn't the student's.
+  notes, status}`, `404` when it doesn't exist or isn't the student's. The status is saved with
+  `PATCH /api/v1/checklist/personal-tasks/{id}` `{status}` (already in the contract; `applied` →
+  `422`).
 
 ## Task page (#18)
 

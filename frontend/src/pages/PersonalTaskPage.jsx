@@ -1,20 +1,42 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useParams } from 'react-router-dom';
+import { checklistApi } from '../api';
 import BackLink from '../components/BackToChecklist';
-import { STATUS_ICONS } from '../components/TaskRow';
+import StatusSelector from '../components/StatusSelector';
 import { usePersonalTask } from '../hooks/usePersonalTask';
 import { deadlineState, formatDue, STATUS_LABELS } from '../checklist/rules';
 import { todayInHalifax } from '../utils/dates';
 
 /**
  * #21 Personal task (wireframe p. 26): a simpler page than a library task. Title, due date, notes
- * and status; no Applied, office or source. Shows the details only for now: the status selector,
- * Edit and Delete come later.
+ * and the status selector (Not started · In progress · Done); no Applied, office or source. Edit
+ * and Delete come later.
  */
 export default function PersonalTaskPage() {
   const { taskId } = useParams();
-  const { status, task, retry } = usePersonalTask(taskId);
+  const { status, task, retry, updateTask } = usePersonalTask(taskId);
   const [today] = useState(todayInHalifax);
+  // { kind: 'success' | 'error', text } under the selector, or null.
+  const [statusMessage, setStatusMessage] = useState(null);
+  // Only the newest change may show its result, if the student clicks quickly.
+  const latestChange = useRef(0);
+
+  async function changeStatus(next) {
+    const previous = task.status;
+    const change = ++latestChange.current;
+    updateTask((current) => ({ ...current, status: next }));
+    setStatusMessage(null);
+    try {
+      await checklistApi.updatePersonalTaskStatus(task.id, next);
+    } catch {
+      if (change !== latestChange.current) return;
+      updateTask((current) => ({ ...current, status: previous }));
+      setStatusMessage({ kind: 'error', text: "We couldn't save that. Please try again." });
+      return;
+    }
+    if (change !== latestChange.current) return;
+    setStatusMessage({ kind: 'success', text: `Status saved: ${STATUS_LABELS[next]}.` });
+  }
 
   if (status === 'loading') {
     return (
@@ -71,9 +93,17 @@ export default function PersonalTaskPage() {
           <span aria-hidden="true"> · </span>
           <span>Only you can see this task.</span>
         </p>
-        <p className={`task-page__status task-row__status--${task.status}`}>
-          <span className="task-page__status-label">Status: </span>
-          <span aria-hidden="true">{STATUS_ICONS[task.status]}</span> {STATUS_LABELS[task.status]}
+        {/* Personal tasks are never applications, so no Applied. */}
+        <StatusSelector value={task.status} isApplication={false} onChange={changeStatus} />
+        <p
+          className={
+            statusMessage
+              ? `alert alert--${statusMessage.kind} task-page__status-message`
+              : 'checklist__notice'
+          }
+          role="status"
+        >
+          {statusMessage?.text}
         </p>
       </header>
 
