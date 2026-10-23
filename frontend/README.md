@@ -142,10 +142,28 @@ the onboarding calendar; any real date) and **Notes (optional)** (up to 1000 cha
 - Keyboard: focus starts in Title and stays inside the form, Escape closes the calendar first and
   then the form, and closing returns focus to **Add a task**.
 - Private: personal tasks are kept per student (the mock stores them per email in this browser).
-- Not yet: the pencil icon, editing and deleting a personal task, and the personal task page (p. 26).
+- Not yet: the pencil icon, and editing and deleting a personal task.
 - Backend contract: `POST /api/v1/checklist/personal-tasks` `{title, due_date: "YYYY-MM-DD" |
   null, notes}` → `201` the new task shaped like a checklist item, `422` for an empty or too-long
   title, a bad date or too-long notes.
+
+## Personal task page (#21)
+
+Tapping a personal task on the checklist opens `/tasks/personal/<id>` (wireframe p. 26). It's a
+simpler page than a library task:
+
+- **‹ Back to checklist**, the title with a "Personal" tag, the due date (or "No deadline") with
+  "Only you can see this task.", the current status, and the **Notes** (or "No notes."). Line breaks
+  in the notes are kept.
+- Due dates use the checklist colours and words: red "Was due …" with an **Overdue** chip, orange
+  "Due in 2 days · …".
+- No Applied, office, source or feedback (wireframe p. 26).
+- A task that doesn't exist, someone else's task, and a link that isn't a task number all show the
+  same "We can't find this task", so it never hints that another student's task exists.
+- Not yet: the status selector, **Edit** and **Delete** (the status is shown as text for now).
+  Library tasks still open the #18 placeholder.
+- Backend contract: `GET /api/v1/checklist/personal-tasks/{id}` → `200 {id, title, due_date,
+  notes, status}`, `404` when it doesn't exist or isn't the student's.
 
 ## Backend
 

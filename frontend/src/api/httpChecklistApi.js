@@ -27,6 +27,11 @@ import { ApiError } from './ApiError';
  *        priority_group do_soon, estimated_time_minutes null, locked false)
  *     -> 422 when title is empty or over 255 characters, due_date isn't a date, or notes are over
  *        1000 characters. Only its owner can ever see it (never admins, feedback or the assistant).
+ *
+ *   #21 Personal task page:
+ *   GET /api/v1/checklist/personal-tasks/{id}
+ *     -> 200 {id, title, due_date: "YYYY-MM-DD" | null, notes, status}
+ *     -> 404 when it doesn't exist or belongs to another student (same answer for both).
  */
 async function request(path, options) {
   const response = await fetch(path, { credentials: 'include', ...options });
@@ -53,6 +58,10 @@ export function updateTaskStatus(taskId, status) {
 
 export function updatePersonalTaskStatus(personalTaskId, status) {
   return patchStatus(`/api/v1/checklist/personal-tasks/${personalTaskId}`, status);
+}
+
+export function getPersonalTask(personalTaskId) {
+  return request(`/api/v1/checklist/personal-tasks/${personalTaskId}`, { method: 'GET' });
 }
 
 export function addPersonalTask({ title, due_date = null, notes = '' }) {
