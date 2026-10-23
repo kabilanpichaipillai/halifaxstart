@@ -105,5 +105,21 @@ export function useChecklist() {
     [setTaskStatus],
   );
 
-  return { ...state, notice, retry, toggleDone };
+  /**
+   * #21 Add a task: saves it, then shows it straight away (the progress total goes up at once).
+   * Errors are left to the caller so the form can stay open with what the student typed.
+   */
+  const addPersonalTask = useCallback(
+    async (values) => {
+      const task = await checklistApi.addPersonalTask(values);
+      if (!mounted.current) return task;
+      setState((previous) => ({ ...previous, tasks: [...previous.tasks, task] }));
+      setNotice({ kind: 'success', text: `Added "${task.title}" to your checklist.` });
+      load();
+      return task;
+    },
+    [load],
+  );
+
+  return { ...state, notice, retry, toggleDone, addPersonalTask };
 }
