@@ -82,8 +82,12 @@ answers kept; answers not saved yet survive Back/Next. Later questions can't be 
 earlier ones are answered. After finishing, Profile → **Edit my answers** reopens question 1 with
 the answers filled in.
 
-Until the backend has these endpoints, `src/api/mockOnboardingApi.js` keeps the answers per student
-in localStorage (so resuming works in the same browser only). The planned contract:
+With `VITE_USE_MOCK_API=false`, `src/api/httpOnboardingApi.js` calls the backend (#129):
+`GET /api/v1/schools`, `GET`/`PATCH /api/v1/onboarding` and `POST /api/v1/onboarding/complete`. It
+maps the API's `null` answers to the empty values the screens use, and in dev mode it logs each
+request and response to the console (`console.debug`, shown at the Verbose level). In mock mode,
+`src/api/mockOnboardingApi.js` keeps the answers per student in localStorage, so resuming works in
+the same browser only. Both follow this contract:
 
 | Call | Returns |
 |---|---|
@@ -113,8 +117,7 @@ Not done yet: sending a new student to onboarding straight after their first log
 - Ticking a row updates the bar at once, saves, then reloads the list so unlocks show. Unticking
   puts back the previous status. Ticking a locked task is allowed, with a warning.
 - A student who hasn't finished onboarding gets "Start the questions" instead of the list.
-- Tapping a row opens `/tasks/<id>` (or `/tasks/personal/<id>`), and **Add a task** opens
-  `/checklist/add`. Both are placeholders for #18 and #21.
+- Tapping a row opens `/tasks/<id>` (or `/tasks/personal/<id>`), a placeholder for #18.
 - The mock (`src/api/mockChecklistApi.js`) builds the list from the onboarding answers and the
   placeholder library in `src/api/mockTaskLibrary.js` (15 tasks; content unverified, Q13).
 - Backend contract (see `src/api/httpChecklistApi.js`): `GET /api/v1/checklist` → `200
@@ -122,6 +125,27 @@ Not done yet: sending a new student to onboarding straight after their first log
   estimated_time_minutes, is_personal, due_date, status, locked, blocked_by: [{id, title}]}]}`, `409`
   until onboarding is finished. `PATCH /api/v1/checklist/tasks/{id}` and
   `/api/v1/checklist/personal-tasks/{id}` `{status}` → `200 {id, status, unlocked: [{id, title}]}`.
+
+## Add a task (#21)
+
+**Add a task** on the checklist opens a form on top of the page (wireframe p. 22): "Only you can see
+tasks you add.", **Title** (required, up to 255 characters), **Due date (optional)** (DD/MM/YYYY or
+the onboarding calendar; any real date) and **Notes (optional)** (up to 1000 characters), then
+**Cancel** / **Add task**.
+
+- The new task shows at once with a "Personal" tag and status Not started, the progress total goes
+  up, and "Added "…" to your checklist." is announced.
+- Personal tasks land in **Do soon** (the #21 story). Like any task, they move up to Do now when
+  due within 7 days. Wireframe p. 22 had Do soon only within 30 days, otherwise Later.
+- A missing title or a date that isn't real is explained under the field, and focus moves there.
+  If saving fails, the form stays open with what was typed.
+- Keyboard: focus starts in Title and stays inside the form, Escape closes the calendar first and
+  then the form, and closing returns focus to **Add a task**.
+- Private: personal tasks are kept per student (the mock stores them per email in this browser).
+- Not yet: the pencil icon, editing and deleting a personal task, and the personal task page (p. 26).
+- Backend contract: `POST /api/v1/checklist/personal-tasks` `{title, due_date: "YYYY-MM-DD" |
+  null, notes}` → `201` the new task shaped like a checklist item, `422` for an empty or too-long
+  title, a bad date or too-long notes.
 
 ## Backend
 

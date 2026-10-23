@@ -1,5 +1,6 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
+import AddTaskDialog from '../components/AddTaskDialog';
 import ChecklistGroup from '../components/ChecklistGroup';
 import { useChecklist } from '../hooks/useChecklist';
 import { groupTasks, progress } from '../checklist/rules';
@@ -9,15 +10,26 @@ import { todayInHalifax } from '../utils/dates';
 // Every group starts open (the wireframe had Explore and Later closed); each can still be closed.
 const INITIALLY_OPEN = { do_now: true, do_soon: true, explore: true, later: true };
 
+const NOTICE_CLASSES = { info: 'alert--warning', error: 'alert--error', success: 'alert--success' };
+
 /**
  * #17 checklist home (wireframe p. 21): the first screen after log in and onboarding. Greeting,
  * "X of Y done" with a progress bar, Hide completed, Add a task, then the four groups.
  */
 export default function ChecklistPage() {
-  const { status, tasks, displayName, notice, retry, toggleDone } = useChecklist();
+  const { status, tasks, displayName, notice, retry, toggleDone, addPersonalTask } =
+    useChecklist();
   const [today] = useState(todayInHalifax);
   const [hideCompleted, setHideCompleted] = useState(readHideCompleted);
   const [open, setOpen] = useState(INITIALLY_OPEN);
+  const [adding, setAdding] = useState(false);
+  const addButtonRef = useRef(null);
+
+  function closeAddTask() {
+    setAdding(false);
+    // Back to where the student was.
+    addButtonRef.current?.focus();
+  }
 
   function changeHideCompleted(event) {
     setHideCompleted(event.target.checked);
@@ -40,7 +52,10 @@ export default function ChecklistPage() {
         onHideCompletedChange={changeHideCompleted}
         open={open}
         setOpen={setOpen}
+        addButtonRef={addButtonRef}
+        onAddTask={() => setAdding(true)}
       />
+      {adding && <AddTaskDialog onAdd={addPersonalTask} onClose={closeAddTask} />}
     </div>
   );
 }
@@ -57,6 +72,8 @@ function ChecklistBody({
   onHideCompletedChange,
   open,
   setOpen,
+  addButtonRef,
+  onAddTask,
 }) {
   if (status === 'loading') {
     return (
@@ -131,14 +148,20 @@ function ChecklistBody({
             />
             Hide completed
           </label>
-          <Link className="button button--secondary button--link checklist__add" to="/checklist/add">
+          <button
+            ref={addButtonRef}
+            type="button"
+            className="button button--secondary checklist__add"
+            aria-haspopup="dialog"
+            onClick={onAddTask}
+          >
             Add a task
-          </Link>
+          </button>
         </div>
       </div>
 
       <p
-        className={notice ? `alert alert--${notice.kind === 'error' ? 'error' : 'warning'}` : 'checklist__notice'}
+        className={notice ? `alert ${NOTICE_CLASSES[notice.kind]}` : 'checklist__notice'}
         role="status"
       >
         {notice?.text}

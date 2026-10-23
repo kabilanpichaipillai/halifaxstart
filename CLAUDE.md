@@ -430,8 +430,10 @@ its own ERD box.
   `e2a7c5b19d44` student_profiles (!15). `tests/test_migrations.py` upgrades/downgrades the whole
   chain on SQLite, so a second head fails CI; rebase new migrations onto the current head.
 - **API vs mock:** the onboarding API returns `null` for unanswered fields, while the mock uses `''`
-  (and `ProgramStep` calls `answers.program.trim()`), so `httpOnboardingApi.js` must map nulls to
-  `EMPTY_ANSWERS` values. School ids are integers from `GET /schools`, not `'DAL'`.
+  (and `ProgramStep` calls `answers.program.trim()`), so `httpOnboardingApi.js` (#129) maps nulls
+  to `EMPTY_ANSWERS` values. School ids are integers from `GET /schools`, not `'DAL'`.
+  The "Other" school in `seed/data/schools.json` has `"name": "null"` (a string), so the picker
+  shows "null"; fix in #113.
 - **Incident 21 Oct:** `feature/task-127/signup_backend` was merged into `main` by mistake and
   reverted (`0cf2d46`). Features target `develop` only; `main` still has no release tag.
 - **Backend ownership:** auth (#4/#5/#6/#9/#127/#136) is Kabilan's; schools seed is Ifeyinwa's
@@ -439,8 +441,9 @@ its own ERD box.
 - **Frontend:** sign-up and log-in updated to the latest wireframes, check-email/resend,
   verify-email, auth context + route guards, app shell (header Emergency icon, verify banner,
   bottom nav), Profile menu, Emergency page with offline cache + consulate section, five-step
-  onboarding. `VITE_USE_MOCK_API=false` switches auth and emergency to the real backend, but
-  onboarding always uses its mock, which reads the *mock* auth session, so onboarding fails (401)
-  in real mode until `httpOnboardingApi.js` exists and `src/api/index.js` uses it. Checklist, Ask, notifications and
-  account are placeholders. Onboarding still lacks the redirect after first login and the
-  "only from Profile once finished" rule.
+  onboarding, checklist home (#17, mock only). `VITE_USE_MOCK_API=false` switches auth, emergency
+  and onboarding (`httpOnboardingApi.js`, #129, with dev-only `console.debug` tracing) to the real
+  backend. The checklist always uses its mock, which reads the *mock* onboarding answers, so in
+  real mode it keeps asking the student to start the questions. Ask, notifications and account are
+  placeholders. Onboarding still lacks the redirect after first login and the "only from Profile
+  once finished" rule.

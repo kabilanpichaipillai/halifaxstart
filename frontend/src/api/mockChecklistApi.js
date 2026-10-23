@@ -3,8 +3,8 @@ import { currentSessionEmail } from './mockAuthApi';
 import { getOnboarding } from './mockOnboardingApi';
 import { MOCK_TASK_LIBRARY } from './mockTaskLibrary';
 import { readStorage, removeStorage, writeStorage } from '../utils/storage';
-import { addDays, daysBetween, isFinished, STATUSES } from '../checklist/rules';
-import { todayInHalifax } from '../utils/dates';
+import { addDays, isFinished, STATUSES } from '../checklist/rules';
+import { NOTES_MAX_LENGTH, TITLE_MAX_LENGTH } from '../validation/personalTask';
 
 /*
  * In-browser stand-in for the checklist endpoints (#17) until the backend has the task library
@@ -16,8 +16,9 @@ import { todayInHalifax } from '../utils/dates';
 const CHECKLIST_KEY = 'hfx.mock.checklist';
 const LATENCY_MS = import.meta.env.MODE === 'test' ? 0 : 300;
 
-// #21 (wireframe p. 22): a personal task dated within 30 days goes in Do soon, otherwise Later.
-const PERSONAL_DO_SOON_DAYS = 30;
+// #21 story: personal tasks land in Do soon (like any task, they move up to Do now when due within
+// 7 days). Wireframe p. 22 had Do soon only when dated within 30 days, else Later.
+const PERSONAL_GROUP = 'do_soon';
 
 let library = MOCK_TASK_LIBRARY;
 
@@ -101,14 +102,13 @@ function toLibraryItem(task, visible, state, answers) {
   };
 }
 
-function toPersonalItem(task, today) {
-  const soon = task.due_date && daysBetween(today, task.due_date) <= PERSONAL_DO_SOON_DAYS;
+function toPersonalItem(task) {
   return {
     id: task.id,
     title: task.title,
     short_description: '',
     category: 'personal',
-    priority_group: soon ? 'do_soon' : 'later',
+    priority_group: PERSONAL_GROUP,
     estimated_time_minutes: null,
     is_personal: true,
     due_date: task.due_date,
@@ -125,13 +125,12 @@ export async function getChecklist() {
   const answers = await profileAnswers();
   const state = loadState(email);
   const visible = visibleTasks(answers);
-  const today = todayInHalifax();
   return {
     // #14: the display name is only set from Profile, which doesn't exist yet.
     display_name: null,
     tasks: [
       ...visible.map((task) => toLibraryItem(task, visible, state, answers)),
-      ...state.personal.map((task) => toPersonalItem(task, today)),
+      ...state.personal.map(toPersonalItem),
     ],
   };
 }
@@ -183,7 +182,42 @@ export async function updatePersonalTaskStatus(personalTaskId, status) {
   return { id: personalTaskId, status, unlocked: [] };
 }
 
-/** Test helper: adds a personal task for `email` (adding them from the page is #21). */
+function isValidPersonalTask({ title, due_date, notes }) {
+  const titleOk =
+    typeof title === 'string' && title.trim() !== '' && title.trim().length <= TITLE_MAX_LENGTH;
+  const dateOk = due_date === null || /^\d{4}-\d{2}-\d{2}$/.test(due_date);
+  const notesOk = typeof notes === 'string' && notes.length <= NOTES_MAX_LENGTH;
+  return titleOk && dateOk && notesOk;
+}
+
+/**
+ * #21 Add a task: `{ title, due_date | null, notes }` → the new task as it appears on the
+ * checklist (status Not started). Only the student who added it ever sees it.
+ */
+export async function addPersonalTask({ title, due_date = null, notes = '' }) {
+  await simulateLatency();
+  const email = signedInEmail();
+  if (!isValidPersonalTask({ title, due_date, notes })) {
+    throw new ApiError(422, 'Invalid task');
+  }
+  const state = loadState(email);
+  const task = {
+    id: state.nextPersonalId,
+    title: title.trim(),
+    due_date,
+    notes,
+    status: 'not_started',
+  };
+  saveState(email, { ...state, personal: [...state.personal, task], nextPersonalId: task.id + 1 });
+  return toPersonalItem(task);
+}
+
+/** Test helper: the notes saved on one of `email`'s personal tasks (the list doesn't show them). */
+export function mockPersonalTaskNotes(email, personalTaskId) {
+  return loadState(email).personal.find((task) => task.id === personalTaskId)?.notes;
+}
+
+/** Test helper: adds a personal task for `email` without going through the page. */
 export function addMockPersonalTask(email, { title, due_date = null, status = 'not_started' }) {
   const state = loadState(email);
   const task = { id: state.nextPersonalId, title, due_date, status };

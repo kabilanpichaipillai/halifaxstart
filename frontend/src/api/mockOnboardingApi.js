@@ -5,12 +5,12 @@ import { EMPTY_ANSWERS, STEPS, firstUnansweredIndex, stepIndex } from '../onboar
 import COUNTRIES from '../data/countries.json';
 
 /*
- * In-browser stand-in for the onboarding endpoints until the backend has StudentProfile (#13).
- * Answers are kept per signed-in student, so leaving midway and logging in again in the same
- * browser resumes where they left off. The real backend will do the same across devices.
+ * In-browser stand-in for the onboarding endpoints (#13) in mock mode; httpOnboardingApi.js has
+ * the real contract. Answers are kept per signed-in student, so leaving midway and logging in
+ * again in the same browser resumes where they left off (the backend does it across devices).
  */
 
-// #13: until the Schools admin (A3) exists, the school list is seeded with these five.
+// The mock's school list; the backend serves the seeded schools table instead.
 export const SEEDED_SCHOOLS = [
   { id: 'DAL', short_name: 'DAL', name: 'Dalhousie University' },
   { id: 'SMU', short_name: 'SMU', name: "Saint Mary's University" },
