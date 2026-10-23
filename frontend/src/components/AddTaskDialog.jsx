@@ -1,24 +1,40 @@
 import { useEffect, useRef, useState } from 'react';
 import DateField from './DateField';
 import TextField from './TextField';
+import { keepTabInside, lockPageScroll } from './dialogFocus';
 import { formatDisplayDate, parseDisplayDate, todayInHalifax } from '../utils/dates';
 import { NOTES_MAX_LENGTH, validatePersonalTask } from '../validation/personalTask';
 
 const TITLE_ID = 'add-task-title';
 const DATE_ID = 'add-task-due-date';
-const FOCUSABLE =
-  'a[href], button:not([disabled]), input:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+
+const COPY = {
+  add: {
+    heading: 'Add a task',
+    submit: 'Add task',
+    saving: 'Adding…',
+    error: "We couldn't add your task. Please try again.",
+  },
+  edit: {
+    heading: 'Edit task',
+    submit: 'Save changes',
+    saving: 'Saving…',
+    error: "We couldn't save your changes. Please try again.",
+  },
+};
 
 /**
  * #21 Add a task (wireframe p. 22): opens on top of the checklist. Title is required; due date
- * (same calendar as onboarding) and notes are optional. `onAdd(values)` saves the task and may
- * throw; the form then stays open with what was typed.
+ * (same calendar as onboarding) and notes are optional. `onSave(values)` saves the task and may
+ * throw; the form then stays open with what was typed. Given a `task` ({title, due_date, notes}),
+ * it's the Edit form from the personal task page (p. 26), filled in.
  */
-export default function AddTaskDialog({ onAdd, onClose }) {
+export default function AddTaskDialog({ task = null, onSave, onClose }) {
+  const copy = task ? COPY.edit : COPY.add;
   const [today] = useState(todayInHalifax);
-  const [title, setTitle] = useState('');
-  const [dueDate, setDueDate] = useState('');
-  const [notes, setNotes] = useState('');
+  const [title, setTitle] = useState(task?.title ?? '');
+  const [dueDate, setDueDate] = useState(task?.due_date ? formatDisplayDate(task.due_date) : '');
+  const [notes, setNotes] = useState(task?.notes ?? '');
   const [errors, setErrors] = useState({});
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState('');
@@ -26,12 +42,8 @@ export default function AddTaskDialog({ onAdd, onClose }) {
 
   useEffect(() => {
     document.getElementById(TITLE_ID)?.focus();
-    // The checklist behind shouldn't scroll while the form is open.
-    const { overflow } = document.body.style;
-    document.body.style.overflow = 'hidden';
-    return () => {
-      document.body.style.overflow = overflow;
-    };
+    // The page behind shouldn't scroll while the form is open.
+    return lockPageScroll();
   }, []);
 
   function handleKeyDown(event) {
@@ -41,19 +53,7 @@ export default function AddTaskDialog({ onAdd, onClose }) {
       if (!saving) onClose();
       return;
     }
-    // Keep Tab inside the dialog.
-    if (event.key === 'Tab') {
-      const nodes = [...dialogRef.current.querySelectorAll(FOCUSABLE)];
-      const first = nodes[0];
-      const last = nodes.at(-1);
-      if (event.shiftKey && document.activeElement === first) {
-        event.preventDefault();
-        last.focus();
-      } else if (!event.shiftKey && document.activeElement === last) {
-        event.preventDefault();
-        first.focus();
-      }
-    }
+    keepTabInside(event, dialogRef.current);
   }
 
   function changeTitle(event) {
@@ -84,10 +84,10 @@ export default function AddTaskDialog({ onAdd, onClose }) {
     setSaving(true);
     setSaveError('');
     try {
-      await onAdd(values);
+      await onSave(values);
     } catch {
       setSaving(false);
-      setSaveError("We couldn't add your task. Please try again.");
+      setSaveError(copy.error);
       return;
     }
     onClose();
@@ -105,7 +105,7 @@ export default function AddTaskDialog({ onAdd, onClose }) {
         onKeyDown={handleKeyDown}
       >
         <h2 id="add-task-heading" className="dialog__title">
-          Add a task
+          {copy.heading}
         </h2>
         <p id="add-task-privacy" className="dialog__lead">
           Only you can see tasks you add.
@@ -161,7 +161,7 @@ export default function AddTaskDialog({ onAdd, onClose }) {
               Cancel
             </button>
             <button type="submit" className="button button--primary" disabled={saving}>
-              {saving ? 'Adding…' : 'Add task'}
+              {saving ? copy.saving : copy.submit}
             </button>
           </div>
         </form>

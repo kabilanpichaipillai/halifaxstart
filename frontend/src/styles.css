@@ -1299,21 +1299,6 @@ body {
   font-size: 0.9375rem;
 }
 
-.task-page__status {
-  align-self: flex-start;
-  margin: 4px 0 0;
-  padding: 6px 12px;
-  border: 1px solid var(--color-border);
-  border-radius: 999px;
-  font-size: 0.9375rem;
-  font-weight: 600;
-}
-
-.task-page__status-label {
-  color: var(--color-muted);
-  font-weight: 500;
-}
-
 .task-page__section {
   padding-top: 16px;
   border-top: 1px solid var(--color-disabled-bg);
@@ -1332,4 +1317,205 @@ body {
   /* Keep the line breaks the student typed. */
   white-space: pre-wrap;
   overflow-wrap: anywhere;
+}
+
+/* #18 Task page (wireframe p. 23): main column, and "Where to go" beside it on wide screens. */
+.task-page__main {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+
+.task-page__lead {
+  margin: 0;
+  color: var(--color-muted);
+}
+
+.task-page__meta-item {
+  margin-left: 12px;
+}
+
+.task-page__locked {
+  padding: 12px 14px;
+  border-radius: var(--radius-input);
+  background: var(--color-text);
+  color: #ffffff;
+  font-size: 0.9375rem;
+}
+
+.task-page__locked-link {
+  color: #ffffff;
+  text-decoration: underline;
+}
+
+.task-page__locked-link:focus-visible {
+  outline: 2px solid #ffffff;
+  outline-offset: 2px;
+}
+
+.task-page__documents,
+.task-page__plain-list {
+  margin: 0;
+  padding-left: 0;
+  list-style: none;
+}
+
+.task-page__plain-list li + li {
+  margin-top: 6px;
+}
+
+/* Each tick box row is already 44px tall (touch target), so no extra gap. */
+.task-page__documents .checkbox {
+  display: flex;
+}
+
+.task-page__source {
+  margin: 12px 0 0;
+  color: var(--color-muted);
+  font-size: 0.875rem;
+}
+
+.task-page__side {
+  display: flex;
+  flex-direction: column;
+  align-self: start;
+  gap: 16px;
+}
+
+.task-page__place {
+  padding: 16px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-input);
+}
+
+.task-page__place-list {
+  margin: 0;
+}
+
+.task-page__place-list dt {
+  margin-top: 10px;
+  font-size: 0.875rem;
+  font-weight: 700;
+}
+
+.task-page__place-list dt:first-child {
+  margin-top: 0;
+}
+
+.task-page__place-list dd {
+  margin: 2px 0 0;
+}
+
+@media (min-width: 900px) {
+  .app:has(.task-page--with-place) {
+    max-width: 960px;
+  }
+
+  .task-page--with-place {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 300px;
+    gap: 16px 32px;
+  }
+
+  .task-page--with-place > .task-page__back,
+  .task-page--with-place > .task-page__locked {
+    grid-column: 1 / -1;
+  }
+}
+
+/* #21 status selector (wireframe p. 23): one row of joined buttons, the chosen one filled. */
+.status-selector {
+  display: flex;
+  flex-wrap: wrap;
+  margin: 4px 0 0;
+  padding: 0;
+  border: 0;
+}
+
+.status-selector__option {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  margin: 0 -1px -1px 0;
+  padding: 8px 14px;
+  border: 1px solid var(--color-border);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font-size: 0.9375rem;
+  cursor: pointer;
+}
+
+.status-selector__option:first-of-type {
+  border-radius: var(--radius-input) 0 0 var(--radius-input);
+}
+
+.status-selector__option:last-of-type {
+  border-radius: 0 var(--radius-input) var(--radius-input) 0;
+}
+
+.status-selector__option--selected {
+  z-index: 1;
+  border-color: var(--color-primary);
+  background: var(--color-primary);
+  color: #ffffff;
+  font-weight: 700;
+}
+
+.status-selector__input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.status-selector__option:focus-within {
+  z-index: 2;
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+.task-page__status-message {
+  margin: 0;
+}
+
+/* #21 Edit and Delete under a personal task's notes (wireframe p. 26). */
+.task-page__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.task-page__action {
+  width: auto;
+  min-height: 44px;
+  padding: 8px 20px;
+  border-radius: var(--radius-input);
+}
+
+/* Status selector with Mark done beside it (wraps underneath on a phone). */
+.task-page__status-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin-top: 4px;
+}
+
+.task-page__status-row .status-selector {
+  margin: 0;
+}
+
+.task-page__mark-done {
+  width: auto;
+  min-height: 44px;
+  padding: 8px 20px;
+  border-radius: var(--radius-input);
+}
+
+.task-page__undo {
+  min-height: 24px;
+  padding: 0 4px;
+  color: inherit;
+  font-weight: 700;
 }
