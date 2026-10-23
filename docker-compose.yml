@@ -1,35 +1,46 @@
-# Full local stack: MySQL + FastAPI + React (served by nginx, which proxies /api to the API).
-#   docker compose up --build        -> app on http://localhost:8080, API docs on http://localhost:8000/docs
+# Full local stack: MariaDB + FastAPI + React (served by nginx, which proxies /api to the API) +
+# Mailpit (catches the verification emails).
+#   docker compose up --build   -> app on http://localhost:8080, API docs on http://localhost:8000/docs,
+#                                  emails at http://localhost:8025
 # Optional overrides go in a root .env (see .env.example), e.g. DATABASE_URL for the course DEVINT DB.
 # The course VM uses docker-compose.vm.yml instead.
 services:
   db:
-    image: mysql:8.4
+    # Same server as the course databases on db-5308 (MariaDB 10.11).
+    image: mariadb:10.11
     environment:
-      MYSQL_DATABASE: hfxstart
-      MYSQL_USER: hfxstart
-      MYSQL_PASSWORD: hfxstart
-      MYSQL_ROOT_PASSWORD: hfxstart-root
-    command: ["--character-set-server=utf8mb4", "--collation-server=utf8mb4_0900_ai_ci"]
+      MARIADB_DATABASE: hfxstart
+      MARIADB_USER: hfxstart
+      MARIADB_PASSWORD: hfxstart
+      MARIADB_ROOT_PASSWORD: hfxstart-root
+    command: ["--character-set-server=utf8mb4", "--collation-server=utf8mb4_unicode_ci"]
     ports:
-      - "${MYSQL_HOST_PORT:-3306}:3306"
+      - "${DB_HOST_PORT:-3306}:3306"
     volumes:
-      - mysqldata:/var/lib/mysql
+      - mariadbdata:/var/lib/mysql
     healthcheck:
-      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uhfxstart -phfxstart --silent"]
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
       interval: 5s
       timeout: 5s
       retries: 20
+
+  mailpit:
+    image: axllent/mailpit:v1.31
+    ports:
+      - "${MAILPIT_HOST_PORT:-8025}:8025"
 
   api:
     build: ./backend
     environment:
       ENVIRONMENT: local
       DATABASE_URL: ${DATABASE_URL:-mysql+aiomysql://hfxstart:hfxstart@db:3306/hfxstart?charset=utf8mb4}
+      # Load the seed data (schools, emergency numbers, ...) after migrating. Idempotent.
+      SEED_ON_START: ${SEED_ON_START:-true}
       FRONTEND_URL: ${FRONTEND_URL:-http://localhost:8080}
-      SMTP_HOST: ${SMTP_HOST:-}
-      SMTP_PORT: ${SMTP_PORT:-587}
-      SMTP_STARTTLS: ${SMTP_STARTTLS:-true}
+      # Verification and reset emails go to Mailpit unless SMTP_HOST points elsewhere.
+      SMTP_HOST: ${SMTP_HOST:-mailpit}
+      SMTP_PORT: ${SMTP_PORT:-1025}
+      SMTP_STARTTLS: ${SMTP_STARTTLS:-false}
       SMTP_USERNAME: ${SMTP_USERNAME:-}
       SMTP_PASSWORD: ${SMTP_PASSWORD:-}
     ports:
@@ -37,6 +48,8 @@ services:
     depends_on:
       db:
         condition: service_healthy
+      mailpit:
+        condition: service_started
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/api/v1/health')"]
       interval: 10s
@@ -56,4 +69,4 @@ services:
         condition: service_healthy
 
 volumes:
-  mysqldata:
+  mariadbdata:
