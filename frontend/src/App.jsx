@@ -55,6 +55,15 @@ export default function App() {
           <Route path="/tasks/personal/:taskId" element={<PersonalTaskPage />} />
           <Route path="/tasks/:taskId" element={<TaskPage />} />
           <Route
+            path="/tasks/:taskId/guide/*"
+            element={
+              <ComingSoonPage
+                title="Guided application"
+                description="The step-by-step guide is coming soon (#23, #24)."
+              />
+            }
+          />
+          <Route
             path="/ask"
             element={<ComingSoonPage title="Ask" description="The assistant is coming soon (#57)." />}
           />

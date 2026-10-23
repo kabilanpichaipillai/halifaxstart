@@ -1391,8 +1391,14 @@ body {
   font-size: 0.875rem;
 }
 
-.task-page__place {
+.task-page__side {
+  display: flex;
+  flex-direction: column;
   align-self: start;
+  gap: 16px;
+}
+
+.task-page__place {
   padding: 16px;
   border: 1px solid var(--color-border);
   border-radius: var(--radius-input);

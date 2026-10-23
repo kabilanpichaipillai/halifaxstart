@@ -170,7 +170,9 @@ export default function TaskPage() {
   const group = GROUPS.find((item) => item.key === effectiveGroup(task, today));
 
   return (
-    <article className={task.place ? 'task-page task-page--with-place' : 'task-page'}>
+    <article
+      className={task.place || task.has_guide ? 'task-page task-page--with-place' : 'task-page'}
+    >
       <BackLink />
       {task.locked && <LockedBanner blockers={task.blocked_by} />}
 
@@ -253,7 +255,20 @@ export default function TaskPage() {
         </Section>
       </div>
 
-      {task.place && <WhereToGo place={task.place} today={today} />}
+      {(task.place || task.has_guide) && (
+        <div className="task-page__side">
+          {task.place && <WhereToGo place={task.place} today={today} />}
+          {/* Only tasks with a guide (for now just SIN); the guide itself is #23/#24 (p. 30). */}
+          {task.has_guide && (
+            <Link
+              className="button button--primary button--link"
+              to={`/tasks/${task.id}/guide`}
+            >
+              Start guided application
+            </Link>
+          )}
+        </div>
+      )}
     </article>
   );
 }

@@ -190,9 +190,11 @@ PRD, Q14):
   **Check my profile** (#19, p. 25). It doesn't say the reason yet.
 - Mock content is in `MOCK_TASK_DETAILS` (`src/api/mockTaskLibrary.js`) and `src/api/mockPlaces.js`:
   placeholders (example.org links, 555 numbers) until verified (Q13).
-- Not yet: **Mark done** with Undo, ticking documents, the "Start this before your SIN?" dialog on
-  page 24 (a saved-with-warning message for now), and **Start guided application** (needs the
-  guide, #23).
+- **Start guided application** shows only when the task has a guide (`has_guide`; in the mock,
+  only SIN), under Where to go. It opens `/tasks/<id>/guide`, a placeholder until the guide is
+  built (#23, #24, p. 30).
+- Not yet: **Mark done** with Undo, ticking documents, and the "Start this before your SIN?"
+  dialog on page 24 (a saved-with-warning message for now).
 - Backend contract (see `src/api/httpChecklistApi.js`): `GET /api/v1/checklist/tasks/{id}` → `200`
   the checklist item plus `{full_description, required_documents, official_links: [{label, url}],
   source_url, last_verified_at, is_application, has_guide, place}`, `404` when it doesn't exist or

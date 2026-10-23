@@ -54,6 +54,8 @@ const SIN = libraryTask(1, 'Get a Social Insurance Number (SIN)', {
     last_verified_at: '2026-10-01',
     place: 'service-canada-halifax',
     is_application: true,
+    // The seeded SIN has a guide; this one doesn't unless a test says so.
+    has_guide: false,
   },
 });
 
@@ -230,6 +232,46 @@ describe('Task page (#18, wireframe p. 23)', () => {
     expect(screen.queryByRole('note')).toBeNull();
   });
 
+  it('shows Start guided application on a task with a guide, and it opens the guide', async () => {
+    const user = userEvent.setup();
+    await signInOnboarded([
+      { ...SIN, details: { ...SIN.details, has_guide: true } },
+      BANK,
+      PHONE,
+    ]);
+    renderApp('/tasks/1');
+    await title('Get a Social Insurance Number (SIN)');
+
+    const start = screen.getByRole('link', { name: 'Start guided application' });
+    expect(start).toHaveAttribute('href', '/tasks/1/guide');
+    await user.click(start);
+
+    expect(await screen.findByRole('heading', { name: 'Guided application' })).toBeInTheDocument();
+  });
+
+  it('has no Start guided application on a task without a guide', async () => {
+    await signInOnboarded();
+    renderApp('/tasks/1');
+    await title('Get a Social Insurance Number (SIN)');
+    // This test SIN has an office but no guide.
+    expect(screen.getByRole('complementary', { name: 'Where to go' })).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Start guided application' })).toBeNull();
+    cleanup();
+
+    renderApp('/tasks/3');
+    await title('Get a phone plan');
+    expect(screen.queryByRole('link', { name: 'Start guided application' })).toBeNull();
+  });
+
+  it('shows the button even when the task has no office', async () => {
+    await signInOnboarded([libraryTask(6, 'Guided only', { details: { has_guide: true } })]);
+    renderApp('/tasks/6');
+
+    await title('Guided only');
+    expect(screen.queryByRole('complementary')).toBeNull();
+    expect(screen.getByRole('link', { name: 'Start guided application' })).toBeInTheDocument();
+  });
+
   it('has no Mark done button or document tick boxes yet', async () => {
     await signInOnboarded();
     renderApp('/tasks/1');
@@ -318,6 +360,37 @@ describe('Task page (#18, wireframe p. 23)', () => {
     expect(screen.getByRole('complementary', { name: 'Where to go' })).toHaveTextContent(
       'Service Canada Centre',
     );
+  });
+
+  it('with the seeded library, only SIN has Start guided application', async () => {
+    const user = userEvent.setup();
+    resetMockChecklist();
+    await logIn({ email: SEEDED_EMAIL, password: SEEDED_PASSWORD, rememberMe: false });
+    await saveOnboardingAnswers(
+      {
+        school_id: 'DAL',
+        program: null,
+        arrival_date: todayInHalifax(),
+        home_country: 'IN',
+        is_international: true,
+      },
+      'international',
+    );
+    await completeOnboarding();
+    renderApp('/checklist');
+    await screen.findByText(/of \d+ done/);
+    const ids = (await getChecklist()).tasks.filter((t) => !t.is_personal).map((t) => t.id);
+
+    const withGuide = [];
+    for (const id of ids) {
+      if ((await checklistApi.getTask(id)).has_guide) withGuide.push(id);
+    }
+    expect(withGuide).toEqual([1]);
+
+    await user.click(screen.getByText('Get a Social Insurance Number (SIN)'));
+    expect(
+      await screen.findByRole('link', { name: 'Start guided application' }),
+    ).toBeInTheDocument();
   });
 });
 
