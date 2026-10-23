@@ -183,14 +183,19 @@ async def test_hidden_prerequisite_never_locks(domestic_dal: AsyncClient) -> Non
 async def test_finishing_sin_unlocks_the_bank_account(international_smu: AsyncClient) -> None:
     sin = await task(international_smu, "Apply for a Social Insurance")
     bank = await task(international_smu, "Open a bank account")
+    taxes = await task(international_smu, "File your taxes")
 
     response = await set_status(international_smu, sin["id"], "done")
 
     assert response.status_code == 200
+    # Bank and taxes both depend only on SIN (#20 starting dependencies).
     assert response.json() == {
         "id": sin["id"],
         "status": "done",
-        "unlocked": [{"id": bank["id"], "title": bank["title"]}],
+        "unlocked": [
+            {"id": bank["id"], "title": bank["title"]},
+            {"id": taxes["id"], "title": taxes["title"]},
+        ],
     }
     assert (await task(international_smu, "Open a bank account"))["locked"] is False
 
@@ -210,7 +215,8 @@ async def test_applied_unlocks_like_done(international_smu: AsyncClient) -> None
 
     response = await set_status(international_smu, sin["id"], "applied")
 
-    assert [row["title"] for row in response.json()["unlocked"]] == ["Open a bank account"]
+    unlocked = [row["title"] for row in response.json()["unlocked"]]
+    assert unlocked == ["Open a bank account", "File your taxes"]
 
 
 async def test_applied_is_refused_on_a_non_application_task(
