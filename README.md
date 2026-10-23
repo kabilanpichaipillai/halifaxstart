@@ -81,3 +81,9 @@ whose pipeline passes (lint and test jobs for whichever of `backend/` and `front
 - Releases and hotfixes bump `version` in `backend/pyproject.toml` and are tagged `vX.Y.Z` on `main`.
 - Commit messages follow Conventional Commits and reference the GitLab issue,
   e.g. `feat(#16): add task library model`.
+
+## Test-driven development
+
+New behaviour is written test-first: the failing test is committed on its own (`test(#NN): ...`),
+then the code that makes it pass (`feat(#NN): ...`). The commit hashes for each cycle are listed in
+[docs/tdd.md](docs/tdd.md). Add your row when your MR merges.
