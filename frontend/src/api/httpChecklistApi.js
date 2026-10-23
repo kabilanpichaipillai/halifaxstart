@@ -28,6 +28,16 @@ import { ApiError } from './ApiError';
  *     -> 422 when title is empty or over 255 characters, due_date isn't a date, or notes are over
  *        1000 characters. Only its owner can ever see it (never admins, feedback or the assistant).
  *
+ *   #18 Task page:
+ *   GET /api/v1/checklist/tasks/{id}
+ *     -> 200 the checklist item (fields above) plus {full_description,
+ *        required_documents: [string], official_links: [{label, url}], source_url,
+ *        last_verified_at: "YYYY-MM-DD" | null, is_application, has_guide,
+ *        place: {name, address, phone, operating_hours: {mon..sun: [{opens, closes}]},
+ *                holiday_closures: [{date, name}]} | null}
+ *        Office details come from the Place linked to the task, not the task itself (Q10).
+ *     -> 404 when the task doesn't exist or doesn't apply to the student (#19).
+ *
  *   #21 Personal task page:
  *   GET /api/v1/checklist/personal-tasks/{id}
  *     -> 200 {id, title, due_date: "YYYY-MM-DD" | null, notes, status}
@@ -58,6 +68,10 @@ export function updateTaskStatus(taskId, status) {
 
 export function updatePersonalTaskStatus(personalTaskId, status) {
   return patchStatus(`/api/v1/checklist/personal-tasks/${personalTaskId}`, status);
+}
+
+export function getTask(taskId) {
+  return request(`/api/v1/checklist/tasks/${taskId}`, { method: 'GET' });
 }
 
 export function getPersonalTask(personalTaskId) {

@@ -117,7 +117,7 @@ Not done yet: sending a new student to onboarding straight after their first log
 - Ticking a row updates the bar at once, saves, then reloads the list so unlocks show. Unticking
   puts back the previous status. Ticking a locked task is allowed, with a warning.
 - A student who hasn't finished onboarding gets "Start the questions" instead of the list.
-- Tapping a row opens `/tasks/<id>` (or `/tasks/personal/<id>`), a placeholder for #18.
+- Tapping a row opens its task page: `/tasks/<id>` (#18) or `/tasks/personal/<id>` (#21).
 - The mock (`src/api/mockChecklistApi.js`) builds the list from the onboarding answers and the
   placeholder library in `src/api/mockTaskLibrary.js` (15 tasks; content unverified, Q13).
 - Backend contract (see `src/api/httpChecklistApi.js`): `GET /api/v1/checklist` → `200
@@ -161,9 +161,35 @@ simpler page than a library task:
 - A task that doesn't exist, someone else's task, and a link that isn't a task number all show the
   same "We can't find this task", so it never hints that another student's task exists.
 - Not yet: the status selector, **Edit** and **Delete** (the status is shown as text for now).
-  Library tasks still open the #18 placeholder.
 - Backend contract: `GET /api/v1/checklist/personal-tasks/{id}` → `200 {id, title, due_date,
   notes, status}`, `404` when it doesn't exist or isn't the student's.
+
+## Task page (#18)
+
+Tapping a library task on the checklist opens `/tasks/<id>` (wireframe p. 23; layout from the
+PRD, Q14):
+
+- **‹ Back to checklist**, the title and short description, the deadline in words and colour
+  (red **Overdue** chip + "Was due …", orange within 3 days), "About 30 min", the group it's in on
+  the checklist (so a task due within 7 days says Do now), and the current status.
+- **What to do**, **Bring these documents** (left out when there are none), **Official links**
+  (open in a new tab), then "Source: … · Last checked …" on every task.
+- **Where to go**, only when the task is linked to a Place (Q10): office, address, phone (tap to
+  call), today's hours in Halifax time ("Closed today (Remembrance Day)" on a holiday) and the
+  next three holiday closures. Beside the main column on screens 900 px and wider.
+- A locked task starts with a dark banner, "You need to finish this first:", linking to each
+  unfinished prerequisite (#20, p. 24).
+- A task that doesn't apply to the student (another school or student type), a link that isn't a
+  task number, or no finished onboarding: "This task isn't on your checklist", no details, and
+  **Check my profile** (#19, p. 25). It doesn't say the reason yet.
+- Mock content is in `MOCK_TASK_DETAILS` (`src/api/mockTaskLibrary.js`) and `src/api/mockPlaces.js`:
+  placeholders (example.org links, 555 numbers) until verified (Q13).
+- Not yet: the status selector, **Mark done** with Undo, ticking documents, the locked-task
+  warning on page 24, and **Start guided application** (needs the guide, #23).
+- Backend contract (see `src/api/httpChecklistApi.js`): `GET /api/v1/checklist/tasks/{id}` → `200`
+  the checklist item plus `{full_description, required_documents, official_links: [{label, url}],
+  source_url, last_verified_at, is_application, has_guide, place}`, `404` when it doesn't exist or
+  doesn't apply.
 
 ## Backend
 

@@ -254,13 +254,14 @@ describe('Personal task page (#21, wireframe p. 26)', () => {
     expect(await title('Buy winter boots')).toBeInTheDocument();
   });
 
-  it('leaves library tasks on the task page placeholder for now (#18)', async () => {
+  it('sends library tasks to their own task page instead (#18)', async () => {
     const user = userEvent.setup();
     await signInOnboarded();
     renderApp('/checklist');
 
     await user.click(await screen.findByText('Get a SIN'));
 
-    expect(await screen.findByRole('heading', { name: 'Task details' })).toBeInTheDocument();
+    expect(await title('Get a SIN')).toBeInTheDocument();
+    expect(screen.queryByText('Only you can see this task.')).toBeNull();
   });
 });

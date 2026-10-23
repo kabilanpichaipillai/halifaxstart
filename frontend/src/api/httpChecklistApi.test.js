@@ -3,6 +3,7 @@ import {
   addPersonalTask,
   getChecklist,
   getPersonalTask,
+  getTask,
   updatePersonalTaskStatus,
   updateTaskStatus,
 } from './httpChecklistApi';
@@ -83,6 +84,24 @@ describe('HTTP checklist API (backend contract)', () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(respond(422, { detail: 'Invalid task' })));
 
     await expect(addPersonalTask({ title: '' })).rejects.toMatchObject({ status: 422 });
+  });
+
+  it('GETs a library task page with cookies (#18)', async () => {
+    const body = { id: 1, title: 'Get a SIN', place: null };
+    const fetchMock = vi.fn().mockResolvedValue(respond(200, body));
+    vi.stubGlobal('fetch', fetchMock);
+
+    await expect(getTask(1)).resolves.toEqual(body);
+    expect(fetchMock).toHaveBeenCalledWith('/api/v1/checklist/tasks/1', {
+      method: 'GET',
+      credentials: 'include',
+    });
+  });
+
+  it("turns a 404 (task doesn't apply) into an ApiError", async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(respond(404, { detail: 'Task not found' })));
+
+    await expect(getTask(7)).rejects.toMatchObject({ status: 404 });
   });
 
   it('GETs one personal task with cookies (#21)', async () => {

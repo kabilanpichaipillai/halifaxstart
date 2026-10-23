@@ -1,17 +1,10 @@
 import { useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { useParams } from 'react-router-dom';
+import BackLink from '../components/BackToChecklist';
 import { STATUS_ICONS } from '../components/TaskRow';
 import { usePersonalTask } from '../hooks/usePersonalTask';
 import { deadlineState, formatDue, STATUS_LABELS } from '../checklist/rules';
 import { todayInHalifax } from '../utils/dates';
-
-function BackLink() {
-  return (
-    <Link className="back-link task-page__back" to="/checklist">
-      <span aria-hidden="true">‹ </span>Back to checklist
-    </Link>
-  );
-}
 
 /**
  * #21 Personal task (wireframe p. 26): a simpler page than a library task. Title, due date, notes

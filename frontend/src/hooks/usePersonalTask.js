@@ -1,11 +1,27 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ApiError, checklistApi } from '../api';
 
+// Module-level so they stay the same function between renders.
+const fetchPersonalTask = (id) => checklistApi.getPersonalTask(id);
+const fetchTask = (id) => checklistApi.getTask(id);
+
 /**
  * #21: loads one of the signed-in student's personal tasks.
  * status: 'loading' | 'ready' | 'not_found' (404, or the id in the link isn't a number) | 'error'.
  */
 export function usePersonalTask(rawId) {
+  return useTaskById(rawId, fetchPersonalTask);
+}
+
+/**
+ * #18: loads a library task's page. Same statuses; 'not_found' also covers a task that doesn't
+ * apply to the student (404) and a student who hasn't finished onboarding (409, no checklist yet).
+ */
+export function useTask(rawId) {
+  return useTaskById(rawId, fetchTask);
+}
+
+function useTaskById(rawId, fetchById) {
   const id = /^\d+$/.test(rawId ?? '') ? Number(rawId) : null;
   const [state, setState] = useState({ status: id === null ? 'not_found' : 'loading', task: null });
   const latest = useRef(0);
@@ -18,14 +34,14 @@ export function usePersonalTask(rawId) {
     const request = ++latest.current;
     setState((previous) => ({ ...previous, status: 'loading' }));
     try {
-      const task = await checklistApi.getPersonalTask(id);
+      const task = await fetchById(id);
       if (request === latest.current) setState({ status: 'ready', task });
     } catch (error) {
       if (request !== latest.current) return;
-      const status = error instanceof ApiError && error.status === 404 ? 'not_found' : 'error';
-      setState({ status, task: null });
+      const missing = error instanceof ApiError && (error.status === 404 || error.status === 409);
+      setState({ status: missing ? 'not_found' : 'error', task: null });
     }
-  }, [id]);
+  }, [id, fetchById]);
 
   useEffect(() => {
     load();

@@ -1,7 +1,8 @@
 import { ApiError } from './ApiError';
 import { currentSessionEmail } from './mockAuthApi';
 import { getOnboarding } from './mockOnboardingApi';
-import { MOCK_TASK_LIBRARY } from './mockTaskLibrary';
+import { MOCK_TASK_DETAILS, MOCK_TASK_LIBRARY } from './mockTaskLibrary';
+import { MOCK_PLACES } from './mockPlaces';
 import { readStorage, removeStorage, writeStorage } from '../utils/storage';
 import { addDays, isFinished, STATUSES } from '../checklist/rules';
 import { NOTES_MAX_LENGTH, TITLE_MAX_LENGTH } from '../validation/personalTask';
@@ -132,6 +133,35 @@ export async function getChecklist() {
       ...visible.map((task) => toLibraryItem(task, visible, state, answers)),
       ...state.personal.map(toPersonalItem),
     ],
+  };
+}
+
+/**
+ * #18 Task page (wireframe p. 23): the checklist item plus full_description, required_documents,
+ * official_links [{label, url}], source_url, last_verified_at, is_application, has_guide and
+ * place ({name, address, phone, operating_hours, holiday_closures} or null). A task that doesn't
+ * exist or doesn't apply to the student is a 404, like the status update (#19).
+ */
+export async function getTask(taskId) {
+  await simulateLatency();
+  const email = signedInEmail();
+  const answers = await profileAnswers();
+  const visible = visibleTasks(answers);
+  const task = visible.find((item) => item.id === taskId);
+  if (!task) throw new ApiError(404, 'Task not found');
+
+  // A test library can carry its content inline as `details`.
+  const details = { ...MOCK_TASK_DETAILS[task.slug], ...task.details };
+  return {
+    ...toLibraryItem(task, visible, loadState(email), answers),
+    full_description: details.full_description ?? task.short_description,
+    required_documents: details.required_documents ?? [],
+    official_links: details.official_links ?? [],
+    source_url: details.source_url ?? null,
+    last_verified_at: details.last_verified_at ?? null,
+    is_application: details.is_application ?? false,
+    has_guide: details.has_guide ?? false,
+    place: MOCK_PLACES[details.place] ?? null,
   };
 }
 

@@ -6,12 +6,14 @@ import {
   addPersonalTask,
   getChecklist,
   getPersonalTask,
+  getTask,
   mockPersonalTaskNotes,
   resetMockChecklist,
   setMockTaskLibrary,
   updatePersonalTaskStatus,
   updateTaskStatus,
 } from './mockChecklistApi';
+import { MOCK_PLACES } from './mockPlaces';
 import { addDays } from '../checklist/rules';
 import { todayInHalifax } from '../utils/dates';
 
@@ -330,6 +332,78 @@ describe('mock checklist API', () => {
 
     it('needs a signed-in student (401)', async () => {
       await expect(getPersonalTask(1)).rejects.toMatchObject({ status: 401 });
+    });
+  });
+
+  describe('getTask (#18 task page)', () => {
+    it('returns the checklist fields plus the page content and the linked Place', async () => {
+      await signInOnboarded();
+
+      const sin = await getTask(1);
+
+      expect(sin).toMatchObject({
+        id: 1,
+        title: 'Get a Social Insurance Number (SIN)',
+        is_personal: false,
+        due_date: '2026-08-31',
+        status: 'not_started',
+        locked: false,
+        is_application: true,
+        has_guide: true,
+        required_documents: ['Passport', 'Study permit', 'Proof of address in Canada'],
+        source_url: 'https://example.org/sin',
+        last_verified_at: '2026-10-01',
+      });
+      expect(sin.full_description).toMatch(/Service Canada Centre/);
+      expect(sin.official_links).toEqual([
+        { label: 'Social Insurance Number: apply', url: 'https://example.org/sin' },
+      ]);
+      expect(sin.place).toEqual(MOCK_PLACES['service-canada-halifax']);
+    });
+
+    it('fills in sensible defaults for a task without page content', async () => {
+      setMockTaskLibrary([libraryTask({ slug: 'bare', short_description: 'Just this.' })]);
+      await signInOnboarded();
+
+      expect(await getTask(1)).toMatchObject({
+        full_description: 'Just this.',
+        required_documents: [],
+        official_links: [],
+        source_url: null,
+        last_verified_at: null,
+        is_application: false,
+        has_guide: false,
+        place: null,
+      });
+    });
+
+    it('includes the latest status and which prerequisites block it', async () => {
+      setMockTaskLibrary([
+        libraryTask({ id: 1, slug: 'sin', title: 'Get a SIN' }),
+        libraryTask({ id: 2, slug: 'bank', title: 'Open a bank account', depends_on: ['sin'] }),
+      ]);
+      await signInOnboarded();
+      await updateTaskStatus(2, 'in_progress');
+
+      expect(await getTask(2)).toMatchObject({
+        status: 'in_progress',
+        locked: true,
+        blocked_by: [{ id: 1, title: 'Get a SIN' }],
+      });
+    });
+
+    it("answers 404 for a task that doesn't exist or doesn't apply (#19)", async () => {
+      setMockTaskLibrary([libraryTask({ id: 1, slug: 'smu', title: 'SMU only', school_ids: ['SMU'] })]);
+      await signInOnboarded({ school_id: 'DAL' });
+
+      await expect(getTask(1)).rejects.toMatchObject({ status: 404 });
+      await expect(getTask(99)).rejects.toMatchObject({ status: 404 });
+    });
+
+    it('answers 409 before onboarding and 401 when signed out', async () => {
+      await expect(getTask(1)).rejects.toMatchObject({ status: 401 });
+      await logIn({ email: SEEDED_EMAIL, password: SEEDED_PASSWORD, rememberMe: false });
+      await expect(getTask(1)).rejects.toMatchObject({ status: 409 });
     });
   });
 });
