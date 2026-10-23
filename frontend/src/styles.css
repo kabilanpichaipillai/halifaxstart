@@ -1479,6 +1479,20 @@ body {
   margin: 0;
 }
 
+/* #21 Edit and Delete under a personal task's notes (wireframe p. 26). */
+.task-page__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.task-page__action {
+  width: auto;
+  min-height: 44px;
+  padding: 8px 20px;
+  border-radius: var(--radius-input);
+}
+
 /* Status selector with Mark done beside it (wraps underneath on a phone). */
 .task-page__status-row {
   display: flex;

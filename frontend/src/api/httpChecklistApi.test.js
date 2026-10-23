@@ -1,10 +1,12 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   addPersonalTask,
+  deletePersonalTask,
   getChecklist,
   getPersonalTask,
   getTask,
   setDocumentTick,
+  updatePersonalTask,
   updatePersonalTaskStatus,
   updateTaskStatus,
 } from './httpChecklistApi';
@@ -117,6 +119,35 @@ describe('HTTP checklist API (backend contract)', () => {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ document: 'Passport', ticked: true }),
     });
+  });
+
+  it('PUTs an edited personal task and DELETEs one (#21)', async () => {
+    const saved = { id: 3, title: 'Buy boots', due_date: null, notes: '', status: 'done' };
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(respond(200, saved))
+      .mockResolvedValueOnce(new Response(null, { status: 204 }));
+    vi.stubGlobal('fetch', fetchMock);
+
+    await expect(updatePersonalTask(3, { title: 'Buy boots' })).resolves.toEqual(saved);
+    await expect(deletePersonalTask(3)).resolves.toBeUndefined();
+
+    expect(fetchMock).toHaveBeenNthCalledWith(1, '/api/v1/checklist/personal-tasks/3', {
+      method: 'PUT',
+      credentials: 'include',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ title: 'Buy boots', due_date: null, notes: '' }),
+    });
+    expect(fetchMock).toHaveBeenNthCalledWith(2, '/api/v1/checklist/personal-tasks/3', {
+      method: 'DELETE',
+      credentials: 'include',
+    });
+  });
+
+  it('turns a 404 on delete into an ApiError', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(respond(404, { detail: 'Task not found' })));
+
+    await expect(deletePersonalTask(9)).rejects.toMatchObject({ status: 404 });
   });
 
   it('GETs one personal task with cookies (#21)', async () => {

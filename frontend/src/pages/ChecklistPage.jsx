@@ -1,5 +1,5 @@
-import { useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { useEffect, useRef, useState } from 'react';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import AddTaskDialog from '../components/AddTaskDialog';
 import ChecklistGroup from '../components/ChecklistGroup';
 import { useChecklist } from '../hooks/useChecklist';
@@ -19,6 +19,16 @@ const NOTICE_CLASSES = { info: 'alert--warning', error: 'alert--error', success:
 export default function ChecklistPage() {
   const { status, tasks, displayName, notice, retry, toggleDone, addPersonalTask } =
     useChecklist();
+  // #21: the personal task page sends the title of a task it just deleted.
+  const location = useLocation();
+  const navigate = useNavigate();
+  const [deletedTitle] = useState(() => location.state?.deletedTitle ?? null);
+  useEffect(() => {
+    // Forget it, so a reload doesn't say it again.
+    if (location.state?.deletedTitle) navigate('.', { replace: true, state: null });
+  }, [location.state, navigate]);
+  const shownNotice =
+    notice ?? (deletedTitle ? { kind: 'success', text: `Deleted "${deletedTitle}".` } : null);
   const [today] = useState(todayInHalifax);
   const [hideCompleted, setHideCompleted] = useState(readHideCompleted);
   const [open, setOpen] = useState(INITIALLY_OPEN);
@@ -44,7 +54,7 @@ export default function ChecklistPage() {
         status={status}
         tasks={tasks}
         displayName={displayName}
-        notice={notice}
+        notice={shownNotice}
         retry={retry}
         toggleDone={toggleDone}
         today={today}
@@ -55,7 +65,7 @@ export default function ChecklistPage() {
         addButtonRef={addButtonRef}
         onAddTask={() => setAdding(true)}
       />
-      {adding && <AddTaskDialog onAdd={addPersonalTask} onClose={closeAddTask} />}
+      {adding && <AddTaskDialog onSave={addPersonalTask} onClose={closeAddTask} />}
     </div>
   );
 }

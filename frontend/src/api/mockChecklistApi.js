@@ -299,6 +299,10 @@ export async function getPersonalTask(personalTaskId) {
   const email = signedInEmail();
   const task = loadState(email).personal.find((item) => item.id === personalTaskId);
   if (!task) throw new ApiError(404, 'Task not found');
+  return toPersonalPage(task);
+}
+
+function toPersonalPage(task) {
   return {
     id: task.id,
     title: task.title,
@@ -306,6 +310,37 @@ export async function getPersonalTask(personalTaskId) {
     notes: task.notes ?? '',
     status: task.status,
   };
+}
+
+/**
+ * #21 Edit (wireframe p. 26): `{ title, due_date | null, notes }`, checked like Add a task (422).
+ * The status stays as it was. Returns the task as getPersonalTask does; 404 like getPersonalTask.
+ */
+export async function updatePersonalTask(personalTaskId, { title, due_date = null, notes = '' }) {
+  await simulateLatency();
+  const email = signedInEmail();
+  if (!isValidPersonalTask({ title, due_date, notes })) {
+    throw new ApiError(422, 'Invalid task');
+  }
+  const state = loadState(email);
+  const task = state.personal.find((item) => item.id === personalTaskId);
+  if (!task) throw new ApiError(404, 'Task not found');
+  const updated = { ...task, title: title.trim(), due_date, notes };
+  const personal = state.personal.map((item) => (item.id === personalTaskId ? updated : item));
+  saveState(email, { ...state, personal });
+  return toPersonalPage(updated);
+}
+
+/** #21 Delete (wireframe p. 26): removes the task for good. 404 like getPersonalTask. */
+export async function deletePersonalTask(personalTaskId) {
+  await simulateLatency();
+  const email = signedInEmail();
+  const state = loadState(email);
+  if (!state.personal.some((task) => task.id === personalTaskId)) {
+    throw new ApiError(404, 'Task not found');
+  }
+  const personal = state.personal.filter((task) => task.id !== personalTaskId);
+  saveState(email, { ...state, personal });
 }
 
 /** Test helper: the notes saved on one of `email`'s personal tasks (the list doesn't show them). */

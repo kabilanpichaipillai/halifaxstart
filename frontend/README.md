@@ -164,11 +164,18 @@ simpler page than a library task:
 - No Applied, office, source or feedback (wireframe p. 26).
 - A task that doesn't exist, someone else's task, and a link that isn't a task number all show the
   same "We can't find this task", so it never hints that another student's task exists.
-- Not yet: **Edit** and **Delete**.
+- **Edit** reopens the Add a task form as "Edit task", filled in with the title, date and notes,
+  checked the same way, with **Save changes**. Saving updates the page ("Changes saved.") and the
+  checklist; the status stays. Cancel or Escape closes it without saving. If saving fails, the
+  form stays open with what was typed.
+- **Delete** asks once: "Delete this task?" with Cancel (focused first) and Delete. Deleting goes
+  back to the checklist, which says "Deleted "…"."; an old link to it then shows "We can't find
+  this task". If deleting fails, the question stays open with a message.
 - Backend contract: `GET /api/v1/checklist/personal-tasks/{id}` → `200 {id, title, due_date,
   notes, status}`, `404` when it doesn't exist or isn't the student's. The status is saved with
   `PATCH /api/v1/checklist/personal-tasks/{id}` `{status}` (already in the contract; `applied` →
-  `422`).
+  `422`). Edit is `PUT` on the same path with `{title, due_date, notes}` → `200` the task (status
+  unchanged), `422` as for adding; Delete is `DELETE` on it → `204`. Both `404` like the GET.
 
 ## Task page (#18)
 

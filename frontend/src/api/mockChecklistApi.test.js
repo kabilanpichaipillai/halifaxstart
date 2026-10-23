@@ -4,6 +4,7 @@ import { completeOnboarding, saveOnboardingAnswers } from './mockOnboardingApi';
 import {
   addMockPersonalTask,
   addPersonalTask,
+  deletePersonalTask,
   getChecklist,
   getPersonalTask,
   getTask,
@@ -11,6 +12,7 @@ import {
   resetMockChecklist,
   setDocumentTick,
   setMockTaskLibrary,
+  updatePersonalTask,
   updatePersonalTaskStatus,
   updateTaskStatus,
 } from './mockChecklistApi';
@@ -437,6 +439,89 @@ describe('mock checklist API', () => {
       await expect(getTask(1)).rejects.toMatchObject({ status: 401 });
       await logIn({ email: SEEDED_EMAIL, password: SEEDED_PASSWORD, rememberMe: false });
       await expect(getTask(1)).rejects.toMatchObject({ status: 409 });
+    });
+  });
+
+  describe('updatePersonalTask and deletePersonalTask (#21 Edit and Delete)', () => {
+    it('saves the new title, date and notes, and keeps the status', async () => {
+      await signInOnboarded();
+      const boots = await addPersonalTask({ title: 'Buy boots', notes: 'Size 9' });
+      await updatePersonalTaskStatus(boots.id, 'in_progress');
+
+      const saved = await updatePersonalTask(boots.id, {
+        title: '  Buy winter boots ',
+        due_date: '2026-11-15',
+        notes: 'Size 10',
+      });
+
+      const expected = {
+        id: boots.id,
+        title: 'Buy winter boots',
+        due_date: '2026-11-15',
+        notes: 'Size 10',
+        status: 'in_progress',
+      };
+      expect(saved).toEqual(expected);
+      expect(await getPersonalTask(boots.id)).toEqual(expected);
+      expect(titles(await getChecklist())).toContain('Buy winter boots');
+    });
+
+    it('can clear the date and notes', async () => {
+      await signInOnboarded();
+      const boots = await addPersonalTask({ title: 'Boots', due_date: '2026-11-15', notes: 'x' });
+
+      await updatePersonalTask(boots.id, { title: 'Boots', due_date: null, notes: '' });
+
+      expect(await getPersonalTask(boots.id)).toMatchObject({ due_date: null, notes: '' });
+    });
+
+    it('answers 422 for a bad edit and changes nothing', async () => {
+      await signInOnboarded();
+      const boots = await addPersonalTask({ title: 'Boots' });
+
+      await expect(updatePersonalTask(boots.id, { title: '  ' })).rejects.toMatchObject({
+        status: 422,
+      });
+      await expect(
+        updatePersonalTask(boots.id, { title: 'Boots', due_date: '15/11/2026' }),
+      ).rejects.toMatchObject({ status: 422 });
+      expect((await getPersonalTask(boots.id)).title).toBe('Boots');
+    });
+
+    it('deletes the task for good', async () => {
+      await signInOnboarded();
+      const boots = await addPersonalTask({ title: 'Buy winter boots' });
+      const rent = await addPersonalTask({ title: 'Pay rent' });
+
+      await deletePersonalTask(boots.id);
+
+      await expect(getPersonalTask(boots.id)).rejects.toMatchObject({ status: 404 });
+      expect(titles(await getChecklist())).not.toContain('Buy winter boots');
+      expect(titles(await getChecklist())).toContain('Pay rent');
+      // Ids aren't reused, so an old link never opens a different task.
+      expect((await addPersonalTask({ title: 'New' })).id).toBe(rent.id + 1);
+    });
+
+    it("answers 404 for a missing task or another student's, without changing it", async () => {
+      await signInOnboarded();
+      const mine = await addPersonalTask({ title: 'My secret errand' });
+      await logOut();
+      await signUp({ email: OTHER_EMAIL, password: OTHER_PASSWORD });
+
+      await expect(updatePersonalTask(mine.id, { title: 'Hacked' })).rejects.toMatchObject({
+        status: 404,
+      });
+      await expect(deletePersonalTask(mine.id)).rejects.toMatchObject({ status: 404 });
+      await expect(deletePersonalTask(99)).rejects.toMatchObject({ status: 404 });
+
+      await logOut();
+      await logIn({ email: SEEDED_EMAIL, password: SEEDED_PASSWORD, rememberMe: false });
+      expect((await getPersonalTask(mine.id)).title).toBe('My secret errand');
+    });
+
+    it('answers 401 when signed out', async () => {
+      await expect(updatePersonalTask(1, { title: 'A' })).rejects.toMatchObject({ status: 401 });
+      await expect(deletePersonalTask(1)).rejects.toMatchObject({ status: 401 });
     });
   });
 

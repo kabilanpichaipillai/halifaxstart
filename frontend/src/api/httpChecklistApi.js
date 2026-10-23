@@ -49,6 +49,11 @@ import { ApiError } from './ApiError';
  *   GET /api/v1/checklist/personal-tasks/{id}
  *     -> 200 {id, title, due_date: "YYYY-MM-DD" | null, notes, status}
  *     -> 404 when it doesn't exist or belongs to another student (same answer for both).
+ *
+ *   #21 Edit and Delete a personal task (same 404 rule):
+ *   PUT    /api/v1/checklist/personal-tasks/{id}  {title, due_date: "YYYY-MM-DD" | null, notes}
+ *     -> 200 {id, title, due_date, notes, status} (status unchanged); 422 as for POST.
+ *   DELETE /api/v1/checklist/personal-tasks/{id}  -> 204, removed for good.
  */
 async function request(path, options) {
   const response = await fetch(path, { credentials: 'include', ...options });
@@ -91,6 +96,18 @@ export function setDocumentTick(taskId, document, ticked) {
 
 export function getPersonalTask(personalTaskId) {
   return request(`/api/v1/checklist/personal-tasks/${personalTaskId}`, { method: 'GET' });
+}
+
+export function updatePersonalTask(personalTaskId, { title, due_date = null, notes = '' }) {
+  return request(`/api/v1/checklist/personal-tasks/${personalTaskId}`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ title, due_date, notes }),
+  });
+}
+
+export async function deletePersonalTask(personalTaskId) {
+  await request(`/api/v1/checklist/personal-tasks/${personalTaskId}`, { method: 'DELETE' });
 }
 
 export function addPersonalTask({ title, due_date = null, notes = '' }) {

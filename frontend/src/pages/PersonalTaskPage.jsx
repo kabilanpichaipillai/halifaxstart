@@ -1,7 +1,9 @@
 import { useRef, useState } from 'react';
-import { useParams } from 'react-router-dom';
+import { useNavigate, useParams } from 'react-router-dom';
 import { checklistApi } from '../api';
+import AddTaskDialog from '../components/AddTaskDialog';
 import BackLink from '../components/BackToChecklist';
+import ConfirmDialog from '../components/ConfirmDialog';
 import StatusSelector from '../components/StatusSelector';
 import { usePersonalTask } from '../hooks/usePersonalTask';
 import { deadlineState, formatDue, STATUS_LABELS } from '../checklist/rules';
@@ -10,11 +12,16 @@ import { todayInHalifax } from '../utils/dates';
 /**
  * #21 Personal task (wireframe p. 26): a simpler page than a library task. Title, due date, notes
  * and the status selector (Not started · In progress · Done); no Applied, office or source. Edit
- * and Delete come later.
+ * reopens the Add a task form, filled in; Delete asks once before removing the task.
  */
 export default function PersonalTaskPage() {
   const { taskId } = useParams();
+  const navigate = useNavigate();
   const { status, task, retry, updateTask } = usePersonalTask(taskId);
+  // null | 'edit' | 'delete': which dialog is open.
+  const [dialog, setDialog] = useState(null);
+  const editButton = useRef(null);
+  const deleteButton = useRef(null);
   const [today] = useState(todayInHalifax);
   // { kind: 'success' | 'error', text } under the selector, or null.
   const [statusMessage, setStatusMessage] = useState(null);
@@ -36,6 +43,24 @@ export default function PersonalTaskPage() {
     }
     if (change !== latestChange.current) return;
     setStatusMessage({ kind: 'success', text: `Status saved: ${STATUS_LABELS[next]}.` });
+  }
+
+  function closeDialog() {
+    // Back to the button that opened it.
+    (dialog === 'delete' ? deleteButton : editButton).current?.focus();
+    setDialog(null);
+  }
+
+  async function saveEdit(values) {
+    const saved = await checklistApi.updatePersonalTask(task.id, values);
+    updateTask(() => saved);
+    setStatusMessage({ kind: 'success', text: 'Changes saved.' });
+  }
+
+  async function deleteTask() {
+    await checklistApi.deletePersonalTask(task.id);
+    // Replace, so Back doesn't return to a task that's gone.
+    navigate('/checklist', { replace: true, state: { deletedTitle: task.title } });
   }
 
   if (status === 'loading') {
@@ -117,6 +142,40 @@ export default function PersonalTaskPage() {
           <p className="screen__text screen__text--muted">No notes.</p>
         )}
       </section>
+
+      <div className="task-page__actions">
+        <button
+          ref={editButton}
+          type="button"
+          className="button button--secondary task-page__action"
+          aria-haspopup="dialog"
+          onClick={() => setDialog('edit')}
+        >
+          Edit
+        </button>
+        <button
+          ref={deleteButton}
+          type="button"
+          className="button button--secondary task-page__action"
+          aria-haspopup="dialog"
+          onClick={() => setDialog('delete')}
+        >
+          Delete
+        </button>
+      </div>
+
+      {dialog === 'edit' && <AddTaskDialog task={task} onSave={saveEdit} onClose={closeDialog} />}
+      {dialog === 'delete' && (
+        <ConfirmDialog
+          title="Delete this task?"
+          message={`"${task.title}" will be removed from your checklist. You can't undo this.`}
+          confirmLabel="Delete"
+          busyLabel="Deleting…"
+          errorText="We couldn't delete your task. Please try again."
+          onConfirm={deleteTask}
+          onCancel={closeDialog}
+        />
+      )}
     </article>
   );
 }
