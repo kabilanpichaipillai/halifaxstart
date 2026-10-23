@@ -389,6 +389,9 @@ tasks; reporting the same thing twice updates the first report.
 - Every new route or service gets pytest coverage. Run `ruff check . && ruff format --check . && pytest`
   before committing.
 - Reference GitLab issue numbers in commit messages (and in comments where it explains a rule).
+- The course rubric (§12) grades coverage (> 75 %), TDD commit history, smells and documented
+  design principles. Commit failing tests before the implementation and keep the README evidence
+  current.
 
 ## 10. Open questions for Group 6 (defaults in use until answered)
 
@@ -453,3 +456,41 @@ its own ERD box.
   real mode it keeps asking the student to start the questions. Ask, notifications and account are
   placeholders. Onboarding still lacks the redirect after first login and the "only from Profile
   once finished" rule.
+
+## 12. Grading rubric (CSCI 5308 F26) — how the project is judged
+
+The course rubric (39 marks) grades the codebase and repo, not only the demo. Work so the repo
+scores well on every line below; when a change affects one of them, keep the evidence current.
+
+| Area (marks) | Full marks require | What it means for us |
+|---|---|---|
+| **Functional demo (6)** | Functionality 4: flawless, covers **100% of the committed story points**. Aesthetics 2: user-centric, consistent look and feel (palette, typography, navigation) | A demo **from a local machine caps functionality at 2/4**, so demo from the course VM. Keep the design tokens (#3) consistent across pages |
+| **Documentation (7)** | Dependencies 2: every dependency **with install/config commands**. Build/deploy 3: detailed, from scratch. Usage scenarios 2: detailed use cases for **all** implemented features | All of it must be in or linked from the root `README.md` (other `.md` files are fine if the README links them). Add a usage scenario whenever a feature ships |
+| **CI/CD (4)** | Build 1: a build stage that succeeds. Test 2: tests run in CI and pass. Code quality 1: **at least GitLab's default Code Quality analysis** | Every job green on `develop`. A backend build stage and a code-quality job are needed (see gaps) |
+| **TDD (8)** | Coverage 3: all scenarios incl. border conditions, **> 75 % line coverage**. Integration tests 2. Test best practices 1: no test smells, duplicate or flaky tests. TDD adherence 2: test-first most of the time | **The README must list commit hashes that show TDD** (failing test committed before the code that passes it), or TDD counts as not followed. Applies to work after the TDD lecture |
+| **Quality (14)** | Design principles 4: SOLID, cohesion, coupling followed throughout. Architecture / design / implementation smells 2 each: almost none. Clean code 4: small methods, comments explain *why*, no double negatives | **The README must explain how design principles are followed, with metric values (e.g. LCOM) and code examples, or design principles score 0.** Provide one smell report CSV per category (architecture, design, implementation), each with an extra column justifying every instance that is not refactored. No DesigniteJava for Python/JS, so use any applicable tool or do it by hand |
+
+**Working rules that follow from the rubric:**
+- **TDD commits:** for new behaviour, commit the failing test first (`test(#NN): …`), then the
+  code that makes it pass (`feat(#NN): …`), and keep them as separate commits (no squashing them
+  together). Add the pair's hashes to the README's TDD section when the MR merges.
+- **Border conditions:** cover limits explicitly (e.g. 60 s resend cooldown at 59/60/61 s, the
+  ±12-month arrival range at its exclusive bounds, 10 failures in 15 min, 500-char comments).
+- **Integration tests:** API tests through the `client` fixture (real routing, services and DB)
+  count as integration tests; keep unit tests for pure service logic.
+- **Test hygiene:** no sleeps or wall-clock dependence (inject `today`/clocks), no shared state
+  between tests, one behaviour per test, no copy-pasted tests (parametrize instead).
+- **Design:** thin handlers → services → models (§9) is our main cohesion/coupling story; keep
+  services free of FastAPI types (raise domain errors, map them to HTTP in the handler, as
+  `app/services/onboarding.py` does) so the README can show it with real examples.
+
+**Gaps as of 23 Oct 2026** (`develop` @ b93c92d):
+- CI has no backend build stage (only frontend `npm run build`), no code-quality job, and no
+  coverage measurement for either side. Options: `pytest --cov=app --cov-fail-under=75` with a
+  Cobertura report, Vitest coverage via `@vitest/coverage-v8`, and a Code Quality report from GitLab's
+  `Jobs/Code-Quality.gitlab-ci.yml` template if this GitLab instance and runner support it, or a
+  `codequality` artifact from `ruff check --output-format=gitlab` / ESLint.
+- README has setup and run sections but no dependency-with-commands list for every tool, no
+  usage scenarios, no design-principles/metrics section, no TDD commit list and no smell reports.
+- Almost no test-first commit history yet: from now on, split test and implementation commits.
+- The demo must run on the course VM (§4b), not a laptop.
