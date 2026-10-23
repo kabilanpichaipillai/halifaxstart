@@ -51,15 +51,6 @@ export default function App() {
         <Route element={<AppLayout />}>
           <Route path="/checklist" element={<ChecklistPage />} />
           <Route
-            path="/checklist/add"
-            element={
-              <ComingSoonPage
-                title="Add a task"
-                description="Adding your own tasks is coming soon (#21)."
-              />
-            }
-          />
-          <Route
             path="/tasks/*"
             element={
               <ComingSoonPage

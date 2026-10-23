@@ -1,9 +1,11 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { logIn, logOut, SEEDED_EMAIL, SEEDED_PASSWORD } from './mockAuthApi';
+import { logIn, logOut, SEEDED_EMAIL, SEEDED_PASSWORD, signUp } from './mockAuthApi';
 import { completeOnboarding, saveOnboardingAnswers } from './mockOnboardingApi';
 import {
   addMockPersonalTask,
+  addPersonalTask,
   getChecklist,
+  mockPersonalTaskNotes,
   resetMockChecklist,
   setMockTaskLibrary,
   updatePersonalTaskStatus,
@@ -13,6 +15,8 @@ import { addDays } from '../checklist/rules';
 import { todayInHalifax } from '../utils/dates';
 
 const ARRIVAL = '2026-08-24';
+const OTHER_EMAIL = 'other.student@dal.ca';
+const OTHER_PASSWORD = 'abcd1234';
 
 async function signInOnboarded(answers = {}) {
   await logIn({ email: SEEDED_EMAIL, password: SEEDED_PASSWORD, rememberMe: false });
@@ -159,12 +163,12 @@ describe('mock checklist API', () => {
     await expect(updateTaskStatus(99, 'done')).rejects.toMatchObject({ status: 404 });
   });
 
-  it('lists personal tasks after library tasks, grouped by their date (#21)', async () => {
-    setMockTaskLibrary([libraryTask({ id: 1, slug: 'a', title: 'A' })]);
+  it('lists personal tasks after library tasks, all in Do soon whatever their date (#21)', async () => {
+    setMockTaskLibrary([libraryTask({ id: 1, slug: 'a', title: 'A', priority_group: 'explore' })]);
     await signInOnboarded();
     const today = todayInHalifax();
     addMockPersonalTask(SEEDED_EMAIL, { title: 'Soon', due_date: addDays(today, 30) });
-    addMockPersonalTask(SEEDED_EMAIL, { title: 'Far', due_date: addDays(today, 31) });
+    addMockPersonalTask(SEEDED_EMAIL, { title: 'Far', due_date: addDays(today, 90) });
     addMockPersonalTask(SEEDED_EMAIL, { title: 'Undated' });
 
     const { tasks } = await getChecklist();
@@ -174,11 +178,96 @@ describe('mock checklist API', () => {
       priority_group,
       estimated_time_minutes,
     }))).toEqual([
-      { title: 'A', is_personal: false, priority_group: 'do_soon', estimated_time_minutes: 30 },
+      { title: 'A', is_personal: false, priority_group: 'explore', estimated_time_minutes: 30 },
       { title: 'Soon', is_personal: true, priority_group: 'do_soon', estimated_time_minutes: null },
-      { title: 'Far', is_personal: true, priority_group: 'later', estimated_time_minutes: null },
-      { title: 'Undated', is_personal: true, priority_group: 'later', estimated_time_minutes: null },
+      { title: 'Far', is_personal: true, priority_group: 'do_soon', estimated_time_minutes: null },
+      { title: 'Undated', is_personal: true, priority_group: 'do_soon', estimated_time_minutes: null },
     ]);
+  });
+
+  describe('addPersonalTask (#21 Add a task)', () => {
+    it('saves the task and returns it the way the checklist shows it', async () => {
+      await signInOnboarded();
+
+      const added = await addPersonalTask({
+        title: '  Buy winter boots ',
+        due_date: '2026-11-15',
+        notes: 'Size 9',
+      });
+
+      expect(added).toEqual({
+        id: 1,
+        title: 'Buy winter boots',
+        short_description: '',
+        category: 'personal',
+        priority_group: 'do_soon',
+        estimated_time_minutes: null,
+        is_personal: true,
+        due_date: '2026-11-15',
+        status: 'not_started',
+        locked: false,
+        blocked_by: [],
+      });
+      expect((await getChecklist()).tasks.at(-1)).toEqual(added);
+      expect(mockPersonalTaskNotes(SEEDED_EMAIL, added.id)).toBe('Size 9');
+    });
+
+    it('needs only a title', async () => {
+      await signInOnboarded();
+      const added = await addPersonalTask({ title: 'Call home' });
+      expect(added).toMatchObject({ title: 'Call home', due_date: null });
+      expect(mockPersonalTaskNotes(SEEDED_EMAIL, added.id)).toBe('');
+    });
+
+    it('gives each task its own id', async () => {
+      await signInOnboarded();
+      const first = await addPersonalTask({ title: 'One' });
+      const second = await addPersonalTask({ title: 'Two' });
+      expect(second.id).not.toBe(first.id);
+    });
+
+    it('rejects a missing title, a bad date and over-long text (422)', async () => {
+      await signInOnboarded();
+      const bad = [
+        { title: '   ' },
+        { title: 'a'.repeat(256) },
+        { title: 'A', due_date: '15/11/2026' },
+        { title: 'A', notes: 'n'.repeat(1001) },
+      ];
+      for (const task of bad) {
+        await expect(addPersonalTask(task)).rejects.toMatchObject({ status: 422 });
+      }
+      expect((await getChecklist()).tasks.filter((task) => task.is_personal)).toEqual([]);
+    });
+
+    it('needs a signed-in student (401)', async () => {
+      await expect(addPersonalTask({ title: 'A' })).rejects.toMatchObject({ status: 401 });
+    });
+
+    it('keeps the task private to the student who added it', async () => {
+      await signInOnboarded();
+      await addPersonalTask({ title: 'My secret errand' });
+      await logOut();
+
+      await signUp({ email: OTHER_EMAIL, password: OTHER_PASSWORD });
+      await saveOnboardingAnswers(
+        {
+          school_id: 'DAL',
+          program: null,
+          arrival_date: ARRIVAL,
+          home_country: 'IN',
+          is_international: true,
+        },
+        'international',
+      );
+      await completeOnboarding();
+      expect(titles(await getChecklist())).not.toContain('My secret errand');
+
+      // Still there for its owner after logging back in.
+      await logOut();
+      await logIn({ email: SEEDED_EMAIL, password: SEEDED_PASSWORD, rememberMe: false });
+      expect(titles(await getChecklist())).toContain('My secret errand');
+    });
   });
 
   it('updates a personal task only for its owner', async () => {

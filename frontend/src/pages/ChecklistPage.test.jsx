@@ -348,8 +348,8 @@ describe('Checklist home', () => {
     const hint = screen.getByText(/Missing a task you expected\?/);
     expect(within(hint).getByRole('link', { name: 'Profile' })).toHaveAttribute('href', '/profile');
 
-    await user.click(screen.getByRole('link', { name: 'Add a task' }));
-    expect(await screen.findByRole('heading', { name: 'Add a task' })).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Add a task' }));
+    expect(screen.getByRole('dialog', { name: 'Add a task' })).toBeInTheDocument();
   });
 
   it('asks a student who has not finished onboarding to answer the questions first', async () => {

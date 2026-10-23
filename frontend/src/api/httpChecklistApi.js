@@ -20,6 +20,13 @@ import { ApiError } from './ApiError';
  *   PATCH /api/v1/checklist/personal-tasks/{id}  {status} -> 200 {id, status, unlocked: []}
  *   -> 404 for a task that doesn't exist or doesn't apply to the student, 422 for a bad status.
  *   A locked task can still be changed. unlocked lists tasks the change just unlocked (#61).
+ *
+ *   #21 Add a task:
+ *   POST /api/v1/checklist/personal-tasks  {title, due_date: "YYYY-MM-DD" | null, notes}
+ *     -> 201 the new task, shaped like an item in `tasks` (is_personal: true, status not_started,
+ *        priority_group do_soon, estimated_time_minutes null, locked false)
+ *     -> 422 when title is empty or over 255 characters, due_date isn't a date, or notes are over
+ *        1000 characters. Only its owner can ever see it (never admins, feedback or the assistant).
  */
 async function request(path, options) {
   const response = await fetch(path, { credentials: 'include', ...options });
@@ -46,4 +53,12 @@ export function updateTaskStatus(taskId, status) {
 
 export function updatePersonalTaskStatus(personalTaskId, status) {
   return patchStatus(`/api/v1/checklist/personal-tasks/${personalTaskId}`, status);
+}
+
+export function addPersonalTask({ title, due_date = null, notes = '' }) {
+  return request('/api/v1/checklist/personal-tasks', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ title, due_date, notes }),
+  });
 }
