@@ -86,6 +86,7 @@ erDiagram
     }
     places {
         int id PK
+        string slug UK "seed key"
         string name
         string type
         string address
@@ -111,16 +112,20 @@ erDiagram
         string priority_group
         int estimated_time_minutes
         boolean is_international_only
+        boolean is_application "allows Applied (#21)"
         int place_id FK
         string deadline_type
         int deadline_days_offset
         date fixed_deadline_date
         json required_documents
+        json official_links "label + url, up to 6"
         string source_url
-        datetime last_verified_at
+        datetime last_verified_at "null = not verified yet"
         boolean is_active
-        int created_by
-        int updated_by
+        int created_by FK
+        int updated_by FK
+        datetime created_at
+        datetime updated_at
     }
     task_schools {
         int task_id PK, FK
