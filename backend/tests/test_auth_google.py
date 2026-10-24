@@ -157,23 +157,36 @@ async def test_start_rejects_an_unknown_origin(client: AsyncClient) -> None:
     assert response.status_code == 422
 
 
-async def test_new_google_account_is_created_verified_and_signed_in(
-    client: AsyncClient, google: FakeGoogle, db: AsyncSession
+async def test_new_google_account_is_signed_in_and_sent_an_activation_link(
+    client: AsyncClient, google: FakeGoogle, db: AsyncSession, outbox: Outbox
 ) -> None:
     google.claims["email"] = "  Amara@Gmail.com "
 
     response = await round_trip(client, google, origin="signup")
 
     assert response.status_code == 302
-    assert response.headers["location"] == "/onboarding"
+    assert response.headers["location"] == "/check-email"
     current = await me(client)
     assert current.status_code == 200
     assert current.json()["email"] == "amara@gmail.com"
-    assert current.json()["is_verified"] is True
+    assert current.json()["is_verified"] is False
     user = await user_by_email(db, "amara@gmail.com")
     assert user.google_sub == GOOGLE_SUB
     assert user.password_hash is None
     assert user.display_name is None
+    assert [message.to for message in outbox.messages] == ["amara@gmail.com"]
+
+
+async def test_google_account_can_use_the_app_after_opening_the_link(
+    client: AsyncClient, google: FakeGoogle, outbox: Outbox
+) -> None:
+    await round_trip(client, google, origin="signup")
+    assert (await client.get("/api/v1/onboarding")).status_code == 403
+
+    assert (await verify(client, token_from(outbox.messages[-1]))).status_code == 200
+
+    assert (await me(client)).json()["is_verified"] is True
+    assert (await client.get("/api/v1/onboarding")).status_code == 200
 
 
 async def test_token_exchange_sends_the_code_and_pkce_verifier(
@@ -198,9 +211,10 @@ async def test_token_exchange_sends_the_code_and_pkce_verifier(
 
 
 async def test_returning_google_user_lands_on_the_checklist(
-    client: AsyncClient, google: FakeGoogle, db: AsyncSession
+    client: AsyncClient, google: FakeGoogle, db: AsyncSession, outbox: Outbox
 ) -> None:
-    assert (await round_trip(client, google)).headers["location"] == "/onboarding"
+    assert (await round_trip(client, google)).headers["location"] == "/check-email"
+    assert (await verify(client, token_from(outbox.messages[-1]))).status_code == 200
     client.cookies.clear()
     # Changing the Gmail address later doesn't create a second account.
     google.claims["email"] = "amara.new@gmail.com"
@@ -210,6 +224,21 @@ async def test_returning_google_user_lands_on_the_checklist(
     assert response.headers["location"] == "/checklist"
     assert (await me(client)).json()["email"] == "amara@gmail.com"
     assert len((await db.scalars(select(User))).all()) == 1
+    # Only the first sign-in sends an activation link.
+    assert len(outbox.messages) == 1
+
+
+async def test_returning_google_user_who_never_activated_still_waits(
+    client: AsyncClient, google: FakeGoogle, outbox: Outbox
+) -> None:
+    await round_trip(client, google)
+    client.cookies.clear()
+
+    response = await round_trip(client, google)
+
+    assert response.headers["location"] == "/check-email"
+    assert (await me(client)).json()["is_verified"] is False
+    assert len(outbox.messages) == 1
 
 
 async def test_links_to_a_verified_password_account_with_the_same_email(
@@ -231,19 +260,24 @@ async def test_links_to_a_verified_password_account_with_the_same_email(
 
 
 async def test_linking_an_unverified_account_drops_its_password_and_sessions(
-    client: AsyncClient, google: FakeGoogle, db: AsyncSession
+    client: AsyncClient, google: FakeGoogle, db: AsyncSession, outbox: Outbox
 ) -> None:
     # Someone signed up with this email but never proved they own the inbox.
     assert (await sign_up(client, "amara@gmail.com")).status_code == 201
+    first_link = token_from(outbox.messages[-1])
     client.cookies.clear()
 
     response = await round_trip(client, google)
 
-    assert response.headers["location"] == "/checklist"
+    assert response.headers["location"] == "/check-email"
     user = await user_by_email(db, "amara@gmail.com")
     assert user.google_sub == GOOGLE_SUB
     assert user.password_hash is None
-    assert user.is_verified
+    assert not user.is_verified
+    # A fresh activation link replaces the one sent at sign-up.
+    assert len(outbox.messages) == 2
+    assert (await verify(client, first_link)).status_code == 400
+    assert (await verify(client, token_from(outbox.messages[-1]))).status_code == 200
     tokens = (await db.scalars(select(RefreshToken).where(RefreshToken.user_id == user.id))).all()
     # The sign-up session is revoked; only the new Google session is live.
     assert sum(token.revoked_at is None for token in tokens) == 1

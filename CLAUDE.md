@@ -305,7 +305,9 @@ TechSpec field list (for reference; names follow the ERD above when they disagre
 **Auth (F1):** email lowercased; password ≥ 8 chars with ≥ 1 letter and ≥ 1 number; hash with
 Argon2id or bcrypt (cost ≥ 12). Sign-up with an existing email gets a generic response (#6 owns
 sign-up copy; #5 owns sign-in). Verification link: 24 h, single use; resend cooldown 60 s;
-unverified users can use the app but get no reminder emails. Sign-in: one generic error for any
+email and Google sign-ups both get an activation email, and an unverified account can only sign in,
+resend the link, log out and see Emergency until the link is opened (requirement changed 24 Oct
+2026; API routes use `VerifiedUser` → 403, the web app sends them to `/check-email`). Sign-in: one generic error for any
 bad credentials; 10 failures in 15 min → 15-min lockout ("Too many attempts"). "Remember me" =
 30-day refresh token; unticked = session ends with the browser. Reset link: 1 h, single use.
 Google sign-in links to an existing account after email verification. Admins are seeded by the
@@ -419,14 +421,17 @@ its own ERD box.
     passwords back).
   - Google sign-in (#10, branch `feature/task-10/google-signup`): server-side OAuth code flow with
     PKCE. `GET /api/v1/auth/google/start?origin=login|signup&remember_me=` → Google →
-    `GET /api/v1/auth/google/callback` sets the normal session cookies and 302s to `/onboarding`
-    (new account) or `/checklist`, or back with `?google_error=`. Needs `GOOGLE_CLIENT_ID/SECRET`;
+    `GET /api/v1/auth/google/callback` sets the normal session cookies and 302s to `/check-email`
+    until the account is activated (new Google accounts are created unverified and emailed a link),
+    then `/onboarding` (new account) or `/checklist`, or back with `?google_error=`. Needs `GOOGLE_CLIENT_ID/SECRET`;
     redirect URI defaults to `{FRONTEND_URL}/api/v1/auth/google/callback`. Linking an unverified
-    password account drops its password and sessions (pre-registration hijack guard).
+    password account drops its password and sessions (pre-registration hijack guard) and sends a
+    fresh activation link.
 - **Signed-in user:** routes take `CurrentUser` (`app/api/deps.py`): `get_current_user` reads the
-  `access_token` cookie or an `Authorization: Bearer` header, else 401. Tests sign in for real with
-  the `signed_in` fixture (sign-up + log-in via `tests/helpers.py`); the `client` fixture swaps in a
-  fake mail `outbox`.
+  `access_token` cookie or an `Authorization: Bearer` header, else 401. App routes (anything but
+  auth) take `VerifiedUser` instead, which also answers 403 until the email is verified. Tests sign
+  in for real with the `signed_in` fixture (sign-up + verify + log-in via `tests/helpers.py`); the
+  `client` fixture swaps in a fake mail `outbox`.
 - **Open branches / MRs:** `feature/task-132/onboarding-api` (!15, #132: `student_profiles`,
   `GET /api/v1/schools`, `GET`/`PATCH /api/v1/onboarding`, `POST /api/v1/onboarding/complete`;
   merged with develop, migration chained after `refresh_tokens`); `feature/task-113/schools-seed`

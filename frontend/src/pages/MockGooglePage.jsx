@@ -8,8 +8,9 @@ import { isValidEmail, normalizeEmail } from '../validation/signup';
 
 /**
  * #10, mock API only: stands in for Google's "Choose an account" screen and the backend callback,
- * so the mock flow matches the real one. Picking an account signs in and lands a new account on
- * onboarding and a returning one on the checklist (AC3–AC5). Cancel goes back to the page the
+ * so the mock flow matches the real one. Picking an account signs in; an account that isn't
+ * activated yet waits on "Check your email", then a new account starts onboarding and a returning
+ * one lands on the checklist (AC3–AC5). Cancel goes back to the page the
  * student came from without an error or a session (AC6); "Simulate an error" exercises AC7.
  */
 export default function MockGooglePage() {
@@ -30,8 +31,9 @@ export default function MockGooglePage() {
   async function choose(email) {
     setBusy(true);
     try {
-      const { isNew } = await finishGoogleSignIn({ email, rememberMe });
-      navigate(isNew ? '/onboarding' : '/checklist', { replace: true });
+      const { user, isNew } = await finishGoogleSignIn({ email, rememberMe });
+      const target = !user.isVerified ? '/check-email' : isNew ? '/onboarding' : '/checklist';
+      navigate(target, { replace: true });
     } catch {
       backToOrigin('failed');
     }

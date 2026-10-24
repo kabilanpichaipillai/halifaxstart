@@ -145,7 +145,8 @@ async def signup(
 async def login(
     body: LoginRequest, request: Request, response: Response, db: DbSession
 ) -> SessionResponse:
-    """Log in with email and password. Unverified students can log in too."""
+    """Log in with email and password. Unverified students can log in too, but only to reach
+    "Check your email": other app routes answer 403 until the activation link is opened."""
     ip = request.client.host if request.client else None
     try:
         user = await session_service.authenticate(db, body.email, body.password, ip)
@@ -348,14 +349,17 @@ async def google_start(
     status_code=status.HTTP_302_FOUND,
     responses={
         302: {
-            "description": "Signed in: to /onboarding (new account) or /checklist. Otherwise "
+            "description": "Signed in: to /check-email until the account is activated, then "
+            "/onboarding (new account) or /checklist. Otherwise "
             "back to /login or /signup with ?google_error=cancelled|unverified|conflict|"
             "unavailable|failed"
         }
     },
 )
 async def google_callback(
+    background_tasks: BackgroundTasks,
     db: DbSession,
+    sender: Sender,
     code: str | None = None,
     state: str | None = None,
     error: str | None = None,
@@ -372,16 +376,23 @@ async def google_callback(
         if error or not code:
             raise google_service.GoogleSignInError
         identity = await google_service.exchange_code(code, flow)
-        user, created = await google_service.sign_in_with_google(db, identity)
+        user, created, token = await google_service.sign_in_with_google(db, identity)
     except google_service.GoogleSignInError as exc:
         origin = flow.origin if flow else "login"
         failed = RedirectResponse(f"/{origin}?google_error={exc.code}", status.HTTP_302_FOUND)
         _clear_google_flow_cookie(failed)
         return failed
 
+    if token is not None:
+        background_tasks.add_task(send_verification_email, sender, user.email, token)
     session = await session_service.start_session(db, user, flow.remember_me)
-    # A new account starts onboarding; everyone else lands on the checklist.
-    response = RedirectResponse("/onboarding" if created else "/checklist", status.HTTP_302_FOUND)
+    # Until the activation link is opened the student waits on "Check your email"; after that a
+    # new account starts onboarding and everyone else lands on the checklist.
+    if not user.is_verified:
+        target = "/check-email"
+    else:
+        target = "/onboarding" if created else "/checklist"
+    response = RedirectResponse(target, status.HTTP_302_FOUND)
     _set_session_cookies(response, session)
     _clear_google_flow_cookie(response)
     return response

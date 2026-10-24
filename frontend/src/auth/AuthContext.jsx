@@ -65,6 +65,20 @@ export function AuthProvider({ children }) {
     return { user: signedIn, isNew: Boolean(data?.is_new) };
   }, [applyUser]);
 
+  // Ask the backend again, e.g. after the activation link was opened in another tab. A 401 means
+  // nobody is signed in any more; other errors (offline) keep the student as they were.
+  const refreshUser = useCallback(async () => {
+    try {
+      const current = toUser(await authApi.getCurrentUser());
+      applyUser(current);
+      return current;
+    } catch (error) {
+      if (error?.status !== 401) throw error;
+      applyUser(null);
+      return null;
+    }
+  }, [applyUser]);
+
   const logOut = useCallback(async () => {
     try {
       await authApi.logOut();
@@ -99,6 +113,7 @@ export function AuthProvider({ children }) {
       logIn,
       continueWithGoogle,
       finishGoogleSignIn,
+      refreshUser,
       logOut,
       verifyEmail,
       resetPassword,
@@ -111,6 +126,7 @@ export function AuthProvider({ children }) {
       logIn,
       continueWithGoogle,
       finishGoogleSignIn,
+      refreshUser,
       logOut,
       verifyEmail,
       resetPassword,

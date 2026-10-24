@@ -10,7 +10,7 @@ export default function VerifyEmailBanner() {
 
   return (
     <div className="banner" role="region" aria-label="Verify your email">
-      <p className="banner__text">Please verify your email to use reminders.</p>
+      <p className="banner__text">Please verify your email to start using HfxStart.</p>
       <p className="banner__status" aria-live="polite">
         {status?.text}
       </p>

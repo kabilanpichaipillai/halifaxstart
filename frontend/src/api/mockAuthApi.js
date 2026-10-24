@@ -206,9 +206,10 @@ export async function continueWithGoogle({ origin = 'login', rememberMe = false 
 
 /**
  * #10: stands in for GET /auth/google/callback once an account is chosen. Like the backend, a new
- * Google account is created verified with no password, a returning one signs in without a
- * duplicate, and an existing account with the same (Google-verified) email is linked; an
- * unverified one loses its password, since nobody proved they own the inbox when it was set.
+ * Google account is created with no password and, like an email sign-up, unverified with an
+ * activation link sent to the inbox. A returning one signs in without a duplicate, and an existing
+ * account with the same email is linked; an unverified one loses its password (nobody proved they
+ * own the inbox when it was set) and gets a fresh activation link.
  */
 export async function finishGoogleSignIn({ email, rememberMe = false }) {
   await simulateLatency();
@@ -216,9 +217,10 @@ export async function finishGoogleSignIn({ email, rememberMe = false }) {
   if (!normalized.includes('@')) throw new ApiError(400, 'Invalid Google account');
   const accounts = await loadAccounts();
   const existing = accounts[normalized];
-  if (!existing?.isVerified) {
-    accounts[normalized] = { salt: null, passwordHash: null, isVerified: true };
+  if (!existing || (!existing.isVerified && !existing.google)) {
+    accounts[normalized] = { salt: null, passwordHash: null, isVerified: false, google: true };
     saveAccounts(accounts);
+    sendVerificationEmail(normalized, 'sent');
   }
   startSession(normalized, rememberMe);
   return { ...toUser(normalized, accounts[normalized]), is_new: !existing };

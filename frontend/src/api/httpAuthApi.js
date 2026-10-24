@@ -24,8 +24,11 @@ import { ApiError } from './ApiError';
  *        sessions; 400 for an invalid/used/expired link, 422 when the password breaks the rule
  *   GET  /api/v1/auth/google/start?origin=login|signup&remember_me=bool   (#10, a page navigation)
  *        -> 302 to Google. Google returns to /api/v1/auth/google/callback, which sets the same
- *        session cookies as log in and redirects to /onboarding (new account) or /checklist, or
- *        back to /<origin>?google_error=cancelled|unverified|conflict|unavailable|failed
+ *        session cookies as log in and redirects to /check-email until the account is activated
+ *        (a new Google account gets an activation email, like an email sign-up), then to
+ *        /onboarding (new account) or /checklist, or back to
+ *        /<origin>?google_error=cancelled|unverified|conflict|unavailable|failed
+ *   App routes other than auth (e.g. /api/v1/onboarding) answer 403 until the account is activated.
  */
 async function request(method, path, body) {
   const response = await fetch(`/api/v1/auth${path}`, {

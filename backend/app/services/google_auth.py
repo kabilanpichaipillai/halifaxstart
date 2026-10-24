@@ -15,15 +15,15 @@ from urllib.parse import urlencode
 
 import httpx
 import jwt
-from sqlalchemy import delete, select, update
+from sqlalchemy import select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.clock import utcnow
 from app.core.config import get_settings
 from app.core.security import JWT_ALGORITHM
-from app.models import EmailToken, RefreshToken, User
-from app.services.auth import VERIFY_PURPOSE
+from app.models import RefreshToken, User
+from app.services.auth import issue_verification_token
 
 GOOGLE_AUTHORIZE_URL = "https://accounts.google.com/o/oauth2/v2/auth"
 GOOGLE_TOKEN_URL = "https://oauth2.googleapis.com/token"
@@ -206,18 +206,24 @@ def read_id_token(id_token: str, nonce: str) -> GoogleIdentity:
     )
 
 
-async def sign_in_with_google(db: AsyncSession, identity: GoogleIdentity) -> tuple[User, bool]:
-    """Find or create the student's account. Returns the user and whether it was just created.
+async def sign_in_with_google(
+    db: AsyncSession, identity: GoogleIdentity
+) -> tuple[User, bool, str | None]:
+    """Find or create the student's account.
 
-    A Google account seen before signs straight in. Otherwise the verified Google email links to
-    the account with that email, or a new verified account (no password) is created.
+    Returns the user, whether it was just created, and the raw activation token to email when one
+    was issued. Like an email sign-up, a new account starts unverified: the student opens the
+    activation link in their inbox before they can use the rest of the app.
+
+    A Google account seen before signs straight in. Otherwise the Google email links to the
+    account with that email, or a new account (no password) is created.
     """
     if not identity.email_verified:
         raise GoogleEmailUnverifiedError
 
     user = await db.scalar(select(User).where(User.google_sub == identity.sub))
     if user is not None:
-        return user, False
+        return user, False, None
 
     now = utcnow()
     user = await db.scalar(select(User).where(User.email == identity.email).with_for_update())
@@ -226,31 +232,30 @@ async def sign_in_with_google(db: AsyncSession, identity: GoogleIdentity) -> tup
             await db.rollback()
             raise GoogleAccountConflictError
         user.google_sub = identity.sub
+        token = None
         if not user.is_verified:
-            # Nobody proved they own this inbox when the password was set, and Google just did.
-            # Drop that password and its sessions so an account pre-registered with someone else's
-            # email can't be used to get into theirs. "Forgot password" sets a new one.
+            # Nobody proved they own this inbox when the password was set. Drop that password and
+            # its sessions so an account pre-registered with someone else's email can't be used
+            # to get into theirs ("Forgot password" sets a new one), and send a fresh activation
+            # link to the inbox, which replaces any earlier one.
             user.password_hash = None
-            user.email_verified_at = now
             await db.execute(
                 update(RefreshToken)
                 .where(RefreshToken.user_id == user.id, RefreshToken.revoked_at.is_(None))
                 .values(revoked_at=now)
             )
-            await db.execute(
-                delete(EmailToken).where(
-                    EmailToken.user_id == user.id, EmailToken.purpose == VERIFY_PURPOSE
-                )
-            )
+            token = await issue_verification_token(db, user)
         await db.commit()
-        return user, False
+        return user, False, token
 
-    user = User(email=identity.email, google_sub=identity.sub, email_verified_at=now)
+    user = User(email=identity.email, google_sub=identity.sub)
     db.add(user)
     try:
+        await db.flush()
+        token = await issue_verification_token(db, user)
         await db.commit()
     except IntegrityError:
         # Lost a race with a sign-up or another Google sign-in for the same email or account.
         await db.rollback()
         raise GoogleSignInError from None
-    return user, True
+    return user, True, token

@@ -10,6 +10,7 @@ import {
   MOCK_GOOGLE_ACCOUNTS,
   MOCK_GOOGLE_EMAIL,
   signUp,
+  verifyEmail,
 } from '../api/mockAuthApi';
 import { GOOGLE_ERROR_MESSAGES } from '../components/GoogleButton';
 import { renderApp } from '../test/renderApp';
@@ -20,6 +21,12 @@ const accountButton = (email) => screen.getByRole('button', { name: new RegExp(e
 const onboardingHeading = () =>
   screen.findByRole('heading', { name: 'Which school are you starting at?' });
 const checklistHeading = () => screen.findByRole('heading', { level: 1, name: 'My checklist' });
+const checkEmailHeading = () => screen.findByRole('heading', { name: 'Check your email' });
+
+function lastVerificationToken() {
+  const line = console.info.mock.calls.map(([text]) => text).at(-1);
+  return line.match(/\/verify-email\?token=([0-9a-f]+)/)[1];
+}
 
 describe('Continue with Google (#10)', () => {
   it('puts Google above the form on Sign up and below Sign in on Sign in', () => {
@@ -49,7 +56,7 @@ describe('Continue with Google (#10)', () => {
   });
 
   it.each(['login', 'signup'])(
-    'starts onboarding after a new Google account is chosen from /%s (AC3, AC4)',
+    'emails an activation link and waits on Check your email for a new account from /%s',
     async (origin) => {
       const user = userEvent.setup();
       const spy = vi.spyOn(authApi, 'continueWithGoogle');
@@ -59,17 +66,49 @@ describe('Continue with Google (#10)', () => {
       await chooserHeading();
       await user.click(accountButton(MOCK_GOOGLE_EMAIL));
 
-      expect(await onboardingHeading()).toBeInTheDocument();
+      expect(await checkEmailHeading()).toBeInTheDocument();
+      expect(screen.getByText(MOCK_GOOGLE_EMAIL)).toBeInTheDocument();
       expect(spy).toHaveBeenCalledWith({ origin, rememberMe: false });
+      expect(console.info).toHaveBeenCalledWith(
+        expect.stringContaining(`sent to ${MOCK_GOOGLE_EMAIL}`),
+      );
       await expect(getCurrentUser()).resolves.toEqual({
         email: MOCK_GOOGLE_EMAIL,
-        is_verified: true,
+        is_verified: false,
       });
     },
   );
 
+  it('starts onboarding once the new Google account is activated (AC3, AC4)', async () => {
+    const user = userEvent.setup();
+    renderApp('/signup');
+    await user.click(googleButton());
+    await chooserHeading();
+    await user.click(accountButton(MOCK_GOOGLE_EMAIL));
+    await checkEmailHeading();
+
+    await verifyEmail(lastVerificationToken());
+    await user.click(screen.getByRole('button', { name: "I've confirmed my email" }));
+
+    expect(await onboardingHeading()).toBeInTheDocument();
+  });
+
+  it('keeps a returning Google account that was never activated on Check your email', async () => {
+    await finishGoogleSignIn({ email: MOCK_GOOGLE_EMAIL });
+    await logOut();
+    const user = userEvent.setup();
+    renderApp('/login');
+
+    await user.click(googleButton());
+    await chooserHeading();
+    await user.click(accountButton(MOCK_GOOGLE_EMAIL));
+
+    expect(await checkEmailHeading()).toBeInTheDocument();
+  });
+
   it('opens the checklist for a returning Google account and keeps Remember me (AC5)', async () => {
     await finishGoogleSignIn({ email: MOCK_GOOGLE_EMAIL });
+    await verifyEmail(lastVerificationToken());
     await logOut();
     const user = userEvent.setup();
     const spy = vi.spyOn(authApi, 'continueWithGoogle');
@@ -95,7 +134,7 @@ describe('Continue with Google (#10)', () => {
     await user.type(screen.getByLabelText('Google account email'), 'New.Person@Gmail.com');
     await user.click(screen.getByRole('button', { name: 'Continue' }));
 
-    expect(await onboardingHeading()).toBeInTheDocument();
+    expect(await checkEmailHeading()).toBeInTheDocument();
     await expect(getCurrentUser()).resolves.toMatchObject({ email: 'new.person@gmail.com' });
   });
 
@@ -130,7 +169,7 @@ describe('Continue with Google (#10)', () => {
     await user.click(googleButton());
     await chooserHeading();
     await user.click(accountButton(MOCK_GOOGLE_EMAIL));
-    expect(await onboardingHeading()).toBeInTheDocument();
+    expect(await checkEmailHeading()).toBeInTheDocument();
   });
 
   it.each(Object.entries(GOOGLE_ERROR_MESSAGES))(
@@ -175,14 +214,17 @@ describe('mock Google account', () => {
     });
   });
 
-  it('links an unverified account with the same email and drops its password', async () => {
+  it('links an unverified account with the same email, drops its password, sends a new link', async () => {
     await signUp({ email: MOCK_GOOGLE_EMAIL, password: 'abcd1234' });
+    const signUpToken = lastVerificationToken();
 
     await expect(finishGoogleSignIn({ email: MOCK_GOOGLE_EMAIL })).resolves.toEqual({
       email: MOCK_GOOGLE_EMAIL,
-      is_verified: true,
+      is_verified: false,
       is_new: false,
     });
+    expect(lastVerificationToken()).not.toBe(signUpToken);
+    await expect(verifyEmail(signUpToken)).rejects.toMatchObject({ status: 400 });
     await expect(logIn({ email: MOCK_GOOGLE_EMAIL, password: 'abcd1234' })).rejects.toMatchObject({
       status: 401,
     });
