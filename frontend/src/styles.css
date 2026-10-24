@@ -765,7 +765,8 @@ body {
   accent-color: var(--color-primary);
 }
 
-.option-card:focus-within {
+/* Ring the card for keyboard focus only, so a tap or click doesn't leave an outline behind. */
+.option-card:has(.option-card__input:focus-visible) {
   outline: 2px solid var(--color-primary);
   outline-offset: 2px;
 }
@@ -1726,6 +1727,16 @@ body {
   border: 0;
   box-shadow: none;
   background: transparent;
+}
+
+/* Inline Yes / No: keyboard focus rings the radio itself instead of the whole option. */
+.profile-field__control .option-card:has(.option-card__input:focus-visible) {
+  outline: none;
+}
+
+.profile-field__control .option-card__input:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
 }
 
 .profile__actions {
