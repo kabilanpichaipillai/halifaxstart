@@ -4,14 +4,19 @@ import { completeOnboarding, saveOnboardingAnswers } from './mockOnboardingApi';
 import {
   addMockPersonalTask,
   addPersonalTask,
+  deletePersonalTask,
   getChecklist,
   getPersonalTask,
+  getTask,
   mockPersonalTaskNotes,
   resetMockChecklist,
+  setDocumentTick,
   setMockTaskLibrary,
+  updatePersonalTask,
   updatePersonalTaskStatus,
   updateTaskStatus,
 } from './mockChecklistApi';
+import { MOCK_PLACES } from './mockPlaces';
 import { addDays } from '../checklist/rules';
 import { todayInHalifax } from '../utils/dates';
 
@@ -101,7 +106,7 @@ describe('mock checklist API', () => {
 
   it('locks a task until its prerequisite is Done or Applied, and reports the unlock', async () => {
     setMockTaskLibrary([
-      libraryTask({ id: 1, slug: 'sin', title: 'Get a SIN' }),
+      libraryTask({ id: 1, slug: 'sin', title: 'Get a SIN', details: { is_application: true } }),
       libraryTask({ id: 2, slug: 'bank', title: 'Open a bank account', depends_on: ['sin'] }),
     ]);
     await signInOnboarded();
@@ -330,6 +335,280 @@ describe('mock checklist API', () => {
 
     it('needs a signed-in student (401)', async () => {
       await expect(getPersonalTask(1)).rejects.toMatchObject({ status: 401 });
+    });
+  });
+
+  describe('Applied only on application tasks (#21)', () => {
+    it('accepts Applied on an application task', async () => {
+      setMockTaskLibrary([
+        libraryTask({ id: 1, slug: 'msi', title: 'Apply for MSI', details: { is_application: true } }),
+      ]);
+      await signInOnboarded();
+
+      await expect(updateTaskStatus(1, 'applied')).resolves.toMatchObject({ status: 'applied' });
+      expect((await getChecklist()).tasks[0].status).toBe('applied');
+    });
+
+    it('refuses Applied (422) on a task that is not an application, and saves nothing', async () => {
+      setMockTaskLibrary([libraryTask({ id: 1, slug: 'phone', title: 'Get a phone plan' })]);
+      await signInOnboarded();
+
+      await expect(updateTaskStatus(1, 'applied')).rejects.toMatchObject({ status: 422 });
+      expect((await getChecklist()).tasks[0].status).toBe('not_started');
+      await expect(updateTaskStatus(1, 'in_progress')).resolves.toMatchObject({
+        status: 'in_progress',
+      });
+    });
+
+    it('refuses Applied on a personal task', async () => {
+      await signInOnboarded();
+      const boots = await addPersonalTask({ title: 'Buy winter boots' });
+
+      await expect(updatePersonalTaskStatus(boots.id, 'applied')).rejects.toMatchObject({
+        status: 422,
+      });
+    });
+  });
+
+  describe('getTask (#18 task page)', () => {
+    it('returns the checklist fields plus the page content and the linked Place', async () => {
+      await signInOnboarded();
+
+      const sin = await getTask(1);
+
+      expect(sin).toMatchObject({
+        id: 1,
+        title: 'Get a Social Insurance Number (SIN)',
+        is_personal: false,
+        due_date: '2026-08-31',
+        status: 'not_started',
+        locked: false,
+        is_application: true,
+        has_guide: true,
+        required_documents: ['Passport', 'Study permit', 'Proof of address in Canada'],
+        source_url: 'https://example.org/sin',
+        last_verified_at: '2026-10-01',
+      });
+      expect(sin.full_description).toMatch(/Service Canada Centre/);
+      expect(sin.official_links).toEqual([
+        { label: 'Social Insurance Number: apply', url: 'https://example.org/sin' },
+      ]);
+      expect(sin.place).toEqual(MOCK_PLACES['service-canada-halifax']);
+    });
+
+    it('fills in sensible defaults for a task without page content', async () => {
+      setMockTaskLibrary([libraryTask({ slug: 'bare', short_description: 'Just this.' })]);
+      await signInOnboarded();
+
+      expect(await getTask(1)).toMatchObject({
+        full_description: 'Just this.',
+        required_documents: [],
+        official_links: [],
+        source_url: null,
+        last_verified_at: null,
+        is_application: false,
+        has_guide: false,
+        place: null,
+      });
+    });
+
+    it('includes the latest status and which prerequisites block it', async () => {
+      setMockTaskLibrary([
+        libraryTask({ id: 1, slug: 'sin', title: 'Get a SIN' }),
+        libraryTask({ id: 2, slug: 'bank', title: 'Open a bank account', depends_on: ['sin'] }),
+      ]);
+      await signInOnboarded();
+      await updateTaskStatus(2, 'in_progress');
+
+      expect(await getTask(2)).toMatchObject({
+        status: 'in_progress',
+        locked: true,
+        blocked_by: [{ id: 1, title: 'Get a SIN' }],
+      });
+    });
+
+    it("answers 404 for a task that doesn't exist or doesn't apply (#19)", async () => {
+      setMockTaskLibrary([libraryTask({ id: 1, slug: 'smu', title: 'SMU only', school_ids: ['SMU'] })]);
+      await signInOnboarded({ school_id: 'DAL' });
+
+      await expect(getTask(1)).rejects.toMatchObject({ status: 404 });
+      await expect(getTask(99)).rejects.toMatchObject({ status: 404 });
+    });
+
+    it('answers 409 before onboarding and 401 when signed out', async () => {
+      await expect(getTask(1)).rejects.toMatchObject({ status: 401 });
+      await logIn({ email: SEEDED_EMAIL, password: SEEDED_PASSWORD, rememberMe: false });
+      await expect(getTask(1)).rejects.toMatchObject({ status: 409 });
+    });
+  });
+
+  describe('updatePersonalTask and deletePersonalTask (#21 Edit and Delete)', () => {
+    it('saves the new title, date and notes, and keeps the status', async () => {
+      await signInOnboarded();
+      const boots = await addPersonalTask({ title: 'Buy boots', notes: 'Size 9' });
+      await updatePersonalTaskStatus(boots.id, 'in_progress');
+
+      const saved = await updatePersonalTask(boots.id, {
+        title: '  Buy winter boots ',
+        due_date: '2026-11-15',
+        notes: 'Size 10',
+      });
+
+      const expected = {
+        id: boots.id,
+        title: 'Buy winter boots',
+        due_date: '2026-11-15',
+        notes: 'Size 10',
+        status: 'in_progress',
+      };
+      expect(saved).toEqual(expected);
+      expect(await getPersonalTask(boots.id)).toEqual(expected);
+      expect(titles(await getChecklist())).toContain('Buy winter boots');
+    });
+
+    it('can clear the date and notes', async () => {
+      await signInOnboarded();
+      const boots = await addPersonalTask({ title: 'Boots', due_date: '2026-11-15', notes: 'x' });
+
+      await updatePersonalTask(boots.id, { title: 'Boots', due_date: null, notes: '' });
+
+      expect(await getPersonalTask(boots.id)).toMatchObject({ due_date: null, notes: '' });
+    });
+
+    it('answers 422 for a bad edit and changes nothing', async () => {
+      await signInOnboarded();
+      const boots = await addPersonalTask({ title: 'Boots' });
+
+      await expect(updatePersonalTask(boots.id, { title: '  ' })).rejects.toMatchObject({
+        status: 422,
+      });
+      await expect(
+        updatePersonalTask(boots.id, { title: 'Boots', due_date: '15/11/2026' }),
+      ).rejects.toMatchObject({ status: 422 });
+      expect((await getPersonalTask(boots.id)).title).toBe('Boots');
+    });
+
+    it('deletes the task for good', async () => {
+      await signInOnboarded();
+      const boots = await addPersonalTask({ title: 'Buy winter boots' });
+      const rent = await addPersonalTask({ title: 'Pay rent' });
+
+      await deletePersonalTask(boots.id);
+
+      await expect(getPersonalTask(boots.id)).rejects.toMatchObject({ status: 404 });
+      expect(titles(await getChecklist())).not.toContain('Buy winter boots');
+      expect(titles(await getChecklist())).toContain('Pay rent');
+      // Ids aren't reused, so an old link never opens a different task.
+      expect((await addPersonalTask({ title: 'New' })).id).toBe(rent.id + 1);
+    });
+
+    it("answers 404 for a missing task or another student's, without changing it", async () => {
+      await signInOnboarded();
+      const mine = await addPersonalTask({ title: 'My secret errand' });
+      await logOut();
+      await signUp({ email: OTHER_EMAIL, password: OTHER_PASSWORD });
+
+      await expect(updatePersonalTask(mine.id, { title: 'Hacked' })).rejects.toMatchObject({
+        status: 404,
+      });
+      await expect(deletePersonalTask(mine.id)).rejects.toMatchObject({ status: 404 });
+      await expect(deletePersonalTask(99)).rejects.toMatchObject({ status: 404 });
+
+      await logOut();
+      await logIn({ email: SEEDED_EMAIL, password: SEEDED_PASSWORD, rememberMe: false });
+      expect((await getPersonalTask(mine.id)).title).toBe('My secret errand');
+    });
+
+    it('answers 401 when signed out', async () => {
+      await expect(updatePersonalTask(1, { title: 'A' })).rejects.toMatchObject({ status: 401 });
+      await expect(deletePersonalTask(1)).rejects.toMatchObject({ status: 401 });
+    });
+  });
+
+  describe('setDocumentTick (#18 documents can be ticked off)', () => {
+    const DOCS_TASK = libraryTask({
+      id: 1,
+      slug: 'docs',
+      details: { required_documents: ['Passport', 'Study permit', 'Proof of address'] },
+    });
+
+    it('starts with nothing ticked', async () => {
+      setMockTaskLibrary([DOCS_TASK]);
+      await signInOnboarded();
+
+      expect((await getTask(1)).ticked_documents).toEqual([]);
+    });
+
+    it('saves ticks and unticks, in the order of the task list', async () => {
+      setMockTaskLibrary([DOCS_TASK]);
+      await signInOnboarded();
+
+      await setDocumentTick(1, 'Proof of address', true);
+      await setDocumentTick(1, 'Passport', true);
+      await setDocumentTick(1, 'Passport', true);
+      expect(await setDocumentTick(1, 'Study permit', false)).toEqual({
+        id: 1,
+        ticked_documents: ['Passport', 'Proof of address'],
+      });
+      await setDocumentTick(1, 'Proof of address', false);
+
+      expect((await getTask(1)).ticked_documents).toEqual(['Passport']);
+    });
+
+    it('keeps ticks after logging out, and keeps them per student', async () => {
+      setMockTaskLibrary([DOCS_TASK]);
+      await signInOnboarded();
+      await setDocumentTick(1, 'Passport', true);
+      await logOut();
+
+      await signUp({ email: OTHER_EMAIL, password: OTHER_PASSWORD });
+      await saveOnboardingAnswers(
+        {
+          school_id: 'DAL',
+          program: null,
+          arrival_date: ARRIVAL,
+          home_country: 'IN',
+          is_international: true,
+        },
+        'international',
+      );
+      await completeOnboarding();
+      expect((await getTask(1)).ticked_documents).toEqual([]);
+
+      await logOut();
+      await logIn({ email: SEEDED_EMAIL, password: SEEDED_PASSWORD, rememberMe: false });
+      expect((await getTask(1)).ticked_documents).toEqual(['Passport']);
+    });
+
+    it('forgets a tick on a document the task no longer lists', async () => {
+      setMockTaskLibrary([DOCS_TASK]);
+      await signInOnboarded();
+      await setDocumentTick(1, 'Study permit', true);
+
+      setMockTaskLibrary([
+        { ...DOCS_TASK, details: { required_documents: ['Passport', 'Proof of address'] } },
+      ]);
+
+      expect((await getTask(1)).ticked_documents).toEqual([]);
+    });
+
+    it("answers 422 for a document that isn't on the task or a tick that isn't true/false", async () => {
+      setMockTaskLibrary([DOCS_TASK]);
+      await signInOnboarded();
+
+      await expect(setDocumentTick(1, 'Birth certificate', true)).rejects.toMatchObject({
+        status: 422,
+      });
+      await expect(setDocumentTick(1, 'Passport', 'yes')).rejects.toMatchObject({ status: 422 });
+      expect((await getTask(1)).ticked_documents).toEqual([]);
+    });
+
+    it("answers 404 for a task that doesn't apply and 401 when signed out", async () => {
+      setMockTaskLibrary([{ ...DOCS_TASK, school_ids: ['SMU'] }]);
+      await expect(setDocumentTick(1, 'Passport', true)).rejects.toMatchObject({ status: 401 });
+      await signInOnboarded({ school_id: 'DAL' });
+
+      await expect(setDocumentTick(1, 'Passport', true)).rejects.toMatchObject({ status: 404 });
     });
   });
 });

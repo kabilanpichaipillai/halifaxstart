@@ -13,7 +13,11 @@ import PlaceholderPage from './pages/PlaceholderPage';
 import EmergencyPage from './pages/EmergencyPage';
 import OnboardingPage from './pages/onboarding/OnboardingPage';
 import ChecklistPage from './pages/ChecklistPage';
+import AdminSchoolsPage from './pages/AdminSchoolsPage';
+import AdminLayout from './components/AdminLayout';
+import AdminSchoolFormPage from './pages/AdminSchoolFormPage';
 import PersonalTaskPage from './pages/PersonalTaskPage';
+import TaskPage from './pages/TaskPage';
 
 // Opt in to React Router v7 behaviour now so the upgrade is a no-op.
 export const ROUTER_FUTURE_FLAGS = { v7_startTransition: true, v7_relativeSplatPath: true };
@@ -52,12 +56,13 @@ export default function App() {
         <Route element={<AppLayout />}>
           <Route path="/checklist" element={<ChecklistPage />} />
           <Route path="/tasks/personal/:taskId" element={<PersonalTaskPage />} />
+          <Route path="/tasks/:taskId" element={<TaskPage />} />
           <Route
-            path="/tasks/*"
+            path="/tasks/:taskId/guide/*"
             element={
               <ComingSoonPage
-                title="Task details"
-                description="The full task page is coming soon (#18)."
+                title="Guided application"
+                description="The step-by-step guide is coming soon (#23, #24)."
               />
             }
           />
@@ -81,6 +86,12 @@ export default function App() {
               <ComingSoonPage title="Account" description="Account settings are coming soon (#14)." />
             }
           />
+        </Route>
+                {/* #113: the is_admin check is not enforced yet, so any signed-in user can open this. */}
+        <Route element={<AdminLayout />}>
+          <Route path="/admin/schools" element={<AdminSchoolsPage />} />
+          <Route path="/admin/schools/new" element={<AdminSchoolFormPage />} />
+          <Route path="/admin/schools/:shortName" element={<AdminSchoolFormPage />} />
         </Route>
       </Route>
 

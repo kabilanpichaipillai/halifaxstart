@@ -337,7 +337,9 @@ describe('Checklist home', () => {
     expect(within(row('Get a phone plan')).getByRole('link')).toHaveAttribute('href', '/tasks/2');
     await user.click(screen.getByText('Get a phone plan'));
 
-    expect(await screen.findByRole('heading', { name: 'Task details' })).toBeInTheDocument();
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Get a phone plan' }),
+    ).toBeInTheDocument();
   });
 
   it('has an Add a task button and points to Profile for missing tasks', async () => {
