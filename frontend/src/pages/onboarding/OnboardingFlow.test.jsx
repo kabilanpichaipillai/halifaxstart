@@ -231,6 +231,8 @@ describe('Onboarding', () => {
     renderApp('/profile');
 
     await user.click(await screen.findByRole('link', { name: 'Edit my answers' }));
+    // #14: Edit my answers opens the answers page, which has Redo onboarding.
+    await user.click(await screen.findByRole('link', { name: 'Redo onboarding' }));
 
     expect(await question(QUESTIONS.school)).toBeInTheDocument();
     expect(screen.getByRole('radio', { name: 'Dalhousie University' })).toBeChecked();

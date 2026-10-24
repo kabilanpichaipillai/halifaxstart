@@ -79,8 +79,8 @@ the questions sit in a centred ~460px column, and there is no bottom navigation 
 narrower). Next stays disabled until the question is answered; Back is disabled on question 1. Each answer is
 saved when Next is clicked, so `/onboarding` resumes on the next unanswered question with earlier
 answers kept; answers not saved yet survive Back/Next. Later questions can't be opened by URL before
-earlier ones are answered. After finishing, Profile → **Edit my answers** reopens question 1 with
-the answers filled in.
+earlier ones are answered. After finishing, Profile → **Edit my answers** → **Redo onboarding**
+reopens question 1 with the answers filled in.
 
 With `VITE_USE_MOCK_API=false`, `src/api/httpOnboardingApi.js` calls the backend (#129):
 `GET /api/v1/schools`, `GET`/`PATCH /api/v1/onboarding` and `POST /api/v1/onboarding/complete`. It
@@ -98,6 +98,18 @@ the same browser only. Both follow this contract:
 
 Not done yet: sending a new student to onboarding straight after their first log in, and keeping
 `/onboarding` reachable only from Profile once finished.
+
+## Edit my answers (#14)
+
+Profile → **Edit my answers** opens `/profile/answers` (wireframe p. 16): display name, email
+(read only), school, program, arrival date, home country and international student, one row each.
+Edit (Add while empty) turns the value into an inline field with Save and Cancel; Escape cancels.
+The page reads `getOnboarding()` and `getSchools()` and saves each field on its own with
+`saveOnboardingAnswers({field: value}, current_step)`, keeping the saved `current_step` so onboarding
+resumes where it was. It checks the same rules as onboarding (school required, arrival within a year
+either side of today, country from the list) and shows the server's 422 message if a save is refused.
+The display name stays on the page for now: `users.display_name` has no endpoint yet. Redo
+onboarding, Log out, Notification settings and Emergency numbers sit under the rows.
 
 ## Checklist (#17)
 

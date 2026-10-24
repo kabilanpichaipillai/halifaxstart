@@ -765,7 +765,8 @@ body {
   accent-color: var(--color-primary);
 }
 
-.option-card:focus-within {
+/* Ring the card for keyboard focus only, so a tap or click doesn't leave an outline behind. */
+.option-card:has(.option-card__input:focus-visible) {
   outline: 2px solid var(--color-primary);
   outline-offset: 2px;
 }
@@ -1548,4 +1549,279 @@ body {
   padding: 0 4px;
   color: inherit;
   font-weight: 700;
+}
+
+/* #14 Profile page (wireframe p. 16): a full-width web page with the rows in a centred column.
+ * Scoped with :has() so the shared app shell (AppLayout) stays as it is for the other screens. */
+.app:has(.profile) {
+  max-width: none;
+}
+
+.app:has(.profile) .app__content {
+  width: 100%;
+  max-width: calc(932px + 2 * var(--space));
+  margin: 0 auto;
+}
+
+.profile__back {
+  align-self: flex-start;
+  margin-bottom: 16px;
+  text-decoration: underline;
+}
+
+.profile__title {
+  margin-bottom: 8px;
+}
+
+.profile__preview-note {
+  margin: 0 0 16px;
+  color: var(--color-muted);
+  font-size: 0.875rem;
+}
+
+.profile__fields {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Phones: label above value, action on the right. Wider screens: three columns (wireframe). */
+.profile-field {
+  display: grid;
+  grid-template-areas:
+    'label action'
+    'value action';
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 2px 16px;
+  min-height: 60px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--color-disabled-bg);
+}
+
+.profile-field__label {
+  grid-area: label;
+  font-weight: 600;
+}
+
+.profile-field__value {
+  display: flex;
+  flex-direction: column;
+  grid-area: value;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.profile-field__empty {
+  color: var(--color-muted);
+}
+
+.profile-field__saved {
+  color: var(--color-success);
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+.profile-field__saved:empty {
+  display: none;
+}
+
+.profile-field__edit,
+.profile-field__note {
+  grid-area: action;
+  justify-self: end;
+}
+
+.profile-field__edit {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 8px 4px;
+  border: 0;
+  background: none;
+  color: var(--color-primary);
+  font: inherit;
+  font-weight: 500;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.profile-field__edit:hover {
+  color: var(--color-primary-hover);
+  text-decoration-thickness: 2px;
+}
+
+.profile-field__edit:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+/* The sign-in email has no action; a muted note says why. */
+.profile-field__note {
+  color: var(--color-muted);
+  font-size: 0.8125rem;
+}
+
+/* Editing happens inside the row: same columns, the value becomes an underlined inline field
+ * and Save / Cancel take Edit's place. The control's own label is visually hidden (the row
+ * label shows it), and the shared field styles are only overridden inside the row. */
+.profile-field__form {
+  display: grid;
+  grid-template-areas:
+    'label actions'
+    'control control';
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 4px 16px;
+}
+
+.profile-field--editing {
+  display: block;
+  padding: 8px 0 12px;
+}
+
+.profile-field__control {
+  grid-area: control;
+  min-width: 0;
+}
+
+.profile-field__actions {
+  display: flex;
+  grid-area: actions;
+  justify-self: end;
+  gap: 12px;
+}
+
+.profile-field__cancel {
+  color: var(--color-muted);
+}
+
+.profile-field__edit:disabled {
+  color: var(--color-disabled-text);
+  cursor: not-allowed;
+}
+
+.profile-field__control .field,
+.profile-field__control .option-cards {
+  margin: 0;
+}
+
+.profile-field__control .field__label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.profile-field__control .field__input {
+  min-height: 40px;
+  padding: 6px 0;
+  border: 0;
+  border-bottom: 1px solid var(--color-border);
+  border-radius: 0;
+  background: transparent;
+}
+
+.profile-field__control .field__input:focus {
+  outline: none;
+  border-bottom-color: var(--color-primary);
+  box-shadow: 0 1px 0 var(--color-primary);
+}
+
+.profile-field__control .field__input--error,
+.profile-field__control .field__input--error:focus {
+  border-bottom-color: var(--color-error);
+  box-shadow: 0 1px 0 var(--color-error);
+}
+
+.profile-field__control .date-field .field__input {
+  padding-right: 48px;
+}
+
+.profile-field__control .date-field__toggle {
+  border: 0;
+  background: transparent;
+}
+
+/* Yes / No as two inline radios instead of cards. */
+.profile-field__control .option-cards {
+  flex-direction: row;
+  gap: 24px;
+}
+
+.profile-field__control .option-card,
+.profile-field__control .option-card--selected {
+  min-height: 40px;
+  padding: 0;
+  border: 0;
+  box-shadow: none;
+  background: transparent;
+}
+
+/* Inline Yes / No: keyboard focus rings the radio itself instead of the whole option. */
+.profile-field__control .option-card:has(.option-card__input:focus-visible) {
+  outline: none;
+}
+
+.profile-field__control .option-card__input:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+.profile__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 32px;
+}
+
+.profile__actions .button {
+  width: auto;
+  padding: 12px 24px;
+}
+
+.profile__links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 32px;
+  margin: 24px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.profile__links .link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+
+@media (min-width: 768px) {
+  .app:has(.profile) .app__header {
+    padding-right: 28px;
+    padding-left: 28px;
+  }
+
+  .app:has(.profile) .app__content {
+    padding-top: 48px;
+  }
+
+  .profile__title {
+    font-size: 2rem;
+  }
+
+  .profile-field {
+    grid-template-areas: 'label value action';
+    grid-template-columns: 200px minmax(0, 1fr) auto;
+    padding: 8px 0;
+  }
+
+  .profile-field__form {
+    grid-template-areas: 'label control actions';
+    grid-template-columns: 200px minmax(0, 1fr) auto;
+  }
+
+  .profile-field--editing {
+    padding: 8px 0;
+  }
 }

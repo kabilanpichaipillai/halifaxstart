@@ -8,6 +8,7 @@ import VerifyEmailPage from './pages/VerifyEmailPage';
 import ForgotPasswordPage from './pages/ForgotPasswordPage';
 import ResetPasswordPage from './pages/ResetPasswordPage';
 import ProfilePage from './pages/ProfilePage';
+import EditAnswersPage from './pages/EditAnswersPage';
 import ComingSoonPage from './pages/ComingSoonPage';
 import PlaceholderPage from './pages/PlaceholderPage';
 import EmergencyPage from './pages/EmergencyPage';
@@ -71,6 +72,7 @@ export default function App() {
             element={<ComingSoonPage title="Ask" description="The assistant is coming soon (#57)." />}
           />
           <Route path="/profile" element={<ProfilePage />} />
+          <Route path="/profile/answers" element={<EditAnswersPage />} />
           <Route
             path="/settings/notifications"
             element={
