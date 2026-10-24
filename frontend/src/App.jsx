@@ -13,6 +13,9 @@ import PlaceholderPage from './pages/PlaceholderPage';
 import EmergencyPage from './pages/EmergencyPage';
 import OnboardingPage from './pages/onboarding/OnboardingPage';
 import ChecklistPage from './pages/ChecklistPage';
+import AdminSchoolsPage from './pages/AdminSchoolsPage';
+import AdminLayout from './components/AdminLayout';
+import AdminSchoolFormPage from './pages/AdminSchoolFormPage';
 import PersonalTaskPage from './pages/PersonalTaskPage';
 import TaskPage from './pages/TaskPage';
 
@@ -83,6 +86,12 @@ export default function App() {
               <ComingSoonPage title="Account" description="Account settings are coming soon (#14)." />
             }
           />
+        </Route>
+                {/* #113: the is_admin check is not enforced yet, so any signed-in user can open this. */}
+        <Route element={<AdminLayout />}>
+          <Route path="/admin/schools" element={<AdminSchoolsPage />} />
+          <Route path="/admin/schools/new" element={<AdminSchoolFormPage />} />
+          <Route path="/admin/schools/:shortName" element={<AdminSchoolFormPage />} />
         </Route>
       </Route>
 
