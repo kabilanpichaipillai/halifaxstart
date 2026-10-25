@@ -1,7 +1,7 @@
 """add updated_at and updated_by to schools
 
 Revision ID: d8d0d54cf4f5
-Revises: e2a7c5b19d44
+Revises: a4d8e6f2b1c7
 Create Date: 2026-10-23 09:43:04.688228
 
 """
@@ -12,7 +12,7 @@ from alembic import op
 
 
 revision: str = 'd8d0d54cf4f5'
-down_revision: str | None = 'e2a7c5b19d44'
+down_revision: str | None = 'a4d8e6f2b1c7'
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 
