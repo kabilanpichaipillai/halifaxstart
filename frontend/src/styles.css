@@ -1,23 +1,44 @@
+/* #143 Harbour Teal theme (Wireframes Part 1, Harbour Teal edition, 24 Oct 2026). */
 :root {
-  --color-primary: #0f6b67;
-  --color-primary-hover: #0b5653;
-  --color-text: #1d2330;
-  --color-muted: #5b6272;
-  --color-border: #8e92b4;
+  --color-primary: #1b6a7a; /* Harbour Teal: buttons, links, selected, progress */
+  --color-primary-hover: #155563;
+  --color-primary-tint: #e6f2f4; /* selected options, active admin menu item */
+  --color-navy: #1e3a5f; /* Atlantic Navy: admin header */
+  --color-text: #1f2a30; /* Ink */
+  --color-muted: #56636b;
+  --color-border: #8a969c;
+  --color-divider: #d9dfe1;
   --color-surface: #ffffff;
-  --color-page: #eef0f3;
-  --color-disabled-bg: #dfe3e8;
-  --color-disabled-text: #6b7280;
-  --color-error: #b42318;
-  --color-error-bg: #fef3f2;
-  --color-success: #067647;
-  --color-success-bg: #ecfdf3;
+  --color-page: #f7f8f6; /* Fog */
+  --color-sunken: #edf0ef; /* group headers, disabled buttons */
+  --color-disabled-bg: var(--color-sunken);
+  --color-disabled-text: #66727a;
+  --color-error: #c0392b; /* overdue, errors, 911 */
+  --color-error-bg: #fbeae8;
+  --color-warning: #9a5b00; /* due soon, locked, needs check */
+  --color-warning-bg: #fdf3e1;
+  --color-warning-border: #ecc98a;
+  --color-success: #2e7d4f; /* done, unlocked */
+  --color-success-bg: #e8f4ec;
+  --color-info: #2b6cb0; /* applied, verify banner */
+  --color-info-bg: #e9f1fa;
   --radius-input: 8px;
+  --radius-button: 6px;
   --space: 16px;
+  --font-heading: 'Montserrat Variable', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
 
-  font-family: Inter, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  font-family: 'Lexend Variable', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   color: var(--color-text);
-  line-height: 1.4;
+  line-height: 1.45;
+}
+
+h1,
+h2,
+h3,
+.checklist__greeting,
+.dialog__title {
+  font-family: var(--font-heading);
+  font-weight: 700;
 }
 
 *,
@@ -119,12 +140,18 @@ body {
 }
 
 .field__input:focus {
-  outline: 2px solid var(--color-primary);
-  outline-offset: 1px;
+  border-color: var(--color-primary);
+  outline: none;
+  box-shadow: 0 0 0 3px var(--color-primary-tint);
 }
 
-.field__input--error {
+.field__input--error,
+.field__input--error:focus {
   border-color: var(--color-error);
+}
+
+.field__input--error:focus {
+  box-shadow: 0 0 0 3px var(--color-error-bg);
 }
 
 .field__hint,
@@ -145,7 +172,7 @@ body {
   width: 100%;
   min-height: 48px;
   padding: 12px 16px;
-  border-radius: 999px;
+  border-radius: var(--radius-button);
   font: inherit;
   font-size: 1rem;
   font-weight: 600;
@@ -173,6 +200,11 @@ body {
   border: 1px solid var(--color-border);
   background: var(--color-surface);
   color: var(--color-text);
+}
+
+.button--secondary:hover:not(:disabled) {
+  border-color: var(--color-primary);
+  color: var(--color-primary);
 }
 
 .button:focus-visible,
@@ -261,11 +293,12 @@ body {
 .guest {
   min-height: 100vh;
   min-height: 100dvh;
-  background: var(--color-surface);
+  background: var(--color-page);
 }
 
 .guest__header {
   position: static;
+  border-bottom-color: var(--color-divider);
   flex-wrap: wrap;
   gap: 4px 16px;
   min-height: 56px;
@@ -362,7 +395,7 @@ body {
   min-height: 100vh;
   min-height: 100dvh;
   margin: 0 auto;
-  background: var(--color-surface);
+  background: var(--color-page);
 }
 
 .app__header {
@@ -373,7 +406,7 @@ body {
   align-items: center;
   justify-content: space-between;
   padding: calc(8px + env(safe-area-inset-top, 0px)) var(--space) 8px;
-  border-bottom: 1px solid var(--color-disabled-bg);
+  border-bottom: 1px solid var(--color-divider);
   background: var(--color-surface);
 }
 
@@ -399,11 +432,17 @@ body {
   justify-content: center;
   width: 44px;
   height: 44px;
-  border-radius: 50%;
-  background: var(--color-error-bg);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-input);
+  background: var(--color-surface);
   color: var(--color-error);
-  font-size: 1.25rem;
   text-decoration: none;
+}
+
+.app__emergency.active {
+  border-color: var(--color-error);
+  background: var(--color-error);
+  color: #ffffff;
 }
 
 .app__content {
@@ -516,8 +555,8 @@ body {
 
 /* #63 Emergency page (wireframe p. 36): sections of big tap-to-call rows. */
 .alert--warning {
-  border: 1px solid #f3d27a;
-  background: #fef4cf;
+  border: 1px solid var(--color-warning-border);
+  background: var(--color-warning-bg);
   color: var(--color-text);
 }
 
@@ -542,16 +581,17 @@ body {
 .emergency-section {
   margin-bottom: 16px;
   overflow: hidden;
-  border: 1px solid var(--color-disabled-bg);
+  border: 1px solid var(--color-divider);
   border-radius: var(--radius-input);
+  background: var(--color-surface);
 }
 
 .emergency-section__title {
   margin: 0;
   padding: 10px 12px;
-  background: var(--color-page);
-  font-size: 0.875rem;
-  letter-spacing: 0.04em;
+  background: var(--color-sunken);
+  font-size: 0.8125rem;
+  letter-spacing: 0.08em;
   text-transform: uppercase;
 }
 
@@ -614,7 +654,7 @@ body {
   min-width: 72px;
   min-height: 44px;
   padding: 0 16px;
-  border-radius: 999px;
+  border-radius: var(--radius-button);
   background: var(--color-primary);
   color: #ffffff;
   font-weight: 600;
@@ -763,6 +803,7 @@ body {
 
 .option-card--selected {
   border-color: var(--color-primary);
+  background: var(--color-primary-tint);
   box-shadow: inset 0 0 0 1px var(--color-primary);
 }
 
@@ -801,7 +842,7 @@ body {
   border: 0;
   border-left: 1px solid var(--color-border);
   border-radius: 0 var(--radius-input) var(--radius-input) 0;
-  background: var(--color-page);
+  background: var(--color-surface);
   color: var(--color-text);
   cursor: pointer;
 }
@@ -877,7 +918,7 @@ body {
 }
 
 .calendar__day--today {
-  border-color: var(--color-text);
+  border-color: var(--color-primary);
 }
 
 .calendar__day--selected {
@@ -918,7 +959,8 @@ body {
 }
 
 .combobox__option--active {
-  background: var(--color-page);
+  background: var(--color-primary-tint);
+  color: var(--color-primary);
   font-weight: 700;
 }
 
@@ -964,15 +1006,19 @@ body {
     padding-left: 40px;
   }
 
+  /* The form sits on a white card on the Fog page (wireframes pp. 3-7). */
   .guest__content {
-    padding-top: 56px;
+    max-width: 440px;
+    margin-top: 40px;
+    margin-bottom: 40px;
+    padding: 32px 28px;
+    border: 1px solid var(--color-divider);
+    border-radius: 12px;
+    background: var(--color-surface);
   }
 }
 
 /* #17 checklist home (wireframe p. 21): header with progress, then four collapsible groups. */
-:root {
-  --color-warning: #9a4a00;
-}
 
 .checklist {
   display: flex;
@@ -1053,9 +1099,10 @@ body {
 }
 
 .checklist-group {
-  border: 1px solid var(--color-disabled-bg);
+  border: 1px solid var(--color-divider);
   border-radius: var(--radius-input);
   overflow: hidden;
+  background: var(--color-surface);
 }
 
 .checklist-group__heading {
@@ -1071,7 +1118,7 @@ body {
   min-height: 48px;
   padding: 8px 12px;
   border: 0;
-  background: var(--color-page);
+  background: var(--color-sunken);
   color: var(--color-text);
   font: inherit;
   font-weight: 700;
@@ -1111,7 +1158,7 @@ body {
   align-items: flex-start;
   gap: 12px;
   padding: 0 12px;
-  border-top: 1px solid var(--color-disabled-bg);
+  border-top: 1px solid var(--color-divider);
 }
 
 .task-row__check {
@@ -1188,46 +1235,67 @@ body {
 }
 
 .chip--overdue {
+  border-radius: 999px;
   background: var(--color-error);
   color: #ffffff;
 }
 
+/* Status words keep their icon; colour only reinforces them (#22). */
+.task-row__status--in_progress {
+  color: var(--color-primary);
+  font-weight: 600;
+}
+
+.task-row__status--applied {
+  color: var(--color-info);
+  font-weight: 600;
+}
+
+.task-row__status--done {
+  color: var(--color-success);
+  font-weight: 600;
+}
+
 .tag {
   border: 1px solid var(--color-border);
+  border-radius: 999px;
   color: var(--color-muted);
   font-weight: 500;
 }
-/* #113 admin layout */
-.admin { min-height: 100vh; background: #fff; color: #1f1f1f; }
-.admin__bar { background: #155563; color: #fff; padding: 1.1rem 2rem; }
-.admin__brand { display: inline-flex; align-items: center; gap: 0.75rem; font-weight: 700; letter-spacing: 0.2em; }
+/* #113 admin layout, in the #143 theme: navy header, teal bar on the active menu item. */
+.admin { min-height: 100vh; background: var(--color-surface); color: var(--color-text); }
+.admin__bar { background: var(--color-navy); color: #fff; padding: 1.1rem 2rem; }
+.admin__brand { display: inline-flex; align-items: center; gap: 0.75rem; font-family: var(--font-heading); font-weight: 700; letter-spacing: 0.2em; }
 .admin__logo { display: block; height: 28px; width: auto; }
 .admin__body { display: flex; min-height: calc(100vh - 3.5rem); }
-.admin__nav { width: 15rem; background: #efefef; border-right: 1px solid #ccc; padding: 1rem 0; }
-.admin__nav a { display: block; padding: 0.7rem 1.5rem; color: inherit; text-decoration: none; }
-.admin__nav a.active { background: #1f1f1f; color: #fff; font-weight: 600; }
+.admin__nav { width: 15rem; background: var(--color-sunken); border-right: 1px solid var(--color-divider); padding: 1rem 0; }
+.admin__nav a { display: block; padding: 0.7rem 1.5rem; border-left: 3px solid transparent; color: var(--color-muted); text-decoration: none; }
+.admin__nav a.active { border-left-color: var(--color-primary); background: var(--color-primary-tint); color: var(--color-primary); font-weight: 600; }
 .admin__main { flex: 1; padding: 2rem 2.5rem; }
 .admin-toolbar { display: flex; justify-content: space-between; gap: 1rem; margin: 1.5rem 0; }
-.admin-toolbar input { padding: 0.6rem 0.8rem; width: 20rem; max-width: 100%; border: 1px solid #999; }
-.admin-btn { background: #1f1f1f; color: #fff; padding: 0.6rem 1.2rem; text-decoration: none; font-weight: 600; }
+.admin-toolbar input { padding: 0.6rem 0.8rem; width: 20rem; max-width: 100%; border: 1px solid var(--color-border); border-radius: var(--radius-input); font: inherit; }
+.admin-btn { background: var(--color-primary); color: #fff; padding: 0.6rem 1.2rem; border-radius: var(--radius-button); text-decoration: none; font-weight: 600; }
 .admin-table { width: 100%; border-collapse: collapse; }
-.admin-table th { text-align: left; background: #f2f2f2; border-bottom: 2px solid #1f1f1f; padding: 0.7rem; }
-.admin-table td { padding: 0.7rem; border-bottom: 1px solid #ddd; }
+.admin-table th { text-align: left; background: var(--color-sunken); border-bottom: 1px solid var(--color-text); padding: 0.7rem; }
+.admin-table td { padding: 0.7rem; border-bottom: 1px solid var(--color-divider); }
+.admin-table a,
+.admin__main a:not(.admin-btn) { color: var(--color-primary); }
 @media (max-width: 700px) {
   .admin__body { flex-direction: column; }
-  .admin__nav { width: auto; border-right: 0; border-bottom: 1px solid #ccc; }
+  .admin__nav { width: auto; border-right: 0; border-bottom: 1px solid var(--color-divider); }
   .admin__main { padding: 1rem; overflow-x: auto; }
 }
 /* #113 admin form */
 .admin-form { max-width: 34rem; display: flex; flex-direction: column; gap: 1.1rem; margin-top: 1.5rem; }
 .admin-form label { display: flex; flex-direction: column; gap: 0.35rem; font-weight: 600; flex: 1; }
-.admin-form input:not([type='checkbox']) { padding: 0.6rem 0.8rem; border: 1px solid #999; font-weight: 400; }
-.admin-form [role='alert'] { color: #b00020; font-weight: 400; }
+.admin-form input:not([type='checkbox']) { padding: 0.6rem 0.8rem; border: 1px solid var(--color-border); border-radius: var(--radius-input); font: inherit; font-weight: 400; }
+.admin-form input[type='checkbox'] { accent-color: var(--color-primary); }
+.admin-form [role='alert'] { color: var(--color-error); font-weight: 400; }
 .admin-form__row { display: flex; gap: 1rem; }
 .admin-form__check { flex-direction: row !important; align-items: center; font-weight: 400 !important; }
 .admin-form__actions { display: flex; gap: 0.75rem; }
-.admin-btn { border: 1px solid #1f1f1f; cursor: pointer; font-size: 1rem; }
-.admin-btn--light { background: #fff; color: #1f1f1f; }
+.admin-btn { border: 1px solid var(--color-primary); cursor: pointer; font-size: 1rem; }
+.admin-btn--light { background: var(--color-surface); color: var(--color-text); border-color: var(--color-border); }
 
 /* #21 Add a task (wireframe p. 22): a form on top of the dimmed checklist. */
 .dialog-backdrop {
@@ -1239,7 +1307,7 @@ body {
   justify-content: center;
   padding: 24px var(--space) calc(24px + env(safe-area-inset-bottom, 0px));
   overflow-y: auto;
-  background: rgb(29 35 48 / 0.55);
+  background: rgb(31 42 48 / 0.55);
 }
 
 .dialog {
@@ -1342,7 +1410,7 @@ body {
 
 .task-page__section {
   padding-top: 16px;
-  border-top: 1px solid var(--color-disabled-bg);
+  border-top: 1px solid var(--color-divider);
 }
 
 .task-page__section-title {
@@ -1378,20 +1446,30 @@ body {
 }
 
 .task-page__locked {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
   padding: 12px 14px;
+  border: 1px solid var(--color-warning-border);
   border-radius: var(--radius-input);
-  background: var(--color-text);
-  color: #ffffff;
+  background: var(--color-warning-bg);
+  color: var(--color-text);
   font-size: 0.9375rem;
 }
 
+.task-page__locked-icon {
+  flex: none;
+  margin-top: 3px;
+  color: var(--color-warning);
+}
+
 .task-page__locked-link {
-  color: #ffffff;
+  color: var(--color-text);
   text-decoration: underline;
 }
 
 .task-page__locked-link:focus-visible {
-  outline: 2px solid #ffffff;
+  outline: 2px solid var(--color-primary);
   outline-offset: 2px;
 }
 
@@ -1426,8 +1504,9 @@ body {
 
 .task-page__place {
   padding: 16px;
-  border: 1px solid var(--color-border);
+  border: 1px solid var(--color-divider);
   border-radius: var(--radius-input);
+  background: var(--color-surface);
 }
 
 .task-page__place-list {
@@ -1591,8 +1670,15 @@ body {
 
 .profile__fields {
   margin: 0;
-  padding: 0;
+  padding: 0 var(--space);
   list-style: none;
+  border: 1px solid var(--color-divider);
+  border-radius: 12px;
+  background: var(--color-surface);
+}
+
+.profile__fields > li:last-child {
+  border-bottom: 0;
 }
 
 /* Phones: label above value, action on the right. Wider screens: three columns (wireframe). */

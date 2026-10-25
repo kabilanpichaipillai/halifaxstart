@@ -1,5 +1,5 @@
 import { NavLink, Outlet } from 'react-router-dom';
-import logoUrl from '../assets/hfxstart-logo-reverse.svg';
+import logoUrl from '../assets/hfxstart-logo-navy.svg';
 
 // #113: admin shell from the wireframes (dark top bar + left menu).
 // Only the Schools link for now; the other admin areas arrive with part 2.

@@ -31,15 +31,32 @@ function Section({ id, title, children }) {
 function LockedBanner({ blockers }) {
   return (
     <div className="task-page__locked" role="note">
-      <strong>You need to finish {blockers.length === 1 ? 'this' : 'these'} first: </strong>
-      {blockers.map((blocker, index) => (
-        <span key={blocker.id}>
-          {index > 0 && ', '}
-          <Link className="task-page__locked-link" to={`/tasks/${blocker.id}`}>
-            {blocker.title}
-          </Link>
-        </span>
-      ))}
+      <svg
+        className="task-page__locked-icon"
+        viewBox="0 0 16 16"
+        width="16"
+        height="16"
+        aria-hidden="true"
+      >
+        <path
+          d="M4.5 7V5a3.5 3.5 0 0 1 7 0v2M3.5 7h9v7h-9z"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.5"
+          strokeLinejoin="round"
+        />
+      </svg>
+      <span>
+        <strong>You need to finish {blockers.length === 1 ? 'this' : 'these'} first: </strong>
+        {blockers.map((blocker, index) => (
+          <span key={blocker.id}>
+            {index > 0 && ', '}
+            <Link className="task-page__locked-link" to={`/tasks/${blocker.id}`}>
+              {blocker.title}
+            </Link>
+          </span>
+        ))}
+      </span>
     </div>
   );
 }
