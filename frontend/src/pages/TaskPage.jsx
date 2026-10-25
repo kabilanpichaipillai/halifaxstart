@@ -3,6 +3,7 @@ import { Link, useParams } from 'react-router-dom';
 import { checklistApi } from '../api';
 import BackLink from '../components/BackToChecklist';
 import StatusSelector from '../components/StatusSelector';
+import Loader from '../components/Loader';
 import { useTask } from '../hooks/usePersonalTask';
 import {
   deadlineState,
@@ -233,9 +234,7 @@ export default function TaskPage() {
     return (
       <div className="task-page">
         <BackLink />
-        <p className="screen__text screen__text--muted" role="status">
-          Loading the task…
-        </p>
+        <Loader label="Loading the task…" />
       </div>
     );
   }

@@ -5,6 +5,7 @@ import AddTaskDialog from '../components/AddTaskDialog';
 import BackLink from '../components/BackToChecklist';
 import ConfirmDialog from '../components/ConfirmDialog';
 import StatusSelector from '../components/StatusSelector';
+import Loader from '../components/Loader';
 import { usePersonalTask } from '../hooks/usePersonalTask';
 import { deadlineState, formatDue, STATUS_LABELS } from '../checklist/rules';
 import { todayInHalifax } from '../utils/dates';
@@ -67,9 +68,7 @@ export default function PersonalTaskPage() {
     return (
       <div className="task-page">
         <BackLink />
-        <p className="screen__text screen__text--muted" role="status">
-          Loading your task…
-        </p>
+        <Loader label="Loading your task…" />
       </div>
     );
   }

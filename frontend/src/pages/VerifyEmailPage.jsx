@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
+import Loader from '../components/Loader';
 import { useAuth } from '../auth/AuthContext';
 
 /** Target of the link in the verification email: /verify-email?token=... (24 h, single use). */
@@ -27,9 +28,7 @@ export default function VerifyEmailPage() {
       {state === 'verifying' && (
         <>
           <h1 className="screen__title">Verifying your email…</h1>
-          <p className="screen__text screen__text--muted" role="status">
-            This only takes a moment.
-          </p>
+          <Loader label="This only takes a moment." />
         </>
       )}
 

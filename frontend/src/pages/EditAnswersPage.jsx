@@ -7,6 +7,7 @@ import DateField from '../components/DateField';
 import ProfileField from '../components/ProfileField';
 import RadioCardGroup from '../components/RadioCardGroup';
 import TextField from '../components/TextField';
+import Loader from '../components/Loader';
 import COUNTRIES from '../data/countries.json';
 import { formatDisplayDate, todayInHalifax } from '../utils/dates';
 import { isInArrivalRange } from '../validation/arrivalDate';
@@ -313,9 +314,7 @@ export default function EditAnswersPage() {
     }
     if (!saved) {
       return (
-        <p className="screen__text screen__text--muted" role="status">
-          Loading…
-        </p>
+        <Loader />
       );
     }
     const [displayNameField, ...answers] = FIELDS;
