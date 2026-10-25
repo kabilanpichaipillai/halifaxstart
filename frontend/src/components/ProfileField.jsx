@@ -1,0 +1,107 @@
+import { useEffect, useRef } from 'react';
+
+/**
+ * One Profile row (#14, wireframe p. 16): label, current value, and Edit (or Add while empty).
+ * While editing, the `children` controls replace the row, with Save and Cancel below them.
+ * Read-only rows have no action and show `note` in its place.
+ */
+export default function ProfileField({
+  label,
+  value,
+  readOnly = false,
+  note,
+  editing = false,
+  saving = false,
+  saved = false,
+  onEdit,
+  onCancel,
+  onSave,
+  children,
+}) {
+  const formRef = useRef(null);
+  const editRef = useRef(null);
+  const wasEditing = useRef(editing);
+
+  // Keyboard users land in the control when editing starts and back on Edit when it ends.
+  useEffect(() => {
+    if (editing && !wasEditing.current) {
+      formRef.current?.querySelector('input, select, textarea')?.focus();
+    } else if (!editing && wasEditing.current) {
+      editRef.current?.focus();
+    }
+    wasEditing.current = editing;
+  }, [editing]);
+
+  function handleSubmit(event) {
+    event.preventDefault();
+    onSave();
+  }
+
+  function handleKeyDown(event) {
+    // Escape cancels, unless an open calendar or country list inside used it to close itself.
+    if (event.key === 'Escape' && !event.defaultPrevented) {
+      event.preventDefault();
+      onCancel();
+    }
+  }
+
+  if (editing) {
+    // Same columns as the read view: the control replaces the value, Save/Cancel replace Edit.
+    // The visible label is decorative here; the control keeps its own (visually hidden) label.
+    return (
+      <li className="profile-field profile-field--editing">
+        <form
+          ref={formRef}
+          className="profile-field__form"
+          noValidate
+          onSubmit={handleSubmit}
+          onKeyDown={handleKeyDown}
+        >
+          <span className="profile-field__label" aria-hidden="true">
+            {label}
+          </span>
+          <div className="profile-field__control">{children}</div>
+          <div className="profile-field__actions">
+            <button type="submit" className="profile-field__edit" disabled={saving}>
+              {saving ? 'Saving…' : 'Save'}
+            </button>
+            <button
+              type="button"
+              className="profile-field__edit profile-field__cancel"
+              disabled={saving}
+              onClick={onCancel}
+            >
+              Cancel
+            </button>
+          </div>
+        </form>
+      </li>
+    );
+  }
+
+  const action = value ? 'Edit' : 'Add';
+  return (
+    <li className={readOnly ? 'profile-field profile-field--read-only' : 'profile-field'}>
+      <span className="profile-field__label">{label}</span>
+      <span className="profile-field__value">
+        {value || <span className="profile-field__empty">Not set</span>}
+        <span className="profile-field__saved" role="status">
+          {saved ? 'Saved' : ''}
+        </span>
+      </span>
+      {readOnly ? (
+        <span className="profile-field__note">{note}</span>
+      ) : (
+        <button
+          ref={editRef}
+          type="button"
+          className="profile-field__edit"
+          aria-label={`${action} ${label.toLowerCase()}`}
+          onClick={onEdit}
+        >
+          {action}
+        </button>
+      )}
+    </li>
+  );
+}

@@ -18,8 +18,42 @@ import { ApiError } from './ApiError';
  *
  *   PATCH /api/v1/checklist/tasks/{id}           {status} -> 200 {id, status, unlocked: [{id, title}]}
  *   PATCH /api/v1/checklist/personal-tasks/{id}  {status} -> 200 {id, status, unlocked: []}
- *   -> 404 for a task that doesn't exist or doesn't apply to the student, 422 for a bad status.
+ *   -> 404 for a task that doesn't exist or doesn't apply to the student, 422 for a bad status
+ *      (including applied on a task that isn't an application; personal tasks never are).
  *   A locked task can still be changed. unlocked lists tasks the change just unlocked (#61).
+ *
+ *   #21 Add a task:
+ *   POST /api/v1/checklist/personal-tasks  {title, due_date: "YYYY-MM-DD" | null, notes}
+ *     -> 201 the new task, shaped like an item in `tasks` (is_personal: true, status not_started,
+ *        priority_group do_soon, estimated_time_minutes null, locked false)
+ *     -> 422 when title is empty or over 255 characters, due_date isn't a date, or notes are over
+ *        1000 characters. Only its owner can ever see it (never admins, feedback or the assistant).
+ *
+ *   #18 Task page:
+ *   GET /api/v1/checklist/tasks/{id}
+ *     -> 200 the checklist item (fields above) plus {full_description,
+ *        required_documents: [string], ticked_documents: [string] (the ones this student has
+ *        ticked, only names still in required_documents), official_links: [{label, url}], source_url,
+ *        last_verified_at: "YYYY-MM-DD" | null, is_application, has_guide,
+ *        place: {name, address, phone, operating_hours: {mon..sun: [{opens, closes}]},
+ *                holiday_closures: [{date, name}]} | null}
+ *        Office details come from the Place linked to the task, not the task itself (Q10).
+ *     -> 404 when the task doesn't exist or doesn't apply to the student (#19).
+ *
+ *   PATCH /api/v1/checklist/tasks/{id}/documents  {document: string, ticked: boolean}
+ *     -> 200 {id, ticked_documents: [string]}. Saved per student (user_document_ticks); the
+ *        visit pack (#55) shows the same ticks.
+ *     -> 404 as above, 422 when document isn't in the task's required_documents.
+ *
+ *   #21 Personal task page:
+ *   GET /api/v1/checklist/personal-tasks/{id}
+ *     -> 200 {id, title, due_date: "YYYY-MM-DD" | null, notes, status}
+ *     -> 404 when it doesn't exist or belongs to another student (same answer for both).
+ *
+ *   #21 Edit and Delete a personal task (same 404 rule):
+ *   PUT    /api/v1/checklist/personal-tasks/{id}  {title, due_date: "YYYY-MM-DD" | null, notes}
+ *     -> 200 {id, title, due_date, notes, status} (status unchanged); 422 as for POST.
+ *   DELETE /api/v1/checklist/personal-tasks/{id}  -> 204, removed for good.
  */
 async function request(path, options) {
   const response = await fetch(path, { credentials: 'include', ...options });
@@ -46,4 +80,40 @@ export function updateTaskStatus(taskId, status) {
 
 export function updatePersonalTaskStatus(personalTaskId, status) {
   return patchStatus(`/api/v1/checklist/personal-tasks/${personalTaskId}`, status);
+}
+
+export function getTask(taskId) {
+  return request(`/api/v1/checklist/tasks/${taskId}`, { method: 'GET' });
+}
+
+export function setDocumentTick(taskId, document, ticked) {
+  return request(`/api/v1/checklist/tasks/${taskId}/documents`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ document, ticked }),
+  });
+}
+
+export function getPersonalTask(personalTaskId) {
+  return request(`/api/v1/checklist/personal-tasks/${personalTaskId}`, { method: 'GET' });
+}
+
+export function updatePersonalTask(personalTaskId, { title, due_date = null, notes = '' }) {
+  return request(`/api/v1/checklist/personal-tasks/${personalTaskId}`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ title, due_date, notes }),
+  });
+}
+
+export async function deletePersonalTask(personalTaskId) {
+  await request(`/api/v1/checklist/personal-tasks/${personalTaskId}`, { method: 'DELETE' });
+}
+
+export function addPersonalTask({ title, due_date = null, notes = '' }) {
+  return request('/api/v1/checklist/personal-tasks', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ title, due_date, notes }),
+  });
 }

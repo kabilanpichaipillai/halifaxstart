@@ -212,3 +212,61 @@ export const MOCK_TASK_LIBRARY = [
     depends_on: [],
   },
 ];
+
+/*
+ * #18 task page content (wireframe p. 23), by slug. Placeholders like the rest of this file: links
+ * point at example.org and the dates are made up until the content is verified (Q13). place is a
+ * key in mockPlaces.js; is_application decides whether Applied is offered; has_guide whether
+ * "Start guided application" will show (#23). A task missing here gets an empty page body.
+ */
+export const MOCK_TASK_DETAILS = {
+  sin: {
+    full_description:
+      'Apply in person at a Service Canada Centre. Bring the original documents listed below; ' +
+      'copies are not accepted. Your SIN is usually given to you the same day.',
+    required_documents: ['Passport', 'Study permit', 'Proof of address in Canada'],
+    official_links: [{ label: 'Social Insurance Number: apply', url: 'https://example.org/sin' }],
+    source_url: 'https://example.org/sin',
+    last_verified_at: '2026-10-01',
+    place: 'service-canada-halifax',
+    is_application: true,
+    has_guide: true,
+  },
+  'phone-plan': {
+    full_description:
+      'Compare prepaid and monthly plans. Many providers offer student deals; a prepaid plan ' +
+      "doesn't need a credit check.",
+    required_documents: ['Passport or other photo ID'],
+    official_links: [{ label: 'Choosing a phone plan', url: 'https://example.org/phone-plans' }],
+    source_url: 'https://example.org/phone-plans',
+    last_verified_at: '2026-09-20',
+  },
+  'study-permit': {
+    full_description:
+      'Check that your name, dates and conditions are right. Contact IRCC if anything is wrong; ' +
+      "don't wait until it expires.",
+    required_documents: ['Study permit', 'Passport'],
+    official_links: [{ label: 'Study permit: after you arrive', url: 'https://example.org/permit' }],
+    source_url: 'https://example.org/permit',
+    last_verified_at: '2026-10-05',
+  },
+  'bank-account': {
+    full_description:
+      'Book an appointment or walk in to a branch. Ask for a student account with no monthly fee.',
+    required_documents: ['Passport', 'Study permit', 'Social Insurance Number', 'Proof of address'],
+    official_links: [{ label: 'Opening a bank account', url: 'https://example.org/banking' }],
+    source_url: 'https://example.org/banking',
+    last_verified_at: '2026-09-28',
+  },
+  msi: {
+    full_description:
+      'Register for MSI, Nova Scotia health coverage. Apply soon after you arrive: coverage can ' +
+      'take time to start.',
+    required_documents: ['Passport', 'Study permit', 'Proof of enrolment'],
+    official_links: [{ label: 'MSI registration', url: 'https://example.org/msi' }],
+    source_url: 'https://example.org/msi',
+    last_verified_at: '2026-10-02',
+    place: 'access-nova-scotia',
+    is_application: true,
+  },
+};

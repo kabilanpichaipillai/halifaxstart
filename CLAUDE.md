@@ -21,7 +21,7 @@ to the ones that apply, in dependency order, with real addresses, hours and dead
 ## 2. Stack & topology
 
 - Python 3.11+, FastAPI (async), **MariaDB 10.11** on the course server (confirmed 19 Oct 2026;
-  switched from PostgreSQL on 14 Oct 2026; local compose still runs `mysql:8.4`), SQLAlchemy 2.0
+  switched from PostgreSQL on 14 Oct 2026; local compose runs `mariadb:10.11` too), SQLAlchemy 2.0
   async (`aiomysql`, URL `mysql+aiomysql://...?charset=utf8mb4`), Alembic, Pydantic v2 +
   `pydantic-settings`, pytest + pytest-asyncio + httpx (+ `aiosqlite` for tests), ruff.
 - Write SQL that works on both MariaDB 10.11 and MySQL 8. MariaDB's `JSON` is an alias for
@@ -128,8 +128,9 @@ frontend/        React + Vite student web app (npm; see frontend/README.md)
   src/api/         http*Api.js (real contract) + mock*Api.js (default); src/pages, src/auth, src/hooks
   public/sw.js     Service Worker (production builds only) for the offline Emergency page
   nginx.conf, Dockerfile   production image: Vite build served by nginx, /api proxied to `api:8000`
-docker-compose.yml      local stack: db (mysql:8.4) + api + web; http://localhost:8080
-docker-compose.vm.yml   course VM: api + web only, DATABASE_URL -> course MySQL; port 80
+docker-compose.yml      local stack: db (mariadb:10.11) + mailpit + api + web; app http://localhost:8080,
+                        API docs :8000/docs, caught emails :8025
+docker-compose.vm.yml   course VM: api + web only, DATABASE_URL -> course MariaDB; port 80
 .env.example            compose variables (DATABASE_URL, ports, VITE_USE_MOCK_API)
 ```
 
@@ -192,6 +193,11 @@ docker-compose.vm.yml   course VM: api + web only, DATABASE_URL -> course MySQL;
 - Python 3.14 locally; CI and Docker use 3.12. Keep code compatible with 3.11+ (ruff `target-version = py311`).
 - Docker is not installed locally yet, so the compose files are untested on this machine. Without
   Docker, point `DATABASE_URL` in `backend/.env` at the course DEVINT database (needs Dal VPN).
+- The API container runs `alembic upgrade head`, then `python -m app.seed` when
+  `SEED_ON_START=true` (default in both compose files), then uvicorn. Seed upserts overwrite rows
+  with the same natural key, so switch it off on the VM once admins edit content (A1–A10).
+- Local compose sends auth emails to Mailpit (`SMTP_HOST=mailpit`, port 1025, no STARTTLS), so
+  sign-up → verify can be demoed from the inbox at http://localhost:8025.
 - `tzdata` is a dependency because Windows has no system tz database for `ZoneInfo("America/Halifax")`.
 - Pre-commit check (from `backend/`): `ruff check . && ruff format --check . && pytest`;
   from `frontend/`: `npm run lint && npm test`.
@@ -385,6 +391,9 @@ tasks; reporting the same thing twice updates the first report.
 - Every new route or service gets pytest coverage. Run `ruff check . && ruff format --check . && pytest`
   before committing.
 - Reference GitLab issue numbers in commit messages (and in comments where it explains a rule).
+- The course rubric (§12) grades coverage (> 75 %), TDD commit history, smells and documented
+  design principles. Commit failing tests before the implementation and keep the README evidence
+  current.
 
 ## 10. Open questions for Group 6 (defaults in use until answered)
 
@@ -404,54 +413,89 @@ as built: `emergency_contacts` (#130) uses `section` (the API field) instead of 
 `slug` and `sort_order`; `consulates` (#131) adds `city` and `last_verified_at`. Each MR updates
 its own ERD box.
 
-## 11. Current status (22 Oct 2026, `develop` @ f092ff8; version 0.1.0, no release yet)
+## 11. Current status (23 Oct 2026, `develop` @ b93c92d; version 0.1.0, no release yet)
 
-- **Backend on develop:**
-  - Auth (#127 sign-up/verify/resend, #136 email login): `POST /api/v1/auth/signup | login |
-    refresh | logout | resend-verification | verify-email`, `GET /api/v1/auth/me`. Short-lived
-    access JWT (15 min) + rotating refresh token (`refresh_tokens`), both HttpOnly cookies; Remember
-    me = 30-day refresh, otherwise a browser-session cookie. Argon2 hashes; lockout from
-    `login_attempts`. Settings: `SECRET_KEY` (required outside local/test), `COOKIE_SECURE`,
-    `FRONTEND_URL`, `SMTP_*` (no `SMTP_HOST` → emails skipped with a warning; Mailpit on 1025 for
-    local testing).
-  - `GET /api/v1/emergency` (#130/#131): four Halifax-wide numbers; `school`, `home_country`,
-    `consulate` still null (not yet read from the signed-in student's profile); consulate seed
-    deliberately empty until Q13. `schools` table (#113).
-  - The 422 handler in `main.py` strips the rejected `input` from validation errors (never echo
-    passwords back).
-  - Google sign-in (#10, branch `feature/task-10/google-signup`): server-side OAuth code flow with
-    PKCE. `GET /api/v1/auth/google/start?origin=login|signup&remember_me=` → Google →
-    `GET /api/v1/auth/google/callback` sets the normal session cookies and 302s to `/check-email`
-    until the account is activated (new Google accounts are created unverified and emailed a link),
-    then `/onboarding` (new account) or `/checklist`, or back with `?google_error=`. Needs `GOOGLE_CLIENT_ID/SECRET`;
-    redirect URI defaults to `{FRONTEND_URL}/api/v1/auth/google/callback`. Linking an unverified
-    password account drops its password and sessions (pre-registration hijack guard) and sends a
-    fresh activation link.
-- **Signed-in user:** routes take `CurrentUser` (`app/api/deps.py`): `get_current_user` reads the
-  `access_token` cookie or an `Authorization: Bearer` header, else 401. App routes (anything but
-  auth) take `VerifiedUser` instead, which also answers 403 until the email is verified. Tests sign
-  in for real with the `signed_in` fixture (sign-up + verify + log-in via `tests/helpers.py`); the
-  `client` fixture swaps in a fake mail `outbox`.
-- **Open branches / MRs:** `feature/task-132/onboarding-api` (!15, #132: `student_profiles`,
-  `GET /api/v1/schools`, `GET`/`PATCH /api/v1/onboarding`, `POST /api/v1/onboarding/complete`;
-  merged with develop, migration chained after `refresh_tokens`); `feature/task-113/schools-seed`
-  (Ifeyinwa; DAL/SMU/MSVU/NSCC, no "Other" yet although onboarding offers it);
-  `feature/task-09/forgot_password` (Kabilan; reset request/confirm endpoints + pages).
-- **Migration chain:** … → `8589349b586e` schools → `3f6b9c2d1e47` refresh_tokens →
-  `e2a7c5b19d44` student_profiles (!15). `tests/test_migrations.py` upgrades/downgrades the whole
-  chain on SQLite, so a second head fails CI; rebase new migrations onto the current head.
-- **API vs mock:** the onboarding API returns `null` for unanswered fields, while the mock uses `''`
-  (and `ProgramStep` calls `answers.program.trim()`), so `httpOnboardingApi.js` must map nulls to
-  `EMPTY_ANSWERS` values. School ids are integers from `GET /schools`, not `'DAL'`.
+- **Backend API on develop** (`/api/v1`): `health`; auth `signup | login | refresh | logout |
+  me | resend-verification | verify-email | forgot-password | reset-password/check |
+  reset-password` (#127, #136, #9); `emergency` (#130/#131); `schools` (seeded: DAL, SMU, MSVU,
+  NSCC, Other); `onboarding` GET/PATCH + `onboarding/complete` (#132).
+- **Auth:** short-lived access JWT (15 min) + rotating refresh token (`refresh_tokens`), both
+  HttpOnly cookies; Remember me = 30-day refresh, otherwise a browser-session cookie. Argon2
+  hashes; lockout from `login_attempts`. Settings: `SECRET_KEY` (required outside local/test),
+  `COOKIE_SECURE`, `FRONTEND_URL`, `SMTP_*` (no `SMTP_HOST` → emails skipped with a warning).
+  Routes take `CurrentUser` (`app/api/deps.py`: `access_token` cookie or Bearer header, else 401).
+  Tests sign in for real with the `signed_in` fixture; `client` swaps in a fake mail `outbox`.
+  The 422 handler in `main.py` strips the rejected `input` (never echo passwords back).
+  App routes (anything but auth) take `VerifiedUser`, which also answers 403 until the email is
+  verified; the web app sends unverified students to `/check-email`.
+- **Google sign-in** (#10, branch `feature/task-10/google-signup`): server-side OAuth code flow with
+  PKCE. `GET /api/v1/auth/google/start?origin=login|signup&remember_me=` → Google →
+  `GET /api/v1/auth/google/callback` sets the normal session cookies and 302s to `/check-email`
+  until the account is activated (new Google accounts are created unverified and emailed a link),
+  then `/onboarding` (new account) or `/checklist`, or back with `?google_error=`. Needs
+  `GOOGLE_CLIENT_ID/SECRET`; redirect URI defaults to `{FRONTEND_URL}/api/v1/auth/google/callback`.
+  Linking an unverified password account drops its password and sessions (pre-registration
+  hijack guard) and sends a fresh activation link.
+- **Migration chain:** users → email_tokens/login_attempts → emergency_contacts → consulates →
+  schools → refresh_tokens → `e2a7c5b19d44` student_profiles (head). `tests/test_migrations.py`
+  runs the whole chain up and down on SQLite, so a second head fails CI; base new migrations on
+  the current head.
+- **Emergency:** `school`, `home_country`, `consulate` are still null (not yet read from the
+  signed-in student's profile); consulate seed deliberately empty until Q13.
+- **Frontend:** auth screens (latest wireframes, forgot/reset password), onboarding wired to the
+  real API (`httpOnboardingApi.js`, #129), Emergency page (offline) with consulate section, checklist
+  home (#17) with Add a task (#139) and the personal task page (#140), Profile menu. In
+  `src/api/index.js` the mock flag switches auth, emergency and onboarding; **the checklist is
+  always the mock** until the backend serves the contract in `src/api/httpChecklistApi.js`.
+- **In progress:** #107 (task model + loader) and #138 (checklist API) are Daryl's, building
+  toward `httpChecklistApi.js`. Remote branches: `feature/issue-14/profile-page`,
+  `feature/task-10/google-signup`, `feature/task-113/schools-admin-ui`.
 - **Incident 21 Oct:** `feature/task-127/signup_backend` was merged into `main` by mistake and
   reverted (`0cf2d46`). Features target `develop` only; `main` still has no release tag.
-- **Backend ownership:** auth (#4/#5/#6/#9/#127/#136) is Kabilan's; schools seed is Ifeyinwa's
-  (#113). Daryl has #130/#131 (merged) and #132 (!15).
-- **Frontend:** sign-up and log-in updated to the latest wireframes, check-email/resend,
-  verify-email, auth context + route guards, app shell (header Emergency icon, verify banner,
-  bottom nav), Profile menu, Emergency page with offline cache + consulate section, five-step
-  onboarding. `VITE_USE_MOCK_API=false` switches auth and emergency to the real backend, but
-  onboarding always uses its mock, which reads the *mock* auth session, so onboarding fails (401)
-  in real mode until `httpOnboardingApi.js` exists and `src/api/index.js` uses it. Checklist, Ask, notifications and
-  account are placeholders. Onboarding still lacks the redirect after first login and the
-  "only from Profile once finished" rule.
+- **Ownership:** auth (#4/#5/#6/#9/#10/#127/#136) Kabilan; schools (#113) and the #16 story
+  Ifeyinwa; frontend checklist/tasks (#17, #21, #139–#141) and emergency UI Sabrina; onboarding UI
+  Kanika; Daryl #2, #130–#132, #107, #138.
+
+## 12. Grading rubric (CSCI 5308 F26) — how the project is judged
+
+The course rubric (39 marks) grades the codebase and repo, not only the demo. Work so the repo
+scores well on every line below; when a change affects one of them, keep the evidence current.
+
+| Area (marks) | Full marks require | What it means for us |
+|---|---|---|
+| **Functional demo (6)** | Functionality 4: flawless, covers **100% of the committed story points**. Aesthetics 2: user-centric, consistent look and feel (palette, typography, navigation) | A demo **from a local machine caps functionality at 2/4**, so demo from the course VM. Keep the design tokens (#3) consistent across pages |
+| **Documentation (7)** | Dependencies 2: every dependency **with install/config commands**. Build/deploy 3: detailed, from scratch. Usage scenarios 2: detailed use cases for **all** implemented features | All of it must be in or linked from the root `README.md` (other `.md` files are fine if the README links them). Add a usage scenario whenever a feature ships |
+| **CI/CD (4)** | Build 1: a build stage that succeeds. Test 2: tests run in CI and pass. Code quality 1: **at least GitLab's default Code Quality analysis** | Every job green on `develop`. A backend build stage and a code-quality job are needed (see gaps) |
+| **TDD (8)** | Coverage 3: all scenarios incl. border conditions, **> 75 % line coverage**. Integration tests 2. Test best practices 1: no test smells, duplicate or flaky tests. TDD adherence 2: test-first most of the time | **The README must list commit hashes that show TDD** (failing test committed before the code that passes it), or TDD counts as not followed. Applies to work after the TDD lecture |
+| **Quality (14)** | Design principles 4: SOLID, cohesion, coupling followed throughout. Architecture / design / implementation smells 2 each: almost none. Clean code 4: small methods, comments explain *why*, no double negatives | **The README must explain how design principles are followed, with metric values (e.g. LCOM) and code examples, or design principles score 0.** Provide one smell report CSV per category (architecture, design, implementation), each with an extra column justifying every instance that is not refactored. No DesigniteJava for Python/JS, so use any applicable tool or do it by hand |
+
+**Working rules that follow from the rubric:**
+- **TDD commits (do this now):** for new behaviour, commit the failing test first
+  (`test(#NN): …`), then the code that makes it pass (`feat(#NN): …`), and keep them as separate
+  commits (no squashing them together). Record each cycle's hashes in `docs/tdd.md` (linked from the
+  README's "Test-driven development" section) as soon as the MR merges, rather than collecting
+  them at the end. No cycles were recorded before 23 Oct 2026; `0b347f8` is a test fix, not a cycle.
+- **Border conditions:** cover limits explicitly (e.g. 60 s resend cooldown at 59/60/61 s, the
+  ±12-month arrival range at its exclusive bounds, 10 failures in 15 min, 500-char comments).
+- **Integration tests:** API tests through the `client` fixture (real routing, services and DB)
+  count as integration tests; keep unit tests for pure service logic.
+- **Test hygiene:** no sleeps or wall-clock dependence (inject `today`/clocks), no shared state
+  between tests, one behaviour per test, no copy-pasted tests (parametrize instead).
+- **Design:** thin handlers → services → models (§9) is our main cohesion/coupling story; keep
+  services free of FastAPI types (raise domain errors, map them to HTTP in the handler, as
+  `app/services/onboarding.py` does) so the README can show it with real examples.
+
+**Deferred until covered in class:** CI build/coverage/code-quality jobs, coverage thresholds,
+smell reports and the design-metrics README section. Do not add them unless the team asks; they
+are listed here so nothing is forgotten when they are taught.
+
+**Gaps as of 23 Oct 2026** (`develop` @ b93c92d):
+- CI has no backend build stage (only frontend `npm run build`), no code-quality job, and no
+  coverage measurement for either side. Options: `pytest --cov=app --cov-fail-under=75` with a
+  Cobertura report, Vitest coverage via `@vitest/coverage-v8`, and a Code Quality report from GitLab's
+  `Jobs/Code-Quality.gitlab-ci.yml` template if this GitLab instance and runner support it, or a
+  `codequality` artifact from `ruff check --output-format=gitlab` / ESLint.
+- README has setup and run sections but no dependency-with-commands list for every tool, no
+  usage scenarios, no design-principles/metrics section, no TDD commit list and no smell reports.
+- Almost no test-first commit history yet: from now on, split test and implementation commits.
+- The demo must run on the course VM (§4b), not a laptop.

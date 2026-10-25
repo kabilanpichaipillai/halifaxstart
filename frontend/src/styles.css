@@ -841,7 +841,8 @@ body {
   accent-color: var(--color-primary);
 }
 
-.option-card:focus-within {
+/* Ring the card for keyboard focus only, so a tap or click doesn't leave an outline behind. */
+.option-card:has(.option-card__input:focus-visible) {
   outline: 2px solid var(--color-primary);
   outline-offset: 2px;
 }
@@ -1262,4 +1263,641 @@ body {
   border: 1px solid var(--color-border);
   color: var(--color-muted);
   font-weight: 500;
+}
+/* #113 admin layout */
+.admin { min-height: 100vh; background: #fff; color: #1f1f1f; }
+.admin__bar { background: #2a2a2a; color: #fff; padding: 1.1rem 2rem; }
+.admin__brand { font-weight: 700; letter-spacing: 0.2em; }
+.admin__body { display: flex; min-height: calc(100vh - 3.5rem); }
+.admin__nav { width: 15rem; background: #efefef; border-right: 1px solid #ccc; padding: 1rem 0; }
+.admin__nav a { display: block; padding: 0.7rem 1.5rem; color: inherit; text-decoration: none; }
+.admin__nav a.active { background: #1f1f1f; color: #fff; font-weight: 600; }
+.admin__main { flex: 1; padding: 2rem 2.5rem; }
+.admin-toolbar { display: flex; justify-content: space-between; gap: 1rem; margin: 1.5rem 0; }
+.admin-toolbar input { padding: 0.6rem 0.8rem; width: 20rem; max-width: 100%; border: 1px solid #999; }
+.admin-btn { background: #1f1f1f; color: #fff; padding: 0.6rem 1.2rem; text-decoration: none; font-weight: 600; }
+.admin-table { width: 100%; border-collapse: collapse; }
+.admin-table th { text-align: left; background: #f2f2f2; border-bottom: 2px solid #1f1f1f; padding: 0.7rem; }
+.admin-table td { padding: 0.7rem; border-bottom: 1px solid #ddd; }
+@media (max-width: 700px) {
+  .admin__body { flex-direction: column; }
+  .admin__nav { width: auto; border-right: 0; border-bottom: 1px solid #ccc; }
+  .admin__main { padding: 1rem; overflow-x: auto; }
+}
+/* #113 admin form */
+.admin-form { max-width: 34rem; display: flex; flex-direction: column; gap: 1.1rem; margin-top: 1.5rem; }
+.admin-form label { display: flex; flex-direction: column; gap: 0.35rem; font-weight: 600; flex: 1; }
+.admin-form input:not([type='checkbox']) { padding: 0.6rem 0.8rem; border: 1px solid #999; font-weight: 400; }
+.admin-form [role='alert'] { color: #b00020; font-weight: 400; }
+.admin-form__row { display: flex; gap: 1rem; }
+.admin-form__check { flex-direction: row !important; align-items: center; font-weight: 400 !important; }
+.admin-form__actions { display: flex; gap: 0.75rem; }
+.admin-btn { border: 1px solid #1f1f1f; cursor: pointer; font-size: 1rem; }
+.admin-btn--light { background: #fff; color: #1f1f1f; }
+
+/* #21 Add a task (wireframe p. 22): a form on top of the dimmed checklist. */
+.dialog-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding: 24px var(--space) calc(24px + env(safe-area-inset-bottom, 0px));
+  overflow-y: auto;
+  background: rgb(29 35 48 / 0.55);
+}
+
+.dialog {
+  width: 100%;
+  max-width: 480px;
+  margin: auto 0;
+  padding: 24px var(--space);
+  border-radius: var(--radius-input);
+  background: var(--color-surface);
+  box-shadow: 0 12px 32px rgb(0 0 0 / 0.2);
+}
+
+.dialog__title {
+  margin: 0 0 4px;
+  font-size: 1.375rem;
+  line-height: 1.2;
+}
+
+.dialog__lead {
+  margin: 0 0 20px;
+  color: var(--color-muted);
+  font-size: 0.9375rem;
+}
+
+.dialog__form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.dialog__form .field {
+  margin: 0;
+}
+
+.dialog__notes {
+  min-height: 96px;
+  resize: vertical;
+}
+
+.dialog__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 12px;
+  margin-top: 4px;
+}
+
+.dialog__actions .button {
+  width: auto;
+  min-width: 112px;
+}
+
+@media (min-width: 768px) {
+  .dialog {
+    padding: 28px 32px;
+  }
+}
+
+/* #21 Personal task page (wireframe p. 26). */
+.task-page {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.task-page__back {
+  align-self: flex-start;
+  text-decoration: underline;
+}
+
+.task-page__header {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.task-page__heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+}
+
+.task-page__title {
+  margin: 0;
+  font-size: 1.625rem;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+.task-page__meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  margin: 0;
+  color: var(--color-muted);
+  font-size: 0.9375rem;
+}
+
+.task-page__section {
+  padding-top: 16px;
+  border-top: 1px solid var(--color-disabled-bg);
+}
+
+.task-page__section-title {
+  margin: 0 0 8px;
+  color: var(--color-muted);
+  font-size: 0.8125rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.task-page__notes {
+  margin: 0;
+  /* Keep the line breaks the student typed. */
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+/* #18 Task page (wireframe p. 23): main column, and "Where to go" beside it on wide screens. */
+.task-page__main {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+
+.task-page__lead {
+  margin: 0;
+  color: var(--color-muted);
+}
+
+.task-page__meta-item {
+  margin-left: 12px;
+}
+
+.task-page__locked {
+  padding: 12px 14px;
+  border-radius: var(--radius-input);
+  background: var(--color-text);
+  color: #ffffff;
+  font-size: 0.9375rem;
+}
+
+.task-page__locked-link {
+  color: #ffffff;
+  text-decoration: underline;
+}
+
+.task-page__locked-link:focus-visible {
+  outline: 2px solid #ffffff;
+  outline-offset: 2px;
+}
+
+.task-page__documents,
+.task-page__plain-list {
+  margin: 0;
+  padding-left: 0;
+  list-style: none;
+}
+
+.task-page__plain-list li + li {
+  margin-top: 6px;
+}
+
+/* Each tick box row is already 44px tall (touch target), so no extra gap. */
+.task-page__documents .checkbox {
+  display: flex;
+}
+
+.task-page__source {
+  margin: 12px 0 0;
+  color: var(--color-muted);
+  font-size: 0.875rem;
+}
+
+.task-page__side {
+  display: flex;
+  flex-direction: column;
+  align-self: start;
+  gap: 16px;
+}
+
+.task-page__place {
+  padding: 16px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-input);
+}
+
+.task-page__place-list {
+  margin: 0;
+}
+
+.task-page__place-list dt {
+  margin-top: 10px;
+  font-size: 0.875rem;
+  font-weight: 700;
+}
+
+.task-page__place-list dt:first-child {
+  margin-top: 0;
+}
+
+.task-page__place-list dd {
+  margin: 2px 0 0;
+}
+
+@media (min-width: 900px) {
+  .app:has(.task-page--with-place) {
+    max-width: 960px;
+  }
+
+  .task-page--with-place {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 300px;
+    gap: 16px 32px;
+  }
+
+  .task-page--with-place > .task-page__back,
+  .task-page--with-place > .task-page__locked {
+    grid-column: 1 / -1;
+  }
+}
+
+/* #21 status selector (wireframe p. 23): one row of joined buttons, the chosen one filled. */
+.status-selector {
+  display: flex;
+  flex-wrap: wrap;
+  margin: 4px 0 0;
+  padding: 0;
+  border: 0;
+}
+
+.status-selector__option {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  margin: 0 -1px -1px 0;
+  padding: 8px 14px;
+  border: 1px solid var(--color-border);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font-size: 0.9375rem;
+  cursor: pointer;
+}
+
+.status-selector__option:first-of-type {
+  border-radius: var(--radius-input) 0 0 var(--radius-input);
+}
+
+.status-selector__option:last-of-type {
+  border-radius: 0 var(--radius-input) var(--radius-input) 0;
+}
+
+.status-selector__option--selected {
+  z-index: 1;
+  border-color: var(--color-primary);
+  background: var(--color-primary);
+  color: #ffffff;
+  font-weight: 700;
+}
+
+.status-selector__input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.status-selector__option:focus-within {
+  z-index: 2;
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+.task-page__status-message {
+  margin: 0;
+}
+
+/* #21 Edit and Delete under a personal task's notes (wireframe p. 26). */
+.task-page__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.task-page__action {
+  width: auto;
+  min-height: 44px;
+  padding: 8px 20px;
+  border-radius: var(--radius-input);
+}
+
+/* Status selector with Mark done beside it (wraps underneath on a phone). */
+.task-page__status-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin-top: 4px;
+}
+
+.task-page__status-row .status-selector {
+  margin: 0;
+}
+
+.task-page__mark-done {
+  width: auto;
+  min-height: 44px;
+  padding: 8px 20px;
+  border-radius: var(--radius-input);
+}
+
+.task-page__undo {
+  min-height: 24px;
+  padding: 0 4px;
+  color: inherit;
+  font-weight: 700;
+}
+
+/* #14 Profile page (wireframe p. 16): a full-width web page with the rows in a centred column.
+ * Scoped with :has() so the shared app shell (AppLayout) stays as it is for the other screens. */
+.app:has(.profile) {
+  max-width: none;
+}
+
+.app:has(.profile) .app__content {
+  width: 100%;
+  max-width: calc(932px + 2 * var(--space));
+  margin: 0 auto;
+}
+
+.profile__back {
+  align-self: flex-start;
+  margin-bottom: 16px;
+  text-decoration: underline;
+}
+
+.profile__title {
+  margin-bottom: 8px;
+}
+
+.profile__preview-note {
+  margin: 0 0 16px;
+  color: var(--color-muted);
+  font-size: 0.875rem;
+}
+
+.profile__fields {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Phones: label above value, action on the right. Wider screens: three columns (wireframe). */
+.profile-field {
+  display: grid;
+  grid-template-areas:
+    'label action'
+    'value action';
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 2px 16px;
+  min-height: 60px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--color-disabled-bg);
+}
+
+.profile-field__label {
+  grid-area: label;
+  font-weight: 600;
+}
+
+.profile-field__value {
+  display: flex;
+  flex-direction: column;
+  grid-area: value;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.profile-field__empty {
+  color: var(--color-muted);
+}
+
+.profile-field__saved {
+  color: var(--color-success);
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+.profile-field__saved:empty {
+  display: none;
+}
+
+.profile-field__edit,
+.profile-field__note {
+  grid-area: action;
+  justify-self: end;
+}
+
+.profile-field__edit {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 8px 4px;
+  border: 0;
+  background: none;
+  color: var(--color-primary);
+  font: inherit;
+  font-weight: 500;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.profile-field__edit:hover {
+  color: var(--color-primary-hover);
+  text-decoration-thickness: 2px;
+}
+
+.profile-field__edit:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+/* The sign-in email has no action; a muted note says why. */
+.profile-field__note {
+  color: var(--color-muted);
+  font-size: 0.8125rem;
+}
+
+/* Editing happens inside the row: same columns, the value becomes an underlined inline field
+ * and Save / Cancel take Edit's place. The control's own label is visually hidden (the row
+ * label shows it), and the shared field styles are only overridden inside the row. */
+.profile-field__form {
+  display: grid;
+  grid-template-areas:
+    'label actions'
+    'control control';
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 4px 16px;
+}
+
+.profile-field--editing {
+  display: block;
+  padding: 8px 0 12px;
+}
+
+.profile-field__control {
+  grid-area: control;
+  min-width: 0;
+}
+
+.profile-field__actions {
+  display: flex;
+  grid-area: actions;
+  justify-self: end;
+  gap: 12px;
+}
+
+.profile-field__cancel {
+  color: var(--color-muted);
+}
+
+.profile-field__edit:disabled {
+  color: var(--color-disabled-text);
+  cursor: not-allowed;
+}
+
+.profile-field__control .field,
+.profile-field__control .option-cards {
+  margin: 0;
+}
+
+.profile-field__control .field__label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.profile-field__control .field__input {
+  min-height: 40px;
+  padding: 6px 0;
+  border: 0;
+  border-bottom: 1px solid var(--color-border);
+  border-radius: 0;
+  background: transparent;
+}
+
+.profile-field__control .field__input:focus {
+  outline: none;
+  border-bottom-color: var(--color-primary);
+  box-shadow: 0 1px 0 var(--color-primary);
+}
+
+.profile-field__control .field__input--error,
+.profile-field__control .field__input--error:focus {
+  border-bottom-color: var(--color-error);
+  box-shadow: 0 1px 0 var(--color-error);
+}
+
+.profile-field__control .date-field .field__input {
+  padding-right: 48px;
+}
+
+.profile-field__control .date-field__toggle {
+  border: 0;
+  background: transparent;
+}
+
+/* Yes / No as two inline radios instead of cards. */
+.profile-field__control .option-cards {
+  flex-direction: row;
+  gap: 24px;
+}
+
+.profile-field__control .option-card,
+.profile-field__control .option-card--selected {
+  min-height: 40px;
+  padding: 0;
+  border: 0;
+  box-shadow: none;
+  background: transparent;
+}
+
+/* Inline Yes / No: keyboard focus rings the radio itself instead of the whole option. */
+.profile-field__control .option-card:has(.option-card__input:focus-visible) {
+  outline: none;
+}
+
+.profile-field__control .option-card__input:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+.profile__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 32px;
+}
+
+.profile__actions .button {
+  width: auto;
+  padding: 12px 24px;
+}
+
+.profile__links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 32px;
+  margin: 24px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.profile__links .link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+
+@media (min-width: 768px) {
+  .app:has(.profile) .app__header {
+    padding-right: 28px;
+    padding-left: 28px;
+  }
+
+  .app:has(.profile) .app__content {
+    padding-top: 48px;
+  }
+
+  .profile__title {
+    font-size: 2rem;
+  }
+
+  .profile-field {
+    grid-template-areas: 'label value action';
+    grid-template-columns: 200px minmax(0, 1fr) auto;
+    padding: 8px 0;
+  }
+
+  .profile-field__form {
+    grid-template-areas: 'label control actions';
+    grid-template-columns: 200px minmax(0, 1fr) auto;
+  }
+
+  .profile-field--editing {
+    padding: 8px 0;
+  }
 }

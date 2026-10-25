@@ -92,11 +92,15 @@ the questions sit in a centred ~460px column, and there is no bottom navigation 
 narrower). Next stays disabled until the question is answered; Back is disabled on question 1. Each answer is
 saved when Next is clicked, so `/onboarding` resumes on the next unanswered question with earlier
 answers kept; answers not saved yet survive Back/Next. Later questions can't be opened by URL before
-earlier ones are answered. After finishing, Profile → **Edit my answers** reopens question 1 with
-the answers filled in.
+earlier ones are answered. After finishing, Profile → **Edit my answers** → **Redo onboarding**
+reopens question 1 with the answers filled in.
 
-Until the backend has these endpoints, `src/api/mockOnboardingApi.js` keeps the answers per student
-in localStorage (so resuming works in the same browser only). The planned contract:
+With `VITE_USE_MOCK_API=false`, `src/api/httpOnboardingApi.js` calls the backend (#129):
+`GET /api/v1/schools`, `GET`/`PATCH /api/v1/onboarding` and `POST /api/v1/onboarding/complete`. It
+maps the API's `null` answers to the empty values the screens use, and in dev mode it logs each
+request and response to the console (`console.debug`, shown at the Verbose level). In mock mode,
+`src/api/mockOnboardingApi.js` keeps the answers per student in localStorage, so resuming works in
+the same browser only. Both follow this contract:
 
 | Call | Returns |
 |---|---|
@@ -107,6 +111,18 @@ in localStorage (so resuming works in the same browser only). The planned contra
 
 Not done yet: sending a new student to onboarding straight after their first log in, and keeping
 `/onboarding` reachable only from Profile once finished.
+
+## Edit my answers (#14)
+
+Profile → **Edit my answers** opens `/profile/answers` (wireframe p. 16): display name, email
+(read only), school, program, arrival date, home country and international student, one row each.
+Edit (Add while empty) turns the value into an inline field with Save and Cancel; Escape cancels.
+The page reads `getOnboarding()` and `getSchools()` and saves each field on its own with
+`saveOnboardingAnswers({field: value}, current_step)`, keeping the saved `current_step` so onboarding
+resumes where it was. It checks the same rules as onboarding (school required, arrival within a year
+either side of today, country from the list) and shows the server's 422 message if a save is refused.
+The display name stays on the page for now: `users.display_name` has no endpoint yet. Redo
+onboarding, Log out, Notification settings and Emergency numbers sit under the rows.
 
 ## Checklist (#17)
 
@@ -126,8 +142,7 @@ Not done yet: sending a new student to onboarding straight after their first log
 - Ticking a row updates the bar at once, saves, then reloads the list so unlocks show. Unticking
   puts back the previous status. Ticking a locked task is allowed, with a warning.
 - A student who hasn't finished onboarding gets "Start the questions" instead of the list.
-- Tapping a row opens `/tasks/<id>` (or `/tasks/personal/<id>`), and **Add a task** opens
-  `/checklist/add`. Both are placeholders for #18 and #21.
+- Tapping a row opens its task page: `/tasks/<id>` (#18) or `/tasks/personal/<id>` (#21).
 - The mock (`src/api/mockChecklistApi.js`) builds the list from the onboarding answers and the
   placeholder library in `src/api/mockTaskLibrary.js` (15 tasks; content unverified, Q13).
 - Backend contract (see `src/api/httpChecklistApi.js`): `GET /api/v1/checklist` → `200
@@ -135,6 +150,106 @@ Not done yet: sending a new student to onboarding straight after their first log
   estimated_time_minutes, is_personal, due_date, status, locked, blocked_by: [{id, title}]}]}`, `409`
   until onboarding is finished. `PATCH /api/v1/checklist/tasks/{id}` and
   `/api/v1/checklist/personal-tasks/{id}` `{status}` → `200 {id, status, unlocked: [{id, title}]}`.
+
+## Add a task (#21)
+
+**Add a task** on the checklist opens a form on top of the page (wireframe p. 22): "Only you can see
+tasks you add.", **Title** (required, up to 255 characters), **Due date (optional)** (DD/MM/YYYY or
+the onboarding calendar; any real date) and **Notes (optional)** (up to 1000 characters), then
+**Cancel** / **Add task**.
+
+- The new task shows at once with a "Personal" tag and status Not started, the progress total goes
+  up, and "Added "…" to your checklist." is announced.
+- Personal tasks land in **Do soon** (the #21 story). Like any task, they move up to Do now when
+  due within 7 days. Wireframe p. 22 had Do soon only within 30 days, otherwise Later.
+- A missing title or a date that isn't real is explained under the field, and focus moves there.
+  If saving fails, the form stays open with what was typed.
+- Keyboard: focus starts in Title and stays inside the form, Escape closes the calendar first and
+  then the form, and closing returns focus to **Add a task**.
+- Private: personal tasks are kept per student (the mock stores them per email in this browser).
+- Not yet: the pencil icon, and editing and deleting a personal task.
+- Backend contract: `POST /api/v1/checklist/personal-tasks` `{title, due_date: "YYYY-MM-DD" |
+  null, notes}` → `201` the new task shaped like a checklist item, `422` for an empty or too-long
+  title, a bad date or too-long notes.
+
+## Personal task page (#21)
+
+Tapping a personal task on the checklist opens `/tasks/personal/<id>` (wireframe p. 26). It's a
+simpler page than a library task:
+
+- **‹ Back to checklist**, the title with a "Personal" tag, the due date (or "No deadline") with
+  "Only you can see this task.", the **status selector**, and the **Notes** (or "No notes."). Line
+  breaks in the notes are kept.
+- **Status selector**: Not started · In progress · Done (the same buttons as the task page, without
+  Applied). A change shows at once, saves, and says "Status saved: …"; the checklist and its
+  progress bar show it, and it survives logging out. If saving fails, the old status comes back
+  with a message. No Mark done (not on p. 26).
+- Due dates use the checklist colours and words: red "Was due …" with an **Overdue** chip, orange
+  "Due in 2 days · …".
+- No Applied, office, source or feedback (wireframe p. 26).
+- A task that doesn't exist, someone else's task, and a link that isn't a task number all show the
+  same "We can't find this task", so it never hints that another student's task exists.
+- **Edit** reopens the Add a task form as "Edit task", filled in with the title, date and notes,
+  checked the same way, with **Save changes**. Saving updates the page ("Changes saved.") and the
+  checklist; the status stays. Cancel or Escape closes it without saving. If saving fails, the
+  form stays open with what was typed.
+- **Delete** asks once: "Delete this task?" with Cancel (focused first) and Delete. Deleting goes
+  back to the checklist, which says "Deleted "…"."; an old link to it then shows "We can't find
+  this task". If deleting fails, the question stays open with a message.
+- Backend contract: `GET /api/v1/checklist/personal-tasks/{id}` → `200 {id, title, due_date,
+  notes, status}`, `404` when it doesn't exist or isn't the student's. The status is saved with
+  `PATCH /api/v1/checklist/personal-tasks/{id}` `{status}` (already in the contract; `applied` →
+  `422`). Edit is `PUT` on the same path with `{title, due_date, notes}` → `200` the task (status
+  unchanged), `422` as for adding; Delete is `DELETE` on it → `204`. Both `404` like the GET.
+
+## Task page (#18)
+
+Tapping a library task on the checklist opens `/tasks/<id>` (wireframe p. 23; layout from the
+PRD, Q14):
+
+- **‹ Back to checklist**, the title and short description, the deadline in words and colour
+  (red **Overdue** chip + "Was due …", orange within 3 days), "About 30 min", the group it's in on
+  the checklist (so a task due within 7 days says Do now).
+- **Status selector** (#21): Not started · In progress · Applied · Done as one row of buttons
+  (radio buttons underneath, so arrow keys and screen readers work). **Applied** only appears on
+  tasks that are applications (`is_application`); the mock refuses it elsewhere with a `422`,
+  personal tasks included. A change shows at once, saves, and says "Status saved: …"; the checklist
+  shows it and it survives logging out. On a locked task it saves with "Saved. You haven't finished
+  … yet." If saving fails, the old status comes back with a message.
+- **Mark done** sits beside the selector (hidden once the task is Done). It saves Done and shows a
+  short message with **Undo**: "Marked as done." plus "Unlocked: …" when that freed other tasks
+  (from the `unlocked` list in the status response). Keyboard focus moves to Undo. **Undo** saves
+  the status it had before (Not started, In progress or Applied) and says "Undone. Status is back
+  to …", plus "Locked again: …" for the tasks it had unlocked. Locks come from the statuses, so the
+  checklist shows them locked again too. Picking Done in the selector has no Undo (picking the old
+  status is the undo there).
+- **What to do**, **Bring these documents** (left out when there are none), **Official links**
+  (open in a new tab), then "Source: … · Last checked …" on every task.
+- Each document has a **tick box** (tap the box or the name). A tick shows at once and is saved
+  for that student, so it is still there after leaving the page or logging out; other students
+  don't see it. Ticking doesn't change the task's status. If saving fails, the box goes back and
+  says "We couldn't save that tick. Please try again." The visit pack (#55) will share these ticks.
+- **Where to go**, only when the task is linked to a Place (Q10): office, address, phone (tap to
+  call), today's hours in Halifax time ("Closed today (Remembrance Day)" on a holiday) and the
+  next three holiday closures. Beside the main column on screens 900 px and wider.
+- A locked task starts with a dark banner, "You need to finish this first:", linking to each
+  unfinished prerequisite (#20, p. 24).
+- A task that doesn't apply to the student (another school or student type), a link that isn't a
+  task number, or no finished onboarding: "This task isn't on your checklist", no details, and
+  **Check my profile** (#19, p. 25). It doesn't say the reason yet.
+- Mock content is in `MOCK_TASK_DETAILS` (`src/api/mockTaskLibrary.js`) and `src/api/mockPlaces.js`:
+  placeholders (example.org links, 555 numbers) until verified (Q13).
+- **Start guided application** shows only when the task has a guide (`has_guide`; in the mock,
+  only SIN), under Where to go. It opens `/tasks/<id>/guide`, a placeholder until the guide is
+  built (#23, #24, p. 30).
+- Not yet: the "Start this before your SIN?" dialog on page 24 (a saved-with-warning message for
+  now).
+- Backend contract (see `src/api/httpChecklistApi.js`): `GET /api/v1/checklist/tasks/{id}` → `200`
+  the checklist item plus `{full_description, required_documents, ticked_documents,
+  official_links: [{label, url}], source_url, last_verified_at, is_application, has_guide, place}`,
+  `404` when it doesn't exist or doesn't apply.
+  `PATCH /api/v1/checklist/tasks/{id}/documents` `{document, ticked}` → `200 {id, ticked_documents}`
+  (stored in `user_document_ticks`), `404` as above, `422` when the document isn't on the task.
 
 ## Backend
 

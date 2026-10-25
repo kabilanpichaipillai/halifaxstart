@@ -1,6 +1,6 @@
 # HfxStart Backend
 
-FastAPI backend for HfxStart. Built with async SQLAlchemy 2.0 (aiomysql), Alembic and MySQL 8.
+FastAPI backend for HfxStart. Built with async SQLAlchemy 2.0 (aiomysql), Alembic and MariaDB 10.11 (the course server).
 The React student app and admin console (`../frontend`) consume this API via OpenAPI.
 
 All commands below run from this `backend/` directory.
@@ -8,7 +8,7 @@ All commands below run from this `backend/` directory.
 ## Prerequisites
 
 - Python 3.11+
-- MySQL 8: the `db` service from the root `docker-compose.yml`, or the course DEVINT database
+- MariaDB 10.11: the `db` service from the root `docker-compose.yml`, or the course DEVINT database
   (`db-5308.cs.dal.ca`, needs the Dal network or VPN; see the root README)
 
 ## Run locally
@@ -31,7 +31,11 @@ uvicorn app.main:app --reload
 - OpenAPI schema (for frontend codegen): <http://localhost:8000/openapi.json>
 
 To run the database, API and web app together in containers: `docker compose up --build` (from the
-repo root or here; Compose finds the root `docker-compose.yml`).
+repo root or here; Compose finds the root `docker-compose.yml`). The app is on
+<http://localhost:8080>; the API container migrates and loads the seed data on start
+(`SEED_ON_START=true`), and verification emails land in Mailpit at <http://localhost:8025>.
+
+Load the seed data by hand with `python -m app.seed` (idempotent; run after `alembic upgrade head`).
 
 ## Auth endpoints (#5 log in, #6 sign-up)
 

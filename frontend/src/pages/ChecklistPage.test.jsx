@@ -337,7 +337,9 @@ describe('Checklist home', () => {
     expect(within(row('Get a phone plan')).getByRole('link')).toHaveAttribute('href', '/tasks/2');
     await user.click(screen.getByText('Get a phone plan'));
 
-    expect(await screen.findByRole('heading', { name: 'Task details' })).toBeInTheDocument();
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Get a phone plan' }),
+    ).toBeInTheDocument();
   });
 
   it('has an Add a task button and points to Profile for missing tasks', async () => {
@@ -348,8 +350,8 @@ describe('Checklist home', () => {
     const hint = screen.getByText(/Missing a task you expected\?/);
     expect(within(hint).getByRole('link', { name: 'Profile' })).toHaveAttribute('href', '/profile');
 
-    await user.click(screen.getByRole('link', { name: 'Add a task' }));
-    expect(await screen.findByRole('heading', { name: 'Add a task' })).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Add a task' }));
+    expect(screen.getByRole('dialog', { name: 'Add a task' })).toBeInTheDocument();
   });
 
   it('asks a student who has not finished onboarding to answer the questions first', async () => {
