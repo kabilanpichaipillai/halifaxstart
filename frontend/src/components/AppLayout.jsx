@@ -1,4 +1,5 @@
 import { Link, NavLink, Outlet } from 'react-router-dom';
+import logoUrl from '../assets/hfxstart-logo.svg';
 import VerifyEmailBanner from './VerifyEmailBanner';
 
 const NAV_ITEMS = [
@@ -17,7 +18,7 @@ export default function AppLayout({ variant }) {
     <div className={focused ? 'app app--focused' : 'app'}>
       <header className="app__header">
         <Link className="app__brand" to="/checklist">
-          HfxStart
+          <img className="app__logo" src={logoUrl} alt="HfxStart" />
         </Link>
         <Link className="app__emergency" to="/emergency" aria-label="Emergency contacts">
           <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
