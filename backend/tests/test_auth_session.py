@@ -184,7 +184,8 @@ async def test_me_accepts_the_bearer_access_token(client: AsyncClient) -> None:
     )
 
     assert response.status_code == 200
-    assert set(response.json()) == {"id", "email", "is_verified"}
+    assert set(response.json()) == {"id", "email", "is_verified", "is_admin"}
+    assert response.json()["is_admin"] is False
 
 
 async def test_signup_starts_a_browser_session(client: AsyncClient, db: AsyncSession) -> None:
