@@ -22,6 +22,13 @@ import { ApiError } from './ApiError';
  *   POST /api/v1/auth/reset-password       {token, password} -> 200 {email, is_verified}
  *        uses up the link, signs the student in (browser-session cookie) and ends their other
  *        sessions; 400 for an invalid/used/expired link, 422 when the password breaks the rule
+ *   GET  /api/v1/auth/google/start?origin=login|signup&remember_me=bool   (#10, a page navigation)
+ *        -> 302 to Google. Google returns to /api/v1/auth/google/callback, which sets the same
+ *        session cookies as log in and redirects to /check-email until the account is activated
+ *        (a new Google account gets an activation email, like an email sign-up), then to
+ *        /onboarding (new account) or /checklist, or back to
+ *        /<origin>?google_error=cancelled|unverified|conflict|unavailable|failed
+ *   App routes other than auth (e.g. /api/v1/onboarding) answer 403 until the account is activated.
  */
 async function request(method, path, body) {
   const response = await fetch(`/api/v1/auth${path}`, {
@@ -53,6 +60,13 @@ export function logOut() {
 
 export function getCurrentUser() {
   return request('GET', '/me');
+}
+
+// #10: leaves the app for Google, so the promise never settles; the backend redirects back.
+export function continueWithGoogle({ origin, rememberMe = false }) {
+  const query = new URLSearchParams({ origin, remember_me: String(rememberMe) });
+  window.location.assign(`/api/v1/auth/google/start?${query}`);
+  return new Promise(() => {});
 }
 
 export function verifyEmail(token) {

@@ -21,6 +21,14 @@ import {
 
 export const SEEDED_EMAIL = 'existing@example.com';
 export const SEEDED_PASSWORD = 'abcd1234';
+// #10: the Google accounts offered by the mock account chooser (/mock-google), which stands in
+// for Google's own "Choose an account" screen while the app runs on the mock API.
+export const MOCK_GOOGLE_EMAIL = 'google.student@gmail.com';
+export const MOCK_GOOGLE_ACCOUNTS = [
+  { name: 'Google Student', email: MOCK_GOOGLE_EMAIL },
+  { name: 'Alex Martin', email: 'alex.martin@gmail.com' },
+];
+export const MOCK_GOOGLE_PATH = '/mock-google';
 
 const ACCOUNTS_KEY = 'hfx.mock.accounts';
 const TOKENS_KEY = 'hfx.mock.verificationTokens';
@@ -185,6 +193,37 @@ export async function logIn({ email, password, rememberMe }) {
   failedLogins[normalized] = { failures, lockedUntil: 0 };
   writeJson(localStorage, FAILED_LOGINS_KEY, failedLogins);
   throw new ApiError(401, 'Invalid email or password');
+}
+
+/**
+ * #10: stands in for GET /auth/google/start. The real API leaves the app for Google; the mock
+ * sends the student to its pretend account chooser instead, so they still pick an account.
+ */
+export async function continueWithGoogle({ origin = 'login', rememberMe = false } = {}) {
+  const query = new URLSearchParams({ origin, remember_me: String(rememberMe) });
+  return { redirect_to: `${MOCK_GOOGLE_PATH}?${query}` };
+}
+
+/**
+ * #10: stands in for GET /auth/google/callback once an account is chosen. Like the backend, a new
+ * Google account is created with no password and, like an email sign-up, unverified with an
+ * activation link sent to the inbox. A returning one signs in without a duplicate, and an existing
+ * account with the same email is linked; an unverified one loses its password (nobody proved they
+ * own the inbox when it was set) and gets a fresh activation link.
+ */
+export async function finishGoogleSignIn({ email, rememberMe = false }) {
+  await simulateLatency();
+  const normalized = String(email ?? '').trim().toLowerCase();
+  if (!normalized.includes('@')) throw new ApiError(400, 'Invalid Google account');
+  const accounts = await loadAccounts();
+  const existing = accounts[normalized];
+  if (!existing || (!existing.isVerified && !existing.google)) {
+    accounts[normalized] = { salt: null, passwordHash: null, isVerified: false, google: true };
+    saveAccounts(accounts);
+    sendVerificationEmail(normalized, 'sent');
+  }
+  startSession(normalized, rememberMe);
+  return { ...toUser(normalized, accounts[normalized]), is_new: !existing };
 }
 
 export async function logOut() {

@@ -2,7 +2,7 @@ import { cleanup, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 import { renderApp } from '../test/renderApp';
-import { logIn, SEEDED_EMAIL, SEEDED_PASSWORD, signUp } from '../api/mockAuthApi';
+import { logIn, logOut, SEEDED_EMAIL, SEEDED_PASSWORD, signUp } from '../api/mockAuthApi';
 
 const EMAIL = 'new.student@dal.ca';
 
@@ -11,11 +11,43 @@ function lastVerificationLink() {
   return line.match(/(\/verify-email\?token=[0-9a-f]+)/)[1];
 }
 
+describe('Account activation', () => {
+  it.each(['/checklist', '/onboarding', '/profile', '/ask', '/tasks/sin'])(
+    'keeps a student who has not opened the activation link off %s',
+    async (path) => {
+      await signUp({ email: EMAIL, password: 'abcd1234' });
+      renderApp(path);
+
+      expect(await screen.findByRole('heading', { name: 'Check your email' })).toBeInTheDocument();
+    },
+  );
+
+  it('sends an unactivated student to Check your email after log in', async () => {
+    await signUp({ email: EMAIL, password: 'abcd1234' });
+    await logOut();
+    const user = userEvent.setup();
+    renderApp('/login');
+
+    await user.type(screen.getByLabelText('Email'), EMAIL);
+    await user.type(screen.getByLabelText('Password'), 'abcd1234');
+    await user.click(screen.getByRole('button', { name: 'Sign in' }));
+
+    expect(await screen.findByRole('heading', { name: 'Check your email' })).toBeInTheDocument();
+  });
+
+  it('still lets an unactivated student open the Emergency page', async () => {
+    await signUp({ email: EMAIL, password: 'abcd1234' });
+    renderApp('/emergency');
+
+    expect(await screen.findByRole('region', { name: 'Verify your email' })).toBeInTheDocument();
+  });
+});
+
 describe('Verify your email banner', () => {
-  it('shows at the top of the app until the email is verified, with Resend', async () => {
+  it('shows on the Emergency page until the email is verified, with Resend', async () => {
     const user = userEvent.setup();
     await signUp({ email: EMAIL, password: 'abcd1234' });
-    renderApp('/checklist');
+    renderApp('/emergency');
 
     const banner = await screen.findByRole('region', { name: 'Verify your email' });
     await user.click(within(banner).getByRole('button', { name: 'Resend email' }));
@@ -31,9 +63,11 @@ describe('Verify your email banner', () => {
     renderApp(lastVerificationLink());
 
     expect(await screen.findByRole('heading', { name: 'Email verified' })).toBeInTheDocument();
-    await user.click(screen.getByRole('link', { name: 'Go to my checklist' }));
+    await user.click(screen.getByRole('link', { name: 'Set up my checklist' }));
 
-    expect(await screen.findByRole('heading', { name: 'My checklist' })).toBeInTheDocument();
+    expect(
+      await screen.findByRole('heading', { name: 'Which school are you starting at?' }),
+    ).toBeInTheDocument();
     expect(screen.queryByRole('region', { name: 'Verify your email' })).toBeNull();
   });
 

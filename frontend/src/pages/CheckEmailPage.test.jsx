@@ -2,9 +2,14 @@ import { act, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { renderApp } from '../test/renderApp';
-import { signUp } from '../api/mockAuthApi';
+import { signUp, verifyEmail } from '../api/mockAuthApi';
 
 const EMAIL = 'new.student@dal.ca';
+
+function lastVerificationToken() {
+  const line = console.info.mock.calls.map(([text]) => text).at(-1);
+  return line.match(/\/verify-email\?token=([0-9a-f]+)/)[1];
+}
 
 describe('Check your email page', () => {
   it('tells the student where the verification link was sent', () => {
@@ -39,17 +44,50 @@ describe('Check your email page', () => {
     await vi.waitFor(() => expect(resend).toBeDisabled());
   });
 
-  it('Continue for now goes straight to onboarding without verifying', async () => {
+  it('has no way past it until the activation link is opened', async () => {
     await signUp({ email: EMAIL, password: 'abcd1234' });
+    const token = lastVerificationToken();
     const user = userEvent.setup();
     renderApp('/check-email', { email: EMAIL });
+    const confirmed = await screen.findByRole('button', { name: "I've confirmed my email" });
 
-    await user.click(screen.getByRole('button', { name: 'Continue for now' }));
+    expect(screen.queryByRole('button', { name: 'Continue for now' })).toBeNull();
+    await user.click(confirmed);
+    expect(await screen.findByText(/Your email isn't confirmed yet/)).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Check your email' })).toBeInTheDocument();
+
+    // Opened in the inbox (another tab), then back here.
+    await verifyEmail(token);
+    await user.click(screen.getByRole('button', { name: "I've confirmed my email" }));
 
     expect(
       await screen.findByRole('heading', { name: 'Which school are you starting at?' }),
     ).toBeInTheDocument();
-    expect(screen.getByRole('region', { name: 'Verify your email' })).toBeInTheDocument();
+  });
+
+  it('notices the link was opened in another tab when the student comes back', async () => {
+    await signUp({ email: EMAIL, password: 'abcd1234' });
+    renderApp('/check-email');
+    await screen.findByRole('button', { name: "I've confirmed my email" });
+
+    await verifyEmail(lastVerificationToken());
+    act(() => window.dispatchEvent(new Event('focus')));
+
+    expect(
+      await screen.findByRole('heading', { name: 'Which school are you starting at?' }),
+    ).toBeInTheDocument();
+  });
+
+  it('lets the student log out and use a different account', async () => {
+    await signUp({ email: EMAIL, password: 'abcd1234' });
+    const user = userEvent.setup();
+    renderApp('/check-email');
+
+    await user.click(
+      await screen.findByRole('button', { name: 'Log out and use a different account' }),
+    );
+
+    expect(await screen.findByRole('heading', { name: 'Sign in' })).toBeInTheDocument();
   });
 
   it('sends the student back to sign up when no email is known', () => {

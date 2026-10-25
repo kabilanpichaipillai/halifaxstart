@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Link, Navigate, useNavigate } from 'react-router-dom';
+import GoogleButton from '../components/GoogleButton';
 import GuestLayout from '../components/GuestLayout';
 import TextField from '../components/TextField';
 import { useAuth } from '../auth/AuthContext';
@@ -81,13 +82,7 @@ export default function SignUpPage() {
       <h1 className="guest__title">Create your account</h1>
       <p className="guest__subtitle">For students starting out in Halifax.</p>
 
-      <button
-        type="button"
-        className="button button--secondary"
-        onClick={() => navigate('/auth/google')}
-      >
-        Continue with Google
-      </button>
+      <GoogleButton origin="signup" />
       <p className="divider" aria-hidden="true">
         or
       </p>

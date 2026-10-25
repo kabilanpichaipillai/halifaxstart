@@ -8,7 +8,8 @@ import * as mockChecklistApi from './mockChecklistApi';
 import * as mockSchoolsAdminApi from './mockSchoolsAdminApi';
 
 // The in-browser mocks are the default; set VITE_USE_MOCK_API=false to use the FastAPI backend.
-const useMock = import.meta.env.VITE_USE_MOCK_API !== 'false';
+export const USE_MOCK_API = import.meta.env.VITE_USE_MOCK_API !== 'false';
+const useMock = USE_MOCK_API;
 
 export const authApi = useMock ? mockAuthApi : httpAuthApi;
 export const emergencyApi = useMock ? mockEmergencyApi : httpEmergencyApi;

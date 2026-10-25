@@ -1,5 +1,8 @@
 import { Navigate, Route, Routes } from 'react-router-dom';
+import { USE_MOCK_API } from './api';
+import { MOCK_GOOGLE_PATH } from './api/mockAuthApi';
 import { GuestOnly, RequireAuth } from './auth/RouteGuards';
+import MockGooglePage from './pages/MockGooglePage';
 import AppLayout from './components/AppLayout';
 import SignUpPage from './pages/SignUpPage';
 import CheckEmailPage from './pages/CheckEmailPage';
@@ -10,7 +13,6 @@ import ResetPasswordPage from './pages/ResetPasswordPage';
 import ProfilePage from './pages/ProfilePage';
 import EditAnswersPage from './pages/EditAnswersPage';
 import ComingSoonPage from './pages/ComingSoonPage';
-import PlaceholderPage from './pages/PlaceholderPage';
 import EmergencyPage from './pages/EmergencyPage';
 import OnboardingPage from './pages/onboarding/OnboardingPage';
 import ChecklistPage from './pages/ChecklistPage';
@@ -33,18 +35,12 @@ export default function App() {
       <Route element={<GuestOnly />}>
         <Route path="/login" element={<LoginPage />} />
       </Route>
+      {/* #10: the mock's stand-in for Google. Outside GuestOnly, so signing in there doesn't
+          bounce a new account to the checklist before it can go to onboarding. */}
+      {USE_MOCK_API && <Route path={MOCK_GOOGLE_PATH} element={<MockGooglePage />} />}
       {/* #9: not guest-only, so a reset link still works in a browser that is signed in. */}
       <Route path="/forgot-password" element={<ForgotPasswordPage />} />
       <Route path="/reset-password" element={<ResetPasswordPage />} />
-      <Route
-        path="/auth/google"
-        element={
-          <PlaceholderPage
-            title="Continue with Google"
-            description="Google sign-in is coming soon (#10)."
-          />
-        }
-      />
       {/* #63: no sign-in needed, so the page still opens offline when the session can't be checked. */}
       <Route element={<AppLayout />}>
         <Route path="/emergency" element={<EmergencyPage />} />

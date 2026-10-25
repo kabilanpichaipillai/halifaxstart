@@ -20,8 +20,19 @@ export default function VerifyEmailPage() {
       .catch(() => setState('failed'));
   }, [token, verifyEmail]);
 
-  const continueTo = user ? '/checklist' : '/login';
-  const continueLabel = user ? 'Go to my checklist' : 'Sign in';
+  // Signed in and still not activated (e.g. an old link): back to "Check your email" for a new one.
+  let continueTo = '/login';
+  let continueLabel = 'Sign in';
+  if (user && !user.isVerified) {
+    continueTo = '/check-email';
+    continueLabel = 'Get a new link';
+  } else if (user && state === 'verified') {
+    continueTo = '/onboarding';
+    continueLabel = 'Set up my checklist';
+  } else if (user) {
+    continueTo = '/checklist';
+    continueLabel = 'Go to my checklist';
+  }
 
   return (
     <main className="screen">
@@ -37,7 +48,8 @@ export default function VerifyEmailPage() {
           <h1 className="screen__title">Email verified</h1>
           <div className="screen__body">
             <p className="screen__text">
-              Thanks! We can now send you reminder emails before your deadlines.
+              Thanks! Your account is active, so you can now use HfxStart and get reminder emails
+              before your deadlines.
             </p>
             <div className="screen__actions">
               <Link className="button button--primary button--link" to={continueTo}>
@@ -53,8 +65,9 @@ export default function VerifyEmailPage() {
           <h1 className="screen__title">This link doesn&apos;t work</h1>
           <div className="screen__body">
             <p className="screen__text">
-              Verification links work once and expire after 24 hours. Use <strong>Resend</strong>{' '}
-              in the banner at the top of the app to get a new one.
+              Verification links work once and expire after 24 hours. Sign in and use{' '}
+              <strong>Resend email</strong> on the &ldquo;Check your email&rdquo; screen to get a
+              new one.
             </p>
             <div className="screen__actions">
               <Link className="button button--primary button--link" to={continueTo}>
