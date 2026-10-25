@@ -2,7 +2,8 @@ import { cleanup, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { checklistApi } from '../api';
-import { logIn, logOut, SEEDED_EMAIL, SEEDED_PASSWORD, signUp } from '../api/mockAuthApi';
+import { logIn, logOut, SEEDED_EMAIL, SEEDED_PASSWORD } from '../api/mockAuthApi';
+import { signUpActivated } from '../test/signUpActivated';
 import { completeOnboarding, saveOnboardingAnswers } from '../api/mockOnboardingApi';
 import {
   addMockPersonalTask,
@@ -521,7 +522,7 @@ describe('Personal task page (#21, wireframe p. 26)', () => {
     await signInOnboarded();
     const task = addBoots({ title: 'My private errand', notes: 'Secret note' });
     await logOut();
-    await signUp({ email: 'friend@dal.ca', password: 'abcd1234' });
+    await signUpActivated({ email: 'friend@dal.ca' });
     renderApp(`/tasks/personal/${task.id}`);
 
     expect(await title("We can't find this task")).toBeInTheDocument();

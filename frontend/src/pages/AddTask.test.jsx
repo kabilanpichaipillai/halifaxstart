@@ -2,7 +2,8 @@ import { cleanup, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { checklistApi } from '../api';
-import { logIn, logOut, SEEDED_EMAIL, SEEDED_PASSWORD, signUp } from '../api/mockAuthApi';
+import { logIn, logOut, SEEDED_EMAIL, SEEDED_PASSWORD } from '../api/mockAuthApi';
+import { signUpActivated } from '../test/signUpActivated';
 import { completeOnboarding, saveOnboardingAnswers } from '../api/mockOnboardingApi';
 import {
   addPersonalTask as saveForReal,
@@ -348,7 +349,7 @@ describe('Add a task (#21, wireframe p. 22)', () => {
     cleanup();
 
     await logOut();
-    await signUp({ email: 'friend@dal.ca', password: 'abcd1234' });
+    await signUpActivated({ email: 'friend@dal.ca' });
     await onboard();
     renderApp('/checklist');
 

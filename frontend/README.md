@@ -15,16 +15,20 @@ npm run build
 
 - `/signup`: email, password, confirm password. Password needs 8+ characters with a letter and a
   number; confirm must match. Signing up also signs the student in.
-- `/check-email`: says where the verification link went. **Continue** goes to onboarding (verifying
-  is optional); **Resend email** is disabled for 60 s after each tap (survives a reload).
+- `/check-email`: says where the activation link went. The student cannot go further until the
+  link is opened: **I've confirmed my email** (and coming back to the tab) re-checks the account and
+  then goes to onboarding; **Resend email** is disabled for 60 s after each tap (survives a reload);
+  **Log out and use a different account**. Google sign-up lands here too.
 - `/login` (Sign in, wireframe page 5): email, password, **Remember me** (logged in for 30 days;
   otherwise the session ends with the browser). Any bad credentials show the same "Invalid email or
   password." After 10 failures in 15 minutes: "Too many attempts. Try again in 15 minutes." and
   **Sign in** is disabled for that email until the lockout ends.
 - `/verify-email?token=…`: the link from the verification email (24 h, single use).
-- Signed-in screens (`/checklist`, `/ask`, `/profile`) share a shell with the
-  Emergency icon in the header, a "Please verify your email to use reminders." banner with **Resend email** until the email is
-  verified (wireframe F), and the bottom navigation. **Log out** is at the bottom of the Profile menu (wireframe G). Signed-out visitors are
+- Signed-in screens (`/checklist`, `/ask`, `/profile`, `/onboarding`) need an activated account:
+  an unverified student is sent to `/check-email` (only `/emergency` stays open). They share a shell
+  with the Emergency icon in the header, a "Please verify your email to start using HfxStart." banner
+  with **Resend email** (seen on Emergency until the email is verified, wireframe F), and the bottom
+  navigation. **Log out** is at the bottom of the Profile menu (wireframe G). Signed-out visitors are
   sent to `/login` and brought back afterwards.
 - `/forgot-password` (#9, wireframe page 6): "Reset your password", an email field and **Send
   reset link**, with **Back to sign in** in the top bar. After sending, the form is replaced by
@@ -35,7 +39,16 @@ npm run build
   an expired or used link shows "This link no longer works" with a link back to Forgot password
   instead of the form. **Save and sign in** uses the sign-up password rule, signs the student in
   (session ends with the browser) and opens the checklist.
-- `/auth/google` and the checklist/Ask content are placeholders for #10, #17 and #57.
+- **Continue with Google** (#10) is on Sign up (above the form) and Sign in (below it). With the
+  real API it goes to `/api/v1/auth/google/start`; the backend does the Google round trip, signs
+  the student in with the same cookies as email log in (Sign in passes the Remember me choice) and
+  lands a new account on onboarding and anyone else on the checklist. Problems come back as
+  `?google_error=unverified|conflict|unavailable|failed` and show above the button;
+  `?google_error=cancelled` is a normal exit and shows nothing. A Google account is verified
+  straight away; an existing account with the same email is linked. The mock opens a stand-in
+  "Choose an account" page at `/mock-google` (two sample accounts, "Use another account", Cancel,
+  "Simulate a Google error") and only signs in once an account is picked.
+- The Ask content is a placeholder for #57.
 
 ## Emergency (#63)
 

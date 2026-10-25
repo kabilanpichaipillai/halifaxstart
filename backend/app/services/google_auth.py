@@ -1,0 +1,261 @@
+"""Continue with Google (#10): OAuth 2.0 authorization code flow with PKCE, done on the server.
+
+The browser goes to /auth/google/start, which redirects to Google with a random `state` and
+`nonce`. Those, the PKCE verifier and the student's choices travel in a short-lived signed cookie,
+so nothing is stored in the database until Google sends the student back to /auth/google/callback.
+"""
+
+import base64
+import hashlib
+import secrets
+from dataclasses import dataclass
+from datetime import UTC, datetime, timedelta
+from typing import Literal
+from urllib.parse import urlencode
+
+import httpx
+import jwt
+from sqlalchemy import select, update
+from sqlalchemy.exc import IntegrityError
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.core.clock import utcnow
+from app.core.config import get_settings
+from app.core.security import JWT_ALGORITHM
+from app.models import RefreshToken, User
+from app.services.auth import issue_verification_token
+
+GOOGLE_AUTHORIZE_URL = "https://accounts.google.com/o/oauth2/v2/auth"
+GOOGLE_TOKEN_URL = "https://oauth2.googleapis.com/token"
+GOOGLE_ISSUERS = ["https://accounts.google.com", "accounts.google.com"]
+FLOW_TOKEN_TYPE = "google_oauth"
+FLOW_LIFETIME = timedelta(minutes=10)
+
+# Which page the button was on, so errors are shown where the student started.
+Origin = Literal["login", "signup"]
+
+
+class GoogleSignInError(Exception):
+    """Any way the round trip can fail; `code` goes back to the web app as ?google_error=."""
+
+    code = "failed"
+
+
+class GoogleUnavailableError(GoogleSignInError):
+    code = "unavailable"
+
+
+class GoogleCancelledError(GoogleSignInError):
+    code = "cancelled"
+
+
+class GoogleEmailUnverifiedError(GoogleSignInError):
+    code = "unverified"
+
+
+class GoogleAccountConflictError(GoogleSignInError):
+    """The email's account is already linked to a different Google account."""
+
+    code = "conflict"
+
+
+@dataclass
+class GoogleFlow:
+    """What /start remembers for /callback (inside a signed cookie, never in the URL)."""
+
+    state: str
+    nonce: str
+    code_verifier: str
+    remember_me: bool
+    origin: Origin
+
+
+@dataclass
+class GoogleIdentity:
+    sub: str
+    email: str
+    email_verified: bool
+
+
+def new_flow(remember_me: bool, origin: Origin) -> GoogleFlow:
+    return GoogleFlow(
+        state=secrets.token_urlsafe(32),
+        nonce=secrets.token_urlsafe(32),
+        code_verifier=secrets.token_urlsafe(64),
+        remember_me=remember_me,
+        origin=origin,
+    )
+
+
+def encode_flow(flow: GoogleFlow) -> str:
+    now = datetime.now(UTC)
+    payload = {
+        "type": FLOW_TOKEN_TYPE,
+        "state": flow.state,
+        "nonce": flow.nonce,
+        "cv": flow.code_verifier,
+        "rm": flow.remember_me,
+        "origin": flow.origin,
+        "iat": now,
+        "exp": now + FLOW_LIFETIME,
+    }
+    return jwt.encode(payload, get_settings().secret_key, algorithm=JWT_ALGORITHM)
+
+
+def decode_flow(token: str | None) -> GoogleFlow | None:
+    """The flow from the cookie, or None when it is missing, tampered with or older than 10 min."""
+    if not token:
+        return None
+    try:
+        payload = jwt.decode(token, get_settings().secret_key, algorithms=[JWT_ALGORITHM])
+        if payload.get("type") != FLOW_TOKEN_TYPE:
+            return None
+        origin = payload["origin"] if payload.get("origin") in ("login", "signup") else "login"
+        return GoogleFlow(
+            state=payload["state"],
+            nonce=payload["nonce"],
+            code_verifier=payload["cv"],
+            remember_me=bool(payload["rm"]),
+            origin=origin,
+        )
+    except (jwt.PyJWTError, KeyError):
+        return None
+
+
+def authorization_url(flow: GoogleFlow) -> str:
+    settings = get_settings()
+    if not settings.google_enabled:
+        raise GoogleUnavailableError
+    challenge = (
+        base64.urlsafe_b64encode(hashlib.sha256(flow.code_verifier.encode()).digest())
+        .rstrip(b"=")
+        .decode()
+    )
+    query = {
+        "client_id": settings.google_client_id,
+        "redirect_uri": settings.google_callback_url,
+        "response_type": "code",
+        "scope": "openid email",
+        "state": flow.state,
+        "nonce": flow.nonce,
+        "code_challenge": challenge,
+        "code_challenge_method": "S256",
+        # Lets a student with several Google accounts choose which one to use.
+        "prompt": "select_account",
+    }
+    return f"{GOOGLE_AUTHORIZE_URL}?{urlencode(query)}"
+
+
+async def exchange_code(code: str, flow: GoogleFlow) -> GoogleIdentity:
+    """Swap the authorization code for an ID token and read the student's Google identity."""
+    settings = get_settings()
+    if not settings.google_enabled:
+        raise GoogleUnavailableError
+    try:
+        async with httpx.AsyncClient(timeout=10) as client:
+            response = await client.post(
+                GOOGLE_TOKEN_URL,
+                data={
+                    "code": code,
+                    "client_id": settings.google_client_id,
+                    "client_secret": settings.google_client_secret,
+                    "redirect_uri": settings.google_callback_url,
+                    "grant_type": "authorization_code",
+                    "code_verifier": flow.code_verifier,
+                },
+            )
+    except httpx.HTTPError:
+        raise GoogleSignInError from None
+    if response.status_code != 200:
+        raise GoogleSignInError
+    id_token = response.json().get("id_token")
+    if not isinstance(id_token, str):
+        raise GoogleSignInError
+    return read_id_token(id_token, flow.nonce)
+
+
+def read_id_token(id_token: str, nonce: str) -> GoogleIdentity:
+    """Check the ID token's audience, issuer, expiry and nonce.
+
+    The signature is not checked: the token came straight from Google's token endpoint over TLS,
+    authenticated with our client secret, which OpenID Connect Core 3.1.3.7 accepts in its place.
+    """
+    try:
+        claims = jwt.decode(
+            id_token,
+            options={
+                "verify_signature": False,
+                "verify_exp": True,
+                "verify_aud": True,
+                "verify_iss": True,
+            },
+            audience=get_settings().google_client_id,
+            issuer=GOOGLE_ISSUERS,
+        )
+    except jwt.PyJWTError:
+        raise GoogleSignInError from None
+    if not secrets.compare_digest(str(claims.get("nonce", "")), nonce):
+        raise GoogleSignInError
+    sub, email = claims.get("sub"), claims.get("email")
+    if not isinstance(sub, str) or not isinstance(email, str) or not sub or not email:
+        raise GoogleSignInError
+    return GoogleIdentity(
+        sub=sub,
+        email=email.strip().lower(),
+        email_verified=claims.get("email_verified") is True,
+    )
+
+
+async def sign_in_with_google(
+    db: AsyncSession, identity: GoogleIdentity
+) -> tuple[User, bool, str | None]:
+    """Find or create the student's account.
+
+    Returns the user, whether it was just created, and the raw activation token to email when one
+    was issued. Like an email sign-up, a new account starts unverified: the student opens the
+    activation link in their inbox before they can use the rest of the app.
+
+    A Google account seen before signs straight in. Otherwise the Google email links to the
+    account with that email, or a new account (no password) is created.
+    """
+    if not identity.email_verified:
+        raise GoogleEmailUnverifiedError
+
+    user = await db.scalar(select(User).where(User.google_sub == identity.sub))
+    if user is not None:
+        return user, False, None
+
+    now = utcnow()
+    user = await db.scalar(select(User).where(User.email == identity.email).with_for_update())
+    if user is not None:
+        if user.google_sub is not None:
+            await db.rollback()
+            raise GoogleAccountConflictError
+        user.google_sub = identity.sub
+        token = None
+        if not user.is_verified:
+            # Nobody proved they own this inbox when the password was set. Drop that password and
+            # its sessions so an account pre-registered with someone else's email can't be used
+            # to get into theirs ("Forgot password" sets a new one), and send a fresh activation
+            # link to the inbox, which replaces any earlier one.
+            user.password_hash = None
+            await db.execute(
+                update(RefreshToken)
+                .where(RefreshToken.user_id == user.id, RefreshToken.revoked_at.is_(None))
+                .values(revoked_at=now)
+            )
+            token = await issue_verification_token(db, user)
+        await db.commit()
+        return user, False, token
+
+    user = User(email=identity.email, google_sub=identity.sub)
+    db.add(user)
+    try:
+        await db.flush()
+        token = await issue_verification_token(db, user)
+        await db.commit()
+    except IntegrityError:
+        # Lost a race with a sign-up or another Google sign-in for the same email or account.
+        await db.rollback()
+        raise GoogleSignInError from None
+    return user, True, token

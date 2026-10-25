@@ -301,6 +301,82 @@ body {
   margin-top: 8px;
 }
 
+/* #10: Google "G" logo beside the label. */
+.button--google {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+}
+
+.button__icon {
+  flex-shrink: 0;
+}
+
+/* #10: the mock's stand-in for Google's "Choose an account" list. */
+.google-accounts {
+  margin: 16px 0 12px;
+  padding: 0;
+  list-style: none;
+  border: 1px solid var(--color-disabled-bg);
+  border-radius: 8px;
+}
+
+.google-accounts li + li {
+  border-top: 1px solid var(--color-disabled-bg);
+}
+
+.google-account {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 12px 16px;
+  border: 0;
+  background: none;
+  color: var(--color-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.google-account:hover:not(:disabled) {
+  background: var(--color-page);
+}
+
+.google-account:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: -2px;
+}
+
+.google-account__avatar {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--color-primary);
+  color: var(--color-surface);
+  font-weight: 600;
+}
+
+.google-account__text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.google-account__name {
+  font-weight: 600;
+}
+
+.google-account__email {
+  overflow-wrap: anywhere;
+  color: var(--color-muted);
+  font-size: 0.875rem;
+}
+
 /* "or" between the Google button and the email form. */
 .divider {
   display: flex;

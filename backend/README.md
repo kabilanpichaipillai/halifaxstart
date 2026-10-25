@@ -48,6 +48,8 @@ Load the seed data by hand with `python -m app.seed` (idempotent; run after `ale
 | `GET /api/v1/auth/me` | none; signed in via `Authorization: Bearer` or the cookie | 200 `{id, email, is_verified}` | 401 |
 | `POST /api/v1/auth/resend-verification` | none; signed in via `Authorization: Bearer` or the cookie | 202; older links stop working | 401, 409 already verified, 429 + `Retry-After` within 60 s of the last email |
 | `POST /api/v1/auth/verify-email` | `{token}` | 200 `{id, email, is_verified: true}` | 400 "This link is invalid or expired" |
+| `GET /api/v1/auth/google/start` | query `origin=login\|signup`, `remember_me` (#10; a page navigation, not fetch) | 302 to Google; sets a 10-minute `google_oauth` cookie (state, nonce, PKCE verifier) | 302 to `/<origin>?google_error=unavailable` when Google isn't configured, 422 bad `origin` |
+| `GET /api/v1/auth/google/callback` | query `code`, `state` (sent by Google) | 302 to `/check-email` until the account is activated (a new Google account is emailed an activation link), then `/onboarding` (new account) or `/checklist`; sets the same cookies as log in | 302 to `/<origin>?google_error=cancelled\|unverified\|conflict\|failed` |
 
 Access tokens are 15-minute JWTs. Refresh tokens are random, stored only as SHA-256 hashes in
 `refresh_tokens`, and rotated on every refresh. Rotation never extends a session: a "Remember me"
@@ -56,9 +58,18 @@ is recorded in `login_attempts`. Failures before the student's last successful l
 toward the lockout. While locked out, even the correct password is refused.
 
 Verification links go to `FRONTEND_URL/verify-email?token=...`, are single use and last 24 hours.
+Until the link is opened, routes that take `VerifiedUser` (`app/api/deps.py`, e.g. onboarding)
+answer 403 "Verify your email to continue"; sign-in, `/auth/me`, resend and log out still work.
 Only the SHA-256 of a token and the Argon2id hash of a password are stored. Emails are sent after
 the response; without `SMTP_HOST` they are skipped with a warning (use Mailpit locally, see
 `.env.example`). Set `SECRET_KEY` in any environment other than `local`/`test`.
+
+Continue with Google (#10) needs `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` from a Google Cloud
+OAuth client of type "Web application", with `{FRONTEND_URL}/api/v1/auth/google/callback` as an
+Authorized redirect URI (e.g. `http://localhost:5173/api/v1/auth/google/callback` with Vite). Only a
+Google-verified email is accepted. A new Google account is created verified with no password. An
+existing account with the same email is linked; if that account was never verified, its password
+and sessions are dropped, so nobody can pre-register someone else's email and keep access.
 
 ## Checks
 

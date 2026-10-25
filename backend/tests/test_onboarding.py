@@ -6,6 +6,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models import School
 from app.services.onboarding import add_years, is_arrival_in_range, today_in_halifax
+from tests.helpers import sign_up
 
 
 @pytest.fixture
@@ -66,6 +67,27 @@ async def test_saving_needs_sign_in(client: AsyncClient) -> None:
     response = await save(client, {"program": "CS"})
 
     assert response.status_code == 401
+
+
+@pytest.mark.parametrize(
+    ("method", "path"),
+    [
+        ("GET", "/api/v1/onboarding"),
+        ("PATCH", "/api/v1/onboarding"),
+        ("POST", "/api/v1/onboarding/complete"),
+    ],
+)
+async def test_onboarding_waits_for_the_activation_link(
+    client: AsyncClient, method: str, path: str
+) -> None:
+    # Signed up (and so signed in) but the link in the email hasn't been opened yet.
+    assert (await sign_up(client)).status_code == 201
+    body = {"answers": {"program": "CS"}, "current_step": "program"} if method == "PATCH" else None
+
+    response = await client.request(method, path, json=body)
+
+    assert response.status_code == 403
+    assert response.json()["detail"] == "Verify your email to continue"
 
 
 # --- reading and saving ---
