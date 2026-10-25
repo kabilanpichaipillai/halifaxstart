@@ -63,7 +63,6 @@ body {
   display: flex;
   flex-direction: column;
   width: 100%;
-  max-width: 440px;
   min-height: 100vh;
   min-height: 100dvh;
   margin: 0 auto;
@@ -309,11 +308,15 @@ body {
   font-size: 0.9375rem;
 }
 
+/* The form sits on a white card on the Fog page (wireframes pp. 3-7). On phones the card is 85%
+ * of the screen, centred so the gap is the same on both sides. */
 .guest__content {
-  width: 100%;
-  max-width: calc(440px + 2 * var(--space));
-  margin: 0 auto;
-  padding: 32px var(--space) calc(32px + env(safe-area-inset-bottom, 0px));
+  width: 85%;
+  margin: 24px auto calc(24px + env(safe-area-inset-bottom, 0px));
+  padding: 24px 20px;
+  border: 1px solid var(--color-divider);
+  border-radius: 12px;
+  background: var(--color-surface);
 }
 
 .guest__title {
@@ -391,7 +394,6 @@ body {
   display: flex;
   flex-direction: column;
   width: 100%;
-  max-width: 440px;
   min-height: 100vh;
   min-height: 100dvh;
   margin: 0 auto;
@@ -498,16 +500,27 @@ body {
   cursor: not-allowed;
 }
 
-.bottom-nav {
-  position: sticky;
+.app__header-end {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+}
+
+/* #143 Checklist · Ask · Profile live in the header (wireframes pp. 16, 21). On a phone there is
+ * no room beside the logo, so the same links become a bar pinned to the bottom of the screen. */
+.app-nav {
+  position: fixed;
+  right: 0;
   bottom: 0;
+  left: 0;
+  z-index: 3;
   display: flex;
   padding-bottom: env(safe-area-inset-bottom, 0px);
-  border-top: 1px solid var(--color-disabled-bg);
+  border-top: 1px solid var(--color-divider);
   background: var(--color-surface);
 }
 
-.bottom-nav__link {
+.app-nav__link {
   display: flex;
   flex: 1;
   align-items: center;
@@ -519,9 +532,63 @@ body {
   text-decoration: none;
 }
 
-.bottom-nav__link.active {
+.app-nav__link.active {
   color: var(--color-primary);
   font-weight: 700;
+}
+
+/* Room under the content for the fixed bottom bar. */
+.app:not(.app--focused) .app__content {
+  padding-bottom: calc(24px + 57px + env(safe-area-inset-bottom, 0px));
+}
+
+@media (min-width: 768px) {
+  /* Wider screens: one centred content width for every signed-in page (wireframes pp. 16, 21). */
+  .screen {
+    max-width: 440px;
+  }
+
+  .app__header {
+    padding-right: 28px;
+    padding-left: 28px;
+  }
+
+  .app__content {
+    width: 100%;
+    max-width: calc(760px + 2 * var(--space));
+    margin: 0 auto;
+    padding-top: 32px;
+  }
+
+  .app:not(.app--focused) .app__content {
+    padding-bottom: 48px;
+  }
+
+  .banner {
+    width: calc(100% - 2 * var(--space));
+    max-width: 760px;
+    margin: 12px auto 0;
+  }
+
+  .app-nav {
+    position: static;
+    gap: 20px;
+    padding: 0;
+    border: 0;
+    background: none;
+  }
+
+  .app-nav__link {
+    flex: none;
+    min-height: 44px;
+    padding: 0 2px;
+    border-bottom: 2px solid transparent;
+  }
+
+  .app-nav__link.active {
+    border-bottom-color: var(--color-primary);
+    font-weight: 600;
+  }
 }
 
 .menu {
@@ -698,7 +765,7 @@ body {
 .app__brand:focus-visible,
 .app__emergency:focus-visible,
 .banner__button:focus-visible,
-.bottom-nav__link:focus-visible,
+.app-nav__link:focus-visible,
 .menu__item:focus-visible {
   outline: 2px solid var(--color-primary);
   outline-offset: 2px;
@@ -972,26 +1039,18 @@ body {
 }
 
 /*
- * #13 onboarding is a web page (wireframes pp. 10–15): full-width header, the questions in a
- * centred ~460px column, no bottom navigation. Phones get the same, just narrower.
+ * #13 onboarding is a web page (wireframes pp. 10–15): full-width header, no bottom navigation.
+ * Phones use the whole width; wider screens centre the questions in a ~460px column.
  */
-.app--focused {
-  max-width: none;
-}
-
-.app--focused .app__content {
-  width: 100%;
-  max-width: calc(460px + 2 * var(--space));
-  margin: 0 auto;
-}
-
-.app--focused .banner {
-  width: calc(100% - 2 * var(--space));
-  max-width: 460px;
-  margin: 12px auto 0;
-}
-
 @media (min-width: 768px) {
+  .app--focused .app__content {
+    max-width: calc(460px + 2 * var(--space));
+  }
+
+  .app--focused .banner {
+    max-width: 460px;
+  }
+
   .app--focused .app__header {
     padding-right: 28px;
     padding-left: 28px;
@@ -1006,15 +1065,11 @@ body {
     padding-left: 40px;
   }
 
-  /* The form sits on a white card on the Fog page (wireframes pp. 3-7). */
   .guest__content {
     max-width: 440px;
     margin-top: 40px;
     margin-bottom: 40px;
     padding: 32px 28px;
-    border: 1px solid var(--color-divider);
-    border-radius: 12px;
-    background: var(--color-surface);
   }
 }
 
@@ -1528,8 +1583,8 @@ body {
 }
 
 @media (min-width: 900px) {
-  .app:has(.task-page--with-place) {
-    max-width: 960px;
+  .app:has(.task-page--with-place) .app__content {
+    max-width: calc(960px + 2 * var(--space));
   }
 
   .task-page--with-place {
@@ -1640,18 +1695,7 @@ body {
   font-weight: 700;
 }
 
-/* #14 Profile page (wireframe p. 16): a full-width web page with the rows in a centred column.
- * Scoped with :has() so the shared app shell (AppLayout) stays as it is for the other screens. */
-.app:has(.profile) {
-  max-width: none;
-}
-
-.app:has(.profile) .app__content {
-  width: 100%;
-  max-width: calc(932px + 2 * var(--space));
-  margin: 0 auto;
-}
-
+/* #14 Profile page (wireframe p. 16): the rows in a white card, as wide as the checklist. */
 .profile__back {
   align-self: flex-start;
   margin-bottom: 16px;
@@ -1893,11 +1937,6 @@ body {
 }
 
 @media (min-width: 768px) {
-  .app:has(.profile) .app__header {
-    padding-right: 28px;
-    padding-left: 28px;
-  }
-
   .app:has(.profile) .app__content {
     padding-top: 48px;
   }
