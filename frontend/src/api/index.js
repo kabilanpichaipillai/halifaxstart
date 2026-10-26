@@ -4,6 +4,7 @@ import * as httpEmergencyApi from './httpEmergencyApi';
 import * as mockEmergencyApi from './mockEmergencyApi';
 import * as httpOnboardingApi from './httpOnboardingApi';
 import * as mockOnboardingApi from './mockOnboardingApi';
+import * as httpChecklistApi from './httpChecklistApi';
 import * as mockChecklistApi from './mockChecklistApi';
 import * as mockSchoolsAdminApi from './mockSchoolsAdminApi';
 
@@ -14,9 +15,8 @@ const useMock = USE_MOCK_API;
 export const authApi = useMock ? mockAuthApi : httpAuthApi;
 export const emergencyApi = useMock ? mockEmergencyApi : httpEmergencyApi;
 export const onboardingApi = useMock ? mockOnboardingApi : httpOnboardingApi;
-// #17: always the mock until the checklist endpoints exist; it reads the mock onboarding answers,
-// so in real mode it doesn't see answers saved to the backend. httpChecklistApi.js has the contract.
-export const checklistApi = mockChecklistApi;
+// #17/#138: the backend serves the contract in httpChecklistApi.js.
+export const checklistApi = useMock ? mockChecklistApi : httpChecklistApi;
 // #113: the admin Schools endpoints don't exist on the backend yet, so this is always the mock for now.
 export const schoolsAdminApi = mockSchoolsAdminApi;
 export { ApiError } from './ApiError';

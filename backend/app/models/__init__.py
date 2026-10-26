@@ -7,6 +7,7 @@ from app.models.place import Place
 from app.models.refresh_token import RefreshToken
 from app.models.schools import School
 from app.models.student_profile import StudentProfile
+from app.models.student_task_state import StudentTaskState
 from app.models.task import Task, task_dependencies, task_schools
 from app.models.user import User
 
@@ -20,6 +21,7 @@ __all__ = [
     "RefreshToken",
     "School",
     "StudentProfile",
+    "StudentTaskState",
     "Task",
     "User",
     "task_dependencies",
