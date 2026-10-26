@@ -26,5 +26,21 @@
     "name": "Halifax Regional Police",
     "phone": "902-490-5020",
     "sort_order": 50
+  },
+  {
+    "slug": "dal-security",
+    "section": "campus_security",
+    "name": "Dalhousie Security",
+    "phone": "902-494-4109",
+    "sort_order": 20,
+    "school": "DAL"
+  },
+  {
+    "slug": "dal-health-wellness",
+    "section": "health",
+    "name": "Dal Student Health & Wellness",
+    "phone": "902-494-2171",
+    "sort_order": 45,
+    "school": "DAL"
   }
 ]

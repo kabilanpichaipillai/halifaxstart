@@ -14,15 +14,23 @@ REFRESH_COOKIE = "refresh_token"
 _bearer = HTTPBearer(auto_error=False)
 
 
-async def get_current_user(
+async def get_optional_user(
     db: Annotated[AsyncSession, Depends(get_db)],
     credentials: Annotated[HTTPAuthorizationCredentials | None, Depends(_bearer)],
     access_cookie: Annotated[str | None, Cookie(alias=ACCESS_COOKIE)] = None,
-) -> User:
-    """The signed-in user, from an `Authorization: Bearer` header or the access-token cookie."""
+) -> User | None:
+    """The signed-in user, from an `Authorization: Bearer` header or the access-token cookie, or
+    None for a missing, invalid or expired token. For pages that also work signed out (#63)."""
     token = credentials.credentials if credentials else access_cookie
     user_id = decode_token(token, ACCESS_TOKEN_TYPE) if token else None
-    user = await db.get(User, user_id) if user_id else None
+    return await db.get(User, user_id) if user_id else None
+
+
+OptionalUser = Annotated[User | None, Depends(get_optional_user)]
+
+
+async def get_current_user(user: OptionalUser) -> User:
+    """The signed-in user, or 401."""
     if user is None:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
