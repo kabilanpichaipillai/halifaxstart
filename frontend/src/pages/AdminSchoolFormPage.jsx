@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
+import Loader from '../components/Loader';
 import { schoolsAdminApi } from '../api';
 
 // #113: add/edit school form (wireframe #50, "Edit school").
@@ -96,7 +97,7 @@ export default function AdminSchoolFormPage() {
     }
   }
 
-  if (loading) return <p>Loading…</p>;
+  if (loading) return <Loader label="Loading the school…" />;
   if (notFound) {
     return (
       <div>

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Navigate, useNavigate, useParams } from 'react-router-dom';
+import Loader from '../../components/Loader';
 import { onboardingApi } from '../../api';
 import { EMPTY_ANSWERS, STEPS, firstUnansweredIndex, resumeIndex, stepIndex } from '../../onboarding/steps';
 import SchoolStep from './SchoolStep';
@@ -77,9 +78,7 @@ export default function OnboardingPage() {
 
   if (!saved) {
     return (
-      <p className="screen__text screen__text--muted" role="status">
-        Loading…
-      </p>
+      <Loader />
     );
   }
 

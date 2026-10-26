@@ -97,15 +97,17 @@ describe('Checklist home', () => {
     expect(bar).toHaveAttribute('aria-valuemax', '7');
   });
 
-  it('keeps the app shell: Emergency icon in the header and Checklist · Ask · Profile below', async () => {
+  it('keeps the app shell: Checklist · Ask · Profile and the Emergency icon in the header', async () => {
     await signInOnboarded();
     await openChecklist();
 
-    expect(screen.getByRole('link', { name: 'Emergency contacts' })).toHaveAttribute(
+    const header = screen.getByRole('banner');
+    expect(within(header).getByRole('link', { name: 'Emergency contacts' })).toHaveAttribute(
       'href',
       '/emergency',
     );
-    const nav = screen.getByRole('navigation', { name: 'Main' });
+    // Wireframes pp. 16 and 21: the links sit in the header (a phone shows them as a bottom bar).
+    const nav = within(header).getByRole('navigation', { name: 'Main' });
     expect(within(nav).getAllByRole('link').map((link) => link.textContent)).toEqual([
       'Checklist',
       'Ask',

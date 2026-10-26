@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import AddTaskDialog from '../components/AddTaskDialog';
 import ChecklistGroup from '../components/ChecklistGroup';
+import Loader from '../components/Loader';
 import LockedTaskDialog from '../components/LockedTaskDialog';
 import { taskPath } from '../components/TaskRow';
 import { useChecklist } from '../hooks/useChecklist';
@@ -111,9 +112,7 @@ function ChecklistBody({
 }) {
   if (status === 'loading') {
     return (
-      <p className="screen__text screen__text--muted" role="status">
-        Loading your checklist…
-      </p>
+      <Loader label="Loading your checklist…" />
     );
   }
 

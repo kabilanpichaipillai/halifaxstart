@@ -1,5 +1,6 @@
 import { Navigate, Outlet, useLocation } from 'react-router-dom';
 import { useAuth } from './AuthContext';
+import Loader from '../components/Loader';
 
 /**
  * Screens that need a signed-in student with an activated account. Anyone signed out is sent to
@@ -13,9 +14,7 @@ export function RequireAuth() {
   if (loading) {
     return (
       <main className="screen screen--center">
-        <p className="screen__text screen__text--muted" role="status">
-          Loading…
-        </p>
+        <Loader />
       </main>
     );
   }
