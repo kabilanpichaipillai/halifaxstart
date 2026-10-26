@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import AddTaskDialog from '../components/AddTaskDialog';
 import ChecklistGroup from '../components/ChecklistGroup';
+import LockedTaskDialog from '../components/LockedTaskDialog';
+import { taskPath } from '../components/TaskRow';
 import { useChecklist } from '../hooks/useChecklist';
 import { groupTasks, progress } from '../checklist/rules';
 import { readHideCompleted, saveHideCompleted } from '../checklist/preferences';
@@ -34,11 +36,24 @@ export default function ChecklistPage() {
   const [open, setOpen] = useState(INITIALLY_OPEN);
   const [adding, setAdding] = useState(false);
   const addButtonRef = useRef(null);
+  // #20: the locked task being asked about, and the row link to return focus to.
+  const [lockedTask, setLockedTask] = useState(null);
+  const lockedOpener = useRef(null);
 
   function closeAddTask() {
     setAdding(false);
     // Back to where the student was.
     addButtonRef.current?.focus();
+  }
+
+  function askBeforeOpening(task, link) {
+    lockedOpener.current = link;
+    setLockedTask(task);
+  }
+
+  function cancelLockedTask() {
+    setLockedTask(null);
+    lockedOpener.current?.focus();
   }
 
   function changeHideCompleted(event) {
@@ -64,8 +79,16 @@ export default function ChecklistPage() {
         setOpen={setOpen}
         addButtonRef={addButtonRef}
         onAddTask={() => setAdding(true)}
+        onOpenLocked={askBeforeOpening}
       />
       {adding && <AddTaskDialog onSave={addPersonalTask} onClose={closeAddTask} />}
+      {lockedTask && (
+        <LockedTaskDialog
+          task={lockedTask}
+          onOpen={() => navigate(taskPath(lockedTask))}
+          onCancel={cancelLockedTask}
+        />
+      )}
     </div>
   );
 }
@@ -84,6 +107,7 @@ function ChecklistBody({
   setOpen,
   addButtonRef,
   onAddTask,
+  onOpenLocked,
 }) {
   if (status === 'loading') {
     return (
@@ -185,6 +209,7 @@ function ChecklistBody({
           open={open[group.key]}
           onToggleOpen={() => setOpen((previous) => ({ ...previous, [group.key]: !previous[group.key] }))}
           onToggleDone={toggleDone}
+          onOpenLocked={onOpenLocked}
         />
       ))}
 

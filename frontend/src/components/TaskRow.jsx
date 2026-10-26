@@ -3,6 +3,7 @@ import {
   deadlineState,
   formatDue,
   formatMinutes,
+  isFinished,
   STATUS_LABELS,
 } from '../checklist/rules';
 
@@ -27,15 +28,29 @@ function LockIcon() {
   );
 }
 
+/** #20: a locked task the student hasn't finished asks first before it opens (wireframe p. 24). */
+export function asksBeforeOpening(task) {
+  return task.locked && !isFinished(task.status);
+}
+
 /**
  * #17 row (wireframe p. 21): tick box to mark it done, then a link to the task page showing the
  * title, due date (or "No deadline"), status, a lock when blocked, and roughly how long it takes.
+ * Opening a locked task calls `onOpenLocked(task, link)` instead, so the page can ask first.
  */
-export default function TaskRow({ task, today, onToggleDone }) {
+export default function TaskRow({ task, today, onToggleDone, onOpenLocked }) {
   const done = task.status === 'done';
   const state = deadlineState(task, today);
   const time = formatMinutes(task.estimated_time_minutes);
   const blockers = task.blocked_by.map((blocker) => blocker.title).join(', ');
+
+  function openTask(event) {
+    if (!asksBeforeOpening(task) || !onOpenLocked) return;
+    // Ctrl/Cmd/Shift-click opens a new tab or window: let the browser do that.
+    if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey) return;
+    event.preventDefault();
+    onOpenLocked(task, event.currentTarget);
+  }
 
   return (
     <li className={done ? 'task-row task-row--done' : 'task-row'}>
@@ -46,7 +61,7 @@ export default function TaskRow({ task, today, onToggleDone }) {
         onChange={() => onToggleDone(task)}
         aria-label={`Mark ${task.title} as done`}
       />
-      <Link className="task-row__link" to={taskPath(task)}>
+      <Link className="task-row__link" to={taskPath(task)} onClick={openTask}>
         <span className="task-row__heading">
           {task.locked && <LockIcon />}
           <span className="task-row__title">{task.title}</span>
