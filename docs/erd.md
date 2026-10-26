@@ -205,7 +205,7 @@ erDiagram
     emergency_contacts {
         int id PK
         string slug UK "seed key"
-        int school_id FK "empty = all schools; added with schools"
+        int school_id FK "empty = all schools (#151)"
         string section "emergency, campus_security, mental_health, health, police"
         string name
         string phone
