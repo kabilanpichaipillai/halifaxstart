@@ -99,6 +99,7 @@ def _set_session_cookies(
         id=session.user.id,
         email=session.user.email,
         is_verified=session.user.is_verified,
+        is_admin=session.user.is_admin,
         access_token=access_token,
     )
 

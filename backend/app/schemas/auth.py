@@ -130,6 +130,7 @@ class AuthUser(BaseModel):
     id: int
     email: str
     is_verified: bool
+    is_admin: bool
 
 
 class SessionResponse(AuthUser):
