@@ -15,7 +15,7 @@ from fastapi import (
 from fastapi.responses import JSONResponse, RedirectResponse
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.api.deps import ACCESS_COOKIE, REFRESH_COOKIE, get_current_user
+from app.api.deps import ACCESS_COOKIE, REFRESH_COOKIE, VerifiedUser, get_current_user
 from app.core.clock import utcnow
 from app.core.config import get_settings
 from app.core.db import get_db
@@ -26,6 +26,7 @@ from app.schemas.auth import (
     ForgotPasswordRequest,
     LoginRequest,
     MessageResponse,
+    ProfileUpdate,
     ResetPasswordRequest,
     ResetTokenRequest,
     SessionResponse,
@@ -35,6 +36,7 @@ from app.schemas.auth import (
 from app.services import auth as auth_service
 from app.services import google_auth as google_service
 from app.services import password_reset as reset_service
+from app.services import profile as profile_service
 from app.services import sessions as session_service
 from app.services.email import (
     EmailSender,
@@ -100,6 +102,7 @@ def _set_session_cookies(
         email=session.user.email,
         is_verified=session.user.is_verified,
         is_admin=session.user.is_admin,
+        display_name=session.user.display_name,
         access_token=access_token,
     )
 
@@ -196,6 +199,14 @@ async def logout(response: Response, db: DbSession, refresh_cookie: RefreshCooki
 async def me(user: Annotated[User, Depends(get_current_user)]) -> AuthUser:
     """The signed-in student; `is_verified` is false until the email link is clicked."""
     return AuthUser.model_validate(user)
+
+
+@router.patch("/me", response_model=AuthUser, responses={403: {"description": "Not verified"}})
+async def update_me(body: ProfileUpdate, user: VerifiedUser, db: DbSession) -> AuthUser:
+    """#14: save the display name from the Profile page (blank clears it)."""
+    return AuthUser.model_validate(
+        await profile_service.set_display_name(db, user, body.display_name)
+    )
 
 
 @router.post(
