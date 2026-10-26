@@ -269,12 +269,14 @@ Wave 3 notifications, feedback/report capture, admin RBAC + A1–A4, A9–A11 �
   `organisation_invites`, `app_settings` (key/value), `audit_log` (entity, action, JSON diff),
   `conversations`/`messages` (JSON sources), `assistant_daily_usage`, `knowledge_chunks` (JSON embedding).
 - **Implemented so far (migrations on develop):** `users`, `email_tokens`, `login_attempts`,
-  `refresh_tokens` (#5), `emergency_contacts`, `consulates`, `schools`; `student_profiles` in the
-  #132 MR. Profile answers are all nullable (saved one screen at a time) plus `onboarding_step` /
-  `onboarding_completed_at`.
+  `refresh_tokens` (#5), `emergency_contacts`, `consulates`, `schools` (+ audit columns),
+  `student_profiles` (all answers nullable, saved one screen at a time, plus `onboarding_step` /
+  `onboarding_completed_at`), `places`, `tasks`, `task_schools`, `task_dependencies` (#107).
+  In open MRs: `student_task_states` (#138), `emergency_contacts.school_id` (#151),
+  `user_document_ticks` (#154).
 - MariaDB/InnoDB will not drop an index that a foreign key needs, so a downgrade drops the table
-  rather than `drop_index` first. (`5a1e789e95f2` still does `drop_index` before `email_tokens`; fix
-  it in a bugfix.)
+  rather than `drop_index` first. `test_mysql_downgrade_never_drops_an_index_a_foreign_key_needs`
+  enforces this (#152, !40 fixes the two old migrations that broke it).
 
 TechSpec field list (for reference; names follow the ERD above when they disagree):
 
@@ -413,48 +415,45 @@ as built: `emergency_contacts` (#130) uses `section` (the API field) instead of 
 `slug` and `sort_order`; `consulates` (#131) adds `city` and `last_verified_at`. Each MR updates
 its own ERD box.
 
-## 11. Current status (23 Oct 2026, `develop` @ b93c92d; version 0.1.0, no release yet)
+## 11. Current status (25 Oct 2026, `develop` @ b5d1117; version 0.1.0, no release yet)
 
 - **Backend API on develop** (`/api/v1`): `health`; auth `signup | login | refresh | logout |
   me | resend-verification | verify-email | forgot-password | reset-password/check |
-  reset-password` (#127, #136, #9); `emergency` (#130/#131); `schools` (seeded: DAL, SMU, MSVU,
-  NSCC, Other); `onboarding` GET/PATCH + `onboarding/complete` (#132).
-- **Auth:** short-lived access JWT (15 min) + rotating refresh token (`refresh_tokens`), both
-  HttpOnly cookies; Remember me = 30-day refresh, otherwise a browser-session cookie. Argon2
-  hashes; lockout from `login_attempts`. Settings: `SECRET_KEY` (required outside local/test),
-  `COOKIE_SECURE`, `FRONTEND_URL`, `SMTP_*` (no `SMTP_HOST` → emails skipped with a warning).
-  Routes take `CurrentUser` (`app/api/deps.py`: `access_token` cookie or Bearer header, else 401).
-  Tests sign in for real with the `signed_in` fixture; `client` swaps in a fake mail `outbox`.
-  The 422 handler in `main.py` strips the rejected `input` (never echo passwords back).
-  App routes (anything but auth) take `VerifiedUser`, which also answers 403 until the email is
-  verified; the web app sends unverified students to `/check-email`.
-- **Google sign-in** (#10, branch `feature/task-10/google-signup`): server-side OAuth code flow with
-  PKCE. `GET /api/v1/auth/google/start?origin=login|signup&remember_me=` → Google →
-  `GET /api/v1/auth/google/callback` sets the normal session cookies and 302s to `/check-email`
-  until the account is activated (new Google accounts are created unverified and emailed a link),
-  then `/onboarding` (new account) or `/checklist`, or back with `?google_error=`. Needs
-  `GOOGLE_CLIENT_ID/SECRET`; redirect URI defaults to `{FRONTEND_URL}/api/v1/auth/google/callback`.
-  Linking an unverified password account drops its password and sessions (pre-registration
-  hijack guard) and sends a fresh activation link.
-- **Migration chain:** users → email_tokens/login_attempts → emergency_contacts → consulates →
-  schools → refresh_tokens → `e2a7c5b19d44` student_profiles (head). `tests/test_migrations.py`
-  runs the whole chain up and down on SQLite, so a second head fails CI; base new migrations on
-  the current head.
-- **Emergency:** `school`, `home_country`, `consulate` are still null (not yet read from the
-  signed-in student's profile); consulate seed deliberately empty until Q13.
-- **Frontend:** auth screens (latest wireframes, forgot/reset password), onboarding wired to the
-  real API (`httpOnboardingApi.js`, #129), Emergency page (offline) with consulate section, checklist
-  home (#17) with Add a task (#139) and the personal task page (#140), Profile menu. In
-  `src/api/index.js` the mock flag switches auth, emergency and onboarding; **the checklist is
-  always the mock** until the backend serves the contract in `src/api/httpChecklistApi.js`.
-- **In progress:** #107 (task model + loader) and #138 (checklist API) are Daryl's, building
-  toward `httpChecklistApi.js`. Remote branches: `feature/issue-14/profile-page`,
-  `feature/task-10/google-signup`, `feature/task-113/schools-admin-ui`.
+  reset-password` plus Google `auth/google/start | callback` (#127, #136, #9, #10); `emergency`
+  (#130/#131); `schools` (seeded DAL, SMU, MSVU, NSCC, Other); `onboarding` GET/PATCH +
+  `onboarding/complete` (#132). Task library tables and loader (#107) with 19 seeded,
+  unverified tasks (no addresses, phones or source links; `places` empty until Q13).
+- **Auth:** short-lived access JWT (15 min) + rotating refresh token, both HttpOnly cookies;
+  Remember me = 30-day refresh. `app/api/deps.py`: `CurrentUser` (401), `VerifiedUser` (also 403
+  until the email is verified; used by every app route except auth), and on the #151 branch
+  `OptionalUser` (None for a missing/bad/expired token, for pages that work signed out). Tests
+  sign in with the `signed_in` fixture (sign up, verify via the fake `outbox`, log in);
+  `tests.helpers.complete_onboarding` finishes onboarding (on the #151 branch).
+- **Google sign-in** (#10): server-side OAuth code flow with PKCE; new Google accounts start
+  unverified and get an activation link. Needs `GOOGLE_CLIENT_ID/SECRET`.
+- **Open MRs (Daryl), merge in this order:** !31 #138 checklist API (`GET /checklist`, status
+  PATCH with `unlocked`, personal tasks create/read/status) → !39 #151 emergency page follows
+  the student's school (campus rows; only Dal's corroborated numbers seeded) and home country
+  (consulate) → !42 #154 task page `GET /checklist/tasks/{id}` + document ticks. !41 #153
+  personal task edit/delete is stacked on !31; !40 #152 migration downgrade fix targets develop.
+  Once !31 is in, the frontend checklist reads the backend when `VITE_USE_MOCK_API=false`.
+- **Migration chain:** … student_profiles `e2a7c5b19d44` → task library `a4d8e6f2b1c7` → schools
+  audit `d8d0d54cf4f5` (head on develop) → student_task_states `b9c3f7d2e815` (!31) →
+  emergency school_id `c7e1a9b4d302` (!39) → user_document_ticks `e5b2d8f3a614` (!42).
+  `tests/test_migrations.py` runs the chain up and down on SQLite, so a second head fails CI.
+- **Frontend on develop:** auth (wireframes, forgot/reset, Google), onboarding on the real API,
+  Profile "Edit my answers" (#14), Emergency page (offline) with consulate section, checklist home
+  (#17) with Add a task (#139), task details page with status selector, Mark done/Undo, document
+  ticks and Start guided application (#141), personal task page with edit/delete, admin Schools
+  pages (#113, mock). `src/api/index.js`: auth, emergency, onboarding follow the mock flag; the
+  checklist does too once !31 merges; `schoolsAdminApi` is always the mock.
+- **TDD evidence:** `docs/tdd.md` lists every red/green cycle; add yours when your MR merges.
 - **Incident 21 Oct:** `feature/task-127/signup_backend` was merged into `main` by mistake and
   reverted (`0cf2d46`). Features target `develop` only; `main` still has no release tag.
-- **Ownership:** auth (#4/#5/#6/#9/#10/#127/#136) Kabilan; schools (#113) and the #16 story
-  Ifeyinwa; frontend checklist/tasks (#17, #21, #139–#141) and emergency UI Sabrina; onboarding UI
-  Kanika; Daryl #2, #130–#132, #107, #138.
+- **Ownership:** auth (#4/#5/#6/#9/#10/#127/#136) Kabilan; schools (#113), #16 story and
+  `is_admin` exposure (#145) Ifeyinwa; frontend checklist/tasks (#17, #21, #139–#141) and
+  emergency UI Sabrina; onboarding UI, profile (#14) and design theme (#143) Kanika; Daryl #2,
+  #107, #130–#132, #138, #151–#154. Real task content (#108) and the VM deploy are still open.
 
 ## 12. Grading rubric (CSCI 5308 F26) — how the project is judged
 
