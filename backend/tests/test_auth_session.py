@@ -184,7 +184,7 @@ async def test_me_accepts_the_bearer_access_token(client: AsyncClient) -> None:
     )
 
     assert response.status_code == 200
-    assert set(response.json()) == {"id", "email", "is_verified", "is_admin"}
+    assert set(response.json()) == {"id", "email", "is_verified", "is_admin", "display_name"}
     assert response.json()["is_admin"] is False
 
 
