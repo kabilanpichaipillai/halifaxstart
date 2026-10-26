@@ -95,7 +95,7 @@ describe('HTTP auth API (backend contract)', () => {
 
   it('signs up, verifies and resends against the documented paths', async () => {
     const fetchMock = mockFetch(respond(201, { email: 'a@dal.ca', is_verified: false }));
-    await signUp({ email: 'a@dal.ca', password: 'abcd1234' });
+    await signUp({ email: 'a@dal.ca', password: 'abcd1234', confirmPassword: 'abcd1234' });
     fetchMock.mockResolvedValue(respond(200, { email: 'a@dal.ca', is_verified: true }));
     await verifyEmail('token123');
     fetchMock.mockResolvedValue(new Response(null, { status: 202 }));
@@ -103,7 +103,10 @@ describe('HTTP auth API (backend contract)', () => {
 
     const calls = fetchMock.mock.calls.map(([url, options]) => [url, JSON.parse(options.body)]);
     expect(calls).toEqual([
-      ['/api/v1/auth/signup', { email: 'a@dal.ca', password: 'abcd1234' }],
+      [
+        '/api/v1/auth/signup',
+        { email: 'a@dal.ca', password: 'abcd1234', confirmPassword: 'abcd1234' },
+      ],
       ['/api/v1/auth/verify-email', { token: 'token123' }],
       ['/api/v1/auth/resend-verification', { email: 'a@dal.ca' }],
     ]);
