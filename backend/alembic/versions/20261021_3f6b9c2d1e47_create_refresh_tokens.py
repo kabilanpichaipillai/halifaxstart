@@ -34,5 +34,6 @@ def upgrade() -> None:
 
 
 def downgrade() -> None:
-    op.drop_index(op.f('ix_refresh_tokens_user_id'), table_name='refresh_tokens')
+    # Drop the table only: InnoDB refuses to drop ix_refresh_tokens_user_id on its own while the
+    # user_id foreign key needs it (error 1553). Dropping the table removes the index too (#152).
     op.drop_table('refresh_tokens')
