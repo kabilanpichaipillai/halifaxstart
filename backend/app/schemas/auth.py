@@ -130,6 +130,9 @@ class AuthUser(BaseModel):
     id: int
     email: str
     is_verified: bool
+    is_admin: bool
+    # #14: optional, set only from the Profile page; the checklist greets the student with it.
+    display_name: str | None = None
 
 
 class SessionResponse(AuthUser):
@@ -141,3 +144,27 @@ class SessionResponse(AuthUser):
 
 class MessageResponse(BaseModel):
     message: str
+
+
+DISPLAY_NAME_MAX_LENGTH = 100  # users.display_name is VARCHAR(100)
+
+
+class ProfileUpdate(BaseModel):
+    """#14 Profile page. Only the display name is editable here; email stays read-only."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    display_name: str | None
+
+    @field_validator("display_name")
+    @classmethod
+    def tidy_display_name(cls, value: str | None) -> str | None:
+        """Trimmed; blank clears it. The limit is checked after trimming."""
+        value = (value or "").strip() or None
+        if value is not None and len(value) > DISPLAY_NAME_MAX_LENGTH:
+            raise PydanticCustomError(
+                "display_name_too_long",
+                "Display name must be at most {max_length} characters.",
+                {"max_length": DISPLAY_NAME_MAX_LENGTH},
+            )
+        return value

@@ -141,6 +141,12 @@ onboarding, Log out, Notification settings and Emergency numbers sit under the r
   group, struck through.
 - Ticking a row updates the bar at once, saves, then reloads the list so unlocks show. Unticking
   puts back the previous status. Ticking a locked task is allowed, with a warning.
+- Tapping a locked, unfinished task asks first (#20, p. 24): "Open a bank account is locked",
+  "Finish this task first:" with a list of the prerequisites, each a link to its task, and "It
+  unlocks once it is Done or Applied. You can still open it now and change its status." **Open anyway**
+  opens the task; **Cancel** or Escape stays on the checklist with focus back on the row. Once the
+  last prerequisite is Done or Applied the task opens straight away; unticking it asks again.
+  Ctrl/Cmd-click still opens a new tab. Prerequisites the student can't see never lock a task.
 - A student who hasn't finished onboarding gets "Start the questions" instead of the list.
 - Tapping a row opens its task page: `/tasks/<id>` (#18) or `/tasks/personal/<id>` (#21).
 - The mock (`src/api/mockChecklistApi.js`) builds the list from the onboarding answers and the

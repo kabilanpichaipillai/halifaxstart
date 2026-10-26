@@ -1463,6 +1463,27 @@ body {
   font-size: 0.9375rem;
 }
 
+.dialog__text {
+  margin: 0;
+}
+
+.dialog__text + .dialog__text,
+.locked-dialog__list + .dialog__text {
+  margin-top: 12px;
+}
+
+/* #20: the prerequisites to finish, one link per line, easy to tap on a phone. */
+.locked-dialog__list {
+  margin: 8px 0 0;
+  padding-left: 20px;
+  color: var(--color-text);
+  font-weight: 600;
+}
+
+.locked-dialog__list li {
+  padding: 2px 0;
+}
+
 .dialog__form {
   display: flex;
   flex-direction: column;
