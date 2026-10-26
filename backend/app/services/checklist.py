@@ -13,6 +13,7 @@ from app.schemas.checklist import (
     ChecklistOut,
     PersonalTaskCreate,
     PersonalTaskOut,
+    PersonalTaskUpdate,
     StatusResult,
     TaskRef,
     TaskStatus,
@@ -184,8 +185,7 @@ async def _own_personal_task(db: AsyncSession, user: User, task_id: int) -> Stud
     return state
 
 
-async def get_personal_task(db: AsyncSession, user: User, task_id: int) -> PersonalTaskOut:
-    state = await _own_personal_task(db, user, task_id)
+def _personal_out(state: StudentTaskState) -> PersonalTaskOut:
     return PersonalTaskOut(
         id=state.id,
         title=state.custom_title or "",
@@ -193,6 +193,28 @@ async def get_personal_task(db: AsyncSession, user: User, task_id: int) -> Perso
         notes=state.notes,
         status=state.status,
     )
+
+
+async def get_personal_task(db: AsyncSession, user: User, task_id: int) -> PersonalTaskOut:
+    return _personal_out(await _own_personal_task(db, user, task_id))
+
+
+async def update_personal_task(
+    db: AsyncSession, user: User, task_id: int, data: PersonalTaskUpdate
+) -> PersonalTaskOut:
+    """#21: replaces title, due date and notes; the status stays as it is."""
+    state = await _own_personal_task(db, user, task_id)
+    state.custom_title = data.title
+    state.due_date = data.due_date
+    state.notes = data.notes
+    await db.commit()
+    return _personal_out(state)
+
+
+async def delete_personal_task(db: AsyncSession, user: User, task_id: int) -> None:
+    """#21: removed for good (personal tasks have no history to keep)."""
+    await db.delete(await _own_personal_task(db, user, task_id))
+    await db.commit()
 
 
 async def update_personal_task_status(

@@ -11,6 +11,7 @@ from app.schemas.checklist import (
     ChecklistOut,
     PersonalTaskCreate,
     PersonalTaskOut,
+    PersonalTaskUpdate,
     StatusResult,
     StatusUpdate,
 )
@@ -65,3 +66,17 @@ async def update_personal_task_status(
     task_id: int, body: StatusUpdate, user: VerifiedUser, db: Db
 ) -> StatusResult:
     return await _http_errors(service.update_personal_task_status(db, user, task_id, body.status))
+
+
+@router.put("/personal-tasks/{task_id}", response_model=PersonalTaskOut)
+async def update_personal_task(
+    task_id: int, body: PersonalTaskUpdate, user: VerifiedUser, db: Db
+) -> PersonalTaskOut:
+    """#21: edit title, due date and notes; 404 for a task that isn't the student's."""
+    return await _http_errors(service.update_personal_task(db, user, task_id, body))
+
+
+@router.delete("/personal-tasks/{task_id}", status_code=status.HTTP_204_NO_CONTENT)
+async def delete_personal_task(task_id: int, user: VerifiedUser, db: Db) -> None:
+    """#21: delete for good; 404 for a task that isn't the student's."""
+    await _http_errors(service.delete_personal_task(db, user, task_id))

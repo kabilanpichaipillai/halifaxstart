@@ -64,6 +64,10 @@ class PersonalTaskCreate(BaseModel):
         return title
 
 
+class PersonalTaskUpdate(PersonalTaskCreate):
+    """#21 edit: the same three fields and limits as adding one; the status is left alone."""
+
+
 class PersonalTaskOut(BaseModel):
     id: int
     title: str
