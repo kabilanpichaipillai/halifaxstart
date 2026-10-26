@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { useAuth } from '../auth/AuthContext';
 
 const MENU_ITEMS = [
-  { to: '/onboarding', label: 'Edit my answers' },
+  { to: '/profile/answers', label: 'Edit my answers' },
   { to: '/settings/notifications', label: 'Reminders' },
   { to: '/emergency', label: 'Emergency contacts' },
   { to: '/account', label: 'Account' },

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link } from 'react-router-dom';
+import GoogleButton from '../components/GoogleButton';
 import GuestLayout from '../components/GuestLayout';
 import TextField from '../components/TextField';
 import { useAuth } from '../auth/AuthContext';
@@ -16,7 +17,6 @@ function submitErrorMessage(error) {
 }
 
 export default function LoginPage() {
-  const navigate = useNavigate();
   const { logIn } = useAuth();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -131,13 +131,7 @@ export default function LoginPage() {
       <p className="divider" aria-hidden="true">
         or
       </p>
-      <button
-        type="button"
-        className="button button--secondary"
-        onClick={() => navigate('/auth/google')}
-      >
-        Continue with Google
-      </button>
+      <GoogleButton origin="login" rememberMe={rememberMe} />
     </GuestLayout>
   );
 }

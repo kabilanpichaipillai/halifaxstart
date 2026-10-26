@@ -35,7 +35,7 @@ class ResendCooldownError(Exception):
         self.retry_after_seconds = retry_after_seconds
 
 
-async def _issue_verification_token(db: AsyncSession, user: User) -> str:
+async def issue_verification_token(db: AsyncSession, user: User) -> str:
     """Replace any earlier links with a new one and return the raw token (never stored)."""
     await db.execute(
         delete(EmailToken).where(
@@ -77,7 +77,7 @@ async def register_user(db: AsyncSession, email: str, password: str) -> tuple[Us
         await db.rollback()
         raise EmailUnavailableError from None
 
-    token = await _issue_verification_token(db, user)
+    token = await issue_verification_token(db, user)
     await db.commit()
     return user, token
 
@@ -101,7 +101,7 @@ async def resend_verification(db: AsyncSession, user: User) -> str:
             await db.rollback()
             raise ResendCooldownError(max(1, math.ceil(wait.total_seconds())))
 
-    token = await _issue_verification_token(db, user)
+    token = await issue_verification_token(db, user)
     await db.commit()
     return token
 

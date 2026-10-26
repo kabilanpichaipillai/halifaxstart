@@ -52,6 +52,33 @@ export function AuthProvider({ children }) {
     return loggedIn;
   }, [applyUser]);
 
+  // #10: the real API leaves the page for Google and never resolves; the mock resolves with
+  // { redirect_to } for its pretend account chooser. Nobody is signed in at this point.
+  const continueWithGoogle = useCallback((options) => authApi.continueWithGoogle(options), []);
+
+  // #10 (mock only): the account picked on the mock chooser, standing in for the backend callback.
+  const finishGoogleSignIn = useCallback(async (choice) => {
+    const data = await authApi.finishGoogleSignIn(choice);
+    const signedIn = toUser(data);
+    setLoggedOut(false);
+    applyUser(signedIn);
+    return { user: signedIn, isNew: Boolean(data?.is_new) };
+  }, [applyUser]);
+
+  // Ask the backend again, e.g. after the activation link was opened in another tab. A 401 means
+  // nobody is signed in any more; other errors (offline) keep the student as they were.
+  const refreshUser = useCallback(async () => {
+    try {
+      const current = toUser(await authApi.getCurrentUser());
+      applyUser(current);
+      return current;
+    } catch (error) {
+      if (error?.status !== 401) throw error;
+      applyUser(null);
+      return null;
+    }
+  }, [applyUser]);
+
   const logOut = useCallback(async () => {
     try {
       await authApi.logOut();
@@ -78,8 +105,32 @@ export function AuthProvider({ children }) {
   }, [applyUser]);
 
   const value = useMemo(
-    () => ({ user, loading, loggedOut, signUp, logIn, logOut, verifyEmail, resetPassword }),
-    [user, loading, loggedOut, signUp, logIn, logOut, verifyEmail, resetPassword],
+    () => ({
+      user,
+      loading,
+      loggedOut,
+      signUp,
+      logIn,
+      continueWithGoogle,
+      finishGoogleSignIn,
+      refreshUser,
+      logOut,
+      verifyEmail,
+      resetPassword,
+    }),
+    [
+      user,
+      loading,
+      loggedOut,
+      signUp,
+      logIn,
+      continueWithGoogle,
+      finishGoogleSignIn,
+      refreshUser,
+      logOut,
+      verifyEmail,
+      resetPassword,
+    ],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

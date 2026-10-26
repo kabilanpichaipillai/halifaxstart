@@ -9,7 +9,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.models import StudentTaskState, Task
 from app.seed.loader import load_all
 from app.services.onboarding import today_in_halifax
-from tests.helpers import log_in, sign_up
+from tests.conftest import Outbox
+from tests.helpers import log_in, sign_up, token_from, verify
 
 CHECKLIST = "/api/v1/checklist"
 PERSONAL = f"{CHECKLIST}/personal-tasks"
@@ -102,6 +103,13 @@ async def dal_upass_id(db: AsyncSession) -> int:
 
 async def test_checklist_needs_sign_in(client: AsyncClient) -> None:
     assert (await client.get(CHECKLIST)).status_code == 401
+
+
+async def test_checklist_needs_a_verified_email(client: AsyncClient) -> None:
+    await sign_up(client)
+    await log_in(client)
+
+    assert (await client.get(CHECKLIST)).status_code == 403
 
 
 async def test_checklist_needs_finished_onboarding(signed_in: AsyncClient) -> None:
@@ -367,12 +375,13 @@ async def test_personal_task_cannot_be_applied(international_smu: AsyncClient) -
     assert response.status_code == 422
 
 
-async def test_personal_tasks_are_private(international_smu: AsyncClient) -> None:
+async def test_personal_tasks_are_private(international_smu: AsyncClient, outbox: Outbox) -> None:
     created = (await add_personal(international_smu)).json()
 
-    # A second student signs in on the same client.
+    # A second student signs up, activates their account and signs in on the same client.
     international_smu.cookies.clear()
     await sign_up(international_smu, email="other@smu.ca")
+    await verify(international_smu, token_from(outbox.messages[-1]))
     await log_in(international_smu, email="other@smu.ca")
     await onboard(international_smu, "SMU", international=True)
 

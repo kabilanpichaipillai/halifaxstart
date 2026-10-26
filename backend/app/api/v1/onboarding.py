@@ -3,7 +3,7 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.api.deps import CurrentUser
+from app.api.deps import VerifiedUser
 from app.core.db import get_db
 from app.schemas.onboarding import OnboardingState, OnboardingUpdate
 from app.services import onboarding as service
@@ -19,13 +19,13 @@ def _unprocessable(error: service.InvalidAnswer) -> HTTPException:
 
 
 @router.get("", response_model=OnboardingState)
-async def get_onboarding(user: CurrentUser, db: Db) -> OnboardingState:
+async def get_onboarding(user: VerifiedUser, db: Db) -> OnboardingState:
     """#13: the student's saved answers and the screen to resume on."""
     return await service.get_onboarding(db, user)
 
 
 @router.patch("", response_model=OnboardingState)
-async def save_onboarding(body: OnboardingUpdate, user: CurrentUser, db: Db) -> OnboardingState:
+async def save_onboarding(body: OnboardingUpdate, user: VerifiedUser, db: Db) -> OnboardingState:
     """#13: saves the answers from one screen. 422 for an unknown school or country, an arrival
     date more than a year from today, or a required answer sent as null."""
     try:
@@ -35,7 +35,7 @@ async def save_onboarding(body: OnboardingUpdate, user: CurrentUser, db: Db) -> 
 
 
 @router.post("/complete", response_model=OnboardingState)
-async def complete_onboarding(user: CurrentUser, db: Db) -> OnboardingState:
+async def complete_onboarding(user: VerifiedUser, db: Db) -> OnboardingState:
     """#13: finishes onboarding; 422 while a required question has no answer."""
     try:
         return await service.complete_onboarding(db, user)

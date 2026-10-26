@@ -33,3 +33,19 @@ async def get_current_user(
 
 
 CurrentUser = Annotated[User, Depends(get_current_user)]
+
+
+async def get_verified_user(user: CurrentUser) -> User:
+    """The signed-in user, once they have opened the activation link in their email.
+
+    Unverified students may only sign in, check `/auth/me`, resend the link and log out; every
+    other screen of the app waits until the email is confirmed.
+    """
+    if not user.is_verified:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN, detail="Verify your email to continue"
+        )
+    return user
+
+
+VerifiedUser = Annotated[User, Depends(get_verified_user)]

@@ -1,7 +1,7 @@
 """create student_task_states
 
 Revision ID: b9c3f7d2e815
-Revises: a4d8e6f2b1c7
+Revises: d8d0d54cf4f5
 Create Date: 2026-10-23 15:00:00.000000
 
 """
@@ -12,7 +12,7 @@ from alembic import op
 
 
 revision: str = 'b9c3f7d2e815'
-down_revision: str | None = 'a4d8e6f2b1c7'
+down_revision: str | None = 'd8d0d54cf4f5'
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 

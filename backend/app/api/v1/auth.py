@@ -1,3 +1,4 @@
+import secrets
 from typing import Annotated
 
 from fastapi import (
@@ -6,11 +7,12 @@ from fastapi import (
     Cookie,
     Depends,
     HTTPException,
+    Query,
     Request,
     Response,
     status,
 )
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, RedirectResponse
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.deps import ACCESS_COOKIE, REFRESH_COOKIE, get_current_user
@@ -31,6 +33,7 @@ from app.schemas.auth import (
     VerifyEmailRequest,
 )
 from app.services import auth as auth_service
+from app.services import google_auth as google_service
 from app.services import password_reset as reset_service
 from app.services import sessions as session_service
 from app.services.email import (
@@ -50,6 +53,9 @@ SESSION_EXPIRED = "Session expired, please log in again"
 
 ACCESS_COOKIE_PATH = "/api"
 REFRESH_COOKIE_PATH = "/api/v1/auth"
+# Holds state, nonce and PKCE verifier between /google/start and /google/callback (#10).
+GOOGLE_FLOW_COOKIE = "google_oauth"
+GOOGLE_FLOW_COOKIE_PATH = "/api/v1/auth/google"
 
 DbSession = Annotated[AsyncSession, Depends(get_db)]
 Sender = Annotated[EmailSender, Depends(get_email_sender)]
@@ -139,7 +145,8 @@ async def signup(
 async def login(
     body: LoginRequest, request: Request, response: Response, db: DbSession
 ) -> SessionResponse:
-    """Log in with email and password. Unverified students can log in too."""
+    """Log in with email and password. Unverified students can log in too, but only to reach
+    "Check your email": other app routes answer 403 until the activation link is opened."""
     ip = request.client.host if request.client else None
     try:
         user = await session_service.authenticate(db, body.email, body.password, ip)
@@ -289,3 +296,103 @@ async def reset_password(
 
     session = await session_service.start_session(db, user, remember_me=False)
     return _set_session_cookies(response, session)
+
+
+def _clear_google_flow_cookie(response: Response) -> None:
+    response.delete_cookie(
+        GOOGLE_FLOW_COOKIE,
+        path=GOOGLE_FLOW_COOKIE_PATH,
+        httponly=True,
+        secure=get_settings().cookie_secure,
+        samesite="lax",
+    )
+
+
+@router.get(
+    "/google/start",
+    response_class=RedirectResponse,
+    status_code=status.HTTP_302_FOUND,
+    responses={302: {"description": "To Google, or back with ?google_error=unavailable"}},
+)
+async def google_start(
+    remember_me: bool = False,
+    origin: Annotated[google_service.Origin, Query()] = "login",
+) -> RedirectResponse:
+    """Continue with Google (#10): the button navigates here and we redirect to Google.
+
+    `origin` is the page the button was on, so an error comes back to that page. `remember_me`
+    comes from the Sign in checkbox; sign-up has none, so that session ends with the browser.
+    """
+    flow = google_service.new_flow(remember_me, origin)
+    try:
+        url = google_service.authorization_url(flow)
+    except google_service.GoogleUnavailableError as exc:
+        return RedirectResponse(f"/{origin}?google_error={exc.code}", status.HTTP_302_FOUND)
+
+    response = RedirectResponse(url, status.HTTP_302_FOUND)
+    # SameSite=Lax still sends it on Google's top-level redirect back to the callback.
+    response.set_cookie(
+        GOOGLE_FLOW_COOKIE,
+        google_service.encode_flow(flow),
+        max_age=int(google_service.FLOW_LIFETIME.total_seconds()),
+        path=GOOGLE_FLOW_COOKIE_PATH,
+        httponly=True,
+        secure=get_settings().cookie_secure,
+        samesite="lax",
+    )
+    return response
+
+
+@router.get(
+    "/google/callback",
+    response_class=RedirectResponse,
+    status_code=status.HTTP_302_FOUND,
+    responses={
+        302: {
+            "description": "Signed in: to /check-email until the account is activated, then "
+            "/onboarding (new account) or /checklist. Otherwise "
+            "back to /login or /signup with ?google_error=cancelled|unverified|conflict|"
+            "unavailable|failed"
+        }
+    },
+)
+async def google_callback(
+    background_tasks: BackgroundTasks,
+    db: DbSession,
+    sender: Sender,
+    code: str | None = None,
+    state: str | None = None,
+    error: str | None = None,
+    flow_cookie: Annotated[str | None, Cookie(alias=GOOGLE_FLOW_COOKIE)] = None,
+) -> RedirectResponse:
+    """Where Google sends the student back. Signs them in with the same cookies as email log in."""
+    flow = google_service.decode_flow(flow_cookie)
+    try:
+        # The state must match the cookie set by /start in this browser (stops login CSRF).
+        if flow is None or not state or not secrets.compare_digest(state, flow.state):
+            raise google_service.GoogleSignInError
+        if error == "access_denied":
+            raise google_service.GoogleCancelledError
+        if error or not code:
+            raise google_service.GoogleSignInError
+        identity = await google_service.exchange_code(code, flow)
+        user, created, token = await google_service.sign_in_with_google(db, identity)
+    except google_service.GoogleSignInError as exc:
+        origin = flow.origin if flow else "login"
+        failed = RedirectResponse(f"/{origin}?google_error={exc.code}", status.HTTP_302_FOUND)
+        _clear_google_flow_cookie(failed)
+        return failed
+
+    if token is not None:
+        background_tasks.add_task(send_verification_email, sender, user.email, token)
+    session = await session_service.start_session(db, user, flow.remember_me)
+    # Until the activation link is opened the student waits on "Check your email"; after that a
+    # new account starts onboarding and everyone else lands on the checklist.
+    if not user.is_verified:
+        target = "/check-email"
+    else:
+        target = "/onboarding" if created else "/checklist"
+    response = RedirectResponse(target, status.HTTP_302_FOUND)
+    _set_session_cookies(response, session)
+    _clear_google_flow_cookie(response)
+    return response

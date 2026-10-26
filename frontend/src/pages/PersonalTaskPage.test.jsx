@@ -2,7 +2,8 @@ import { cleanup, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { checklistApi } from '../api';
-import { logIn, logOut, SEEDED_EMAIL, SEEDED_PASSWORD, signUp } from '../api/mockAuthApi';
+import { logIn, logOut, SEEDED_EMAIL, SEEDED_PASSWORD } from '../api/mockAuthApi';
+import { signUpActivated } from '../test/signUpActivated';
 import { completeOnboarding, saveOnboardingAnswers } from '../api/mockOnboardingApi';
 import {
   addMockPersonalTask,
@@ -11,7 +12,7 @@ import {
 } from '../api/mockChecklistApi';
 import { addDays, formatShortDate } from '../checklist/rules';
 import { renderApp } from '../test/renderApp';
-import { todayInHalifax } from '../utils/dates';
+import { formatDisplayDate, todayInHalifax } from '../utils/dates';
 
 // One library task so the checklist has a normal row too.
 const LIBRARY = [
@@ -61,6 +62,312 @@ afterEach(() => {
   resetMockChecklist();
 });
 
+describe('Status selector on a personal task (#21, p. 26)', () => {
+  const optionNames = () =>
+    within(screen.getByRole('group', { name: 'Status' }))
+      .getAllByRole('radio')
+      .map((radio) => radio.closest('label').textContent);
+  const savedStatus = async (id) => (await checklistApi.getPersonalTask(id)).status;
+
+  it('offers Not started · In progress · Done, with no Applied', async () => {
+    await signInOnboarded();
+    const task = addBoots();
+    renderApp(`/tasks/personal/${task.id}`);
+    await title('Buy winter boots');
+
+    expect(optionNames()).toEqual(['Not started', 'In progress', 'Done']);
+    expect(screen.queryByRole('radio', { name: 'Applied' })).toBeNull();
+  });
+
+  it('saves the new status straight away and says so', async () => {
+    const user = userEvent.setup();
+    await signInOnboarded();
+    const task = addBoots();
+    renderApp(`/tasks/personal/${task.id}`);
+    await title('Buy winter boots');
+
+    await user.click(screen.getByRole('radio', { name: 'In progress' }));
+
+    expect(screen.getByRole('radio', { name: 'In progress' })).toBeChecked();
+    expect(await screen.findByText('Status saved: In progress.')).toBeVisible();
+    expect(await savedStatus(task.id)).toBe('in_progress');
+  });
+
+  it('shows the new status on the checklist and counts it towards progress', async () => {
+    const user = userEvent.setup();
+    await signInOnboarded();
+    const task = addBoots();
+    renderApp(`/tasks/personal/${task.id}`);
+    await title('Buy winter boots');
+
+    await user.click(screen.getByRole('radio', { name: 'Done' }));
+    await screen.findByText('Status saved: Done.');
+    await user.click(screen.getByRole('link', { name: 'Back to checklist' }));
+
+    const boots = (await screen.findByText('Buy winter boots')).closest('li');
+    expect(boots).toHaveClass('task-row--done');
+    expect(screen.getByText('1 of 2 done')).toBeInTheDocument();
+  });
+
+  it('keeps the status after logging out and back in', async () => {
+    const user = userEvent.setup();
+    await signInOnboarded();
+    const task = addBoots();
+    renderApp(`/tasks/personal/${task.id}`);
+    await title('Buy winter boots');
+    await user.click(screen.getByRole('radio', { name: 'In progress' }));
+    await screen.findByText('Status saved: In progress.');
+    cleanup();
+
+    await logOut();
+    await logIn({ email: SEEDED_EMAIL, password: SEEDED_PASSWORD, rememberMe: false });
+    renderApp(`/tasks/personal/${task.id}`);
+
+    await title('Buy winter boots');
+    expect(screen.getByRole('radio', { name: 'In progress' })).toBeChecked();
+  });
+
+  it('puts the old status back and says so when saving fails', async () => {
+    const user = userEvent.setup();
+    vi.spyOn(checklistApi, 'updatePersonalTaskStatus').mockRejectedValueOnce(
+      new TypeError('Failed to fetch'),
+    );
+    await signInOnboarded();
+    const task = addBoots();
+    renderApp(`/tasks/personal/${task.id}`);
+    await title('Buy winter boots');
+
+    await user.click(screen.getByRole('radio', { name: 'Done' }));
+
+    expect(await screen.findByText("We couldn't save that. Please try again.")).toBeVisible();
+    expect(screen.getByRole('radio', { name: 'Not started' })).toBeChecked();
+    expect(await savedStatus(task.id)).toBe('not_started');
+  });
+
+  it('has no Mark done button (not on the personal task wireframe)', async () => {
+    await signInOnboarded();
+    const task = addBoots();
+    renderApp(`/tasks/personal/${task.id}`);
+    await title('Buy winter boots');
+
+    expect(screen.queryByRole('button', { name: 'Mark done' })).toBeNull();
+  });
+});
+
+describe('Edit a personal task (#21, p. 26)', () => {
+  const editDialog = () => within(screen.getByRole('dialog', { name: 'Edit task' }));
+
+  async function openEdit(user, overrides) {
+    await signInOnboarded();
+    const task = addBoots(overrides);
+    renderApp(`/tasks/personal/${task.id}`);
+    await title('Buy winter boots');
+    await user.click(screen.getByRole('button', { name: 'Edit' }));
+    return task;
+  }
+
+  it('reopens the Add a task form, filled in with the title, date and notes', async () => {
+    const user = userEvent.setup();
+    const due = addDays(todayInHalifax(), 20);
+    await openEdit(user, { due_date: due });
+
+    const form = editDialog();
+    expect(form.getByLabelText('Title')).toHaveValue('Buy winter boots');
+    expect(form.getByLabelText('Due date (optional)')).toHaveValue(formatDisplayDate(due));
+    expect(form.getByLabelText('Notes (optional)')).toHaveValue(
+      'Check the student union sale first.',
+    );
+    expect(form.getByText('Only you can see tasks you add.')).toBeInTheDocument();
+    expect(form.getByRole('button', { name: 'Save changes' })).toBeInTheDocument();
+    expect(form.getByLabelText('Title')).toHaveFocus();
+  });
+
+  it('leaves the date empty for a task without one', async () => {
+    const user = userEvent.setup();
+    await openEdit(user, { due_date: null });
+
+    expect(editDialog().getByLabelText('Due date (optional)')).toHaveValue('');
+  });
+
+  it('saves the changes, shows them on the page and on the checklist', async () => {
+    const user = userEvent.setup();
+    const task = await openEdit(user);
+    const form = editDialog();
+
+    await user.clear(form.getByLabelText('Title'));
+    await user.type(form.getByLabelText('Title'), 'Buy snow boots');
+    await user.clear(form.getByLabelText('Due date (optional)'));
+    await user.clear(form.getByLabelText('Notes (optional)'));
+    await user.type(form.getByLabelText('Notes (optional)'), 'Size 10');
+    await user.click(form.getByRole('button', { name: 'Save changes' }));
+
+    expect(await title('Buy snow boots')).toBeInTheDocument();
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(screen.getByText('Changes saved.')).toBeVisible();
+    expect(screen.getByText('No deadline')).toBeInTheDocument();
+    expect(screen.getByText('Size 10')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Edit' })).toHaveFocus();
+    expect(await checklistApi.getPersonalTask(task.id)).toMatchObject({
+      title: 'Buy snow boots',
+      due_date: null,
+      notes: 'Size 10',
+    });
+
+    await user.click(screen.getByRole('link', { name: 'Back to checklist' }));
+    expect(await screen.findByText('Buy snow boots')).toBeInTheDocument();
+    expect(screen.queryByText('Buy winter boots')).toBeNull();
+  });
+
+  it('keeps the status when the task is edited', async () => {
+    const user = userEvent.setup();
+    const task = await openEdit(user, { status: 'in_progress' });
+
+    await user.type(editDialog().getByLabelText('Title'), '!');
+    await user.click(editDialog().getByRole('button', { name: 'Save changes' }));
+
+    expect(await title('Buy winter boots!')).toBeInTheDocument();
+    expect(screen.getByRole('radio', { name: 'In progress' })).toBeChecked();
+    expect((await checklistApi.getPersonalTask(task.id)).status).toBe('in_progress');
+  });
+
+  it('checks the form like Add a task: a title is needed', async () => {
+    const user = userEvent.setup();
+    const task = await openEdit(user);
+
+    await user.clear(editDialog().getByLabelText('Title'));
+    await user.click(editDialog().getByRole('button', { name: 'Save changes' }));
+
+    expect(editDialog().getByText('Give your task a title.')).toBeVisible();
+    expect((await checklistApi.getPersonalTask(task.id)).title).toBe('Buy winter boots');
+  });
+
+  it('Cancel and Escape close the form without saving, back on Edit', async () => {
+    const user = userEvent.setup();
+    const task = await openEdit(user);
+
+    await user.type(editDialog().getByLabelText('Title'), ' and gloves');
+    await user.click(editDialog().getByRole('button', { name: 'Cancel' }));
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Edit' })).toHaveFocus();
+
+    await user.click(screen.getByRole('button', { name: 'Edit' }));
+    expect(editDialog().getByLabelText('Title')).toHaveValue('Buy winter boots');
+    await user.keyboard('{Escape}');
+    expect(screen.queryByRole('dialog')).toBeNull();
+
+    expect(screen.getByRole('heading', { level: 1, name: 'Buy winter boots' })).toBeInTheDocument();
+    expect((await checklistApi.getPersonalTask(task.id)).title).toBe('Buy winter boots');
+  });
+
+  it('stays open with what was typed when saving fails', async () => {
+    const user = userEvent.setup();
+    vi.spyOn(checklistApi, 'updatePersonalTask').mockRejectedValueOnce(
+      new TypeError('Failed to fetch'),
+    );
+    await openEdit(user);
+
+    await user.type(editDialog().getByLabelText('Title'), '!');
+    await user.click(editDialog().getByRole('button', { name: 'Save changes' }));
+
+    expect(await editDialog().findByRole('alert')).toHaveTextContent(
+      "We couldn't save your changes. Please try again.",
+    );
+    expect(editDialog().getByLabelText('Title')).toHaveValue('Buy winter boots!');
+    expect(screen.getByRole('heading', { level: 1, name: 'Buy winter boots' })).toBeInTheDocument();
+  });
+});
+
+describe('Delete a personal task (#21, p. 26)', () => {
+  const confirmDialog = () => within(screen.getByRole('alertdialog', { name: 'Delete this task?' }));
+
+  async function openDelete(user) {
+    await signInOnboarded();
+    const task = addBoots();
+    renderApp(`/tasks/personal/${task.id}`);
+    await title('Buy winter boots');
+    await user.click(screen.getByRole('button', { name: 'Delete' }));
+    return task;
+  }
+
+  it('asks once before removing it, starting on Cancel', async () => {
+    const user = userEvent.setup();
+    const task = await openDelete(user);
+
+    expect(
+      confirmDialog().getByText(
+        '"Buy winter boots" will be removed from your checklist. You can\'t undo this.',
+      ),
+    ).toBeInTheDocument();
+    expect(confirmDialog().getByRole('button', { name: 'Cancel' })).toHaveFocus();
+    // Nothing is deleted just by opening it.
+    expect((await checklistApi.getPersonalTask(task.id)).title).toBe('Buy winter boots');
+  });
+
+  it('removes it, goes back to the checklist and says so', async () => {
+    const user = userEvent.setup();
+    const task = await openDelete(user);
+
+    await user.click(confirmDialog().getByRole('button', { name: 'Delete' }));
+
+    expect(await screen.findByText('Deleted "Buy winter boots".')).toBeVisible();
+    expect(screen.getByText(/^0 of 1 done$/)).toBeInTheDocument();
+    expect(screen.queryByText('Buy winter boots', { selector: '.task-row__title' })).toBeNull();
+    await expect(checklistApi.getPersonalTask(task.id)).rejects.toMatchObject({ status: 404 });
+  });
+
+  it('a link to the deleted task then says it can’t be found', async () => {
+    const user = userEvent.setup();
+    const task = await openDelete(user);
+    await user.click(confirmDialog().getByRole('button', { name: 'Delete' }));
+    await screen.findByText('Deleted "Buy winter boots".');
+    cleanup();
+
+    renderApp(`/tasks/personal/${task.id}`);
+
+    expect(await title("We can't find this task")).toBeInTheDocument();
+  });
+
+  it('Cancel and Escape keep the task, back on Delete', async () => {
+    const user = userEvent.setup();
+    const task = await openDelete(user);
+
+    await user.click(confirmDialog().getByRole('button', { name: 'Cancel' }));
+    expect(screen.queryByRole('alertdialog')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Delete' })).toHaveFocus();
+
+    await user.click(screen.getByRole('button', { name: 'Delete' }));
+    await user.keyboard('{Escape}');
+    expect(screen.queryByRole('alertdialog')).toBeNull();
+
+    expect((await checklistApi.getPersonalTask(task.id)).title).toBe('Buy winter boots');
+  });
+
+  it('keeps Tab inside the question', async () => {
+    const user = userEvent.setup();
+    await openDelete(user);
+
+    await user.tab();
+    expect(confirmDialog().getByRole('button', { name: 'Delete' })).toHaveFocus();
+    await user.tab();
+    expect(confirmDialog().getByRole('button', { name: 'Cancel' })).toHaveFocus();
+  });
+
+  it('stays open and says so when deleting fails', async () => {
+    const user = userEvent.setup();
+    vi.spyOn(checklistApi, 'deletePersonalTask').mockRejectedValueOnce(
+      new TypeError('Failed to fetch'),
+    );
+    const task = await openDelete(user);
+
+    await user.click(confirmDialog().getByRole('button', { name: 'Delete' }));
+
+    expect(await confirmDialog().findByRole('alert')).toHaveTextContent(
+      "We couldn't delete your task. Please try again.",
+    );
+    expect((await checklistApi.getPersonalTask(task.id)).title).toBe('Buy winter boots');
+  });
+});
+
 describe('Personal task page (#21, wireframe p. 26)', () => {
   it('opens when a personal task is tapped on the checklist', async () => {
     const user = userEvent.setup();
@@ -83,7 +390,7 @@ describe('Personal task page (#21, wireframe p. 26)', () => {
     expect(screen.getByText('Personal')).toHaveClass('tag');
     expect(screen.getByText(`Due ${formatShortDate(due, todayInHalifax())}`)).toBeInTheDocument();
     expect(screen.getByText('Only you can see this task.')).toBeInTheDocument();
-    expect(screen.getByText('Not started')).toBeInTheDocument();
+    expect(screen.getByRole('radio', { name: 'Not started' })).toBeChecked();
     const notes = screen.getByRole('region', { name: 'Notes' });
     expect(within(notes).getByText('Check the student union sale first.')).toBeInTheDocument();
   });
@@ -140,7 +447,7 @@ describe('Personal task page (#21, wireframe p. 26)', () => {
     await user.click(screen.getByText('Buy winter boots'));
 
     expect(await title('Buy winter boots')).toBeInTheDocument();
-    expect(await screen.findByText('Done')).toBeInTheDocument();
+    expect(screen.getByRole('radio', { name: 'Done' })).toBeChecked();
   });
 
   it('shows the notes typed into Add a task', async () => {
@@ -215,7 +522,7 @@ describe('Personal task page (#21, wireframe p. 26)', () => {
     await signInOnboarded();
     const task = addBoots({ title: 'My private errand', notes: 'Secret note' });
     await logOut();
-    await signUp({ email: 'friend@dal.ca', password: 'abcd1234' });
+    await signUpActivated({ email: 'friend@dal.ca' });
     renderApp(`/tasks/personal/${task.id}`);
 
     expect(await title("We can't find this task")).toBeInTheDocument();
@@ -254,13 +561,14 @@ describe('Personal task page (#21, wireframe p. 26)', () => {
     expect(await title('Buy winter boots')).toBeInTheDocument();
   });
 
-  it('leaves library tasks on the task page placeholder for now (#18)', async () => {
+  it('sends library tasks to their own task page instead (#18)', async () => {
     const user = userEvent.setup();
     await signInOnboarded();
     renderApp('/checklist');
 
     await user.click(await screen.findByText('Get a SIN'));
 
-    expect(await screen.findByRole('heading', { name: 'Task details' })).toBeInTheDocument();
+    expect(await title('Get a SIN')).toBeInTheDocument();
+    expect(screen.queryByText('Only you can see this task.')).toBeNull();
   });
 });

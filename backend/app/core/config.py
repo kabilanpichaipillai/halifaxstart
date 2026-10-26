@@ -50,6 +50,14 @@ class Settings(BaseSettings):
     # Base URL of the student web app, used to build links in emails (/verify-email?token=...).
     frontend_url: str = "http://localhost:5173"
 
+    # "Continue with Google" (#10), an OAuth web client from Google Cloud Console. Without a
+    # client id the button sends the student back with "Google sign-in isn't available".
+    google_client_id: str | None = None
+    google_client_secret: str | None = None
+    # Must match an "Authorized redirect URI" on the Google client. Defaults to the callback
+    # behind the web app's /api proxy: {frontend_url}/api/v1/auth/google/callback.
+    google_redirect_uri: str | None = None
+
     # Outgoing email. With no SMTP_HOST, emails are skipped (a warning is logged, never the link).
     smtp_host: str | None = None
     smtp_port: int = 587
@@ -67,6 +75,16 @@ class Settings(BaseSettings):
     @property
     def tz(self) -> ZoneInfo:
         return ZoneInfo(self.timezone)
+
+    @property
+    def google_enabled(self) -> bool:
+        return bool(self.google_client_id and self.google_client_secret)
+
+    @property
+    def google_callback_url(self) -> str:
+        return self.google_redirect_uri or (
+            f"{self.frontend_url.rstrip('/')}/api/v1/auth/google/callback"
+        )
 
 
 @lru_cache
