@@ -4,6 +4,7 @@ import { keepTabInside, lockPageScroll } from './dialogFocus';
 /**
  * Asks once before doing something (e.g. #21 Delete, wireframe p. 26). `onConfirm()` may throw;
  * the dialog then stays open with `errorText`. Focus starts on Cancel, the safe choice.
+ * `message` is a sentence, or elements such as paragraphs and a list of links (#20).
  */
 export default function ConfirmDialog({
   title,
@@ -58,9 +59,9 @@ export default function ConfirmDialog({
         <h2 id="confirm-dialog-heading" className="dialog__title">
           {title}
         </h2>
-        <p id="confirm-dialog-message" className="dialog__lead">
-          {message}
-        </p>
+        <div id="confirm-dialog-message" className="dialog__lead">
+          {typeof message === 'string' ? <p className="dialog__text">{message}</p> : message}
+        </div>
         {failed && (
           <p className="alert alert--error" role="alert">
             {errorText}

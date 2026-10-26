@@ -1,7 +1,14 @@
 import TaskRow from './TaskRow';
 
 /** #17: one of the four groups. The header button opens and closes it and shows the count. */
-export default function ChecklistGroup({ group, today, open, onToggleOpen, onToggleDone }) {
+export default function ChecklistGroup({
+  group,
+  today,
+  open,
+  onToggleOpen,
+  onToggleDone,
+  onOpenLocked,
+}) {
   const headingId = `checklist-group-${group.key}`;
   const listId = `${headingId}-tasks`;
   const count = group.tasks.length;
@@ -39,6 +46,7 @@ export default function ChecklistGroup({ group, today, open, onToggleOpen, onTog
                 task={task}
                 today={today}
                 onToggleDone={onToggleDone}
+                onOpenLocked={onOpenLocked}
               />
             ))}
           </ul>

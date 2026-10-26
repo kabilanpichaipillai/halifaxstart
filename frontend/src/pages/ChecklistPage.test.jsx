@@ -412,3 +412,172 @@ describe('Checklist home', () => {
     expect(group('Do now')).toBeInTheDocument();
   });
 });
+
+describe('Opening a locked task (#20, wireframe p. 24)', () => {
+  const STUDY_PERMIT = libraryTask(8, 'Get study permit ready', 'do_now', null);
+  const rowLink = (title) => within(row(title)).getByRole('link');
+  const dialog = () => screen.getByRole('alertdialog');
+
+  it('asks first, naming what to finish, instead of opening the task', async () => {
+    const user = userEvent.setup();
+    await signInOnboarded();
+    await openChecklist();
+
+    await user.click(rowLink('Open a bank account'));
+
+    const asked = screen.getByRole('alertdialog', { name: 'Open a bank account is locked' });
+    expect(within(asked).getByText('Finish this task first:')).toBeVisible();
+    expect(within(asked).getByRole('listitem')).toHaveTextContent('Get a SIN');
+    expect(asked).toHaveAccessibleDescription(
+      'Finish this task first: Get a SIN It unlocks once it is Done or Applied. ' +
+        'You can still open it now and change its status.',
+    );
+    expect(within(dialog()).getByRole('button', { name: 'Cancel' })).toHaveFocus();
+    expect(screen.getByText(/of \d+ done/)).toBeInTheDocument();
+  });
+
+  it('lists every unfinished prerequisite, each a link to its task', async () => {
+    const user = userEvent.setup();
+    const bank = { ...LIBRARY[2], depends_on: ['task-1', 'task-8'] };
+    await signInOnboarded([...LIBRARY.slice(0, 2), bank, ...LIBRARY.slice(3), STUDY_PERMIT]);
+    await openChecklist();
+
+    await user.click(rowLink('Open a bank account'));
+
+    expect(within(dialog()).getByText('Finish these tasks first:')).toBeVisible();
+    expect(within(dialog()).getByText(/once they are Done or Applied/)).toBeVisible();
+    const links = within(dialog()).getAllByRole('link');
+    expect(links.map((link) => [link.textContent, link.getAttribute('href')])).toEqual([
+      ['Get a SIN', '/tasks/1'],
+      ['Get study permit ready', '/tasks/8'],
+    ]);
+  });
+
+  it('opens the task with "Open anyway", locked banner and all', async () => {
+    const user = userEvent.setup();
+    await signInOnboarded();
+    await openChecklist();
+
+    await user.click(rowLink('Open a bank account'));
+    await user.click(within(dialog()).getByRole('button', { name: 'Open anyway' }));
+
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Open a bank account' }),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole('alertdialog')).toBeNull();
+    expect(screen.getByRole('link', { name: 'Get a SIN' })).toHaveAttribute('href', '/tasks/1');
+  });
+
+  it('opens the prerequisite when its link is tapped', async () => {
+    const user = userEvent.setup();
+    await signInOnboarded();
+    await openChecklist();
+
+    await user.click(rowLink('Open a bank account'));
+    await user.click(within(dialog()).getByRole('link', { name: 'Get a SIN' }));
+
+    expect(await screen.findByRole('heading', { level: 1, name: 'Get a SIN' })).toBeInTheDocument();
+    expect(screen.queryByRole('alertdialog')).toBeNull();
+  });
+
+  it.each([
+    ['Cancel', (user) => user.click(within(dialog()).getByRole('button', { name: 'Cancel' }))],
+    ['Escape', (user) => user.keyboard('{Escape}')],
+  ])('%s stays on the checklist and puts focus back on the row', async (_, close) => {
+    const user = userEvent.setup();
+    await signInOnboarded();
+    await openChecklist();
+
+    await user.click(rowLink('Open a bank account'));
+    await close(user);
+
+    expect(screen.queryByRole('alertdialog')).toBeNull();
+    expect(rowLink('Open a bank account')).toHaveFocus();
+    expect(screen.getByText(/of \d+ done/)).toBeInTheDocument();
+  });
+
+  it('opens a task that is not locked straight away', async () => {
+    const user = userEvent.setup();
+    await signInOnboarded();
+    await openChecklist();
+
+    await user.click(rowLink('Get a phone plan'));
+
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Get a phone plan' }),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole('alertdialog')).toBeNull();
+  });
+
+  it('stops asking as soon as the last prerequisite is done, and asks again after an untick', async () => {
+    const user = userEvent.setup();
+    await signInOnboarded();
+    await openChecklist();
+
+    await user.click(tick('Get a SIN'));
+    await vi.waitFor(() =>
+      expect(within(row('Open a bank account')).queryByText('(locked)')).toBeNull(),
+    );
+    await user.click(tick('Get a SIN'));
+    await within(row('Open a bank account')).findByText('(locked)');
+    await user.click(rowLink('Open a bank account'));
+
+    expect(dialog()).toHaveAccessibleName('Open a bank account is locked');
+  });
+
+  it('counts Applied as finished, so the task opens without asking', async () => {
+    const user = userEvent.setup();
+    const sin = { ...LIBRARY[0], details: { is_application: true } };
+    await signInOnboarded([sin, ...LIBRARY.slice(1)]);
+    await updateTaskStatus(1, 'applied');
+    await openChecklist();
+
+    await user.click(rowLink('Open a bank account'));
+
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Open a bank account' }),
+    ).toBeInTheDocument();
+  });
+
+  it("never asks about a prerequisite the student can't see", async () => {
+    const user = userEvent.setup();
+    const smuOnly = libraryTask(8, 'SMU card', 'do_now', null, { school_ids: ['SMU'] });
+    const bank = { ...LIBRARY[2], depends_on: ['task-8'] };
+    await signInOnboarded([...LIBRARY.slice(0, 2), bank, ...LIBRARY.slice(3), smuOnly]);
+    await openChecklist();
+
+    expect(within(row('Open a bank account')).queryByText('(locked)')).toBeNull();
+    await user.click(rowLink('Open a bank account'));
+
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Open a bank account' }),
+    ).toBeInTheDocument();
+  });
+
+  it('opens a locked task the student already marked done without asking', async () => {
+    const user = userEvent.setup();
+    await signInOnboarded();
+    await updateTaskStatus(3, 'done');
+    await openChecklist();
+
+    await user.click(rowLink('Open a bank account'));
+
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Open a bank account' }),
+    ).toBeInTheDocument();
+  });
+
+  it('leaves Ctrl-click (open in a new tab) to the browser', async () => {
+    const user = userEvent.setup();
+    await signInOnboarded();
+    await openChecklist();
+
+    // jsdom can't open a new tab, so stop the browser's own navigation after our handler has run.
+    rowLink('Open a bank account').addEventListener('click', (event) => event.preventDefault());
+    await user.keyboard('{Control>}');
+    await user.click(rowLink('Open a bank account'));
+    await user.keyboard('{/Control}');
+
+    expect(screen.queryByRole('alertdialog')).toBeNull();
+  });
+});
