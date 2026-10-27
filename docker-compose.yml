@@ -43,6 +43,10 @@ services:
       SMTP_STARTTLS: ${SMTP_STARTTLS:-false}
       SMTP_USERNAME: ${SMTP_USERNAME:-}
       SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      # "Continue with Google" (#10): without these the button says it isn't available.
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
+      GOOGLE_REDIRECT_URI: ${GOOGLE_REDIRECT_URI:-}
     ports:
       - "${API_HOST_PORT:-8000}:8000"
     depends_on:

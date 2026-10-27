@@ -23,6 +23,10 @@ services:
       SMTP_USERNAME: ${SMTP_USERNAME:-}
       SMTP_PASSWORD: ${SMTP_PASSWORD:-}
       EMAIL_FROM: ${EMAIL_FROM:-HfxStart <no-reply@hfxstart.local>}
+      # "Continue with Google" (#10): without these the button says it isn't available.
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
+      GOOGLE_REDIRECT_URI: ${GOOGLE_REDIRECT_URI:-}
     # Not published: the browser reaches the API through nginx on the same origin.
     expose:
       - "8000"
