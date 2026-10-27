@@ -66,7 +66,9 @@ the response; without `SMTP_HOST` they are skipped with a warning (use Mailpit l
 
 Continue with Google (#10) needs `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` from a Google Cloud
 OAuth client of type "Web application", with `{FRONTEND_URL}/api/v1/auth/google/callback` as an
-Authorized redirect URI (e.g. `http://localhost:5173/api/v1/auth/google/callback` with Vite). Only a
+Authorized redirect URI (e.g. `http://localhost:5173/api/v1/auth/google/callback` with Vite, or
+`http://localhost:8080/api/v1/auth/google/callback` with Docker Compose, which reads the two
+variables from the root `.env`, not `backend/.env`). Only a
 Google-verified email is accepted. A new Google account is created verified with no password. An
 existing account with the same email is linked; if that account was never verified, its password
 and sessions are dropped, so nobody can pre-register someone else's email and keep access.

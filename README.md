@@ -28,6 +28,8 @@ docker compose up --build
 Optional settings (ports, the course DEVINT database, real vs mock auth API) go in a root `.env`;
 see `.env.example`. The web app uses the in-browser mock auth API until the backend auth endpoints
 exist: set `VITE_USE_MOCK_API=false` and rebuild to call the real API.
+Continue with Google needs `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` in that root `.env`
+(`backend/.env` is not copied into the image); see `.env.example` for the redirect URI to register.
 
 ## Run without Docker
 
@@ -63,6 +65,35 @@ docker compose -f docker-compose.vm.yml up -d --build
 
 The app is then served on port 80 of the VM. The API container runs `alembic upgrade head` on
 start, so migrations are applied on each deploy.
+
+### Google sign-in in production
+
+Continue with Google (#10) on the VM needs `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` in the
+VM's root `.env` (never in the repo); `docker-compose.vm.yml` passes them to the API container.
+Without them the button shows "Google sign-in isn't available right now" and email sign-in still
+works.
+
+**HTTPS is required.** Google accepts plain `http://` redirect URIs only for `localhost`, and the
+VM is served over plain HTTP, so Google sign-in does not work there until the VM has a TLS
+certificate (ask course staff / CS tech support; Let's Encrypt's HTTP check cannot reach a VM that
+is only on the Dal network). Once HTTPS works:
+
+1. Set these in the VM's `.env`:
+   ```bash
+   FRONTEND_URL=https://csci5308-vm2.research.cs.dal.ca
+   CORS_ORIGINS=["https://csci5308-vm2.research.cs.dal.ca"]
+   COOKIE_SECURE=true
+   ```
+2. In Google Cloud Console, add
+   `https://csci5308-vm2.research.cs.dal.ca/api/v1/auth/google/callback` as an Authorized redirect
+   URI on the OAuth client (one client can hold both the localhost and the VM URIs).
+3. While the consent screen is in **Testing** mode, only the listed test users (up to 100) can sign
+   in; add the demo accounts there, or publish the app (`openid email profile` are non-sensitive
+   scopes).
+4. Redeploy: `docker compose -f docker-compose.vm.yml up -d --build`.
+
+The VM also needs outbound internet access, because the API exchanges the sign-in code with
+Google directly.
 
 ## Contributing
 
