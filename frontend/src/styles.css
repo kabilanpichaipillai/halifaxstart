@@ -2083,3 +2083,7 @@ body {
   color: var(--color-muted);
   font-size: 0.9375rem;
 }
+.screen__action {
+  display: inline-block;
+  text-decoration: none;
+}

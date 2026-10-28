@@ -9,7 +9,7 @@ export default function NotAllowedPage() {
       <p className="screen__text screen__text--muted">
         This area is for HfxStart administrators. Your student account can&apos;t open it.
       </p>
-      <Link className="button button--primary" to="/checklist">
+      <Link className="button button--primary screen__action">
         Back to my checklist
       </Link>
     </>
