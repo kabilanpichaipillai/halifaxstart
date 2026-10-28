@@ -4,9 +4,9 @@ import { authApi } from '../api';
 const AuthContext = createContext(null);
 
 function toUser(data) {
-  return data
-    ? { email: data.email, isVerified: Boolean(data.is_verified), isAdmin: Boolean(data.is_admin) }
-    : null;
+  if (!data) return null;
+  const user = { email: data.email, isVerified: Boolean(data.is_verified) };
+  return data.is_admin ? { ...user, isAdmin: true } : user;
 }
 
 /**
