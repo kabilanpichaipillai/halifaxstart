@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="96" height="96" role="img" aria-label="Loading">
+  <style>
+    .hx-wave { animation: hx-flow 1.2s linear infinite; }
+    .hx-tick { stroke-dasharray: 40; stroke-dashoffset: 0; animation: hx-draw 1.2s cubic-bezier(.65,0,.35,1) infinite; }
+    .hx-dot { transform-box: fill-box; transform-origin: center; animation: hx-pop 1.2s ease-out infinite; }
+    .hx-ring { transform-box: fill-box; transform-origin: center; opacity: 0; animation: hx-ping 1.2s ease-out infinite; }
+    @keyframes hx-flow { from { transform: translateX(0); } to { transform: translateX(-22px); } }
+    @keyframes hx-draw {
+      0% { stroke-dashoffset: 40; opacity: 1; }
+      25% { stroke-dashoffset: 0; opacity: 1; }
+      85% { stroke-dashoffset: 0; opacity: 1; }
+      95%, 100% { stroke-dashoffset: 0; opacity: 0; }
+    }
+    @keyframes hx-pop {
+      0%, 20% { transform: scale(0); opacity: 1; }
+      28% { transform: scale(1.25); }
+      34%, 85% { transform: scale(1); opacity: 1; }
+      95%, 100% { transform: scale(1); opacity: 0; }
+    }
+    @keyframes hx-ping {
+      0%, 30% { transform: scale(1); opacity: 0; }
+      34% { opacity: .9; }
+      60%, 100% { transform: scale(2.6); opacity: 0; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .hx-wave, .hx-tick, .hx-dot, .hx-ring { animation: none; }
+    }
+  </style>
+  <defs><clipPath id="hx-clip"><rect width="64" height="64" rx="16"/></clipPath></defs>
+  <rect width="64" height="64" rx="16" fill="#1B6A7A"/>
+  <g clip-path="url(#hx-clip)">
+    <path class="hx-wave" d="M-12 49 q5.5 -4.5 11 0 t11 0 t11 0 t11 0 t11 0 t11 0 t11 0 t11 0" fill="none" stroke="#E6F2F4" stroke-width="3" stroke-linecap="round" opacity=".55"/>
+  </g>
+  <path class="hx-tick" d="M16.5 31.5 L26.5 41.5 L43.5 22.5" fill="none" stroke="#FFFFFF" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle class="hx-ring" cx="50.5" cy="13.5" r="4.4" fill="none" stroke="#E8A33D" stroke-width="1.5"/>
+  <circle class="hx-dot" cx="50.5" cy="13.5" r="4.4" fill="#E8A33D"/>
+</svg>

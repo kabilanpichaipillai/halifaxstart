@@ -1,4 +1,5 @@
 import { Link, NavLink, Outlet } from 'react-router-dom';
+import logoUrl from '../assets/hfxstart-logo.svg';
 import VerifyEmailBanner from './VerifyEmailBanner';
 
 const NAV_ITEMS = [
@@ -8,8 +9,9 @@ const NAV_ITEMS = [
 ];
 
 /**
- * Signed-in shell: header with the pinned Emergency icon, verify banner, bottom navigation.
- * `variant="focused"` (onboarding, #13) is the full-width web layout without the bottom navigation.
+ * Signed-in shell (wireframes pp. 16, 21): header with Checklist · Ask · Profile and the pinned
+ * Emergency icon at the top right, then the verify banner. On a phone the CSS pins the same links
+ * to a bar at the bottom of the screen. `variant="focused"` (onboarding, #13) has no links.
  */
 export default function AppLayout({ variant }) {
   const focused = variant === 'focused';
@@ -17,32 +19,39 @@ export default function AppLayout({ variant }) {
     <div className={focused ? 'app app--focused' : 'app'}>
       <header className="app__header">
         <Link className="app__brand" to="/checklist">
-          HfxStart
+          <img className="app__logo" src={logoUrl} alt="HfxStart" />
         </Link>
-        <Link className="app__emergency" to="/emergency" aria-label="Emergency contacts">
-          <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
-            <path
-              d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25 11.4 11.4 0 0 0 3.6.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.57a1 1 0 0 1-.25 1z"
-              fill="currentColor"
-            />
-          </svg>
-        </Link>
+        <div className="app__header-end">
+          {!focused && (
+            <nav className="app-nav" aria-label="Main">
+              {NAV_ITEMS.map(({ to, label }) => (
+                <NavLink key={to} to={to} className="app-nav__link">
+                  {label}
+                </NavLink>
+              ))}
+            </nav>
+          )}
+          {/* #143: a NavLink so the icon fills red while the Emergency page is open. */}
+          <NavLink className="app__emergency" to="/emergency" aria-label="Emergency contacts">
+            <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+              <path
+                d="M12 3 4.5 6v5.5c0 4.6 3.2 8.4 7.5 9.5 4.3-1.1 7.5-4.9 7.5-9.5V6z"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinejoin="round"
+              />
+              <path d="M12 8v4.5" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+              <circle cx="12" cy="15.75" r="1.25" fill="currentColor" />
+            </svg>
+          </NavLink>
+        </div>
       </header>
       <VerifyEmailBanner />
 
       <main className="app__content">
         <Outlet />
       </main>
-
-      {!focused && (
-        <nav className="bottom-nav" aria-label="Main">
-          {NAV_ITEMS.map(({ to, label }) => (
-            <NavLink key={to} to={to} className="bottom-nav__link">
-              {label}
-            </NavLink>
-          ))}
-        </nav>
-      )}
     </div>
   );
 }

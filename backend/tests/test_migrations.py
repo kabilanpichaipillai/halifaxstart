@@ -14,6 +14,7 @@ from alembic.config import Config
 
 from alembic import command
 from app.core.config import get_settings
+from app.models import Base
 
 BACKEND_DIR = Path(__file__).resolve().parents[1]
 
@@ -116,3 +117,33 @@ def test_mysql_ddl_renders_for_upgrade_and_downgrade(monkeypatch: pytest.MonkeyP
     assert "DROP TABLE refresh_tokens" in down.getvalue()
     assert "DROP TABLE email_tokens" in down.getvalue()
     assert "DROP TABLE users" in down.getvalue()
+
+
+def _indexes_backing_foreign_keys() -> set[str]:
+    """Indexes whose first column has a foreign key: InnoDB needs them while the key exists."""
+    names = set()
+    for table in Base.metadata.tables.values():
+        fk_columns = {fk.parent.name for fk in table.foreign_keys}
+        for index in table.indexes:
+            if index.name and next(iter(index.columns)).name in fk_columns:
+                names.add(index.name)
+    return names
+
+
+def test_mysql_downgrade_never_drops_an_index_a_foreign_key_needs(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    # MariaDB refuses with error 1553 (SQLite doesn't care, so only the MySQL DDL shows it);
+    # a downgrade must drop the table, which removes its indexes too (#152).
+    monkeypatch.setenv("DATABASE_URL", "mysql+aiomysql://user:pw@localhost/hfxstart")
+    get_settings.cache_clear()
+    try:
+        down = io.StringIO()
+        command.downgrade(_alembic_config(down), "head:base", sql=True)
+    finally:
+        get_settings.cache_clear()
+
+    protected = _indexes_backing_foreign_keys()
+    assert "ix_email_tokens_user_id" in protected
+    dropped = {name for name in protected if f"DROP INDEX {name} " in down.getvalue()}
+    assert dropped == set()

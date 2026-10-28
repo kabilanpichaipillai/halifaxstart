@@ -58,6 +58,7 @@ export default function SignUpPage() {
       const { email } = await signUp({
         email: normalizeEmail(values.email),
         password: values.password,
+        confirmPassword: values.confirmPassword,
       });
       savePendingVerificationEmail(email);
       navigate('/check-email', { state: { email } });

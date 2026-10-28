@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
+import Loader from '../components/Loader';
 import { schoolsAdminApi } from '../api';
 
 // #113: admin list of schools (wireframe #50, "Schools").
@@ -57,7 +58,7 @@ export default function AdminSchoolsPage() {
         </Link>
       </div>
 
-      {loading && <p>Loading…</p>}
+      {loading && <Loader label="Loading schools…" />}
       {error && <p role="alert">{error}</p>}
 
       {!loading && !error && (

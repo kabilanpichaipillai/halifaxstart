@@ -3,6 +3,8 @@ import { createRoot } from 'react-dom/client';
 import { BrowserRouter } from 'react-router-dom';
 import App, { ROUTER_FUTURE_FLAGS } from './App';
 import { AuthProvider } from './auth/AuthContext';
+import '@fontsource-variable/lexend';
+import '@fontsource-variable/montserrat';
 import './styles.css';
 import { registerServiceWorker } from './serviceWorker';
 

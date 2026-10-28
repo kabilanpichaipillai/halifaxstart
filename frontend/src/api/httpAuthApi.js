@@ -3,7 +3,7 @@ import { ApiError } from './ApiError';
 /*
  * Contract expected from the FastAPI backend (#5, #6). The session lives in an HttpOnly cookie:
  * a 30-day refresh cookie with remember_me, a browser-session cookie without it.
- *   POST /api/v1/auth/signup               {email, password} -> 201 {email, is_verified}
+ *   POST /api/v1/auth/signup               {email, password, confirmPassword} -> 201 {email, is_verified}
  *        signs the student in; 409 for an email that can't be used (generic), 422 invalid input
  *   POST /api/v1/auth/login                {email, password, remember_me} -> 200 {email, is_verified}
  *        401 for any bad credentials (generic); 429 + Retry-After after 10 failures in 15 minutes
@@ -46,8 +46,8 @@ async function request(method, path, body) {
   throw new ApiError(response.status, message, retryAfter);
 }
 
-export function signUp({ email, password }) {
-  return request('POST', '/signup', { email, password });
+export function signUp({ email, password, confirmPassword }) {
+  return request('POST', '/signup', { email, password, confirmPassword });
 }
 
 export function logIn({ email, password, rememberMe }) {

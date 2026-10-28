@@ -43,6 +43,19 @@ async def get_current_user(user: OptionalUser) -> User:
 CurrentUser = Annotated[User, Depends(get_current_user)]
 
 
+async def require_admin(user: CurrentUser) -> User:
+    """Only admins get through (REQ-AUTH-006)."""
+    if not user.is_admin:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Not allowed",
+        )
+    return user
+
+
+AdminUser = Annotated[User, Depends(require_admin)]
+
+
 async def get_verified_user(user: CurrentUser) -> User:
     """The signed-in user, once they have opened the activation link in their email.
 

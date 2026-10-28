@@ -141,6 +141,12 @@ onboarding, Log out, Notification settings and Emergency numbers sit under the r
   group, struck through.
 - Ticking a row updates the bar at once, saves, then reloads the list so unlocks show. Unticking
   puts back the previous status. Ticking a locked task is allowed, with a warning.
+- Tapping a locked, unfinished task asks first (#20, p. 24): "Open a bank account is locked",
+  "Finish this task first:" with a list of the prerequisites, each a link to its task, and "It
+  unlocks once it is Done or Applied. You can still open it now and change its status." **Open anyway**
+  opens the task; **Cancel** or Escape stays on the checklist with focus back on the row. Once the
+  last prerequisite is Done or Applied the task opens straight away; unticking it asks again.
+  Ctrl/Cmd-click still opens a new tab. Prerequisites the student can't see never lock a task.
 - A student who hasn't finished onboarding gets "Start the questions" instead of the list.
 - Tapping a row opens its task page: `/tasks/<id>` (#18) or `/tasks/personal/<id>` (#21).
 - The mock (`src/api/mockChecklistApi.js`) builds the list from the onboarding answers and the
@@ -259,7 +265,7 @@ the backend (30-day refresh cookie with `remember_me`, browser-session cookie wi
 
 | Endpoint | Success | Errors |
 |---|---|---|
-| `POST /api/v1/auth/signup` `{email, password}` | `201 {email, is_verified}` (lowercased), signs in | `409` email can't be used (generic), `422` invalid |
+| `POST /api/v1/auth/signup` `{email, password, confirmPassword}` | `201 {email, is_verified}` (lowercased), signs in | `409` email can't be used (generic), `422` invalid |
 | `POST /api/v1/auth/login` `{email, password, remember_me}` | `200 {email, is_verified}` | `401` generic, `429` + `Retry-After` after 10 failures in 15 min |
 | `POST /api/v1/auth/refresh` | `200 {email, is_verified}`, replaces the refresh cookie | `401` session expired or logged out |
 | `POST /api/v1/auth/logout` | `204`, clears the cookies | |
