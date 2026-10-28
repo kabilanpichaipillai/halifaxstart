@@ -54,17 +54,20 @@ and never committed.
 | MySQL `CSCI5308_2_PRODUCTION` (user `CSCI5308_2_PRODUCTION_USER`) | `db-5308.cs.dal.ca:3306` | the deployed app on the VM |
 | VM (user `student`) | `csci5308-vm2.research.cs.dal.ca` | shared deployment |
 
-Deploy on the VM (Docker and Docker Compose required there):
+Deploy a tagged release on the VM by following **[docs/deploy-vm.md](docs/deploy-vm.md)**: a
+step-by-step runbook (checks, getting the release, the `.env` file, start, smoke test, updates and
+troubleshooting). In short:
 
 ```bash
 git clone https://git.cs.dal.ca/courses/2026-fall/csci-5308/group02.git && cd group02
-git switch main                                # deploy tagged releases only
-cp .env.example .env                           # set DATABASE_URL to the PRODUCTION database
-docker compose -f docker-compose.vm.yml up -d --build
+git switch --detach v0.2.0                     # deploy tagged releases only
+cp .env.example .env                           # fill in as described in docs/deploy-vm.md
+docker compose -f docker-compose.vm.yml --profile mail-catcher up -d --build
 ```
 
-The app is then served on port 80 of the VM. The API container runs `alembic upgrade head` on
-start, so migrations are applied on each deploy.
+The app is then served on port 80 of the VM. The API container runs `alembic upgrade head` and
+loads the seed data on start. For the demo the VM uses the DEVINT database and the optional
+Mailpit mail catcher (port 8025) for activation emails.
 
 ### Google sign-in in production
 
