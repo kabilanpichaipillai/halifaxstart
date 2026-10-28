@@ -10,7 +10,7 @@ from app.models import StudentTaskState, Task
 from app.seed.loader import load_all
 from app.services.onboarding import today_in_halifax
 from tests.conftest import Outbox
-from tests.helpers import log_in, sign_up, token_from, verify
+from tests.helpers import complete_onboarding, log_in, sign_up, token_from, verify
 
 CHECKLIST = "/api/v1/checklist"
 PERSONAL = f"{CHECKLIST}/personal-tasks"
@@ -41,18 +41,9 @@ async def seeded(db: AsyncSession) -> None:
 async def onboard(
     client: AsyncClient, school: str, international: bool, arrival: date | None = None
 ) -> None:
-    schools = {s["short_name"]: s["id"] for s in (await client.get("/api/v1/schools")).json()}
-    answers = {
-        "school_id": schools[school],
-        "arrival_date": (arrival or today_in_halifax()).isoformat(),
-        "home_country": "IN" if international else "CA",
-        "is_international": international,
-    }
-    response = await client.patch(
-        "/api/v1/onboarding", json={"answers": answers, "current_step": "international"}
+    await complete_onboarding(
+        client, school, international, "IN" if international else "CA", arrival
     )
-    assert response.status_code == 200
-    assert (await client.post("/api/v1/onboarding/complete")).status_code == 200
 
 
 async def checklist(client: AsyncClient) -> dict[str, Any]:

@@ -1,7 +1,7 @@
 import { Navigate, Route, Routes } from 'react-router-dom';
 import { USE_MOCK_API } from './api';
 import { MOCK_GOOGLE_PATH } from './api/mockAuthApi';
-import { GuestOnly, RequireAuth } from './auth/RouteGuards';
+import { GuestOnly, RequireAdmin, RequireAuth } from './auth/RouteGuards';
 import MockGooglePage from './pages/MockGooglePage';
 import AppLayout from './components/AppLayout';
 import SignUpPage from './pages/SignUpPage';
@@ -22,6 +22,7 @@ import AdminLayout from './components/AdminLayout';
 import AdminSchoolFormPage from './pages/AdminSchoolFormPage';
 import PersonalTaskPage from './pages/PersonalTaskPage';
 import TaskPage from './pages/TaskPage';
+import NotAllowedPage from './pages/NotAllowedPage';
 
 // Opt in to React Router v7 behaviour now so the upgrade is a no-op.
 export const ROUTER_FUTURE_FLAGS = { v7_startTransition: true, v7_relativeSplatPath: true };
@@ -53,6 +54,7 @@ export default function App() {
           <Route path="/onboarding/:step?" element={<OnboardingPage />} />
         </Route>
         <Route element={<AppLayout />}>
+          <Route path="/admin/not-allowed" element={<NotAllowedPage />} />
           <Route path="/checklist" element={<ChecklistPage />} />
           <Route path="/tasks/personal/:taskId" element={<PersonalTaskPage />} />
           <Route path="/tasks/:taskId" element={<TaskPage />} />
@@ -88,6 +90,9 @@ export default function App() {
           />
         </Route>
                 {/* #113: the is_admin check is not enforced yet, so any signed-in user can open this. */}
+              </Route>
+
+      <Route element={<RequireAdmin />}>
         <Route element={<AdminLayout />}>
           <Route path="/admin/schools" element={<AdminSchoolsPage />} />
           <Route path="/admin/schools/new" element={<AdminSchoolFormPage />} />

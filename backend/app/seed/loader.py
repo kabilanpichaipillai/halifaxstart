@@ -60,8 +60,19 @@ async def load_schools(db: AsyncSession) -> int:
 
 
 async def load_emergency_contacts(db: AsyncSession) -> int:
-    """#63: the Halifax-wide numbers. Campus rows come with schools (#126)."""
-    return await upsert(db, EmergencyContact, "slug", read_seed("emergency_contacts.json"))
+    """#63: Halifax-wide numbers (no `school`) and campus rows keyed by school short name.
+
+    Only campus numbers corroborated by the team are seeded, unverified until an admin checks
+    them (A10); the other schools' rows wait for the content owner (Q13).
+    """
+    schools = {school.short_name: school.id for school in await db.scalars(select(School))}
+    rows = []
+    for row in read_seed("emergency_contacts.json"):
+        code = row.pop("school", None)
+        if code is not None and code not in schools:
+            raise SeedError(f"{row['slug']} names unknown school {code}")
+        rows.append(row | {"school_id": schools.get(code)})
+    return await upsert(db, EmergencyContact, "slug", rows)
 
 
 async def load_consulates(db: AsyncSession) -> int:
