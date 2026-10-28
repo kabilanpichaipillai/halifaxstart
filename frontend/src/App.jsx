@@ -21,6 +21,7 @@ import AdminLayout from './components/AdminLayout';
 import AdminSchoolFormPage from './pages/AdminSchoolFormPage';
 import PersonalTaskPage from './pages/PersonalTaskPage';
 import TaskPage from './pages/TaskPage';
+import NotAllowedPage from './pages/NotAllowedPage';
 
 // Opt in to React Router v7 behaviour now so the upgrade is a no-op.
 export const ROUTER_FUTURE_FLAGS = { v7_startTransition: true, v7_relativeSplatPath: true };
@@ -51,6 +52,7 @@ export default function App() {
           <Route path="/onboarding/:step?" element={<OnboardingPage />} />
         </Route>
         <Route element={<AppLayout />}>
+          <Route path="/admin/not-allowed" element={<NotAllowedPage />} />
           <Route path="/checklist" element={<ChecklistPage />} />
           <Route path="/tasks/personal/:taskId" element={<PersonalTaskPage />} />
           <Route path="/tasks/:taskId" element={<TaskPage />} />
