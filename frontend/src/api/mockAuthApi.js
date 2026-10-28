@@ -105,7 +105,9 @@ function saveAccounts(accounts) {
 }
 
 function toUser(email, account) {
-  return { email, is_verified: Boolean(account?.isVerified), is_admin: Boolean(account?.isAdmin) };
+  const user = { email, is_verified: Boolean(account?.isVerified) };
+  // The real backend always sends is_admin; the mock adds it only for admins.
+  return account?.isAdmin ? { ...user, is_admin: true } : user;
 }
 
 function startSession(email, rememberMe) {
