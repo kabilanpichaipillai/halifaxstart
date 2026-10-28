@@ -3,7 +3,7 @@ from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models import Consulate, EmergencyContact
-from app.seed.loader import load_all, upsert
+from app.seed.loader import load_all, read_seed, upsert
 from app.services.emergency import get_emergency_info
 
 INDIA = {
@@ -61,7 +61,8 @@ async def test_seed_is_idempotent(db: AsyncSession) -> None:
     await load_all(db)
     await load_all(db)
 
-    assert await db.scalar(select(func.count()).select_from(EmergencyContact)) == 4
+    count = await db.scalar(select(func.count()).select_from(EmergencyContact))
+    assert count == len(read_seed("emergency_contacts.json"))
 
 
 async def test_upsert_updates_consulates_by_country_code(db: AsyncSession) -> None:

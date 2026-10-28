@@ -1,5 +1,5 @@
 import re
-from datetime import timedelta
+from datetime import date, timedelta
 
 from httpx import AsyncClient, Response
 from sqlalchemy import select
@@ -7,6 +7,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models import EmailToken, LoginAttempt
 from app.services.email import OutgoingEmail
+from app.services.onboarding import today_in_halifax
 
 VALID_PASSWORD = "maple2026"
 
@@ -89,3 +90,25 @@ async def age_login_attempts(db: AsyncSession, by: timedelta) -> None:
     for attempt in await db.scalars(select(LoginAttempt)):
         attempt.attempted_at -= by
     await db.commit()
+
+
+async def complete_onboarding(
+    client: AsyncClient,
+    school: str,
+    international: bool,
+    home_country: str = "CA",
+    arrival: date | None = None,
+) -> None:
+    """Answer and finish the five onboarding questions for the signed-in student (#13)."""
+    schools = {s["short_name"]: s["id"] for s in (await client.get("/api/v1/schools")).json()}
+    answers = {
+        "school_id": schools[school],
+        "arrival_date": (arrival or today_in_halifax()).isoformat(),
+        "home_country": home_country,
+        "is_international": international,
+    }
+    response = await client.patch(
+        "/api/v1/onboarding", json={"answers": answers, "current_step": "international"}
+    )
+    assert response.status_code == 200, response.text
+    assert (await client.post("/api/v1/onboarding/complete")).status_code == 200
