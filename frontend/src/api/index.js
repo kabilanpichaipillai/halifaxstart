@@ -7,6 +7,7 @@ import * as mockOnboardingApi from './mockOnboardingApi';
 import * as httpChecklistApi from './httpChecklistApi';
 import * as mockChecklistApi from './mockChecklistApi';
 import * as mockSchoolsAdminApi from './mockSchoolsAdminApi';
+import * as mockGuideApi from './mockGuideApi';
 
 // The in-browser mocks are the default; set VITE_USE_MOCK_API=false to use the FastAPI backend.
 export const USE_MOCK_API = import.meta.env.VITE_USE_MOCK_API !== 'false';
@@ -19,5 +20,7 @@ export const onboardingApi = useMock ? mockOnboardingApi : httpOnboardingApi;
 export const checklistApi = useMock ? mockChecklistApi : httpChecklistApi;
 // #113: the admin Schools endpoints don't exist on the backend yet, so this is always the mock for now.
 export const schoolsAdminApi = mockSchoolsAdminApi;
+// #24: the guide endpoints (#23) don't exist on the backend yet; the planned contract is in mockGuideApi.js.
+export const guideApi = mockGuideApi;
 export { ApiError } from './ApiError';
 export { RESEND_COOLDOWN_SECONDS } from './constants';

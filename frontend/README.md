@@ -246,8 +246,7 @@ PRD, Q14):
 - Mock content is in `MOCK_TASK_DETAILS` (`src/api/mockTaskLibrary.js`) and `src/api/mockPlaces.js`:
   placeholders (example.org links, 555 numbers) until verified (Q13).
 - **Start guided application** shows only when the task has a guide (`has_guide`; in the mock,
-  only SIN), under Where to go. It opens `/tasks/<id>/guide`, a placeholder until the guide is
-  built (#23, #24, p. 30).
+  only SIN), under Where to go. It opens the guide at `/tasks/<id>/guide` (see SIN guide below).
 - Not yet: the "Start this before your SIN?" dialog on page 24 (a saved-with-warning message for
   now).
 - Backend contract (see `src/api/httpChecklistApi.js`): `GET /api/v1/checklist/tasks/{id}` → `200`
@@ -256,6 +255,41 @@ PRD, Q14):
   `404` when it doesn't exist or doesn't apply.
   `PATCH /api/v1/checklist/tasks/{id}/documents` `{document, ticked}` → `200 {id, ticked_documents}`
   (stored in `user_document_ticks`), `404` as above, `422` when the document isn't on the task.
+
+## SIN guide (#24)
+
+**Start guided application** on the SIN task opens `/tasks/1/guide`: six steps, one per screen,
+in the focused layout (no bottom navigation, Emergency icon kept), wireframes pp. 30–35.
+
+1. **Info:** what a SIN is, that applying is free, and the student's SIN deadline.
+2. **Question:** "Do you have your study permit with the work condition?" **Yes** carries on.
+   **Not yet** pauses the guide: "Contact your international student office" with a link,
+   **Change my answer** and **Back to the task**. The SIN status doesn't change.
+3. **Question:** apply online or in person (each choice explains itself).
+4. **Checklist:** Study permit, Passport, Proof of enrolment, plus "Digital copies of each, under
+   5 MB each" on the online path. Ticks are saved with the guide.
+5. **Link out:** online opens the official Service Canada application in a new tab; in person
+   shows the Service Canada office, phone and today's hours (until the visit pack, #55).
+   The button says **I've applied**.
+6. **Info:** "You'll get a confirmation letter. We've marked this Applied…", with a green banner
+   naming what just unlocked (Open a bank account, File your taxes) and a link to the first one.
+
+- Every step has **Back** (off on step 1), **Next** (off until a question is answered) and **Save
+  and finish later**, which saves and returns to the task. The guide reopens on the saved step.
+- Every step shows "Source: … · Last checked …". Wording, links and dates in
+  `src/guides/sinGuide.js` are placeholders until the content owner writes them (#24, Q13).
+- The guide never has a text box, and the API only accepts the guide's own choices (`422`
+  otherwise), so a SIN number can never be typed or stored (CLAUDE.md §8).
+- The rules (`src/guides/flow.js`) are enforced by the API as the server will: a student with no
+  study permit can't save the later steps or finish (`409`), so they can never reach step 5.
+- Finishing goes through the normal status update, so SIN becomes **Applied** and the tasks that
+  depend on it unlock at once (#20).
+- The guide API is always the in-browser mock (`src/api/mockGuideApi.js`) until the backend has
+  guided applications (#23). Its planned contract is at the top of that file:
+  `GET /api/v1/checklist/tasks/{id}/guide`, `PUT …/guide` `{step, answers}`,
+  `PATCH …/guide/items` `{item, ticked}`, `POST …/guide/finish` → `{status, unlocked}`.
+  With `VITE_USE_MOCK_API=false` the rest of the app uses the backend, but finishing the guide
+  still only updates the mock.
 
 ## Backend
 

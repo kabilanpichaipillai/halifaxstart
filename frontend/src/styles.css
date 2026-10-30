@@ -2083,3 +2083,159 @@ body {
   color: var(--color-muted);
   font-size: 0.9375rem;
 }
+
+/* #24 SIN guide (wireframes pp. 30–35): one step at a time in the focused (onboarding) column. */
+.guide {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.guide__progress {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+/* The onboarding bar grows to fill a row; in this column it keeps its own height instead. */
+.guide__progress .onboarding-progress__track {
+  flex: none;
+}
+
+.guide__progress-text {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  color: var(--color-muted);
+  font-size: 0.875rem;
+}
+
+.guide__name {
+  color: var(--color-text);
+  font-weight: 600;
+}
+
+.guide__title {
+  margin: 0;
+}
+
+.guide__title:focus {
+  outline: none;
+}
+
+.guide__text {
+  margin: 0;
+}
+
+.guide__option {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.guide__option-label {
+  font-weight: 600;
+}
+
+.guide__option-description {
+  color: var(--color-muted);
+  font-size: 0.875rem;
+}
+
+.guide .option-cards {
+  margin: 4px 0 0;
+}
+
+.guide__checklist {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.guide__checklist-item {
+  display: flex;
+  width: 100%;
+  border-bottom: 1px solid var(--color-divider);
+}
+
+.guide__place {
+  padding: 16px;
+  border: 1px solid var(--color-divider);
+  border-radius: var(--radius-input);
+  background: var(--color-surface);
+}
+
+.guide__place-name {
+  margin: 0 0 4px;
+  font-weight: 600;
+}
+
+.guide__place-line {
+  margin: 2px 0 0;
+}
+
+.guide__note,
+.guide__source {
+  margin: 0;
+  color: var(--color-muted);
+  font-size: 0.875rem;
+}
+
+.guide__finished {
+  margin-bottom: 4px;
+  font-weight: 600;
+}
+
+.guide__inline-button {
+  width: auto;
+  align-self: flex-start;
+}
+
+/* Phones: Back and Next share a row, "Save and finish later" sits under them. */
+.guide__actions {
+  display: grid;
+  grid-template-areas:
+    'back next'
+    'later later';
+  grid-template-columns: 1fr 1fr;
+  gap: 8px 12px;
+  margin-top: 8px;
+  padding-top: 16px;
+  border-top: 1px solid var(--color-divider);
+}
+
+.guide__actions > :first-child {
+  grid-area: back;
+}
+
+.guide__actions > .guide__later {
+  grid-area: later;
+}
+
+.guide__actions > :last-child {
+  grid-area: next;
+}
+
+/* The paused and finished screens: their buttons side by side, wrapping on a narrow phone. */
+.guide__actions--end {
+  display: flex;
+  flex-wrap: wrap;
+}
+
+.guide__actions--end > .button {
+  width: auto;
+}
+
+@media (min-width: 768px) {
+  .guide__actions:not(.guide__actions--end) {
+    grid-template-areas: 'back later next';
+    grid-template-columns: auto 1fr auto;
+    align-items: center;
+  }
+
+  .guide__actions:not(.guide__actions--end) .button {
+    width: auto;
+    min-width: 112px;
+  }
+}

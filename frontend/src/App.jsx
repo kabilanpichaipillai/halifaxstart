@@ -21,6 +21,7 @@ import AdminLayout from './components/AdminLayout';
 import AdminSchoolFormPage from './pages/AdminSchoolFormPage';
 import PersonalTaskPage from './pages/PersonalTaskPage';
 import TaskPage from './pages/TaskPage';
+import GuidePage from './pages/guide/GuidePage';
 
 // Opt in to React Router v7 behaviour now so the upgrade is a no-op.
 export const ROUTER_FUTURE_FLAGS = { v7_startTransition: true, v7_relativeSplatPath: true };
@@ -49,20 +50,13 @@ export default function App() {
       <Route element={<RequireAuth />}>
         <Route element={<AppLayout variant="focused" />}>
           <Route path="/onboarding/:step?" element={<OnboardingPage />} />
+          {/* #24: the guide is one step at a time with no bottom navigation (wireframes pp. 30–35). */}
+          <Route path="/tasks/:taskId/guide/*" element={<GuidePage />} />
         </Route>
         <Route element={<AppLayout />}>
           <Route path="/checklist" element={<ChecklistPage />} />
           <Route path="/tasks/personal/:taskId" element={<PersonalTaskPage />} />
           <Route path="/tasks/:taskId" element={<TaskPage />} />
-          <Route
-            path="/tasks/:taskId/guide/*"
-            element={
-              <ComingSoonPage
-                title="Guided application"
-                description="The step-by-step guide is coming soon (#23, #24)."
-              />
-            }
-          />
           <Route
             path="/ask"
             element={<ComingSoonPage title="Ask" description="The assistant is coming soon (#57)." />}
