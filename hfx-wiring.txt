@@ -1,0 +1,139 @@
+== FRONTEND CALLS ==
+frontend/src/api/httpAuthApi.js:6: *   POST /api/v1/auth/signup               {email, password, confirmPassword} -> 201 {email, is_verified}
+frontend/src/api/httpAuthApi.js:8: *   POST /api/v1/auth/login                {email, password, remember_me} -> 200 {email, is_verified}
+frontend/src/api/httpAuthApi.js:10: *   POST /api/v1/auth/refresh              -> 200 {email, is_verified}, rotates the refresh cookie
+frontend/src/api/httpAuthApi.js:12: *   POST /api/v1/auth/logout               -> 204, clears the session cookies
+frontend/src/api/httpAuthApi.js:13: *   GET  /api/v1/auth/me                   -> 200 {email, is_verified}, 401 when not signed in
+frontend/src/api/httpAuthApi.js:14: *   POST /api/v1/auth/verify-email         {token} -> 200 {email, is_verified: true}
+frontend/src/api/httpAuthApi.js:16: *   POST /api/v1/auth/resend-verification  {email} -> 202
+frontend/src/api/httpAuthApi.js:18: *   POST /api/v1/auth/forgot-password      {email} -> 202, whether or not the email has an account
+frontend/src/api/httpAuthApi.js:20: *   POST /api/v1/auth/reset-password/check {token} -> 204 while the link can still be used
+frontend/src/api/httpAuthApi.js:22: *   POST /api/v1/auth/reset-password       {token, password} -> 200 {email, is_verified}
+frontend/src/api/httpAuthApi.js:25: *   GET  /api/v1/auth/google/start?origin=login|signup&remember_me=bool   (#10, a page navigation)
+frontend/src/api/httpAuthApi.js:26: *        -> 302 to Google. Google returns to /api/v1/auth/google/callback, which sets the same
+frontend/src/api/httpAuthApi.js:31: *   App routes other than auth (e.g. /api/v1/onboarding) answer 403 until the account is activated.
+frontend/src/api/httpAuthApi.js:34:  const response = await fetch(`/api/v1/auth${path}`, {
+frontend/src/api/httpAuthApi.js:68:  window.location.assign(`/api/v1/auth/google/start?${query}`);
+frontend/src/api/httpAuthApi.test.js:47:      url: '/api/v1/auth/login',
+frontend/src/api/httpAuthApi.test.js:79:    expect(request).toMatchObject({ url: '/api/v1/auth/me', method: 'GET', credentials: 'include' });
+frontend/src/api/httpAuthApi.test.js:93:    expect(sentRequest(fetchMock)).toMatchObject({ url: '/api/v1/auth/logout', method: 'POST' });
+frontend/src/api/httpAuthApi.test.js:107:        '/api/v1/auth/signup',
+frontend/src/api/httpAuthApi.test.js:110:      ['/api/v1/auth/verify-email', { token: 'token123' }],
+frontend/src/api/httpAuthApi.test.js:111:      ['/api/v1/auth/resend-verification', { email: 'a@dal.ca' }],
+frontend/src/api/httpAuthApi.test.js:128:      ['/api/v1/auth/forgot-password', { email: 'a@dal.ca' }],
+frontend/src/api/httpAuthApi.test.js:129:      ['/api/v1/auth/reset-password/check', { token: 'token123' }],
+frontend/src/api/httpAuthApi.test.js:130:      ['/api/v1/auth/reset-password', { token: 'token123', password: 'newpass99' }],
+frontend/src/api/httpAuthApi.test.js:148:    expect(assign).toHaveBeenCalledWith('/api/v1/auth/google/start?origin=login&remember_me=true');
+frontend/src/api/httpChecklistApi.js:5: *   GET /api/v1/checklist -> 200 {
+frontend/src/api/httpChecklistApi.js:19: *   PATCH /api/v1/checklist/tasks/{id}           {status} -> 200 {id, status, unlocked: [{id, title}]}
+frontend/src/api/httpChecklistApi.js:20: *   PATCH /api/v1/checklist/personal-tasks/{id}  {status} -> 200 {id, status, unlocked: []}
+frontend/src/api/httpChecklistApi.js:26: *   POST /api/v1/checklist/personal-tasks  {title, due_date: "YYYY-MM-DD" | null, notes}
+frontend/src/api/httpChecklistApi.js:33: *   GET /api/v1/checklist/tasks/{id}
+frontend/src/api/httpChecklistApi.js:43: *   PATCH /api/v1/checklist/tasks/{id}/documents  {document: string, ticked: boolean}
+frontend/src/api/httpChecklistApi.js:49: *   GET /api/v1/checklist/personal-tasks/{id}
+frontend/src/api/httpChecklistApi.js:54: *   PUT    /api/v1/checklist/personal-tasks/{id}  {title, due_date: "YYYY-MM-DD" | null, notes}
+frontend/src/api/httpChecklistApi.js:56: *   DELETE /api/v1/checklist/personal-tasks/{id}  -> 204, removed for good.
+frontend/src/api/httpChecklistApi.js:74:  return request('/api/v1/checklist', { method: 'GET' });
+frontend/src/api/httpChecklistApi.js:78:  return patchStatus(`/api/v1/checklist/tasks/${taskId}`, status);
+frontend/src/api/httpChecklistApi.js:82:  return patchStatus(`/api/v1/checklist/personal-tasks/${personalTaskId}`, status);
+frontend/src/api/httpChecklistApi.js:86:  return request(`/api/v1/checklist/tasks/${taskId}`, { method: 'GET' });
+frontend/src/api/httpChecklistApi.js:90:  return request(`/api/v1/checklist/tasks/${taskId}/documents`, {
+frontend/src/api/httpChecklistApi.js:98:  return request(`/api/v1/checklist/personal-tasks/${personalTaskId}`, { method: 'GET' });
+frontend/src/api/httpChecklistApi.js:102:  return request(`/api/v1/checklist/personal-tasks/${personalTaskId}`, {
+frontend/src/api/httpChecklistApi.js:110:  await request(`/api/v1/checklist/personal-tasks/${personalTaskId}`, { method: 'DELETE' });
+frontend/src/api/httpChecklistApi.js:114:  return request('/api/v1/checklist/personal-tasks', {
+frontend/src/api/httpChecklistApi.test.js:27:  it('GETs /api/v1/checklist with cookies', async () => {
+frontend/src/api/httpChecklistApi.test.js:33:    expect(fetchMock).toHaveBeenCalledWith('/api/v1/checklist', {
+frontend/src/api/httpChecklistApi.test.js:55:    expect(fetchMock).toHaveBeenNthCalledWith(1, '/api/v1/checklist/tasks/5', options);
+frontend/src/api/httpChecklistApi.test.js:56:    expect(fetchMock).toHaveBeenNthCalledWith(2, '/api/v1/checklist/personal-tasks/2', options);
+frontend/src/api/httpChecklistApi.test.js:67:    expect(fetchMock).toHaveBeenCalledWith('/api/v1/checklist/personal-tasks', {
+frontend/src/api/httpChecklistApi.test.js:98:    expect(fetchMock).toHaveBeenCalledWith('/api/v1/checklist/tasks/1', {
+frontend/src/api/httpChecklistApi.test.js:116:    expect(fetchMock).toHaveBeenCalledWith('/api/v1/checklist/tasks/1/documents', {
+frontend/src/api/httpChecklistApi.test.js:135:    expect(fetchMock).toHaveBeenNthCalledWith(1, '/api/v1/checklist/personal-tasks/3', {
+frontend/src/api/httpChecklistApi.test.js:141:    expect(fetchMock).toHaveBeenNthCalledWith(2, '/api/v1/checklist/personal-tasks/3', {
+frontend/src/api/httpChecklistApi.test.js:159:    expect(fetchMock).toHaveBeenCalledWith('/api/v1/checklist/personal-tasks/3', {
+frontend/src/api/httpEmergencyApi.js:6: *   GET /api/v1/emergency -> 200 {
+frontend/src/api/httpEmergencyApi.js:17:  const response = await fetch('/api/v1/emergency', { method: 'GET', credentials: 'include' });
+frontend/src/api/httpEmergencyApi.test.js:17:  it('GETs /api/v1/emergency with cookies so campus rows follow the school', async () => {
+frontend/src/api/httpEmergencyApi.test.js:23:    expect(fetchMock).toHaveBeenCalledWith('/api/v1/emergency', {
+frontend/src/api/httpOnboardingApi.js:6: *   GET   /api/v1/schools              -> 200 [{id, short_name, name}]  (public; ids are integers)
+frontend/src/api/httpOnboardingApi.js:7: *   GET   /api/v1/onboarding           -> 200 {answers, current_step, completed}; 401 signed out
+frontend/src/api/httpOnboardingApi.js:8: *   PATCH /api/v1/onboarding           {answers: {...one screen's fields}, current_step} -> 200 state
+frontend/src/api/httpOnboardingApi.js:11: *   POST  /api/v1/onboarding/complete  -> 200 {..., completed: true}; 422 while an answer is missing
+frontend/src/api/httpOnboardingApi.js:24:  trace(`→ ${method} /api/v1${path}`, body ?? '');
+frontend/src/api/httpOnboardingApi.js:25:  const response = await fetch(`/api/v1${path}`, {
+frontend/src/api/httpOnboardingApi.js:33:  trace(`← ${response.status} ${method} /api/v1${path}`, data);
+frontend/src/api/httpOnboardingApi.test.js:30:  it('GETs the school list from /api/v1/schools', async () => {
+frontend/src/api/httpOnboardingApi.test.js:36:    expect(fetchMock).toHaveBeenCalledWith('/api/v1/schools', {
+frontend/src/api/httpOnboardingApi.test.js:73:    expect(fetchMock).toHaveBeenCalledWith('/api/v1/onboarding', {
+frontend/src/api/httpOnboardingApi.test.js:97:    expect(fetchMock.mock.calls[0][0]).toBe('/api/v1/onboarding/complete');
+
+== WHICH API IS USED ==
+12:export const USE_MOCK_API = import.meta.env.VITE_USE_MOCK_API !== 'false';
+13:const useMock = USE_MOCK_API;
+15:export const authApi = useMock ? mockAuthApi : httpAuthApi;
+16:export const emergencyApi = useMock ? mockEmergencyApi : httpEmergencyApi;
+17:export const onboardingApi = useMock ? mockOnboardingApi : httpOnboardingApi;
+19:export const checklistApi = useMock ? mockChecklistApi : httpChecklistApi;
+21:export const schoolsAdminApi = mockSchoolsAdminApi;
+
+== BACKEND ROUTES ==
+backend/app/api/v1/auth.py:48:router = APIRouter(prefix="/auth", tags=["auth"])
+backend/app/api/v1/auth.py:116:@router.post(
+backend/app/api/v1/auth.py:141:@router.post(
+backend/app/api/v1/auth.py:170:@router.post(
+backend/app/api/v1/auth.py:190:@router.post("/logout", status_code=status.HTTP_204_NO_CONTENT)
+backend/app/api/v1/auth.py:198:@router.get("/me", response_model=AuthUser, responses={401: {"description": "Not signed in"}})
+backend/app/api/v1/auth.py:204:@router.patch("/me", response_model=AuthUser, responses={403: {"description": "Not verified"}})
+backend/app/api/v1/auth.py:212:@router.post(
+backend/app/api/v1/auth.py:244:@router.post(
+backend/app/api/v1/auth.py:258:@router.post(
+backend/app/api/v1/auth.py:277:@router.post(
+backend/app/api/v1/auth.py:290:@router.post(
+backend/app/api/v1/auth.py:323:@router.get(
+backend/app/api/v1/auth.py:358:@router.get(
+backend/app/api/v1/checklist.py:20:router = APIRouter(prefix="/checklist", tags=["checklist"])
+backend/app/api/v1/checklist.py:39:@router.get("", response_model=ChecklistOut, responses={409: {"description": "Onboarding"}})
+backend/app/api/v1/checklist.py:45:@router.patch("/tasks/{task_id}", response_model=StatusResult)
+backend/app/api/v1/checklist.py:53:@router.post("/personal-tasks", response_model=ChecklistItem, status_code=status.HTTP_201_CREATED)
+backend/app/api/v1/checklist.py:59:@router.get("/personal-tasks/{task_id}", response_model=PersonalTaskOut)
+backend/app/api/v1/checklist.py:64:@router.patch("/personal-tasks/{task_id}", response_model=StatusResult)
+backend/app/api/v1/checklist.py:71:@router.put("/personal-tasks/{task_id}", response_model=PersonalTaskOut)
+backend/app/api/v1/checklist.py:79:@router.delete("/personal-tasks/{task_id}", status_code=status.HTTP_204_NO_CONTENT)
+backend/app/api/v1/health.py:7:router = APIRouter(tags=["health"])
+backend/app/api/v1/health.py:15:@router.get("/health", response_model=HealthResponse)
+backend/app/api/v1/onboarding.py:11:router = APIRouter(prefix="/onboarding", tags=["onboarding"])
+backend/app/api/v1/onboarding.py:21:@router.get("", response_model=OnboardingState)
+backend/app/api/v1/onboarding.py:27:@router.patch("", response_model=OnboardingState)
+backend/app/api/v1/onboarding.py:37:@router.post("/complete", response_model=OnboardingState)
+backend/app/api/v1/__init__.py:5:api_router = APIRouter(prefix="/api/v1")
+backend/app/api/v1/schools.py:10:router = APIRouter(tags=["schools"])
+backend/app/api/v1/schools.py:13:@router.get("/schools", response_model=list[SchoolOut])
+backend/app/api/v1/admin.py:14:router = APIRouter(prefix="/admin", tags=["admin"])
+backend/app/api/v1/admin.py:17:@router.post(
+backend/app/api/v1/emergency.py:11:router = APIRouter(tags=["emergency"])
+backend/app/api/v1/emergency.py:14:@router.get("/emergency", response_model=EmergencyResponse)
+
+== TABLES ==
+backend/app/models/login_attempt.py:10:    __tablename__ = "login_attempts"
+backend/app/models/user.py:11:    __tablename__ = "users"
+backend/app/models/task.py:29:    __tablename__ = "tasks"
+backend/app/models/place.py:14:    __tablename__ = "places"
+backend/app/models/schools.py:10:    __tablename__ = "schools"
+Binary file backend/app/models/__pycache__/refresh_token.cpython-315.pyc matches
+Binary file backend/app/models/__pycache__/login_attempt.cpython-315.pyc matches
+Binary file backend/app/models/__pycache__/email_token.cpython-315.pyc matches
+Binary file backend/app/models/__pycache__/schools.cpython-315.pyc matches
+Binary file backend/app/models/__pycache__/student_task_state.cpython-315.pyc matches
+Binary file backend/app/models/__pycache__/task.cpython-315.pyc matches
+Binary file backend/app/models/__pycache__/student_profile.cpython-315.pyc matches
+Binary file backend/app/models/__pycache__/consulate.cpython-315.pyc matches
+Binary file backend/app/models/__pycache__/user.cpython-315.pyc matches
+Binary file backend/app/models/__pycache__/place.cpython-315.pyc matches
+Binary file backend/app/models/__pycache__/emergency_contact.cpython-315.pyc matches
+backend/app/models/refresh_token.py:12:    __tablename__ = "refresh_tokens"
+backend/app/models/email_token.py:10:    __tablename__ = "email_tokens"
+backend/app/models/emergency_contact.py:13:    __tablename__ = "emergency_contacts"
+backend/app/models/consulate.py:12:    __tablename__ = "consulates"
+backend/app/models/student_task_state.py:17:    __tablename__ = "student_task_states"
+backend/app/models/student_profile.py:13:    __tablename__ = "student_profiles"
