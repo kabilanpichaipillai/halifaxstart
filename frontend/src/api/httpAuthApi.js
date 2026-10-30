@@ -7,6 +7,8 @@ import { ApiError } from './ApiError';
  *        signs the student in; 409 for an email that can't be used (generic), 422 invalid input
  *   POST /api/v1/auth/login                {email, password, remember_me} -> 200 {email, is_verified}
  *        401 for any bad credentials (generic); 429 + Retry-After after 10 failures in 15 minutes
+ *   POST /api/v1/admin/login               {email, password, remember_me} -> 200 {email, is_verified, is_admin}
+ *        401 for bad credentials or a non-admin (same generic error); 429 + Retry-After as above
  *   POST /api/v1/auth/refresh              -> 200 {email, is_verified}, rotates the refresh cookie
  *        401 when the session has expired or was logged out (cookies cleared)
  *   POST /api/v1/auth/logout               -> 204, clears the session cookies
@@ -30,8 +32,8 @@ import { ApiError } from './ApiError';
  *        /<origin>?google_error=cancelled|unverified|conflict|unavailable|failed
  *   App routes other than auth (e.g. /api/v1/onboarding) answer 403 until the account is activated.
  */
-async function request(method, path, body) {
-  const response = await fetch(`/api/v1/auth${path}`, {
+async function request(method, path, body, base = '/api/v1/auth') {
+  const response = await fetch(`${base}${path}`, {
     method,
     headers: body === undefined ? undefined : { 'Content-Type': 'application/json' },
     credentials: 'include',
@@ -52,6 +54,10 @@ export function signUp({ email, password, confirmPassword }) {
 
 export function logIn({ email, password, rememberMe }) {
   return request('POST', '/login', { email, password, remember_me: rememberMe });
+}
+// #158: the dedicated admin sign-in route (REQ-AUTH-006).
+export function adminLogIn({ email, password, rememberMe }) {
+  return request('POST', '/login', { email, password, remember_me: rememberMe }, '/api/v1/admin');
 }
 
 export function logOut() {

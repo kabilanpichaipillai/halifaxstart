@@ -4,7 +4,9 @@ import { authApi } from '../api';
 const AuthContext = createContext(null);
 
 function toUser(data) {
-  return data ? { email: data.email, isVerified: Boolean(data.is_verified) } : null;
+  if (!data) return null;
+  const user = { email: data.email, isVerified: Boolean(data.is_verified) };
+  return data.is_admin ? { ...user, isAdmin: true } : user;
 }
 
 /**
@@ -47,6 +49,13 @@ export function AuthProvider({ children }) {
 
   const logIn = useCallback(async (credentials) => {
     const loggedIn = toUser(await authApi.logIn(credentials));
+    setLoggedOut(false);
+    applyUser(loggedIn);
+    return loggedIn;
+  }, [applyUser]);
+    // #158: the admin sign-in page uses the dedicated admin route.
+  const adminLogIn = useCallback(async (credentials) => {
+    const loggedIn = toUser(await authApi.adminLogIn(credentials));
     setLoggedOut(false);
     applyUser(loggedIn);
     return loggedIn;
@@ -111,6 +120,7 @@ export function AuthProvider({ children }) {
       loggedOut,
       signUp,
       logIn,
+      adminLogIn,
       continueWithGoogle,
       finishGoogleSignIn,
       refreshUser,
@@ -124,6 +134,7 @@ export function AuthProvider({ children }) {
       loggedOut,
       signUp,
       logIn,
+      adminLogIn,
       continueWithGoogle,
       finishGoogleSignIn,
       refreshUser,

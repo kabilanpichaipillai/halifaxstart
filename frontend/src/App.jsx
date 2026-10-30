@@ -7,6 +7,7 @@ import AppLayout from './components/AppLayout';
 import SignUpPage from './pages/SignUpPage';
 import CheckEmailPage from './pages/CheckEmailPage';
 import LoginPage from './pages/LoginPage';
+import AdminSignInPage from './pages/AdminSignInPage';
 import VerifyEmailPage from './pages/VerifyEmailPage';
 import ForgotPasswordPage from './pages/ForgotPasswordPage';
 import ResetPasswordPage from './pages/ResetPasswordPage';
@@ -32,6 +33,7 @@ export default function App() {
       <Route path="/signup" element={<SignUpPage />} />
       <Route path="/check-email" element={<CheckEmailPage />} />
       <Route path="/verify-email" element={<VerifyEmailPage />} />
+      <Route path="/admin/login" element={<AdminSignInPage />} />
       <Route element={<GuestOnly />}>
         <Route path="/login" element={<LoginPage />} />
       </Route>
