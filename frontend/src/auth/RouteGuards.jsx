@@ -38,3 +38,22 @@ export function GuestOnly() {
   if (user) return <Navigate to={location.state?.from ?? '/checklist'} replace />;
   return <Outlet />;
 }
+/**
+ * Admin screens (REQ-AUTH-006). Signed out goes to the admin sign-in; a signed-in student sees
+ * "Not allowed"; only an admin gets through. The server still refuses students (403), so this
+ * guard is the friendly side of the rule.
+ */
+export function RequireAdmin() {
+  const { user, loading } = useAuth();
+
+  if (loading) {
+    return (
+      <main className="screen screen--center">
+        <Loader />
+      </main>
+    );
+  }
+  if (!user) return <Navigate to="/admin/login" replace />;
+  if (!user.isAdmin) return <Navigate to="/admin/not-allowed" replace />;
+  return <Outlet />;
+}
