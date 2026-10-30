@@ -2,6 +2,7 @@ import { ApiError } from './ApiError';
 import { isValidEmail, isValidPassword, normalizeEmail } from '../validation/signup';
 import { readStorage, removeStorage, writeStorage } from '../utils/storage';
 import {
+  DISPLAY_NAME_MAX_LENGTH,
   LOCKOUT_MINUTES,
   LOGIN_ATTEMPT_LIMIT,
   LOGIN_ATTEMPT_WINDOW_MINUTES,
@@ -105,7 +106,9 @@ function saveAccounts(accounts) {
 }
 
 function toUser(email, account) {
-  const user = { email, is_verified: Boolean(account?.isVerified) };
+  let user = { email, is_verified: Boolean(account?.isVerified) };
+  // Like is_admin below, display_name is only added when there is one.
+  if (account?.displayName) user = { ...user, display_name: account.displayName };
   // The real backend always sends is_admin; the mock adds it only for admins.
   return account?.isAdmin ? { ...user, is_admin: true } : user;
 }
@@ -247,6 +250,23 @@ export async function logOut() {
   await simulateLatency();
   endSession();
   return null;
+}
+
+/** #155: saves the display name (trimmed; blank clears it; 100 characters max). */
+export async function updateProfile({ displayName }) {
+  await simulateLatency();
+  const email = currentSessionEmail();
+  const accounts = await loadAccounts();
+  const account = email ? accounts[email] : null;
+  if (!account) throw new ApiError(401, 'Not signed in');
+  if (!account.isVerified) throw new ApiError(403, 'Verify your email to continue');
+  const name = (displayName ?? '').trim() || null;
+  if (name && name.length > DISPLAY_NAME_MAX_LENGTH) {
+    throw new ApiError(422, `Display name must be at most ${DISPLAY_NAME_MAX_LENGTH} characters.`);
+  }
+  accounts[email] = { ...account, displayName: name };
+  saveAccounts(accounts);
+  return toUser(email, accounts[email]);
 }
 
 export async function getCurrentUser() {
