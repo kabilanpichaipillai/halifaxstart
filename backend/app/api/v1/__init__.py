@@ -1,6 +1,6 @@
 from fastapi import APIRouter
 
-from app.api.v1 import admin, auth, checklist, emergency, health, onboarding, schools
+from app.api.v1 import admin, auth, checklist, emergency, health, onboarding, schools, task_page
 
 api_router = APIRouter(prefix="/api/v1")
 api_router.include_router(admin.router)
@@ -10,3 +10,4 @@ api_router.include_router(emergency.router)
 api_router.include_router(schools.router)
 api_router.include_router(onboarding.router)
 api_router.include_router(checklist.router)
+api_router.include_router(task_page.router)

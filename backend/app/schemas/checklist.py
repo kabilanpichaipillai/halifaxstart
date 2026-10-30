@@ -1,7 +1,7 @@
 from datetime import date
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, StrictBool, field_validator
 
 # #21 status selector. "applied" is only accepted on application tasks.
 TaskStatus = Literal["not_started", "in_progress", "applied", "done"]
@@ -74,3 +74,55 @@ class PersonalTaskOut(BaseModel):
     due_date: date | None
     notes: str | None
     status: TaskStatus
+
+
+class OfficialLink(BaseModel):
+    label: str
+    url: str
+
+
+class OpeningHours(BaseModel):
+    opens: str
+    closes: str
+
+
+class HolidayClosure(BaseModel):
+    date: date
+    name: str
+
+
+class PlaceOut(BaseModel):
+    """The office block on the task page; office details live on the Place (Q10)."""
+
+    name: str
+    address: str | None
+    phone: str | None
+    # mon … sun, each a list of opening periods in Halifax time; [] = closed that day.
+    operating_hours: dict[str, list[OpeningHours]]
+    holiday_closures: list[HolidayClosure]
+
+
+class TaskDetail(ChecklistItem):
+    """#18 task page: the checklist row plus the page body."""
+
+    full_description: str
+    required_documents: list[str]
+    # Only names still in required_documents, in that order.
+    ticked_documents: list[str]
+    official_links: list[OfficialLink]
+    source_url: str | None
+    # The day an admin last checked the content; null = not verified yet.
+    last_verified_at: date | None
+    # Whether "Start guided application" shows (#23).
+    has_guide: bool
+    place: PlaceOut | None
+
+
+class DocumentTick(BaseModel):
+    document: str
+    ticked: StrictBool
+
+
+class DocumentTicksOut(BaseModel):
+    id: int
+    ticked_documents: list[str]
