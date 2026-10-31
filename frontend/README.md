@@ -1,0 +1,284 @@
+# HfxStart student web app
+
+React 18 + Vite (JavaScript), mobile-first (works at 360 px wide).
+
+## Run
+
+```bash
+npm install
+npm run dev      # http://localhost:5173
+npm test         # Vitest + React Testing Library
+npm run build
+```
+
+## Accounts (#5, #6)
+
+- `/signup`: email, password, confirm password. Password needs 8+ characters with a letter and a
+  number; confirm must match. Signing up also signs the student in.
+- `/check-email`: says where the activation link went. The student cannot go further until the
+  link is opened: **I've confirmed my email** (and coming back to the tab) re-checks the account and
+  then goes to onboarding; **Resend email** is disabled for 60 s after each tap (survives a reload);
+  **Log out and use a different account**. Google sign-up lands here too.
+- `/login` (Sign in, wireframe page 5): email, password, **Remember me** (logged in for 30 days;
+  otherwise the session ends with the browser). Any bad credentials show the same "Invalid email or
+  password." After 10 failures in 15 minutes: "Too many attempts. Try again in 15 minutes." and
+  **Sign in** is disabled for that email until the lockout ends.
+- `/verify-email?token=…`: the link from the verification email (24 h, single use).
+- Signed-in screens (`/checklist`, `/ask`, `/profile`, `/onboarding`) need an activated account:
+  an unverified student is sent to `/check-email` (only `/emergency` stays open). They share a shell
+  with the Emergency icon in the header, a "Please verify your email to start using HfxStart." banner
+  with **Resend email** (seen on Emergency until the email is verified, wireframe F), and the bottom
+  navigation. **Log out** is at the bottom of the Profile menu (wireframe G). Signed-out visitors are
+  sent to `/login` and brought back afterwards.
+- `/forgot-password` (#9, wireframe page 6): "Reset your password", an email field and **Send
+  reset link**, with **Back to sign in** in the top bar. After sending, the form is replaced by
+  "If an account uses that email, we've sent a link." whether or not the email has an account (no
+  account enumeration). The mock logs the reset link to the console.
+- `/reset-password?token=…` (#9, wireframe page 7): "Choose a new password" with **New password**
+  and **Confirm new password**. The link works once and expires after 1 hour. It is checked first;
+  an expired or used link shows "This link no longer works" with a link back to Forgot password
+  instead of the form. **Save and sign in** uses the sign-up password rule, signs the student in
+  (session ends with the browser) and opens the checklist.
+- **Continue with Google** (#10) is on Sign up (above the form) and Sign in (below it). With the
+  real API it goes to `/api/v1/auth/google/start`; the backend does the Google round trip, signs
+  the student in with the same cookies as email log in (Sign in passes the Remember me choice) and
+  lands a new account on onboarding and anyone else on the checklist. Problems come back as
+  `?google_error=unverified|conflict|unavailable|failed` and show above the button;
+  `?google_error=cancelled` is a normal exit and shows nothing. A Google account is verified
+  straight away; an existing account with the same email is linked. The mock opens a stand-in
+  "Choose an account" page at `/mock-google` (two sample accounts, "Use another account", Cancel,
+  "Simulate a Google error") and only signs in once an account is picked.
+- The Ask content is a placeholder for #57.
+
+## Emergency (#63)
+
+- `/emergency` (wireframe p. 36): "If someone is in immediate danger, call 911." then five sections
+  (Emergency, Campus security, Mental health, Health, Non-emergency police). Every row is a `tel:`
+  link. Reached from the header icon on every signed-in screen and from the Profile menu; it opens
+  without signing in.
+- Campus rows (security, counselling, health centre, walk-in clinic) follow the student's school.
+  The mock guesses the school from the email domain (`@dal.ca`, `@smu.ca`, `@msvu.ca`, `@nscc.ca`;
+  `existing@example.com` is Dalhousie) until onboarding (#13) saves it.
+- Offline: the last copy is saved in localStorage and shown straight away, with "You're offline.
+  These numbers were saved on [date]." 911, 811, the crisis line and police ship with the app, so
+  they show even on a first visit with no connection. `public/sw.js` (registered in production
+  builds only; try it with `npm run build && npm run preview`) keeps the app shell cached.
+- Backend contract: `GET /api/v1/emergency` → `200 {school: {short_name, name} | null, contacts:
+  [{id, section, name, description, phone, last_verified_at}]}` (see `src/api/httpEmergencyApi.js`).
+- Mock numbers in `902-555-01xx` are placeholders (Q13); all numbers need verifying before release.
+- **Consulate (#64):** the last section shows the consulate for the student's home country (office
+  name, city, address, and Call / Email / Website rows). With no matching record it links to the
+  Government of Canada's foreign representatives directory, so it is never empty; it is hidden for
+  Canadian students. The API adds `home_country` and `consulate` to `GET /api/v1/emergency`, so the
+  consulate is saved for offline use with the rest of the page. In the mock, `existing@example.com`
+  is from India and new accounts have no home country (directory link) until onboarding (#13)
+  saves one; all consulate details in `src/api/mockConsulates.js` are placeholders.
+
+## Onboarding (#13)
+
+Five questions, one per screen at `/onboarding/<step>` (wireframes pp. 10–15), with "Question N of
+5" and a progress bar:
+
+| Step | Question | Answer |
+|---|---|---|
+| `school` | Which school are you starting at? | Radio cards; list from `getSchools()` (seeded DAL, SMU, MSVU, NSCC, Other) |
+| `program` | What will you study? | Optional text; **Skip** moves on and clears it |
+| `arrival` | When do you arrive in Halifax? | Type DD/MM/YYYY or pick from the calendar; within 12 months either side of today (Halifax time) |
+| `country` | What is your home country? | Type-ahead; must pick from the list (ISO 3166-1 alpha-2, `src/data/countries.json`) |
+| `international` | Are you an international student? | Yes / No; last button is **See my checklist** |
+
+Onboarding is laid out as a web page: the header (with the Emergency icon) spans the full width,
+the questions sit in a centred ~460px column, and there is no bottom navigation (phones get the same,
+narrower). Next stays disabled until the question is answered; Back is disabled on question 1. Each answer is
+saved when Next is clicked, so `/onboarding` resumes on the next unanswered question with earlier
+answers kept; answers not saved yet survive Back/Next. Later questions can't be opened by URL before
+earlier ones are answered. After finishing, Profile → **Edit my answers** → **Redo onboarding**
+reopens question 1 with the answers filled in.
+
+With `VITE_USE_MOCK_API=false`, `src/api/httpOnboardingApi.js` calls the backend (#129):
+`GET /api/v1/schools`, `GET`/`PATCH /api/v1/onboarding` and `POST /api/v1/onboarding/complete`. It
+maps the API's `null` answers to the empty values the screens use, and in dev mode it logs each
+request and response to the console (`console.debug`, shown at the Verbose level). In mock mode,
+`src/api/mockOnboardingApi.js` keeps the answers per student in localStorage, so resuming works in
+the same browser only. Both follow this contract:
+
+| Call | Returns |
+|---|---|
+| `getSchools()` | `[{id, short_name, name}]` |
+| `getOnboarding()` | `{answers: {school_id, program, arrival_date, home_country, is_international}, current_step, completed}` |
+| `saveOnboardingAnswers(answers, currentStep)` | updated state; `422` for an unknown school/country or bad date; `program: null` clears it |
+| `completeOnboarding()` | `{…, completed: true}`; `422` if a required answer is missing |
+
+Not done yet: sending a new student to onboarding straight after their first log in, and keeping
+`/onboarding` reachable only from Profile once finished.
+
+## Edit my answers (#14)
+
+Profile → **Edit my answers** opens `/profile/answers` (wireframe p. 16): display name, email
+(read only), school, program, arrival date, home country and international student, one row each.
+Edit (Add while empty) turns the value into an inline field with Save and Cancel; Escape cancels.
+The page reads `getOnboarding()` and `getSchools()` and saves each field on its own with
+`saveOnboardingAnswers({field: value}, current_step)`, keeping the saved `current_step` so onboarding
+resumes where it was. It checks the same rules as onboarding (school required, arrival within a year
+either side of today, country from the list) and shows the server's 422 message if a save is refused.
+The display name stays on the page for now: `users.display_name` has no endpoint yet. Redo
+onboarding, Log out, Notification settings and Emergency numbers sit under the rows.
+
+## Checklist (#17)
+
+`/checklist` (wireframe p. 21) is the first screen after log in and after onboarding.
+
+- Header: "Hi there" (or the display name once Profile sets one), "X of Y done" with a progress
+  bar, a **Hide completed** switch (remembered in this browser) and **Add a task**.
+- Four groups in this order, each opening and closing, with a count: **Do now · Do soon · Explore ·
+  Later**. All four start open. An empty group shows a friendly line.
+- Each row: tick box (mark done), title, due date or "No deadline", status, a lock with "Finish …
+  first" when a prerequisite isn't Done or Applied (#20), and the estimated time. Personal tasks get
+  a "Personal" tag and count toward progress.
+- Rules (`src/checklist/rules.js`): an unfinished task due within **7 days** or overdue moves into
+  Do now, whatever its usual group. Overdue rows show a red **Overdue** chip and "Was due 31 Aug".
+  Due within 3 days is orange ("Due in 2 days · 5 Sep"). Done tasks drop to the bottom of their
+  group, struck through.
+- Ticking a row updates the bar at once, saves, then reloads the list so unlocks show. Unticking
+  puts back the previous status. Ticking a locked task is allowed, with a warning.
+- Tapping a locked, unfinished task asks first (#20, p. 24): "Open a bank account is locked",
+  "Finish this task first:" with a list of the prerequisites, each a link to its task, and "It
+  unlocks once it is Done or Applied. You can still open it now and change its status." **Open anyway**
+  opens the task; **Cancel** or Escape stays on the checklist with focus back on the row. Once the
+  last prerequisite is Done or Applied the task opens straight away; unticking it asks again.
+  Ctrl/Cmd-click still opens a new tab. Prerequisites the student can't see never lock a task.
+- A student who hasn't finished onboarding gets "Start the questions" instead of the list.
+- Tapping a row opens its task page: `/tasks/<id>` (#18) or `/tasks/personal/<id>` (#21).
+- The mock (`src/api/mockChecklistApi.js`) builds the list from the onboarding answers and the
+  placeholder library in `src/api/mockTaskLibrary.js` (15 tasks; content unverified, Q13).
+- Backend contract (see `src/api/httpChecklistApi.js`): `GET /api/v1/checklist` → `200
+  {display_name, tasks: [{id, title, short_description, category, priority_group,
+  estimated_time_minutes, is_personal, due_date, status, locked, blocked_by: [{id, title}]}]}`, `409`
+  until onboarding is finished. `PATCH /api/v1/checklist/tasks/{id}` and
+  `/api/v1/checklist/personal-tasks/{id}` `{status}` → `200 {id, status, unlocked: [{id, title}]}`.
+
+## Add a task (#21)
+
+**Add a task** on the checklist opens a form on top of the page (wireframe p. 22): "Only you can see
+tasks you add.", **Title** (required, up to 255 characters), **Due date (optional)** (DD/MM/YYYY or
+the onboarding calendar; any real date) and **Notes (optional)** (up to 1000 characters), then
+**Cancel** / **Add task**.
+
+- The new task shows at once with a "Personal" tag and status Not started, the progress total goes
+  up, and "Added "…" to your checklist." is announced.
+- Personal tasks land in **Do soon** (the #21 story). Like any task, they move up to Do now when
+  due within 7 days. Wireframe p. 22 had Do soon only within 30 days, otherwise Later.
+- A missing title or a date that isn't real is explained under the field, and focus moves there.
+  If saving fails, the form stays open with what was typed.
+- Keyboard: focus starts in Title and stays inside the form, Escape closes the calendar first and
+  then the form, and closing returns focus to **Add a task**.
+- Private: personal tasks are kept per student (the mock stores them per email in this browser).
+- Not yet: the pencil icon, and editing and deleting a personal task.
+- Backend contract: `POST /api/v1/checklist/personal-tasks` `{title, due_date: "YYYY-MM-DD" |
+  null, notes}` → `201` the new task shaped like a checklist item, `422` for an empty or too-long
+  title, a bad date or too-long notes.
+
+## Personal task page (#21)
+
+Tapping a personal task on the checklist opens `/tasks/personal/<id>` (wireframe p. 26). It's a
+simpler page than a library task:
+
+- **‹ Back to checklist**, the title with a "Personal" tag, the due date (or "No deadline") with
+  "Only you can see this task.", the **status selector**, and the **Notes** (or "No notes."). Line
+  breaks in the notes are kept.
+- **Status selector**: Not started · In progress · Done (the same buttons as the task page, without
+  Applied). A change shows at once, saves, and says "Status saved: …"; the checklist and its
+  progress bar show it, and it survives logging out. If saving fails, the old status comes back
+  with a message. No Mark done (not on p. 26).
+- Due dates use the checklist colours and words: red "Was due …" with an **Overdue** chip, orange
+  "Due in 2 days · …".
+- No Applied, office, source or feedback (wireframe p. 26).
+- A task that doesn't exist, someone else's task, and a link that isn't a task number all show the
+  same "We can't find this task", so it never hints that another student's task exists.
+- **Edit** reopens the Add a task form as "Edit task", filled in with the title, date and notes,
+  checked the same way, with **Save changes**. Saving updates the page ("Changes saved.") and the
+  checklist; the status stays. Cancel or Escape closes it without saving. If saving fails, the
+  form stays open with what was typed.
+- **Delete** asks once: "Delete this task?" with Cancel (focused first) and Delete. Deleting goes
+  back to the checklist, which says "Deleted "…"."; an old link to it then shows "We can't find
+  this task". If deleting fails, the question stays open with a message.
+- Backend contract: `GET /api/v1/checklist/personal-tasks/{id}` → `200 {id, title, due_date,
+  notes, status}`, `404` when it doesn't exist or isn't the student's. The status is saved with
+  `PATCH /api/v1/checklist/personal-tasks/{id}` `{status}` (already in the contract; `applied` →
+  `422`). Edit is `PUT` on the same path with `{title, due_date, notes}` → `200` the task (status
+  unchanged), `422` as for adding; Delete is `DELETE` on it → `204`. Both `404` like the GET.
+
+## Task page (#18)
+
+Tapping a library task on the checklist opens `/tasks/<id>` (wireframe p. 23; layout from the
+PRD, Q14):
+
+- **‹ Back to checklist**, the title and short description, the deadline in words and colour
+  (red **Overdue** chip + "Was due …", orange within 3 days), "About 30 min", the group it's in on
+  the checklist (so a task due within 7 days says Do now).
+- **Status selector** (#21): Not started · In progress · Applied · Done as one row of buttons
+  (radio buttons underneath, so arrow keys and screen readers work). **Applied** only appears on
+  tasks that are applications (`is_application`); the mock refuses it elsewhere with a `422`,
+  personal tasks included. A change shows at once, saves, and says "Status saved: …"; the checklist
+  shows it and it survives logging out. On a locked task it saves with "Saved. You haven't finished
+  … yet." If saving fails, the old status comes back with a message.
+- **Mark done** sits beside the selector (hidden once the task is Done). It saves Done and shows a
+  short message with **Undo**: "Marked as done." plus "Unlocked: …" when that freed other tasks
+  (from the `unlocked` list in the status response). Keyboard focus moves to Undo. **Undo** saves
+  the status it had before (Not started, In progress or Applied) and says "Undone. Status is back
+  to …", plus "Locked again: …" for the tasks it had unlocked. Locks come from the statuses, so the
+  checklist shows them locked again too. Picking Done in the selector has no Undo (picking the old
+  status is the undo there).
+- **What to do**, **Bring these documents** (left out when there are none), **Official links**
+  (open in a new tab), then "Source: … · Last checked …" on every task.
+- Each document has a **tick box** (tap the box or the name). A tick shows at once and is saved
+  for that student, so it is still there after leaving the page or logging out; other students
+  don't see it. Ticking doesn't change the task's status. If saving fails, the box goes back and
+  says "We couldn't save that tick. Please try again." The visit pack (#55) will share these ticks.
+- **Where to go**, only when the task is linked to a Place (Q10): office, address, phone (tap to
+  call), today's hours in Halifax time ("Closed today (Remembrance Day)" on a holiday) and the
+  next three holiday closures. Beside the main column on screens 900 px and wider.
+- A locked task starts with a dark banner, "You need to finish this first:", linking to each
+  unfinished prerequisite (#20, p. 24).
+- A task that doesn't apply to the student (another school or student type), a link that isn't a
+  task number, or no finished onboarding: "This task isn't on your checklist", no details, and
+  **Check my profile** (#19, p. 25). It doesn't say the reason yet.
+- Mock content is in `MOCK_TASK_DETAILS` (`src/api/mockTaskLibrary.js`) and `src/api/mockPlaces.js`:
+  placeholders (example.org links, 555 numbers) until verified (Q13).
+- **Start guided application** shows only when the task has a guide (`has_guide`; in the mock,
+  only SIN), under Where to go. It opens `/tasks/<id>/guide`, a placeholder until the guide is
+  built (#23, #24, p. 30).
+- Not yet: the "Start this before your SIN?" dialog on page 24 (a saved-with-warning message for
+  now).
+- Backend contract (see `src/api/httpChecklistApi.js`): `GET /api/v1/checklist/tasks/{id}` → `200`
+  the checklist item plus `{full_description, required_documents, ticked_documents,
+  official_links: [{label, url}], source_url, last_verified_at, is_application, has_guide, place}`,
+  `404` when it doesn't exist or doesn't apply.
+  `PATCH /api/v1/checklist/tasks/{id}/documents` `{document, ticked}` → `200 {id, ticked_documents}`
+  (stored in `user_document_ticks`), `404` as above, `422` when the document isn't on the task.
+
+## Backend
+
+Until the FastAPI auth endpoints exist, the app uses an in-browser mock (`src/api/mockAuthApi.js`)
+that follows the same contract as `src/api/httpAuthApi.js`. The session is an HttpOnly cookie set by
+the backend (30-day refresh cookie with `remember_me`, browser-session cookie without it).
+
+| Endpoint | Success | Errors |
+|---|---|---|
+| `POST /api/v1/auth/signup` `{email, password, confirmPassword}` | `201 {email, is_verified}` (lowercased), signs in | `409` email can't be used (generic), `422` invalid |
+| `POST /api/v1/auth/login` `{email, password, remember_me}` | `200 {email, is_verified}` | `401` generic, `429` + `Retry-After` after 10 failures in 15 min |
+| `POST /api/v1/auth/refresh` | `200 {email, is_verified}`, replaces the refresh cookie | `401` session expired or logged out |
+| `POST /api/v1/auth/logout` | `204`, clears the cookies | |
+| `GET /api/v1/auth/me` | `200 {email, is_verified}` | `401` not signed in |
+| `POST /api/v1/auth/verify-email` `{token}` | `200 {email, is_verified: true}` | `400` invalid, used or expired |
+| `POST /api/v1/auth/resend-verification` `{email}` | `202` | `429` + `Retry-After` seconds during the 60 s cooldown |
+
+The mock keeps only a salted PBKDF2 hash of each password, never the password itself.
+`existing@example.com` / `abcd1234` is pre-registered (verified) so you can try log in and the
+duplicate-email message. The mock prints the verification link to the browser console; open it to
+verify. To call the real backend (proxied from `/api` to `localhost:8000`), set
+`VITE_USE_MOCK_API=false` in `.env.local`.
+
+Server-side rules the backend must enforce: lowercase email, Argon2id/bcrypt password hash, generic
+401 for any bad credentials, 15-minute lockout after 10 failures in 15 minutes, 24 h single-use
+verification link, 60 s resend limit, no reminder emails until verified.

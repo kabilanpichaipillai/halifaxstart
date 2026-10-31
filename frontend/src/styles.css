@@ -1,0 +1,2106 @@
+/* #143 Harbour Teal theme (Wireframes Part 1, Harbour Teal edition, 24 Oct 2026). */
+:root {
+  --color-primary: #1b6a7a; /* Harbour Teal: buttons, links, selected, progress */
+  --color-primary-hover: #155563;
+  --color-primary-tint: #e6f2f4; /* selected options, active admin menu item */
+  --color-navy: #1e3a5f; /* Atlantic Navy: admin header */
+  --color-text: #1f2a30; /* Ink */
+  --color-muted: #56636b;
+  --color-border: #8a969c;
+  --color-divider: #d9dfe1;
+  --color-surface: #ffffff;
+  --color-page: #f7f8f6; /* Fog */
+  --color-sunken: #edf0ef; /* group headers, disabled buttons */
+  --color-disabled-bg: var(--color-sunken);
+  --color-disabled-text: #66727a;
+  --color-error: #c0392b; /* overdue, errors, 911 */
+  --color-error-bg: #fbeae8;
+  --color-warning: #9a5b00; /* due soon, locked, needs check */
+  --color-warning-bg: #fdf3e1;
+  --color-warning-border: #ecc98a;
+  --color-success: #2e7d4f; /* done, unlocked */
+  --color-success-bg: #e8f4ec;
+  --color-info: #2b6cb0; /* applied, verify banner */
+  --color-info-bg: #e9f1fa;
+  --radius-input: 8px;
+  --radius-button: 6px;
+  --space: 16px;
+  --font-heading: 'Montserrat Variable', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+
+  font-family: 'Lexend Variable', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  color: var(--color-text);
+  line-height: 1.45;
+}
+
+h1,
+h2,
+h3,
+.checklist__greeting,
+.dialog__title {
+  font-family: var(--font-heading);
+  font-weight: 700;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+}
+
+body {
+  background: var(--color-page);
+  /* Never allow sideways scrolling on narrow (360px) phones. */
+  overflow-x: hidden;
+}
+
+/* Mobile-first screen: content at the top, actions pinned to the bottom (wireframe A/B). */
+.screen {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  min-height: 100vh;
+  min-height: 100dvh;
+  margin: 0 auto;
+  padding: 24px var(--space) calc(24px + env(safe-area-inset-bottom, 0px));
+  background: var(--color-surface);
+}
+
+.screen__top-bar {
+  margin-bottom: 20px;
+}
+
+.screen__title {
+  margin: 0 0 20px;
+  font-size: 1.625rem;
+  line-height: 1.2;
+}
+
+.screen__body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+}
+
+.screen__text {
+  margin: 0 0 12px;
+}
+
+.screen__text--muted {
+  color: var(--color-muted);
+  font-size: 0.9375rem;
+}
+
+.screen__actions {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: auto;
+  padding-top: 24px;
+}
+
+.screen__footer-text {
+  margin: 4px 0 0;
+  text-align: center;
+  font-size: 0.9375rem;
+}
+
+/* Long email addresses wrap instead of pushing the page sideways. */
+.email {
+  overflow-wrap: anywhere;
+}
+
+.field {
+  margin-bottom: var(--space);
+}
+
+.field__label {
+  display: block;
+  margin-bottom: 6px;
+  font-size: 0.9375rem;
+  font-weight: 500;
+}
+
+.field__input {
+  width: 100%;
+  min-height: 48px;
+  padding: 10px 14px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-input);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font: inherit;
+  /* 16px stops iOS from zooming into the field. */
+  font-size: 1rem;
+}
+
+.field__input:focus {
+  border-color: var(--color-primary);
+  outline: none;
+  box-shadow: 0 0 0 3px var(--color-primary-tint);
+}
+
+.field__input--error,
+.field__input--error:focus {
+  border-color: var(--color-error);
+}
+
+.field__input--error:focus {
+  box-shadow: 0 0 0 3px var(--color-error-bg);
+}
+
+.field__hint,
+.field__error {
+  margin: 6px 0 0;
+  font-size: 0.875rem;
+}
+
+.field__hint {
+  color: var(--color-muted);
+}
+
+.field__error {
+  color: var(--color-error);
+}
+
+.button {
+  width: 100%;
+  min-height: 48px;
+  padding: 12px 16px;
+  border-radius: var(--radius-button);
+  font: inherit;
+  font-size: 1rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.button--primary {
+  border: 1px solid var(--color-primary);
+  background: var(--color-primary);
+  color: #ffffff;
+}
+
+.button--primary:hover:not(:disabled) {
+  background: var(--color-primary-hover);
+}
+
+.button--primary:disabled {
+  border-color: var(--color-disabled-bg);
+  background: var(--color-disabled-bg);
+  color: var(--color-disabled-text);
+  cursor: not-allowed;
+}
+
+.button--secondary {
+  border: 1px solid var(--color-border);
+  background: var(--color-surface);
+  color: var(--color-text);
+}
+
+.button--secondary:hover:not(:disabled) {
+  border-color: var(--color-primary);
+  color: var(--color-primary);
+}
+
+.button:focus-visible,
+.link-button:focus-visible,
+.link:focus-visible,
+.back-link:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+.link,
+.link-button {
+  color: var(--color-primary);
+  text-decoration: underline;
+}
+
+.link-button {
+  align-self: center;
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: 0.9375rem;
+  cursor: pointer;
+}
+
+.link-button:disabled {
+  color: var(--color-disabled-text);
+  text-decoration: none;
+  cursor: not-allowed;
+}
+
+.back-link {
+  color: var(--color-text);
+  text-decoration: none;
+  font-size: 0.9375rem;
+}
+
+.alert {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: var(--radius-input);
+  font-size: 0.9375rem;
+}
+
+.alert--error {
+  background: var(--color-error-bg);
+  color: var(--color-error);
+}
+
+.alert--success {
+  background: var(--color-success-bg);
+  color: var(--color-success);
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.screen--center {
+  justify-content: center;
+  text-align: center;
+}
+
+/* A router <Link> styled as a button. */
+.button--link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+}
+
+.button--secondary:disabled {
+  background: var(--color-disabled-bg);
+  color: var(--color-disabled-text);
+  cursor: not-allowed;
+}
+
+/* Signed-out pages (wireframes pages 3–4): top bar, then one centred column. */
+.guest {
+  min-height: 100vh;
+  min-height: 100dvh;
+  background: var(--color-page);
+}
+
+.guest__header {
+  position: static;
+  border-bottom-color: var(--color-divider);
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  min-height: 56px;
+}
+
+.guest__header-aside {
+  margin: 0;
+  font-size: 0.9375rem;
+}
+
+/* The form sits on a white card on the Fog page (wireframes pp. 3-7). On phones the card is 85%
+ * of the screen, centred so the gap is the same on both sides. */
+.guest__content {
+  width: 85%;
+  margin: 24px auto calc(24px + env(safe-area-inset-bottom, 0px));
+  padding: 24px 20px;
+  border: 1px solid var(--color-divider);
+  border-radius: 12px;
+  background: var(--color-surface);
+}
+
+.guest__title {
+  margin: 0 0 8px;
+  font-size: 1.625rem;
+  line-height: 1.2;
+}
+
+.guest__subtitle {
+  margin: 0 0 24px;
+  color: var(--color-muted);
+}
+
+.guest__actions {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 8px;
+}
+
+/* #10: Google "G" logo beside the label. */
+.button--google {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+}
+
+.button__icon {
+  flex-shrink: 0;
+}
+
+/* #10: the mock's stand-in for Google's "Choose an account" list. */
+.google-accounts {
+  margin: 16px 0 12px;
+  padding: 0;
+  list-style: none;
+  border: 1px solid var(--color-disabled-bg);
+  border-radius: 8px;
+}
+
+.google-accounts li + li {
+  border-top: 1px solid var(--color-disabled-bg);
+}
+
+.google-account {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 12px 16px;
+  border: 0;
+  background: none;
+  color: var(--color-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.google-account:hover:not(:disabled) {
+  background: var(--color-page);
+}
+
+.google-account:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: -2px;
+}
+
+.google-account__avatar {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--color-primary);
+  color: var(--color-surface);
+  font-weight: 600;
+}
+
+.google-account__text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.google-account__name {
+  font-weight: 600;
+}
+
+.google-account__email {
+  overflow-wrap: anywhere;
+  color: var(--color-muted);
+  font-size: 0.875rem;
+}
+
+/* "or" between the Google button and the email form. */
+.divider {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 20px 0;
+  color: var(--color-muted);
+  font-size: 0.875rem;
+}
+
+.divider::before,
+.divider::after {
+  flex: 1;
+  height: 1px;
+  background: var(--color-disabled-bg);
+  content: '';
+}
+
+/* Sign in: "Remember me" and "Forgot password?" share a row and wrap on narrow phones. */
+.login-options {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+}
+
+.login-options__forgot {
+  font-size: 0.9375rem;
+}
+
+.checkbox {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  font-size: 0.9375rem;
+  cursor: pointer;
+}
+
+.checkbox__input {
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  accent-color: var(--color-primary);
+}
+
+.checkbox__input:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+/* Signed-in shell: header + verify banner at the top, bottom navigation pinned below. */
+.app {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  min-height: 100vh;
+  min-height: 100dvh;
+  margin: 0 auto;
+  background: var(--color-page);
+}
+
+.app__header {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: calc(8px + env(safe-area-inset-top, 0px)) var(--space) 8px;
+  border-bottom: 1px solid var(--color-divider);
+  background: var(--color-surface);
+}
+
+.app__brand {
+  display: inline-flex;
+  align-items: center;
+  color: var(--color-text);
+  font-size: 1.125rem;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+/* Header height is set by the 44px emergency button, so the logo stays inside it. */
+.app__logo {
+  display: block;
+  height: 32px;
+  width: auto;
+}
+
+.app__emergency {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-input);
+  background: var(--color-surface);
+  color: var(--color-error);
+  text-decoration: none;
+}
+
+.app__emergency.active {
+  border-color: var(--color-error);
+  background: var(--color-error);
+  color: #ffffff;
+}
+
+.app__content {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  padding: 24px var(--space);
+}
+
+/* Wireframe F: yellow box under the header with a "Resend email" link. */
+.banner {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  margin: 12px var(--space) 0;
+  padding: 10px 12px 4px;
+  border: 1px solid #f3d27a;
+  border-radius: var(--radius-input);
+  background: #fef4cf;
+  color: var(--color-text);
+  font-size: 0.875rem;
+}
+
+.banner__text,
+.banner__status {
+  margin: 0;
+}
+
+.banner__status {
+  margin-top: 4px;
+  color: var(--color-muted);
+}
+
+.banner__status:empty {
+  display: none;
+}
+
+.banner__button {
+  min-height: 36px;
+  padding: 4px 0;
+  border: 0;
+  background: none;
+  color: var(--color-primary);
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.banner__button:disabled {
+  color: var(--color-disabled-text);
+  text-decoration: none;
+  cursor: not-allowed;
+}
+
+.app__header-end {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+}
+
+/* #143 Checklist · Ask · Profile live in the header (wireframes pp. 16, 21). On a phone there is
+ * no room beside the logo, so the same links become a bar pinned to the bottom of the screen. */
+.app-nav {
+  position: fixed;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 3;
+  display: flex;
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+  border-top: 1px solid var(--color-divider);
+  background: var(--color-surface);
+}
+
+.app-nav__link {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  min-height: 56px;
+  color: var(--color-muted);
+  font-size: 0.9375rem;
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.app-nav__link.active {
+  color: var(--color-primary);
+  font-weight: 700;
+}
+
+/* Room under the content for the fixed bottom bar. */
+.app:not(.app--focused) .app__content {
+  padding-bottom: calc(24px + 57px + env(safe-area-inset-bottom, 0px));
+}
+
+@media (min-width: 768px) {
+  /* Wider screens: one centred content width for every signed-in page (wireframes pp. 16, 21). */
+  .screen {
+    max-width: 440px;
+  }
+
+  .app__header {
+    padding-right: 28px;
+    padding-left: 28px;
+  }
+
+  .app__content {
+    width: 100%;
+    max-width: calc(760px + 2 * var(--space));
+    margin: 0 auto;
+    padding-top: 32px;
+  }
+
+  .app:not(.app--focused) .app__content {
+    padding-bottom: 48px;
+  }
+
+  .banner {
+    width: calc(100% - 2 * var(--space));
+    max-width: 760px;
+    margin: 12px auto 0;
+  }
+
+  .app-nav {
+    position: static;
+    gap: 20px;
+    padding: 0;
+    border: 0;
+    background: none;
+  }
+
+  .app-nav__link {
+    flex: none;
+    min-height: 44px;
+    padding: 0 2px;
+    border-bottom: 2px solid transparent;
+  }
+
+  .app-nav__link.active {
+    border-bottom-color: var(--color-primary);
+    font-weight: 600;
+  }
+}
+
+.menu {
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--color-disabled-bg);
+}
+
+.menu__item {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-height: 52px;
+  padding: 0 4px;
+  border: 0;
+  border-bottom: 1px solid var(--color-disabled-bg);
+  background: none;
+  color: var(--color-text);
+  font: inherit;
+  font-size: 1rem;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.menu__item:disabled {
+  color: var(--color-disabled-text);
+  cursor: not-allowed;
+}
+
+/* #63 Emergency page (wireframe p. 36): sections of big tap-to-call rows. */
+.alert--warning {
+  border: 1px solid var(--color-warning-border);
+  background: var(--color-warning-bg);
+  color: var(--color-text);
+}
+
+.emergency__title {
+  margin-bottom: 4px;
+}
+
+.emergency__lead {
+  margin: 4px 0 16px;
+  padding: 10px 12px;
+  border-left: 4px solid var(--color-error);
+  border-radius: var(--radius-input);
+  background: var(--color-error-bg);
+  color: var(--color-error);
+  font-weight: 700;
+}
+
+.emergency__status {
+  margin-bottom: 16px;
+}
+
+.emergency-section {
+  margin-bottom: 16px;
+  overflow: hidden;
+  border: 1px solid var(--color-divider);
+  border-radius: var(--radius-input);
+  background: var(--color-surface);
+}
+
+.emergency-section__title {
+  margin: 0;
+  padding: 10px 12px;
+  background: var(--color-sunken);
+  font-size: 0.8125rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.emergency-section--emergency .emergency-section__title {
+  background: var(--color-error);
+  color: #ffffff;
+}
+
+.emergency-section__list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.emergency-section__list li + li {
+  border-top: 1px solid var(--color-disabled-bg);
+}
+
+.emergency-section__hint {
+  margin: 0;
+  padding: 12px;
+  color: var(--color-muted);
+  font-size: 0.9375rem;
+}
+
+/* The whole row dials, not just the Call pill, so it is easy to hit in a hurry. */
+.contact {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 64px;
+  padding: 10px 12px;
+  color: var(--color-text);
+  text-decoration: none;
+}
+
+.contact__info {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+/* Semi-bold, one step lighter than the bold section headers. */
+.contact__name {
+  font-weight: 600;
+}
+
+.contact__number {
+  margin-top: 2px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.contact__call {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  min-width: 72px;
+  min-height: 44px;
+  padding: 0 16px;
+  border-radius: var(--radius-button);
+  background: var(--color-primary);
+  color: #ffffff;
+  font-weight: 600;
+}
+
+.emergency-section--emergency .contact__call {
+  background: var(--color-error);
+}
+
+/* #64 Consulate section: office name and address above its Call / Email / Website rows. */
+.consulate {
+  padding: 12px 12px 4px;
+  overflow-wrap: anywhere;
+}
+
+.consulate__name {
+  margin: 0;
+  font-weight: 600;
+}
+
+.consulate__line {
+  margin: 2px 0 0;
+  color: var(--color-muted);
+  font-size: 0.9375rem;
+}
+
+.emergency-section--consulate .emergency-section__list {
+  border-top: 1px solid var(--color-disabled-bg);
+}
+
+.emergency-section--consulate .contact__number {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.contact:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: -2px;
+}
+
+.app__brand:focus-visible,
+.app__emergency:focus-visible,
+.banner__button:focus-visible,
+.app-nav__link:focus-visible,
+.menu__item:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+/* #13 onboarding (wireframes pp. 10–15): one question per screen, actions right below it. */
+.onboarding {
+  display: flex;
+  flex-direction: column;
+}
+
+.onboarding-progress {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 24px;
+}
+
+.onboarding-progress__label {
+  flex-shrink: 0;
+  color: var(--color-muted);
+  font-size: 0.875rem;
+}
+
+.onboarding-progress__track {
+  flex: 1;
+  height: 6px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--color-disabled-bg);
+}
+
+.onboarding-progress__fill {
+  height: 100%;
+  border-radius: 999px;
+  background: var(--color-primary);
+  transition: width 0.2s ease;
+}
+
+.onboarding__title {
+  margin-bottom: 8px;
+}
+
+.onboarding__title:focus {
+  outline: none;
+}
+
+.onboarding__hint {
+  margin-bottom: 20px;
+}
+
+.onboarding .alert {
+  margin-bottom: 12px;
+}
+
+/* Back on the left; Skip and Next (or "See my checklist") on the right. */
+.onboarding__actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 8px;
+}
+
+.onboarding__actions-end {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.onboarding__actions .button {
+  width: auto;
+  min-width: 96px;
+}
+
+.onboarding__actions .button--secondary:disabled {
+  border-color: var(--color-disabled-bg);
+  background: var(--color-disabled-bg);
+  color: var(--color-disabled-text);
+  cursor: not-allowed;
+}
+
+.option-cards {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: var(--space);
+}
+
+.option-card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 52px;
+  padding: 12px 16px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-input);
+  background: var(--color-surface);
+  font-size: 1rem;
+  cursor: pointer;
+}
+
+.option-card--selected {
+  border-color: var(--color-primary);
+  background: var(--color-primary-tint);
+  box-shadow: inset 0 0 0 1px var(--color-primary);
+}
+
+.option-card__input {
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  flex-shrink: 0;
+  accent-color: var(--color-primary);
+}
+
+/* Ring the card for keyboard focus only, so a tap or click doesn't leave an outline behind. */
+.option-card:has(.option-card__input:focus-visible) {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+/* Date field: the calendar button sits inside the right end of the input. */
+.date-field {
+  position: relative;
+}
+
+.date-field .field__input {
+  padding-right: 56px;
+}
+
+.date-field__toggle {
+  position: absolute;
+  top: 1px;
+  right: 1px;
+  bottom: 1px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  border: 0;
+  border-left: 1px solid var(--color-border);
+  border-radius: 0 var(--radius-input) var(--radius-input) 0;
+  background: var(--color-surface);
+  color: var(--color-text);
+  cursor: pointer;
+}
+
+.calendar {
+  width: 100%;
+  max-width: 320px;
+  margin-top: 8px;
+  padding: 12px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-input);
+  background: var(--color-surface);
+}
+
+.calendar__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8px;
+}
+
+.calendar__title {
+  margin: 0;
+  font-size: 1rem;
+}
+
+.calendar__nav {
+  width: 40px;
+  height: 40px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-input);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font-size: 1.25rem;
+  cursor: pointer;
+}
+
+.calendar__nav:disabled {
+  border-color: var(--color-disabled-bg);
+  color: var(--color-disabled-text);
+  cursor: not-allowed;
+}
+
+.calendar__grid {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+  text-align: center;
+}
+
+.calendar__grid th {
+  padding-bottom: 4px;
+  color: var(--color-muted);
+  font-size: 0.8125rem;
+  font-weight: 500;
+}
+
+.calendar__grid td {
+  padding: 2px 0;
+}
+
+.calendar__day {
+  width: 100%;
+  max-width: 40px;
+  height: 40px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-input);
+  background: none;
+  color: var(--color-text);
+  font: inherit;
+  font-size: 0.9375rem;
+  cursor: pointer;
+}
+
+.calendar__day--today {
+  border-color: var(--color-primary);
+}
+
+.calendar__day--selected {
+  border-color: var(--color-primary);
+  background: var(--color-primary);
+  color: #ffffff;
+  font-weight: 700;
+}
+
+.calendar__day:disabled {
+  color: var(--color-disabled-text);
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* Country type-ahead: the list pushes the buttons down rather than covering them. */
+.combobox__list {
+  max-height: 240px;
+  margin: 4px 0 0;
+  padding: 0;
+  overflow-y: auto;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-input);
+  list-style: none;
+}
+
+.combobox__option {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 8px 14px;
+  border-bottom: 1px solid var(--color-disabled-bg);
+  cursor: pointer;
+}
+
+.combobox__option:last-child {
+  border-bottom: 0;
+}
+
+.combobox__option--active {
+  background: var(--color-primary-tint);
+  color: var(--color-primary);
+  font-weight: 700;
+}
+
+.date-field__toggle:focus-visible,
+.calendar__nav:focus-visible,
+.calendar__day:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+/*
+ * #13 onboarding is a web page (wireframes pp. 10–15): full-width header, no bottom navigation.
+ * Phones use the whole width; wider screens centre the questions in a ~460px column.
+ */
+@media (min-width: 768px) {
+  .app--focused .app__content {
+    max-width: calc(460px + 2 * var(--space));
+  }
+
+  .app--focused .banner {
+    max-width: 460px;
+  }
+
+  .app--focused .app__header {
+    padding-right: 28px;
+    padding-left: 28px;
+  }
+
+  .app--focused .app__content {
+    padding-top: 48px;
+  }
+
+  .guest__header {
+    padding-right: 40px;
+    padding-left: 40px;
+  }
+
+  .guest__content {
+    max-width: 440px;
+    margin-top: 40px;
+    margin-bottom: 40px;
+    padding: 32px 28px;
+  }
+}
+
+/* #17 checklist home (wireframe p. 21): header with progress, then four collapsible groups. */
+
+.checklist {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.checklist__header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 8px 16px;
+}
+
+.checklist__summary {
+  flex: 1 1 220px;
+  min-width: 0;
+}
+
+.checklist__greeting {
+  margin: 0 0 8px;
+  font-size: 1.625rem;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.checklist__progress {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.checklist__progress-label {
+  flex: none;
+  font-size: 0.9375rem;
+}
+
+.checklist__progress-track {
+  flex: 1;
+  height: 8px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--color-disabled-bg);
+}
+
+.checklist__progress-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: var(--color-primary);
+  transition: width 0.2s ease-out;
+}
+
+.checklist__tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 16px;
+}
+
+.checklist__add,
+.checklist__retry {
+  width: auto;
+  min-height: 44px;
+  padding: 8px 18px;
+}
+
+.checklist__notice {
+  margin: 0;
+}
+
+.checklist__notice:empty {
+  display: none;
+}
+
+.checklist__hint {
+  margin-top: 4px;
+}
+
+.checklist-group {
+  border: 1px solid var(--color-divider);
+  border-radius: var(--radius-input);
+  overflow: hidden;
+  background: var(--color-surface);
+}
+
+.checklist-group__heading {
+  margin: 0;
+  font-size: 1rem;
+}
+
+.checklist-group__toggle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 48px;
+  padding: 8px 12px;
+  border: 0;
+  background: var(--color-sunken);
+  color: var(--color-text);
+  font: inherit;
+  font-weight: 700;
+  text-align: left;
+  cursor: pointer;
+}
+
+.checklist-group__toggle:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: -2px;
+}
+
+.checklist-group__caret {
+  width: 1em;
+}
+
+.checklist-group__count {
+  color: var(--color-muted);
+  font-weight: 500;
+}
+
+.checklist-group__list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.checklist-group__empty {
+  margin: 0;
+  padding: 12px;
+  color: var(--color-muted);
+  font-size: 0.9375rem;
+}
+
+.task-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 0 12px;
+  border-top: 1px solid var(--color-divider);
+}
+
+.task-row__check {
+  flex: none;
+  margin-top: 14px;
+  cursor: pointer;
+}
+
+.task-row__link {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  padding: 12px 0;
+  color: var(--color-text);
+  text-decoration: none;
+}
+
+.task-row__link:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+.task-row__heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.task-row--done .task-row__title {
+  color: var(--color-muted);
+  text-decoration: line-through;
+}
+
+.task-row__lock {
+  flex: none;
+  color: var(--color-muted);
+}
+
+.task-row__blocked {
+  color: var(--color-muted);
+  font-size: 0.875rem;
+}
+
+.task-row__meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 16px;
+  color: var(--color-muted);
+  font-size: 0.875rem;
+}
+
+.task-row__due--overdue {
+  color: var(--color-error);
+  font-weight: 700;
+}
+
+.task-row__due--warning {
+  color: var(--color-warning);
+  font-weight: 700;
+}
+
+.chip,
+.tag {
+  padding: 1px 6px;
+  border-radius: 4px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  line-height: 1.4;
+}
+
+.chip--overdue {
+  border-radius: 999px;
+  background: var(--color-error);
+  color: #ffffff;
+}
+
+/* Status words keep their icon; colour only reinforces them (#22). */
+.task-row__status--in_progress {
+  color: var(--color-primary);
+  font-weight: 600;
+}
+
+.task-row__status--applied {
+  color: var(--color-info);
+  font-weight: 600;
+}
+
+.task-row__status--done {
+  color: var(--color-success);
+  font-weight: 600;
+}
+
+.tag {
+  border: 1px solid var(--color-border);
+  border-radius: 999px;
+  color: var(--color-muted);
+  font-weight: 500;
+}
+/* #113 admin layout, in the #143 theme: navy header, teal bar on the active menu item. */
+.admin { min-height: 100vh; background: var(--color-surface); color: var(--color-text); }
+.admin__bar { background: var(--color-navy); color: #fff; padding: 1.1rem 2rem; }
+.admin__brand { display: inline-flex; align-items: center; gap: 0.75rem; font-family: var(--font-heading); font-weight: 700; letter-spacing: 0.2em; }
+.admin__logo { display: block; height: 28px; width: auto; }
+.admin__body { display: flex; min-height: calc(100vh - 3.5rem); }
+.admin__nav { width: 15rem; background: var(--color-sunken); border-right: 1px solid var(--color-divider); padding: 1rem 0; }
+.admin__nav a { display: block; padding: 0.7rem 1.5rem; border-left: 3px solid transparent; color: var(--color-muted); text-decoration: none; }
+.admin__nav a.active { border-left-color: var(--color-primary); background: var(--color-primary-tint); color: var(--color-primary); font-weight: 600; }
+.admin__main { flex: 1; padding: 2rem 2.5rem; }
+.admin-toolbar { display: flex; justify-content: space-between; gap: 1rem; margin: 1.5rem 0; }
+.admin-toolbar input { padding: 0.6rem 0.8rem; width: 20rem; max-width: 100%; border: 1px solid var(--color-border); border-radius: var(--radius-input); font: inherit; }
+.admin-btn { background: var(--color-primary); color: #fff; padding: 0.6rem 1.2rem; border-radius: var(--radius-button); text-decoration: none; font-weight: 600; }
+.admin-table { width: 100%; border-collapse: collapse; }
+.admin-table th { text-align: left; background: var(--color-sunken); border-bottom: 1px solid var(--color-text); padding: 0.7rem; }
+.admin-table td { padding: 0.7rem; border-bottom: 1px solid var(--color-divider); }
+.admin-table a,
+.admin__main a:not(.admin-btn) { color: var(--color-primary); }
+@media (max-width: 700px) {
+  .admin__body { flex-direction: column; }
+  .admin__nav { width: auto; border-right: 0; border-bottom: 1px solid var(--color-divider); }
+  .admin__main { padding: 1rem; overflow-x: auto; }
+}
+/* #113 admin form */
+.admin-form { max-width: 34rem; display: flex; flex-direction: column; gap: 1.1rem; margin-top: 1.5rem; }
+.admin-form label { display: flex; flex-direction: column; gap: 0.35rem; font-weight: 600; flex: 1; }
+.admin-form input:not([type='checkbox']) { padding: 0.6rem 0.8rem; border: 1px solid var(--color-border); border-radius: var(--radius-input); font: inherit; font-weight: 400; }
+.admin-form input[type='checkbox'] { accent-color: var(--color-primary); }
+.admin-form [role='alert'] { color: var(--color-error); font-weight: 400; }
+.admin-form__row { display: flex; gap: 1rem; }
+.admin-form__check { flex-direction: row !important; align-items: center; font-weight: 400 !important; }
+.admin-form__actions { display: flex; gap: 0.75rem; }
+.admin-btn { border: 1px solid var(--color-primary); cursor: pointer; font-size: 1rem; }
+.admin-btn--light { background: var(--color-surface); color: var(--color-text); border-color: var(--color-border); }
+
+/* #21 Add a task (wireframe p. 22): a form on top of the dimmed checklist. */
+.dialog-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding: 24px var(--space) calc(24px + env(safe-area-inset-bottom, 0px));
+  overflow-y: auto;
+  background: rgb(31 42 48 / 0.55);
+}
+
+.dialog {
+  width: 100%;
+  max-width: 480px;
+  margin: auto 0;
+  padding: 24px var(--space);
+  border-radius: var(--radius-input);
+  background: var(--color-surface);
+  box-shadow: 0 12px 32px rgb(0 0 0 / 0.2);
+}
+
+.dialog__title {
+  margin: 0 0 4px;
+  font-size: 1.375rem;
+  line-height: 1.2;
+}
+
+.dialog__lead {
+  margin: 0 0 20px;
+  color: var(--color-muted);
+  font-size: 0.9375rem;
+}
+
+.dialog__text {
+  margin: 0;
+}
+
+.dialog__text + .dialog__text,
+.locked-dialog__list + .dialog__text {
+  margin-top: 12px;
+}
+
+/* #20: the prerequisites to finish, one link per line, easy to tap on a phone. */
+.locked-dialog__list {
+  margin: 8px 0 0;
+  padding-left: 20px;
+  color: var(--color-text);
+  font-weight: 600;
+}
+
+.locked-dialog__list li {
+  padding: 2px 0;
+}
+
+.dialog__form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.dialog__form .field {
+  margin: 0;
+}
+
+.dialog__notes {
+  min-height: 96px;
+  resize: vertical;
+}
+
+.dialog__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 12px;
+  margin-top: 4px;
+}
+
+.dialog__actions .button {
+  width: auto;
+  min-width: 112px;
+}
+
+@media (min-width: 768px) {
+  .dialog {
+    padding: 28px 32px;
+  }
+}
+
+/* #21 Personal task page (wireframe p. 26). */
+.task-page {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.task-page__back {
+  align-self: flex-start;
+  text-decoration: underline;
+}
+
+.task-page__header {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.task-page__heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+}
+
+.task-page__title {
+  margin: 0;
+  font-size: 1.625rem;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+.task-page__meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  margin: 0;
+  color: var(--color-muted);
+  font-size: 0.9375rem;
+}
+
+.task-page__section {
+  padding-top: 16px;
+  border-top: 1px solid var(--color-divider);
+}
+
+.task-page__section-title {
+  margin: 0 0 8px;
+  color: var(--color-muted);
+  font-size: 0.8125rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.task-page__notes {
+  margin: 0;
+  /* Keep the line breaks the student typed. */
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+/* #18 Task page (wireframe p. 23): main column, and "Where to go" beside it on wide screens. */
+.task-page__main {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+
+.task-page__lead {
+  margin: 0;
+  color: var(--color-muted);
+}
+
+.task-page__meta-item {
+  margin-left: 12px;
+}
+
+.task-page__locked {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 12px 14px;
+  border: 1px solid var(--color-warning-border);
+  border-radius: var(--radius-input);
+  background: var(--color-warning-bg);
+  color: var(--color-text);
+  font-size: 0.9375rem;
+}
+
+.task-page__locked-icon {
+  flex: none;
+  margin-top: 3px;
+  color: var(--color-warning);
+}
+
+.task-page__locked-link {
+  color: var(--color-text);
+  text-decoration: underline;
+}
+
+.task-page__locked-link:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+.task-page__documents,
+.task-page__plain-list {
+  margin: 0;
+  padding-left: 0;
+  list-style: none;
+}
+
+.task-page__plain-list li + li {
+  margin-top: 6px;
+}
+
+/* Each tick box row is already 44px tall (touch target), so no extra gap. */
+.task-page__documents .checkbox {
+  display: flex;
+}
+
+.task-page__source {
+  margin: 12px 0 0;
+  color: var(--color-muted);
+  font-size: 0.875rem;
+}
+
+.task-page__side {
+  display: flex;
+  flex-direction: column;
+  align-self: start;
+  gap: 16px;
+}
+
+.task-page__place {
+  padding: 16px;
+  border: 1px solid var(--color-divider);
+  border-radius: var(--radius-input);
+  background: var(--color-surface);
+}
+
+.task-page__place-list {
+  margin: 0;
+}
+
+.task-page__place-list dt {
+  margin-top: 10px;
+  font-size: 0.875rem;
+  font-weight: 700;
+}
+
+.task-page__place-list dt:first-child {
+  margin-top: 0;
+}
+
+.task-page__place-list dd {
+  margin: 2px 0 0;
+}
+
+@media (min-width: 900px) {
+  .app:has(.task-page--with-place) .app__content {
+    max-width: calc(960px + 2 * var(--space));
+  }
+
+  .task-page--with-place {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 300px;
+    gap: 16px 32px;
+  }
+
+  .task-page--with-place > .task-page__back,
+  .task-page--with-place > .task-page__locked {
+    grid-column: 1 / -1;
+  }
+}
+
+/* #21 status selector (wireframe p. 23): one row of joined buttons, the chosen one filled. */
+.status-selector {
+  display: flex;
+  flex-wrap: wrap;
+  margin: 4px 0 0;
+  padding: 0;
+  border: 0;
+}
+
+.status-selector__option {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  margin: 0 -1px -1px 0;
+  padding: 8px 14px;
+  border: 1px solid var(--color-border);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font-size: 0.9375rem;
+  cursor: pointer;
+}
+
+.status-selector__option:first-of-type {
+  border-radius: var(--radius-input) 0 0 var(--radius-input);
+}
+
+.status-selector__option:last-of-type {
+  border-radius: 0 var(--radius-input) var(--radius-input) 0;
+}
+
+.status-selector__option--selected {
+  z-index: 1;
+  border-color: var(--color-primary);
+  background: var(--color-primary);
+  color: #ffffff;
+  font-weight: 700;
+}
+
+.status-selector__input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.status-selector__option:focus-within {
+  z-index: 2;
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+.task-page__status-message {
+  margin: 0;
+}
+
+/* #21 Edit and Delete under a personal task's notes (wireframe p. 26). */
+.task-page__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.task-page__action {
+  width: auto;
+  min-height: 44px;
+  padding: 8px 20px;
+  border-radius: var(--radius-input);
+}
+
+/* Status selector with Mark done beside it (wraps underneath on a phone). */
+.task-page__status-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin-top: 4px;
+}
+
+.task-page__status-row .status-selector {
+  margin: 0;
+}
+
+.task-page__mark-done {
+  width: auto;
+  min-height: 44px;
+  padding: 8px 20px;
+  border-radius: var(--radius-input);
+}
+
+.task-page__undo {
+  min-height: 24px;
+  padding: 0 4px;
+  color: inherit;
+  font-weight: 700;
+}
+
+/* #14 Profile page (wireframe p. 16): the rows in a white card, as wide as the checklist. */
+.profile__back {
+  align-self: flex-start;
+  margin-bottom: 16px;
+  text-decoration: underline;
+}
+
+.profile__title {
+  margin-bottom: 8px;
+}
+
+.profile__fields {
+  margin: 0;
+  padding: 0 var(--space);
+  list-style: none;
+  border: 1px solid var(--color-divider);
+  border-radius: 12px;
+  background: var(--color-surface);
+}
+
+.profile__fields > li:last-child {
+  border-bottom: 0;
+}
+
+/* Phones: label above value, action on the right. Wider screens: three columns (wireframe). */
+.profile-field {
+  display: grid;
+  grid-template-areas:
+    'label action'
+    'value action';
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 2px 16px;
+  min-height: 60px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--color-disabled-bg);
+}
+
+.profile-field__label {
+  grid-area: label;
+  font-weight: 600;
+}
+
+.profile-field__value {
+  display: flex;
+  flex-direction: column;
+  grid-area: value;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.profile-field__empty {
+  color: var(--color-muted);
+}
+
+.profile-field__saved {
+  color: var(--color-success);
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+.profile-field__saved:empty {
+  display: none;
+}
+
+.profile-field__edit,
+.profile-field__note {
+  grid-area: action;
+  justify-self: end;
+}
+
+.profile-field__edit {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 8px 4px;
+  border: 0;
+  background: none;
+  color: var(--color-primary);
+  font: inherit;
+  font-weight: 500;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.profile-field__edit:hover {
+  color: var(--color-primary-hover);
+  text-decoration-thickness: 2px;
+}
+
+.profile-field__edit:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+/* The sign-in email has no action; a muted note says why. */
+.profile-field__note {
+  color: var(--color-muted);
+  font-size: 0.8125rem;
+}
+
+/* Editing happens inside the row: same columns, the value becomes an underlined inline field
+ * and Save / Cancel take Edit's place. The control's own label is visually hidden (the row
+ * label shows it), and the shared field styles are only overridden inside the row. */
+.profile-field__form {
+  display: grid;
+  grid-template-areas:
+    'label actions'
+    'control control';
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 4px 16px;
+}
+
+.profile-field--editing {
+  display: block;
+  padding: 8px 0 12px;
+}
+
+.profile-field__control {
+  grid-area: control;
+  min-width: 0;
+}
+
+.profile-field__actions {
+  display: flex;
+  grid-area: actions;
+  justify-self: end;
+  gap: 12px;
+}
+
+.profile-field__cancel {
+  color: var(--color-muted);
+}
+
+.profile-field__edit:disabled {
+  color: var(--color-disabled-text);
+  cursor: not-allowed;
+}
+
+.profile-field__control .field,
+.profile-field__control .option-cards {
+  margin: 0;
+}
+
+.profile-field__control .field__label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.profile-field__control .field__input {
+  min-height: 40px;
+  padding: 6px 0;
+  border: 0;
+  border-bottom: 1px solid var(--color-border);
+  border-radius: 0;
+  background: transparent;
+}
+
+.profile-field__control .field__input:focus {
+  outline: none;
+  border-bottom-color: var(--color-primary);
+  box-shadow: 0 1px 0 var(--color-primary);
+}
+
+.profile-field__control .field__input--error,
+.profile-field__control .field__input--error:focus {
+  border-bottom-color: var(--color-error);
+  box-shadow: 0 1px 0 var(--color-error);
+}
+
+.profile-field__control .date-field .field__input {
+  padding-right: 48px;
+}
+
+.profile-field__control .date-field__toggle {
+  border: 0;
+  background: transparent;
+}
+
+/* Yes / No as two inline radios instead of cards. */
+.profile-field__control .option-cards {
+  flex-direction: row;
+  gap: 24px;
+}
+
+.profile-field__control .option-card,
+.profile-field__control .option-card--selected {
+  min-height: 40px;
+  padding: 0;
+  border: 0;
+  box-shadow: none;
+  background: transparent;
+}
+
+/* Inline Yes / No: keyboard focus rings the radio itself instead of the whole option. */
+.profile-field__control .option-card:has(.option-card__input:focus-visible) {
+  outline: none;
+}
+
+.profile-field__control .option-card__input:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+.profile__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 32px;
+}
+
+.profile__actions .button {
+  width: auto;
+  padding: 12px 24px;
+}
+
+.profile__links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 32px;
+  margin: 24px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.profile__links .link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+
+@media (min-width: 768px) {
+  .app:has(.profile) .app__content {
+    padding-top: 48px;
+  }
+
+  .profile__title {
+    font-size: 2rem;
+  }
+
+  .profile-field {
+    grid-template-areas: 'label value action';
+    grid-template-columns: 200px minmax(0, 1fr) auto;
+    padding: 8px 0;
+  }
+
+  .profile-field__form {
+    grid-template-areas: 'label control actions';
+    grid-template-columns: 200px minmax(0, 1fr) auto;
+  }
+
+  .profile-field--editing {
+    padding: 8px 0;
+  }
+}
+
+/* #143 brand loader: centred both ways in whatever space the page leaves for it. */
+.loader {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 50vh;
+  padding: 32px 0;
+  text-align: center;
+}
+
+.loader__mark {
+  display: block;
+  width: 64px;
+  height: 64px;
+}
+
+.loader__label {
+  margin: 0;
+  color: var(--color-muted);
+  font-size: 0.9375rem;
+}
+<<<<<<< HEAD
+.admin__bar {
+  display: flex;
+  align-items: center;
+}
+
+.admin__signout {
+  margin-left: auto;
+  padding: 6px 14px;
+  border: 1px solid rgba(255, 255, 255, 0.6);
+  border-radius: 6px;
+  background: transparent;
+  color: #fff;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.admin__signout:hover {
+  background: rgba(255, 255, 255, 0.12);
+}
+=======
+.screen__action {
+  display: inline-block;
+  text-decoration: none;
+}
+>>>>>>> feature/task-149/not-allowed-page

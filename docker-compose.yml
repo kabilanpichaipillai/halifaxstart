@@ -1,0 +1,76 @@
+# Full local stack: MariaDB + FastAPI + React (served by nginx, which proxies /api to the API) +
+# Mailpit (catches the verification emails).
+#   docker compose up --build   -> app on http://localhost:8080, API docs on http://localhost:8000/docs,
+#                                  emails at http://localhost:8025
+# Optional overrides go in a root .env (see .env.example), e.g. DATABASE_URL for the course DEVINT DB.
+# The course VM uses docker-compose.vm.yml instead.
+services:
+  db:
+    # Same server as the course databases on db-5308 (MariaDB 10.11).
+    image: mariadb:10.11
+    environment:
+      MARIADB_DATABASE: hfxstart
+      MARIADB_USER: hfxstart
+      MARIADB_PASSWORD: hfxstart
+      MARIADB_ROOT_PASSWORD: hfxstart-root
+    command: ["--character-set-server=utf8mb4", "--collation-server=utf8mb4_unicode_ci"]
+    ports:
+      - "${DB_HOST_PORT:-3306}:3306"
+    volumes:
+      - mariadbdata:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  mailpit:
+    image: axllent/mailpit:v1.31
+    ports:
+      - "${MAILPIT_HOST_PORT:-8025}:8025"
+
+  api:
+    build: ./backend
+    environment:
+      ENVIRONMENT: local
+      DATABASE_URL: ${DATABASE_URL:-mysql+aiomysql://hfxstart:hfxstart@db:3306/hfxstart?charset=utf8mb4}
+      # Load the seed data (schools, emergency numbers, ...) after migrating. Idempotent.
+      SEED_ON_START: ${SEED_ON_START:-true}
+      FRONTEND_URL: ${FRONTEND_URL:-http://localhost:8080}
+      # Verification and reset emails go to Mailpit unless SMTP_HOST points elsewhere.
+      SMTP_HOST: ${SMTP_HOST:-mailpit}
+      SMTP_PORT: ${SMTP_PORT:-1025}
+      SMTP_STARTTLS: ${SMTP_STARTTLS:-false}
+      SMTP_USERNAME: ${SMTP_USERNAME:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      # "Continue with Google" (#10): without these the button says it isn't available.
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
+      GOOGLE_REDIRECT_URI: ${GOOGLE_REDIRECT_URI:-}
+    ports:
+      - "${API_HOST_PORT:-8000}:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+      mailpit:
+        condition: service_started
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/api/v1/health')"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 15s
+
+  web:
+    build:
+      context: ./frontend
+      args:
+        VITE_USE_MOCK_API: ${VITE_USE_MOCK_API:-true}
+    ports:
+      - "${WEB_HOST_PORT:-8080}:80"
+    depends_on:
+      api:
+        condition: service_healthy
+
+volumes:
+  mariadbdata:
