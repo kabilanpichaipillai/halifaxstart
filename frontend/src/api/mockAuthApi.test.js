@@ -10,6 +10,7 @@ import {
   SEEDED_EMAIL,
   SEEDED_PASSWORD,
   signUp,
+  updateProfile,
   verifyEmail,
 } from './mockAuthApi';
 
@@ -198,5 +199,41 @@ describe('mock auth API', () => {
 
     vi.advanceTimersByTime(40_000);
     await expect(resendVerification('student@dal.ca')).resolves.toBeNull();
+  });
+});
+
+describe('mock auth API: display name (#14, #155)', () => {
+  async function logInSeeded() {
+    await logIn({ email: SEEDED_EMAIL, password: SEEDED_PASSWORD, rememberMe: false });
+  }
+
+  it('saves the trimmed display name and returns it with the user', async () => {
+    await logInSeeded();
+
+    const expected = { email: SEEDED_EMAIL, is_verified: true, display_name: 'Amara' };
+    await expect(updateProfile({ displayName: '  Amara  ' })).resolves.toEqual(expected);
+    await expect(getCurrentUser()).resolves.toEqual(expected);
+  });
+
+  it('clears the display name when it is blank', async () => {
+    await logInSeeded();
+    await updateProfile({ displayName: 'Amara' });
+
+    await expect(updateProfile({ displayName: '   ' })).resolves.toEqual({
+      email: SEEDED_EMAIL,
+      is_verified: true,
+    });
+  });
+
+  it('refuses a display name over 100 characters with 422', async () => {
+    await logInSeeded();
+
+    await expect(updateProfile({ displayName: 'x'.repeat(101) })).rejects.toMatchObject({
+      status: 422,
+    });
+  });
+
+  it('needs someone signed in', async () => {
+    await expect(updateProfile({ displayName: 'Amara' })).rejects.toMatchObject({ status: 401 });
   });
 });

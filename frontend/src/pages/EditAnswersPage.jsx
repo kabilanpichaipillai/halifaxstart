@@ -35,14 +35,14 @@ const countryName = (code) => COUNTRIES.find((country) => country.code === code)
 /*
  * The six editable fields. `toDraft` turns the saved value into what the control edits;
  * `fromDraft` checks the draft and returns the value to save, or an error to show.
- * `local` fields have no endpoint yet and are only kept on this page.
+ * `account` fields are saved to the account (PATCH /auth/me), the rest to the onboarding answers.
  */
 const FIELDS = [
   {
     key: 'display_name',
     label: 'Display name',
-    // #14: users.display_name has no API yet (no PATCH /auth/me), so it isn't saved.
-    local: true,
+    // #155: users.display_name, saved through PATCH /auth/me; the checklist greets the student with it.
+    account: true,
     format: (value) => value,
     toDraft: (value) => value ?? '',
     fromDraft: (draft) => ({ value: draft.trim() }),
@@ -95,12 +95,11 @@ const FIELDS = [
  * (#132, via onboardingApi from #129), one field per PATCH.
  */
 export default function EditAnswersPage() {
-  const { user, logOut } = useAuth();
+  const { user, logOut, updateDisplayName } = useAuth();
   const [loggingOut, setLoggingOut] = useState(false);
   const [today] = useState(todayInHalifax);
   const [saved, setSaved] = useState(null);
   const [schools, setSchools] = useState([]);
-  const [displayName, setDisplayName] = useState('');
   const [loadFailed, setLoadFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const [editing, setEditing] = useState(null);
@@ -129,7 +128,7 @@ export default function EditAnswersPage() {
     await logOut().catch(() => {});
   }
 
-  const valueOf = (field) => (field.local ? displayName : saved.answers[field.key]);
+  const valueOf = (field) => (field.account ? user?.displayName : saved.answers[field.key]);
 
   function startEditing(field) {
     setEditing(field.key);
@@ -161,19 +160,18 @@ export default function EditAnswersPage() {
       setError(problem);
       return;
     }
-    if (field.local) {
-      setDisplayName(value);
-      finishSaving(field);
-      return;
-    }
     setSaving(true);
     try {
-      // Keep current_step as it is, so editing here never moves where onboarding resumes.
-      const state = await onboardingApi.saveOnboardingAnswers(
-        { [field.key]: value },
-        saved.current_step,
-      );
-      setSaved(state);
+      if (field.account) {
+        await updateDisplayName(value);
+      } else {
+        // Keep current_step as it is, so editing here never moves where onboarding resumes.
+        const state = await onboardingApi.saveOnboardingAnswers(
+          { [field.key]: value },
+          saved.current_step,
+        );
+        setSaved(state);
+      }
       finishSaving(field);
     } catch (caught) {
       // A 422 carries the server's reason (e.g. "Unknown school"); anything else is generic.
@@ -320,9 +318,6 @@ export default function EditAnswersPage() {
     const [displayNameField, ...answers] = FIELDS;
     return (
       <>
-        <p className="profile__preview-note">
-          Your display name isn&apos;t saved to your account yet.
-        </p>
         <ul className="profile__fields" aria-label="Your details">
           {renderField(displayNameField)}
           <ProfileField label="Email" value={user?.email} readOnly note=" " />
