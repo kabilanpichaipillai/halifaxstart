@@ -12,7 +12,9 @@ import { ApiError } from './ApiError';
  *   POST /api/v1/auth/refresh              -> 200 {email, is_verified}, rotates the refresh cookie
  *        401 when the session has expired or was logged out (cookies cleared)
  *   POST /api/v1/auth/logout               -> 204, clears the session cookies
- *   GET  /api/v1/auth/me                   -> 200 {email, is_verified}, 401 when not signed in
+ *   GET  /api/v1/auth/me                   -> 200 {email, is_verified, display_name}, 401 when not signed in
+ *   PATCH /api/v1/auth/me                  {display_name} -> 200 the user (#155); trimmed, blank clears
+ *        it, 100 characters max (422); 403 until the account is activated
  *   POST /api/v1/auth/verify-email         {token} -> 200 {email, is_verified: true}
  *        400 when the link is invalid, already used, or older than 24 hours
  *   POST /api/v1/auth/resend-verification  {email} -> 202
@@ -66,6 +68,11 @@ export function logOut() {
 
 export function getCurrentUser() {
   return request('GET', '/me');
+}
+
+/** #155: saves the display name from the Profile page. */
+export function updateProfile({ displayName }) {
+  return request('PATCH', '/me', { display_name: displayName });
 }
 
 // #10: leaves the app for Google, so the promise never settles; the backend redirects back.

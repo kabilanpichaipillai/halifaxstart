@@ -2,7 +2,14 @@ import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { renderApp } from '../test/renderApp';
-import { logIn, logOut, SEEDED_EMAIL, SEEDED_PASSWORD } from '../api/mockAuthApi';
+import {
+  getCurrentUser,
+  logIn,
+  logOut,
+  SEEDED_EMAIL,
+  SEEDED_PASSWORD,
+  updateProfile,
+} from '../api/mockAuthApi';
 import {
   completeOnboarding,
   getOnboarding,
@@ -121,17 +128,26 @@ describe('Edit my answers page (#14)', () => {
     expect((await getOnboarding()).answers.school_id).toBe('SMU');
   });
 
-  it('keeps the display name on the page only, and says so', async () => {
+  it('saves the display name to the account (#155)', async () => {
     const user = userEvent.setup();
     await openAnswers();
 
-    expect(screen.getByText("Your display name isn't saved to your account yet.")).toBeVisible();
+    expect(screen.queryByText("Your display name isn't saved to your account yet.")).toBeNull();
     await user.click(screen.getByRole('button', { name: 'Add display name' }));
     await user.type(screen.getByLabelText('Display name'), 'Amara');
     await user.click(screen.getByRole('button', { name: 'Save' }));
 
     expect(await within(row('Display name')).findByText('Amara')).toBeVisible();
     expect(screen.getByRole('button', { name: 'Edit display name' })).toBeVisible();
+    expect((await getCurrentUser()).display_name).toBe('Amara');
+  });
+
+  it('shows the saved display name when the page opens (#155)', async () => {
+    await updateProfile({ displayName: 'Amara' });
+
+    await openAnswers();
+
+    expect(within(row('Display name')).getByText('Amara')).toBeVisible();
   });
 
   it('cancel keeps the value that was shown and saves nothing', async () => {

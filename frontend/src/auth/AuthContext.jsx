@@ -5,7 +5,9 @@ const AuthContext = createContext(null);
 
 function toUser(data) {
   if (!data) return null;
-  const user = { email: data.email, isVerified: Boolean(data.is_verified) };
+  let user = { email: data.email, isVerified: Boolean(data.is_verified) };
+  // #155: only present once the student has set one on the Profile page.
+  if (data.display_name) user = { ...user, displayName: data.display_name };
   return data.is_admin ? { ...user, isAdmin: true } : user;
 }
 
@@ -88,6 +90,13 @@ export function AuthProvider({ children }) {
     }
   }, [applyUser]);
 
+  // #155: saved to the account (PATCH /auth/me); the checklist greets the student with it.
+  const updateDisplayName = useCallback(async (displayName) => {
+    const updated = toUser(await authApi.updateProfile({ displayName }));
+    applyUser(updated);
+    return updated;
+  }, [applyUser]);
+
   const logOut = useCallback(async () => {
     try {
       await authApi.logOut();
@@ -124,6 +133,7 @@ export function AuthProvider({ children }) {
       continueWithGoogle,
       finishGoogleSignIn,
       refreshUser,
+      updateDisplayName,
       logOut,
       verifyEmail,
       resetPassword,
@@ -138,6 +148,7 @@ export function AuthProvider({ children }) {
       continueWithGoogle,
       finishGoogleSignIn,
       refreshUser,
+      updateDisplayName,
       logOut,
       verifyEmail,
       resetPassword,
