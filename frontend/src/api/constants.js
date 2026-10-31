@@ -14,3 +14,6 @@ export const LOCKOUT_MINUTES = 15;
 
 // #9: the password reset link works once and expires after 1 hour.
 export const RESET_LINK_HOURS = 1;
+
+// #155: users.display_name is VARCHAR(100); the backend refuses longer names with 422.
+export const DISPLAY_NAME_MAX_LENGTH = 100;

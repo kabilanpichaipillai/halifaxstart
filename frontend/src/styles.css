@@ -1803,12 +1803,6 @@ body {
   margin-bottom: 8px;
 }
 
-.profile__preview-note {
-  margin: 0 0 16px;
-  color: var(--color-muted);
-  font-size: 0.875rem;
-}
-
 .profile__fields {
   margin: 0;
   padding: 0 var(--space);

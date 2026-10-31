@@ -9,6 +9,7 @@ import {
   resendVerification,
   resetPassword,
   signUp,
+  updateProfile,
   verifyEmail,
 } from './httpAuthApi';
 import { ApiError } from './ApiError';
@@ -147,5 +148,22 @@ describe('HTTP auth API: Continue with Google (#10)', () => {
 
     expect(assign).toHaveBeenCalledWith('/api/v1/auth/google/start?origin=login&remember_me=true');
     expect(result).toBeInstanceOf(Promise);
+  });
+
+});
+
+describe('HTTP auth API: display name (#14, #155)', () => {
+  it('saves the display name with PATCH /auth/me', async () => {
+    const saved = { email: 'a@dal.ca', is_verified: true, display_name: 'Amara' };
+    const fetchMock = mockFetch(respond(200, saved));
+
+    await expect(updateProfile({ displayName: 'Amara' })).resolves.toEqual(saved);
+
+    expect(sentRequest(fetchMock)).toMatchObject({
+      url: '/api/v1/auth/me',
+      method: 'PATCH',
+      credentials: 'include',
+      body: { display_name: 'Amara' },
+    });
   });
 });
