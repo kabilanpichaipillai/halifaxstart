@@ -7,10 +7,14 @@ import { ApiError } from './ApiError';
  *        signs the student in; 409 for an email that can't be used (generic), 422 invalid input
  *   POST /api/v1/auth/login                {email, password, remember_me} -> 200 {email, is_verified}
  *        401 for any bad credentials (generic); 429 + Retry-After after 10 failures in 15 minutes
+ *   POST /api/v1/admin/login               {email, password, remember_me} -> 200 {email, is_verified, is_admin}
+ *        401 for bad credentials or a non-admin (same generic error); 429 + Retry-After as above
  *   POST /api/v1/auth/refresh              -> 200 {email, is_verified}, rotates the refresh cookie
  *        401 when the session has expired or was logged out (cookies cleared)
  *   POST /api/v1/auth/logout               -> 204, clears the session cookies
- *   GET  /api/v1/auth/me                   -> 200 {email, is_verified}, 401 when not signed in
+ *   GET  /api/v1/auth/me                   -> 200 {email, is_verified, display_name}, 401 when not signed in
+ *   PATCH /api/v1/auth/me                  {display_name} -> 200 the user (#155); trimmed, blank clears
+ *        it, 100 characters max (422); 403 until the account is activated
  *   POST /api/v1/auth/verify-email         {token} -> 200 {email, is_verified: true}
  *        400 when the link is invalid, already used, or older than 24 hours
  *   POST /api/v1/auth/resend-verification  {email} -> 202
@@ -30,8 +34,8 @@ import { ApiError } from './ApiError';
  *        /<origin>?google_error=cancelled|unverified|conflict|unavailable|failed
  *   App routes other than auth (e.g. /api/v1/onboarding) answer 403 until the account is activated.
  */
-async function request(method, path, body) {
-  const response = await fetch(`/api/v1/auth${path}`, {
+async function request(method, path, body, base = '/api/v1/auth') {
+  const response = await fetch(`${base}${path}`, {
     method,
     headers: body === undefined ? undefined : { 'Content-Type': 'application/json' },
     credentials: 'include',
@@ -53,6 +57,10 @@ export function signUp({ email, password, confirmPassword }) {
 export function logIn({ email, password, rememberMe }) {
   return request('POST', '/login', { email, password, remember_me: rememberMe });
 }
+// #158: the dedicated admin sign-in route (REQ-AUTH-006).
+export function adminLogIn({ email, password, rememberMe }) {
+  return request('POST', '/login', { email, password, remember_me: rememberMe }, '/api/v1/admin');
+}
 
 export function logOut() {
   return request('POST', '/logout');
@@ -60,6 +68,11 @@ export function logOut() {
 
 export function getCurrentUser() {
   return request('GET', '/me');
+}
+
+/** #155: saves the display name from the Profile page. */
+export function updateProfile({ displayName }) {
+  return request('PATCH', '/me', { display_name: displayName });
 }
 
 // #10: leaves the app for Google, so the promise never settles; the backend redirects back.

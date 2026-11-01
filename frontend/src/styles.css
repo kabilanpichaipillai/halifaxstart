@@ -1803,12 +1803,6 @@ body {
   margin-bottom: 8px;
 }
 
-.profile__preview-note {
-  margin: 0 0 16px;
-  color: var(--color-muted);
-  font-size: 0.875rem;
-}
-
 .profile__fields {
   margin: 0;
   padding: 0 var(--space);
@@ -2228,4 +2222,28 @@ body {
     width: auto;
     min-width: 112px;
   }
+}
+.admin__bar {
+  display: flex;
+  align-items: center;
+}
+
+.admin__signout {
+  margin-left: auto;
+  padding: 6px 14px;
+  border: 1px solid rgba(255, 255, 255, 0.6);
+  border-radius: 6px;
+  background: transparent;
+  color: #fff;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.admin__signout:hover {
+  background: rgba(255, 255, 255, 0.12);
+}
+.screen__action {
+  display: inline-block;
+  text-decoration: none;
 }

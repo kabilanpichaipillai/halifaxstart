@@ -57,6 +57,21 @@ describe('AuthProvider', () => {
     expect(result.current.user).toEqual({ email: SEEDED_EMAIL, isVerified: true });
   });
 
+  it('saves the display name and keeps it on the signed-in user (#155)', async () => {
+    const { result } = renderHook(() => useAuth(), { wrapper });
+    await act(() =>
+      result.current.logIn({ email: SEEDED_EMAIL, password: SEEDED_PASSWORD, rememberMe: false }),
+    );
+
+    await act(() => result.current.updateDisplayName('Amara'));
+
+    expect(result.current.user).toEqual({
+      email: SEEDED_EMAIL,
+      isVerified: true,
+      displayName: 'Amara',
+    });
+  });
+
   it('does not change the user when log in fails', async () => {
     const { result } = renderHook(() => useAuth(), { wrapper });
     await waitFor(() => expect(result.current.loading).toBe(false));

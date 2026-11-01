@@ -37,7 +37,7 @@ class StatusNotAllowed(ValueError):
     """e.g. "Applied" on a task that isn't an application (422)."""
 
 
-class _StudentChecklist:
+class StudentChecklist:
     """Everything needed to answer for one student, loaded once per request."""
 
     def __init__(
@@ -105,7 +105,8 @@ def _set_status(state: StudentTaskState, status: TaskStatus) -> None:
         state.completed_at = datetime.now(UTC).replace(tzinfo=None)
 
 
-async def _load(db: AsyncSession, user: User) -> _StudentChecklist:
+async def load_student_checklist(db: AsyncSession, user: User) -> StudentChecklist:
+    """The student's profile, visible tasks and states; OnboardingIncomplete before onboarding."""
     profile = await db.scalar(select(StudentProfile).where(StudentProfile.user_id == user.id))
     if profile is None or profile.onboarding_completed_at is None:
         raise OnboardingIncomplete
@@ -119,12 +120,12 @@ async def _load(db: AsyncSession, user: User) -> _StudentChecklist:
         .where(StudentTaskState.user_id == user.id)
         .order_by(StudentTaskState.id)
     )
-    return _StudentChecklist(profile, list(tasks), list(states))
+    return StudentChecklist(profile, list(tasks), list(states))
 
 
 async def get_checklist(db: AsyncSession, user: User) -> ChecklistOut:
     """#17: library tasks first (seed order), then personal tasks (oldest first)."""
-    checklist = await _load(db, user)
+    checklist = await load_student_checklist(db, user)
     items = [checklist.item(task) for task in checklist.tasks]
     items += [_personal_item(state) for state in checklist.personal]
     return ChecklistOut(display_name=user.display_name, tasks=items)
@@ -135,7 +136,7 @@ async def update_task_status(
 ) -> StatusResult:
     """#20/#21: sets a library task's status (allowed even while locked) and reports the tasks
     this change unlocked."""
-    checklist = await _load(db, user)
+    checklist = await load_student_checklist(db, user)
     task = next((t for t in checklist.tasks if t.id == task_id), None)
     if task is None:
         raise TaskNotFound

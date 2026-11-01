@@ -2,6 +2,7 @@ import { ApiError } from './ApiError';
 import { isValidEmail, isValidPassword, normalizeEmail } from '../validation/signup';
 import { readStorage, removeStorage, writeStorage } from '../utils/storage';
 import {
+  DISPLAY_NAME_MAX_LENGTH,
   LOCKOUT_MINUTES,
   LOGIN_ATTEMPT_LIMIT,
   LOGIN_ATTEMPT_WINDOW_MINUTES,
@@ -10,6 +11,9 @@ import {
   RESET_LINK_HOURS,
   VERIFICATION_LINK_HOURS,
 } from './constants';
+// #158: a demo admin for the mock (the real backend uses users.is_admin). Demo-only credentials.
+const ADMIN_EMAIL = 'admin@dal.ca';
+const ADMIN_PASSWORD = 'Admin-demo-pass1!';
 
 /*
  * In-browser stand-in for the FastAPI auth endpoints until they are merged.
@@ -89,7 +93,10 @@ async function loadAccounts() {
   const accounts = readJson(localStorage, ACCOUNTS_KEY, null);
   if (accounts) return accounts;
   // A verified account so the duplicate-email message and log in can be tried straight away.
-  const seeded = { [SEEDED_EMAIL]: await createAccount(SEEDED_PASSWORD, true) };
+    const seeded = {
+    [SEEDED_EMAIL]: await createAccount(SEEDED_PASSWORD, true),
+    [ADMIN_EMAIL]: { ...(await createAccount(ADMIN_PASSWORD, true)), isAdmin: true },
+  };
   writeJson(localStorage, ACCOUNTS_KEY, seeded);
   return seeded;
 }
@@ -99,7 +106,11 @@ function saveAccounts(accounts) {
 }
 
 function toUser(email, account) {
-  return { email, is_verified: Boolean(account?.isVerified) };
+  let user = { email, is_verified: Boolean(account?.isVerified) };
+  // Like is_admin below, display_name is only added when there is one.
+  if (account?.displayName) user = { ...user, display_name: account.displayName };
+  // The real backend always sends is_admin; the mock adds it only for admins.
+  return account?.isAdmin ? { ...user, is_admin: true } : user;
 }
 
 function startSession(email, rememberMe) {
@@ -225,11 +236,37 @@ export async function finishGoogleSignIn({ email, rememberMe = false }) {
   startSession(normalized, rememberMe);
   return { ...toUser(normalized, accounts[normalized]), is_new: !existing };
 }
-
+// #158: the dedicated admin sign-in. Same checks and lockout as logIn; a student gets the
+// same generic error and no session.
+export async function adminLogIn(credentials) {
+  const user = await logIn(credentials);
+  if (!user.is_admin) {
+    await logOut();
+    throw new ApiError(401, 'Invalid credentials');
+  }
+  return user;
+}
 export async function logOut() {
   await simulateLatency();
   endSession();
   return null;
+}
+
+/** #155: saves the display name (trimmed; blank clears it; 100 characters max). */
+export async function updateProfile({ displayName }) {
+  await simulateLatency();
+  const email = currentSessionEmail();
+  const accounts = await loadAccounts();
+  const account = email ? accounts[email] : null;
+  if (!account) throw new ApiError(401, 'Not signed in');
+  if (!account.isVerified) throw new ApiError(403, 'Verify your email to continue');
+  const name = (displayName ?? '').trim() || null;
+  if (name && name.length > DISPLAY_NAME_MAX_LENGTH) {
+    throw new ApiError(422, `Display name must be at most ${DISPLAY_NAME_MAX_LENGTH} characters.`);
+  }
+  accounts[email] = { ...account, displayName: name };
+  saveAccounts(accounts);
+  return toUser(email, accounts[email]);
 }
 
 export async function getCurrentUser() {

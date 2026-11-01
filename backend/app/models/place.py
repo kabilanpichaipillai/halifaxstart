@@ -20,7 +20,8 @@ class Place(Base):
     # government | clinic | bank | campus_office | ...
     type: Mapped[str] = mapped_column(String(30))
     address: Mapped[str | None] = mapped_column(String(255))
-    # Edited in A2: {"mon": [["09:00", "17:00"]], ...} and [{"date": "2026-12-25", "reason": ...}].
+    # Edited in A2. {"mon": [{"opens": "08:30", "closes": "16:00"}], ..., "sun": []} in Halifax
+    # time (an empty list = closed) and [{"date": "2026-12-25", "name": "Christmas Day"}].
     operating_hours: Mapped[dict[str, Any] | None] = mapped_column(JSON)
     holiday_closures: Mapped[list[dict[str, Any]] | None] = mapped_column(JSON)
     phone: Mapped[str | None] = mapped_column(String(30))

@@ -1,12 +1,13 @@
 import { Navigate, Route, Routes } from 'react-router-dom';
 import { USE_MOCK_API } from './api';
 import { MOCK_GOOGLE_PATH } from './api/mockAuthApi';
-import { GuestOnly, RequireAuth } from './auth/RouteGuards';
+import { GuestOnly, RequireAdmin, RequireAuth } from './auth/RouteGuards';
 import MockGooglePage from './pages/MockGooglePage';
 import AppLayout from './components/AppLayout';
 import SignUpPage from './pages/SignUpPage';
 import CheckEmailPage from './pages/CheckEmailPage';
 import LoginPage from './pages/LoginPage';
+import AdminSignInPage from './pages/AdminSignInPage';
 import VerifyEmailPage from './pages/VerifyEmailPage';
 import ForgotPasswordPage from './pages/ForgotPasswordPage';
 import ResetPasswordPage from './pages/ResetPasswordPage';
@@ -22,6 +23,7 @@ import AdminSchoolFormPage from './pages/AdminSchoolFormPage';
 import PersonalTaskPage from './pages/PersonalTaskPage';
 import TaskPage from './pages/TaskPage';
 import GuidePage from './pages/guide/GuidePage';
+import NotAllowedPage from './pages/NotAllowedPage';
 
 // Opt in to React Router v7 behaviour now so the upgrade is a no-op.
 export const ROUTER_FUTURE_FLAGS = { v7_startTransition: true, v7_relativeSplatPath: true };
@@ -33,6 +35,7 @@ export default function App() {
       <Route path="/signup" element={<SignUpPage />} />
       <Route path="/check-email" element={<CheckEmailPage />} />
       <Route path="/verify-email" element={<VerifyEmailPage />} />
+      <Route path="/admin/login" element={<AdminSignInPage />} />
       <Route element={<GuestOnly />}>
         <Route path="/login" element={<LoginPage />} />
       </Route>
@@ -54,6 +57,7 @@ export default function App() {
           <Route path="/tasks/:taskId/guide/*" element={<GuidePage />} />
         </Route>
         <Route element={<AppLayout />}>
+          <Route path="/admin/not-allowed" element={<NotAllowedPage />} />
           <Route path="/checklist" element={<ChecklistPage />} />
           <Route path="/tasks/personal/:taskId" element={<PersonalTaskPage />} />
           <Route path="/tasks/:taskId" element={<TaskPage />} />
@@ -80,6 +84,9 @@ export default function App() {
           />
         </Route>
                 {/* #113: the is_admin check is not enforced yet, so any signed-in user can open this. */}
+              </Route>
+
+      <Route element={<RequireAdmin />}>
         <Route element={<AdminLayout />}>
           <Route path="/admin/schools" element={<AdminSchoolsPage />} />
           <Route path="/admin/schools/new" element={<AdminSchoolFormPage />} />

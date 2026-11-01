@@ -4,7 +4,11 @@ import { authApi } from '../api';
 const AuthContext = createContext(null);
 
 function toUser(data) {
-  return data ? { email: data.email, isVerified: Boolean(data.is_verified) } : null;
+  if (!data) return null;
+  let user = { email: data.email, isVerified: Boolean(data.is_verified) };
+  // #155: only present once the student has set one on the Profile page.
+  if (data.display_name) user = { ...user, displayName: data.display_name };
+  return data.is_admin ? { ...user, isAdmin: true } : user;
 }
 
 /**
@@ -51,6 +55,13 @@ export function AuthProvider({ children }) {
     applyUser(loggedIn);
     return loggedIn;
   }, [applyUser]);
+    // #158: the admin sign-in page uses the dedicated admin route.
+  const adminLogIn = useCallback(async (credentials) => {
+    const loggedIn = toUser(await authApi.adminLogIn(credentials));
+    setLoggedOut(false);
+    applyUser(loggedIn);
+    return loggedIn;
+  }, [applyUser]);
 
   // #10: the real API leaves the page for Google and never resolves; the mock resolves with
   // { redirect_to } for its pretend account chooser. Nobody is signed in at this point.
@@ -77,6 +88,13 @@ export function AuthProvider({ children }) {
       applyUser(null);
       return null;
     }
+  }, [applyUser]);
+
+  // #155: saved to the account (PATCH /auth/me); the checklist greets the student with it.
+  const updateDisplayName = useCallback(async (displayName) => {
+    const updated = toUser(await authApi.updateProfile({ displayName }));
+    applyUser(updated);
+    return updated;
   }, [applyUser]);
 
   const logOut = useCallback(async () => {
@@ -111,9 +129,11 @@ export function AuthProvider({ children }) {
       loggedOut,
       signUp,
       logIn,
+      adminLogIn,
       continueWithGoogle,
       finishGoogleSignIn,
       refreshUser,
+      updateDisplayName,
       logOut,
       verifyEmail,
       resetPassword,
@@ -124,9 +144,11 @@ export function AuthProvider({ children }) {
       loggedOut,
       signUp,
       logIn,
+      adminLogIn,
       continueWithGoogle,
       finishGoogleSignIn,
       refreshUser,
+      updateDisplayName,
       logOut,
       verifyEmail,
       resetPassword,
