@@ -1,10 +1,12 @@
 /*
- * #24 SIN guide: six steps (info, question, checklist, link out). The wording, links and dates are
- * placeholders like the rest of the mock content (example.org, made-up dates): the content owner
- * writes them (#24, Q13), and every step must keep a source link and a last verified date.
+ * #24 SIN guide, following the wireframes (pp. 30–35): six steps (info, question, checklist, link
+ * out). The wording, links and dates are placeholders like the rest of the mock content
+ * (example.org, made-up dates): the content owner writes them (#24, Q13), and every step must keep
+ * a source link and a last verified date.
  *
  * A question's `options` are the only answers the guide accepts, so nothing can ever hold a SIN
- * number (CLAUDE.md §8). An option with `pause` stops the guide there (no study permit).
+ * number (CLAUDE.md §8). An option can `pause` the guide (no study permit, p. 32), send the student
+ * back with `goTo` (application not submitted yet, p. 34) or `finish` it (p. 35).
  * `{deadline}` in a body line is filled in with the student's SIN due date.
  */
 
@@ -17,7 +19,11 @@ const SERVICE_CANADA_SOURCE = {
 export const SIN_GUIDE = {
   id: 'sin',
   title: 'SIN guide',
+  backLabel: 'Back to the SIN task',
+  // p. 35: the screen after "Yes, I submitted it".
   finishedMessage: 'Your SIN task is now marked Applied.',
+  finishedTitle: "You're done with the guide",
+  finishedBody: ['When your SIN arrives, come back and mark the task Done.'],
   steps: [
     {
       id: 'about',
@@ -34,102 +40,71 @@ export const SIN_GUIDE = {
     {
       id: 'study-permit',
       type: 'question',
-      title: 'Do you have your study permit with the work condition?',
-      body: ['Your permit says whether you can work in Canada. You need that to apply for a SIN.'],
+      title: 'Do you have your study permit?',
+      body: ['You get it at the airport or border when you first arrive in Canada.'],
       options: [
-        { value: 'yes', label: 'Yes, it has the work condition' },
+        { value: 'yes', label: 'Yes, I have it' },
         {
           value: 'no',
           label: 'Not yet',
           pause: {
-            title: 'Contact your international student office',
+            title: 'You need your study permit first',
             body: [
-              "You can't apply for a SIN without a study permit that lets you work. Your " +
-                'international student office can help you get it sorted.',
-              "Come back to this guide when you have it, and you'll pick up from here.",
+              "As a student, you can't apply for a SIN without it. Come back to this guide once " +
+                "you have it and you'll pick up from here.",
             ],
-            link: {
-              label: 'Find your international student office',
-              url: 'https://example.org/international-student-office',
-            },
+            // The task this links to (p. 32: "Go to Confirm your study permit"), by slug.
+            task: 'study-permit',
           },
         },
       ],
       source: {
         label: 'Immigration, Refugees and Citizenship Canada',
-        url: 'https://example.org/ircc/work-off-campus',
+        url: 'https://example.org/ircc/study-permit',
         last_verified_at: '2026-10-01',
       },
-    },
-    {
-      id: 'apply-method',
-      type: 'question',
-      title: 'Apply online or in person?',
-      body: ['Both are free and give you the same SIN.'],
-      options: [
-        {
-          value: 'online',
-          label: 'Online',
-          description: 'Upload copies of your documents. Your SIN comes by mail.',
-        },
-        {
-          value: 'in_person',
-          label: 'In person',
-          description: 'Bring the originals to a Service Canada Centre. Usually same day.',
-        },
-      ],
-      source: SERVICE_CANADA_SOURCE,
     },
     {
       id: 'documents',
       type: 'checklist',
       title: 'Gather your documents',
       body: ['Tick each one when you have it ready.'],
-      items: [
-        { id: 'study-permit', label: 'Study permit' },
-        { id: 'passport', label: 'Passport' },
-        { id: 'enrolment', label: 'Proof of enrolment' },
-        {
-          id: 'digital-copies',
-          label: 'Digital copies of each, under 5 MB each',
-          when: { 'apply-method': 'online' },
-        },
+      // p. 33: the SIN task's own document list, so the ticks match the task page.
+      items: 'task_documents',
+      source: SERVICE_CANADA_SOURCE,
+    },
+    {
+      id: 'at-the-office',
+      type: 'info',
+      title: 'What happens at the office',
+      body: [
+        'An agent checks your original documents and asks a few questions. Copies are not ' +
+          'accepted.',
+        'You usually get your SIN the same day, on a printed confirmation letter.',
       ],
+      // The Service Canada office from Places until the visit pack (#55) exists.
+      showsPlace: true,
       source: SERVICE_CANADA_SOURCE,
     },
     {
       id: 'apply',
       type: 'link_out',
-      // Next on this step finishes the guide and marks the task Applied.
-      nextLabel: "I've applied",
-      // The step looks different for each answer to "Apply online or in person?".
-      variantOf: 'apply-method',
-      variants: {
-        online: {
-          title: 'Apply online with Service Canada',
-          body: ['The official application opens in a new tab. Come back here when you’re done.'],
-          link: {
-            label: 'Open the official application',
-            url: 'https://example.org/service-canada/sin-apply-online',
-          },
-        },
-        in_person: {
-          title: 'Apply in person at Service Canada',
-          // The visit pack (#55) will replace this with the full printable page.
-          body: ['Bring the original documents. You usually get your SIN the same day.'],
-          showsPlace: true,
-        },
+      title: 'Apply with Service Canada',
+      body: ['The official page opens in a new tab. Come back here when you’re done.'],
+      link: {
+        label: 'Open the official page',
+        url: 'https://example.org/service-canada/sin-apply',
       },
       source: SERVICE_CANADA_SOURCE,
     },
     {
-      id: 'done',
-      type: 'info',
-      title: "You're done with the guide",
-      body: [
-        "You'll get a confirmation letter. We've marked this Applied — we'll remind you if it's " +
-          'late.',
-        'When your SIN arrives, come back and mark the task Done.',
+      id: 'submitted',
+      type: 'question',
+      title: 'Did you submit your application?',
+      body: [],
+      options: [
+        { value: 'yes', label: 'Yes', finish: true },
+        { value: 'no', label: 'No, not yet', goTo: 'apply' },
       ],
       source: SERVICE_CANADA_SOURCE,
     },

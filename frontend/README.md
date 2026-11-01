@@ -259,37 +259,39 @@ PRD, Q14):
 ## SIN guide (#24)
 
 **Start guided application** on the SIN task opens `/tasks/1/guide`: six steps, one per screen,
-in the focused layout (no bottom navigation, Emergency icon kept), wireframes pp. 30–35.
+in the focused layout (no bottom navigation, Emergency icon kept), following wireframes pp. 30–35.
 
 1. **Info:** what a SIN is, that applying is free, and the student's SIN deadline.
-2. **Question:** "Do you have your study permit with the work condition?" **Yes** carries on.
-   **Not yet** pauses the guide: "Contact your international student office" with a link,
-   **Change my answer** and **Back to the task**. The SIN status doesn't change.
-3. **Question:** apply online or in person (each choice explains itself).
-4. **Checklist:** Study permit, Passport, Proof of enrolment, plus "Digital copies of each, under
-   5 MB each" on the online path. Ticks are saved with the guide.
-5. **Link out:** online opens the official Service Canada application in a new tab; in person
-   shows the Service Canada office, phone and today's hours (until the visit pack, #55).
-   The button says **I've applied**.
-6. **Info:** "You'll get a confirmation letter. We've marked this Applied…", with a green banner
-   naming what just unlocked (Open a bank account, File your taxes) and a link to the first one.
+2. **Question:** "Do you have your study permit?" **Yes, I have it** carries on. **Not yet**
+   pauses the guide ("Paused at step 2", p. 32): **You need your study permit first**, with
+   **Go to Check your study permit** and **Back to the SIN task**. The SIN status doesn't change,
+   and reopening the guide asks step 2 again.
+3. **Checklist:** the SIN task's own documents. Ticks are the same ones as on the task page, and
+   Next works even if not everything is ticked (it's a reminder, not a gate).
+4. **Info:** what happens at the office, with the Service Canada Centre's address, phone and
+   today's hours (until the visit pack, #55).
+5. **Link out:** **Apply with Service Canada**, **Open the official page** in a new tab, and "We
+   never ask for your SIN number, and we don't store it."
+6. **Question:** "Did you submit your application?" **No, not yet** goes back to step 5. **Yes**
+   finishes (p. 35): SIN becomes **Applied**, a green banner names what just unlocked (Open a bank
+   account and File your taxes), with **Go to Open a bank account** and **Back to checklist**.
 
 - Every step has **Back** (off on step 1), **Next** (off until a question is answered) and **Save
-  and finish later**, which saves and returns to the task. The guide reopens on the saved step.
+  and finish later**, which saves and returns to the task. The task's button then says **Continue
+  guide**, and the guide reopens on the saved step.
 - Every step shows "Source: … · Last checked …". Wording, links and dates in
   `src/guides/sinGuide.js` are placeholders until the content owner writes them (#24, Q13).
 - The guide never has a text box, and the API only accepts the guide's own choices (`422`
   otherwise), so a SIN number can never be typed or stored (CLAUDE.md §8).
 - The rules (`src/guides/flow.js`) are enforced by the API as the server will: a student with no
-  study permit can't save the later steps or finish (`409`), so they can never reach step 5.
-- Finishing goes through the normal status update, so SIN becomes **Applied** and the tasks that
-  depend on it unlock at once (#20).
+  study permit can't save steps 3–6 or finish (`409`), so they can never reach step 5.
+- Finishing goes through the normal status update, so the tasks that depend on SIN unlock at once
+  (#20).
 - The guide API is always the in-browser mock (`src/api/mockGuideApi.js`) until the backend has
   guided applications (#23). Its planned contract is at the top of that file:
-  `GET /api/v1/checklist/tasks/{id}/guide`, `PUT …/guide` `{step, answers}`,
-  `PATCH …/guide/items` `{item, ticked}`, `POST …/guide/finish` → `{status, unlocked}`.
-  With `VITE_USE_MOCK_API=false` the rest of the app uses the backend, but finishing the guide
-  still only updates the mock.
+  `GET /api/v1/checklist/tasks/{id}/guide`, `PUT …/guide` `{step, answers}` and
+  `POST …/guide/finish` → `{status, unlocked}`. With `VITE_USE_MOCK_API=false` the rest of the app
+  uses the backend, but finishing the guide still only updates the mock.
 
 ## Backend
 

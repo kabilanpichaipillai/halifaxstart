@@ -2128,21 +2128,6 @@ body {
   margin: 0;
 }
 
-.guide__option {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-
-.guide__option-label {
-  font-weight: 600;
-}
-
-.guide__option-description {
-  color: var(--color-muted);
-  font-size: 0.875rem;
-}
-
 .guide .option-cards {
   margin: 4px 0 0;
 }
@@ -2185,6 +2170,11 @@ body {
 .guide__finished {
   margin-bottom: 4px;
   font-weight: 600;
+}
+
+/* The button lays its text out as flex items, which drops a leading space before the arrow. */
+.guide__external {
+  margin-left: 6px;
 }
 
 .guide__inline-button {

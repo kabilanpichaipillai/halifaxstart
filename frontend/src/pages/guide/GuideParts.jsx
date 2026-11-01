@@ -1,11 +1,10 @@
 import RadioCardGroup from '../../components/RadioCardGroup';
 import { hoursToday } from '../../checklist/places';
 import { formatShortDate } from '../../checklist/rules';
-import { stepVariant, visibleItems } from '../../guides/flow';
 
 export const STEP_TITLE_ID = 'guide-step-title';
 
-/** "SIN guide · Step 2 of 6" with a bar filled to that step (wireframes pp. 30–35). */
+/** "SIN guide · Step 2 of 6" with a bar filled to that step (wireframes pp. 30–34). */
 export function GuideProgress({ title, label, current, total }) {
   return (
     <div className="guide__progress">
@@ -52,47 +51,37 @@ export function SourceLine({ source, today }) {
 }
 
 function QuestionBody({ step, answers, onChoose }) {
-  const options = step.options.map((option) => ({
-    value: option.value,
-    label: option.description ? (
-      <span className="guide__option">
-        <span className="guide__option-label">{option.label}</span>
-        <span className="guide__option-description">{option.description}</span>
-      </span>
-    ) : (
-      option.label
-    ),
-  }));
   return (
     <RadioCardGroup
       name={step.id}
       labelledBy={STEP_TITLE_ID}
-      options={options}
+      options={step.options.map(({ value, label }) => ({ value, label }))}
       value={answers[step.id] ?? null}
       onChange={onChoose}
     />
   );
 }
 
-function ChecklistBody({ step, answers, ticked, onTick }) {
+// p. 33: the task's documents, ticked on the same list as the task page.
+function ChecklistBody({ task, onTick }) {
   return (
     <fieldset className="guide__checklist" aria-labelledby={STEP_TITLE_ID}>
-      {visibleItems(step, answers).map((item) => (
-        <label key={item.id} className="checkbox guide__checklist-item">
+      {task.required_documents.map((document) => (
+        <label key={document} className="checkbox guide__checklist-item">
           <input
             type="checkbox"
             className="checkbox__input"
-            checked={ticked.includes(item.id)}
-            onChange={(event) => onTick(item.id, event.target.checked)}
+            checked={task.ticked_documents.includes(document)}
+            onChange={(event) => onTick(document, event.target.checked)}
           />
-          {item.label}
+          {document}
         </label>
       ))}
     </fieldset>
   );
 }
 
-// In person: the office from Places until the visit pack (#55) exists.
+// The office from Places until the visit pack (#55) exists.
 function PlaceCard({ place, today }) {
   return (
     <div className="guide__place">
@@ -110,41 +99,34 @@ function PlaceCard({ place, today }) {
   );
 }
 
-function LinkOutBody({ content, place, today }) {
+// p. 34: the official page in a new tab; the guide waits in this one.
+function LinkOutBody({ link }) {
   return (
     <>
-      {content.link && (
-        <a
-          className="button button--secondary button--link"
-          href={content.link.url}
-          target="_blank"
-          rel="noreferrer"
-        >
-          {content.link.label}
-          <span className="visually-hidden"> (opens in a new tab)</span>
-        </a>
-      )}
-      {content.showsPlace && place && <PlaceCard place={place} today={today} />}
+      <a
+        className="button button--secondary button--link"
+        href={link.url}
+        target="_blank"
+        rel="noreferrer"
+      >
+        {link.label}
+        <span className="guide__external" aria-hidden="true">
+          ↗
+        </span>
+        <span className="visually-hidden"> (opens in a new tab)</span>
+      </a>
       <p className="guide__note">We never ask for your SIN number, and we don&apos;t store it.</p>
     </>
   );
 }
 
-/** A step's title, text and its answer controls, by step type (info, question, checklist, link out). */
-export function stepContent(step, answers) {
-  const content = stepVariant(step, answers) ?? step;
-  return { title: content.title, body: content.body ?? [], content };
-}
-
-export function StepControls({ step, content, answers, ticked, place, today, onChoose, onTick }) {
+/** A step's answer controls or extra content, by step type (info, question, checklist, link out). */
+export function StepControls({ step, task, answers, today, onChoose, onTick }) {
   if (step.type === 'question') {
     return <QuestionBody step={step} answers={answers} onChoose={onChoose} />;
   }
-  if (step.type === 'checklist') {
-    return <ChecklistBody step={step} answers={answers} ticked={ticked} onTick={onTick} />;
-  }
-  if (step.type === 'link_out') {
-    return <LinkOutBody content={content} place={place} today={today} />;
-  }
+  if (step.type === 'checklist') return <ChecklistBody task={task} onTick={onTick} />;
+  if (step.type === 'link_out') return <LinkOutBody link={step.link} />;
+  if (step.showsPlace && task.place) return <PlaceCard place={task.place} today={today} />;
   return null;
 }
