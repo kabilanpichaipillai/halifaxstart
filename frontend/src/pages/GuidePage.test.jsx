@@ -9,15 +9,16 @@ import { addDays, formatShortDate } from '../checklist/rules';
 import { renderApp } from '../test/renderApp';
 import { todayInHalifax } from '../utils/dates';
 
+// Headings from the wireframes (pp. 30–35).
 const TITLES = {
   about: 'What a SIN is and why you need one',
-  permit: 'Do you have your study permit with the work condition?',
-  method: 'Apply online or in person?',
+  permit: 'Do you have your study permit?',
   documents: 'Gather your documents',
-  online: 'Apply online with Service Canada',
-  inPerson: 'Apply in person at Service Canada',
+  office: 'What happens at the office',
+  apply: 'Apply with Service Canada',
+  submitted: 'Did you submit your application?',
   done: "You're done with the guide",
-  paused: 'Contact your international student office',
+  paused: 'You need your study permit first',
 };
 
 beforeEach(async () => {
@@ -44,154 +45,166 @@ async function openGuide() {
   await heading(TITLES.about);
 }
 
-/** Answers the two questions and stops on the documents step. */
-async function walkToDocuments(user, method) {
+async function next(user, title) {
   await user.click(button('Next'));
-  await heading(TITLES.permit);
-  await user.click(screen.getByRole('radio', { name: /Yes/ }));
-  await user.click(button('Next'));
-  await heading(TITLES.method);
-  await user.click(screen.getByRole('radio', { name: method }));
-  await user.click(button('Next'));
-  await heading(TITLES.documents);
+  await heading(title);
 }
 
-describe('SIN guide (#24)', () => {
-  it('opens on step 1 with what a SIN is, that it is free, the deadline and a source', async () => {
+/** From step 1, says yes to the study permit and stops on the documents step. */
+async function walkToDocuments(user) {
+  await next(user, TITLES.permit);
+  await user.click(screen.getByRole('radio', { name: 'Yes, I have it' }));
+  await next(user, TITLES.documents);
+}
+
+describe('SIN guide (#24, wireframes pp. 30–35)', () => {
+  it('opens on step 1: what a SIN is, that it is free, the deadline and a source (p. 30)', async () => {
     await openGuide();
 
+    expect(screen.getByText('SIN guide')).toBeInTheDocument();
     expect(screen.getByText('Step 1 of 6')).toBeInTheDocument();
     expect(screen.getByText(/free/)).toBeInTheDocument();
     const due = formatShortDate(addDays(todayInHalifax(), 7), todayInHalifax());
     expect(screen.getByText(`Your deadline is ${due}.`)).toBeInTheDocument();
     expect(screen.getByText(/Last checked/)).toBeInTheDocument();
     expect(button('Back')).toBeDisabled();
+    expect(button('Save and finish later')).toBeEnabled();
   });
 
-  it('completes the online path: documents incl. digital copies, the official link, then Applied', async () => {
+  it('goes through all six steps and finishes: SIN Applied, Bank account unlocked (pp. 30–35)', async () => {
     const user = userEvent.setup();
     await openGuide();
-    await walkToDocuments(user, /Online/);
+    await walkToDocuments(user);
 
+    // p. 33: the task's own documents; ticks are shared with the task page.
     const checklist = screen.getByRole('group', { name: TITLES.documents });
     expect(
       within(checklist)
         .getAllByRole('checkbox')
         .map((box) => box.labels[0].textContent),
-    ).toEqual([
-      'Study permit',
-      'Passport',
-      'Proof of enrolment',
-      'Digital copies of each, under 5 MB each',
-    ]);
+    ).toEqual(['Passport', 'Study permit', 'Proof of address in Canada']);
     await user.click(screen.getByRole('checkbox', { name: 'Passport' }));
     expect(screen.getByRole('checkbox', { name: 'Passport' })).toBeChecked();
+    expect((await getTask(1)).ticked_documents).toEqual(['Passport']);
 
-    await user.click(button('Next'));
-    await heading(TITLES.online);
-    const official = screen.getByRole('link', { name: /Open the official application/ });
-    expect(official).toHaveAttribute('target', '_blank');
+    // Next works with documents still unticked: a reminder, not a gate.
+    await next(user, TITLES.office);
+    expect(screen.getByText('Service Canada Centre')).toBeInTheDocument();
+    expect(screen.getByText('1800 Example Street, Halifax, NS')).toBeInTheDocument();
+    expect(screen.getByText(/Hours today/)).toBeInTheDocument();
+
+    await next(user, TITLES.apply);
+    expect(screen.getByRole('link', { name: /Open the official page/ })).toHaveAttribute(
+      'target',
+      '_blank',
+    );
     expect(screen.getByText(/never ask for your SIN number/)).toBeInTheDocument();
 
-    await user.click(button("I've applied"));
+    await next(user, TITLES.submitted);
+    expect(screen.getByText('Step 6 of 6')).toBeInTheDocument();
+    await user.click(screen.getByRole('radio', { name: 'Yes' }));
+    await next(user, TITLES.done);
 
-    await heading(TITLES.done);
     expect(screen.getByRole('status')).toHaveTextContent(
       'Your SIN task is now marked Applied. Open a bank account and File your taxes are unlocked.',
     );
-    expect(screen.getByText(/You'll get a confirmation letter/)).toBeInTheDocument();
+    expect(
+      screen.getByText('When your SIN arrives, come back and mark the task Done.'),
+    ).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Go to Open a bank account' })).toHaveAttribute(
       'href',
       '/tasks/5',
+    );
+    expect(screen.getByRole('link', { name: 'Back to checklist' })).toHaveAttribute(
+      'href',
+      '/checklist',
     );
     expect((await getTask(1)).status).toBe('applied');
     expect((await getTask(5)).locked).toBe(false);
   });
 
-  it('completes the in-person path with the Service Canada office instead of a link', async () => {
+  it('goes back to the application step on "No, not yet" (p. 34)', async () => {
     const user = userEvent.setup();
     await openGuide();
-    await walkToDocuments(user, /In person/);
+    await walkToDocuments(user);
+    await next(user, TITLES.office);
+    await next(user, TITLES.apply);
+    await next(user, TITLES.submitted);
 
-    expect(screen.queryByRole('checkbox', { name: /Digital copies/ })).toBeNull();
-    await user.click(button('Next'));
-    await heading(TITLES.inPerson);
-    expect(screen.getByText('Service Canada Centre')).toBeInTheDocument();
-    expect(screen.getByText('1800 Example Street, Halifax, NS')).toBeInTheDocument();
-    expect(screen.getByText(/Hours today/)).toBeInTheDocument();
+    await user.click(screen.getByRole('radio', { name: 'No, not yet' }));
+    await next(user, TITLES.apply);
 
-    await user.click(button("I've applied"));
-
-    await heading(TITLES.done);
-    expect((await getTask(1)).status).toBe('applied');
+    expect((await getTask(1)).status).toBe('not_started');
   });
 
-  it('keeps Next off until a question is answered', async () => {
+  it('keeps Next off until a question is answered (p. 31)', async () => {
     const user = userEvent.setup();
     await openGuide();
-    await user.click(button('Next'));
-    await heading(TITLES.permit);
+    await next(user, TITLES.permit);
 
     expect(button('Next')).toBeDisabled();
-    await user.click(screen.getByRole('radio', { name: /Yes/ }));
+    await user.click(screen.getByRole('radio', { name: 'Yes, I have it' }));
     expect(button('Next')).toBeEnabled();
   });
 
-  it('pauses with no study permit: points to the international office and never reaches step 5', async () => {
+  it('pauses with no study permit and never reaches step 5; reopening asks step 2 again (p. 32)', async () => {
     const user = userEvent.setup();
     await openGuide();
-    await user.click(button('Next'));
-    await heading(TITLES.permit);
+    await next(user, TITLES.permit);
     await user.click(screen.getByRole('radio', { name: 'Not yet' }));
-    await user.click(button('Next'));
+    await next(user, TITLES.paused);
 
-    await heading(TITLES.paused);
     expect(screen.getByText('Paused at step 2')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: /international student office/ })).toHaveAttribute(
-      'target',
-      '_blank',
+    expect(screen.getByRole('link', { name: 'Go to Check your study permit' })).toHaveAttribute(
+      'href',
+      '/tasks/4',
+    );
+    expect(screen.getByRole('link', { name: 'Back to the SIN task' })).toHaveAttribute(
+      'href',
+      '/tasks/1',
     );
     expect(screen.queryByRole('button', { name: 'Next' })).toBeNull();
     expect((await getGuide(1)).progress.status).toBe('paused');
     expect((await getTask(1)).status).toBe('not_started');
 
-    await user.click(button('Change my answer'));
+    cleanup();
+    renderApp('/tasks/1/guide');
     await heading(TITLES.permit);
+    expect(screen.getByText('Step 2 of 6')).toBeInTheDocument();
   });
 
   it('goes back a step with the earlier answer still chosen', async () => {
     const user = userEvent.setup();
     await openGuide();
-    await walkToDocuments(user, /Online/);
+    await walkToDocuments(user);
 
     await user.click(button('Back'));
 
-    await heading(TITLES.method);
-    expect(screen.getByRole('radio', { name: /Online/ })).toBeChecked();
+    await heading(TITLES.permit);
+    expect(screen.getByRole('radio', { name: 'Yes, I have it' })).toBeChecked();
   });
 
-  it('Save and finish later goes back to the task, and the guide reopens on the same step', async () => {
+  it('Save and finish later returns to the task, now "Continue guide", which reopens the same step', async () => {
     const user = userEvent.setup();
     await openGuide();
-    await walkToDocuments(user, /Online/);
+    await walkToDocuments(user);
 
     await user.click(button('Save and finish later'));
     await screen.findByRole('heading', { name: 'Get a Social Insurance Number (SIN)' });
 
-    cleanup();
-    renderApp('/tasks/1/guide');
+    await user.click(await screen.findByRole('link', { name: 'Continue guide' }));
     await heading(TITLES.documents);
-    expect(screen.getByText('Step 4 of 6')).toBeInTheDocument();
+    expect(screen.getByText('Step 3 of 6')).toBeInTheDocument();
   });
 
   it('never has a text box, so nobody can type a SIN into it', async () => {
     const user = userEvent.setup();
     await openGuide();
     expect(screen.queryByRole('textbox')).toBeNull();
-    await walkToDocuments(user, /Online/);
+    await walkToDocuments(user);
     expect(screen.queryByRole('textbox')).toBeNull();
-    await user.click(button('Next'));
-    await heading(TITLES.online);
+    await next(user, TITLES.office);
+    await next(user, TITLES.apply);
     expect(screen.queryByRole('textbox')).toBeNull();
   });
 

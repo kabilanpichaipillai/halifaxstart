@@ -2,13 +2,16 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { logIn, logOut, SEEDED_EMAIL, SEEDED_PASSWORD } from './mockAuthApi';
 import { completeOnboarding, saveOnboardingAnswers } from './mockOnboardingApi';
 import { getTask } from './mockChecklistApi';
-import { finishGuide, getGuide, saveProgress, tickItem } from './mockGuideApi';
+import { finishGuide, getGuide, saveProgress } from './mockGuideApi';
 import { todayInHalifax } from '../utils/dates';
 
 const SIN = 1;
-const BANK = 5;
 const PHONE = 3;
+const STUDY_PERMIT = 4;
+const BANK = 5;
 const TAXES = 14;
+
+const HAS_PERMIT = { 'study-permit': 'yes' };
 
 async function signInOnboarded({ isInternational = true } = {}) {
   await logIn({ email: SEEDED_EMAIL, password: SEEDED_PASSWORD, rememberMe: false });
@@ -37,12 +40,14 @@ describe('mock guide API (#24)', () => {
 
     expect(guide.task_id).toBe(SIN);
     expect(guide.steps).toHaveLength(6);
-    expect(guide.progress).toEqual({
-      step: 'about',
-      answers: {},
-      ticked: [],
-      status: 'not_started',
-    });
+    expect(guide.progress).toEqual({ step: 'about', answers: {}, status: 'not_started' });
+  });
+
+  it('links the "no study permit" pause to the study permit task (p. 32)', async () => {
+    const permitStep = (await getGuide(SIN)).steps.find(({ id }) => id === 'study-permit');
+    const notYet = permitStep.options.find(({ value }) => value === 'no');
+
+    expect(notYet.pause.task).toEqual({ id: STUDY_PERMIT, title: 'Check your study permit' });
   });
 
   it('is a 404 for a task without a guide, or one that is not on the checklist', async () => {
@@ -61,42 +66,37 @@ describe('mock guide API (#24)', () => {
   });
 
   it('saves the step and answers so the guide resumes where the student left it', async () => {
-    await saveProgress(SIN, { step: 'apply-method', answers: { 'study-permit': 'yes' } });
+    await saveProgress(SIN, { step: 'at-the-office', answers: HAS_PERMIT });
 
-    expect((await getGuide(SIN)).progress).toMatchObject({
-      step: 'apply-method',
-      answers: { 'study-permit': 'yes' },
+    expect((await getGuide(SIN)).progress).toEqual({
+      step: 'at-the-office',
+      answers: HAS_PERMIT,
       status: 'in_progress',
     });
   });
 
-  it('pauses the guide when the student has no study permit', async () => {
+  it('pauses the guide on step 2 when the student has no study permit', async () => {
     const progress = await saveProgress(SIN, {
       step: 'study-permit',
       answers: { 'study-permit': 'no' },
     });
 
-    expect(progress).toMatchObject({ step: 'study-permit', status: 'paused' });
+    expect(progress).toEqual({
+      step: 'study-permit',
+      answers: { 'study-permit': 'no' },
+      status: 'paused',
+    });
   });
 
-  it.each(['apply-method', 'documents', 'apply'])(
+  it.each(['documents', 'at-the-office', 'apply', 'submitted'])(
     'refuses to move a student with no permit on to %s',
     async (stepId) => {
-      await rejects(
-        saveProgress(SIN, {
-          step: stepId,
-          answers: { 'study-permit': 'no', 'apply-method': 'online' },
-        }),
-        409,
-      );
+      await rejects(saveProgress(SIN, { step: stepId, answers: { 'study-permit': 'no' } }), 409);
     },
   );
 
   it('refuses a step whose earlier questions are unanswered', async () => {
-    await rejects(
-      saveProgress(SIN, { step: 'documents', answers: { 'study-permit': 'yes' } }),
-      409,
-    );
+    await rejects(saveProgress(SIN, { step: 'documents', answers: {} }), 409);
   });
 
   it('only accepts the guide’s own choices, so a SIN can never be saved', async () => {
@@ -105,67 +105,32 @@ describe('mock guide API (#24)', () => {
     expect(JSON.stringify({ ...localStorage })).not.toContain('046454286');
   });
 
-  it('ticks checklist items that are on the student’s path', async () => {
-    await saveProgress(SIN, {
-      step: 'documents',
-      answers: { 'study-permit': 'yes', 'apply-method': 'online' },
-    });
+  it('finishing marks SIN Applied and unlocks what waits on it (p. 35)', async () => {
+    await saveProgress(SIN, { step: 'submitted', answers: { ...HAS_PERMIT, submitted: 'yes' } });
 
-    await tickItem(SIN, 'passport', true);
-    await tickItem(SIN, 'digital-copies', true);
-    expect((await tickItem(SIN, 'passport', false)).ticked).toEqual(['digital-copies']);
-    expect((await getGuide(SIN)).progress.ticked).toEqual(['digital-copies']);
+    const result = await finishGuide(SIN);
+
+    // In the seeded library, File your taxes also waits on SIN.
+    expect(result).toEqual({
+      status: 'applied',
+      unlocked: [
+        { id: BANK, title: 'Open a bank account' },
+        { id: TAXES, title: 'File your taxes' },
+      ],
+    });
+    expect((await getTask(SIN)).status).toBe('applied');
+    expect((await getTask(BANK)).locked).toBe(false);
+    expect((await getGuide(SIN)).progress.status).toBe('completed');
   });
 
-  it('refuses an item that is not on the checklist, or not on this path', async () => {
-    await saveProgress(SIN, {
-      step: 'documents',
-      answers: { 'study-permit': 'yes', 'apply-method': 'in_person' },
-    });
-
-    await rejects(tickItem(SIN, 'boarding-pass', true), 422);
-    await rejects(tickItem(SIN, 'digital-copies', true), 422);
-    await rejects(tickItem(SIN, 'passport', 'yes'), 422);
-  });
-
-  it.each(['online', 'in_person'])(
-    'finishing the %s path marks SIN Applied and unlocks Open a bank account',
-    async (method) => {
-      await saveProgress(SIN, {
-        step: 'apply',
-        answers: { 'study-permit': 'yes', 'apply-method': method },
-      });
-
-      const result = await finishGuide(SIN);
-
-      // In the seeded library, File your taxes also waits on SIN.
-      expect(result).toEqual({
-        status: 'applied',
-        unlocked: [
-          { id: BANK, title: 'Open a bank account' },
-          { id: TAXES, title: 'File your taxes' },
-        ],
-      });
-      expect((await getTask(SIN)).status).toBe('applied');
-      expect((await getTask(BANK)).locked).toBe(false);
-      expect((await getGuide(SIN)).progress).toMatchObject({ step: 'done', status: 'completed' });
-    },
-  );
-
-  it('will not finish before the student reaches the application step', async () => {
-    await saveProgress(SIN, { step: 'study-permit', answers: { 'study-permit': 'no' } });
+  it.each([
+    ['without a study permit', { 'study-permit': 'no' }, 'study-permit'],
+    ['before saying the application was submitted', HAS_PERMIT, 'submitted'],
+    ['when the application was not submitted', { ...HAS_PERMIT, submitted: 'no' }, 'submitted'],
+  ])('will not finish %s', async (_case, answers, step) => {
+    await saveProgress(SIN, { step, answers });
 
     await rejects(finishGuide(SIN), 409);
     expect((await getTask(SIN)).status).toBe('not_started');
-  });
-
-  it('only lets the guide finish, not skip ahead to the last step', async () => {
-    await rejects(
-      saveProgress(SIN, {
-        step: 'done',
-        answers: { 'study-permit': 'yes', 'apply-method': 'online' },
-      }),
-      409,
-    );
   });
 });
