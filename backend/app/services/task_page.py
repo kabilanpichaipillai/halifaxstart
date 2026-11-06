@@ -1,5 +1,7 @@
 """#18 task page: one visible library task with its page body, office and document ticks."""
 
+from datetime import date
+
 from sqlalchemy import delete, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -11,6 +13,7 @@ from app.services.checklist import (
     TaskNotFound,
     load_student_checklist,
 )
+from app.services.onboarding import today_in_halifax
 
 
 def visible_task(checklist: StudentChecklist, task_id: int) -> Task:
@@ -56,11 +59,13 @@ async def _has_guide(db: AsyncSession, task: Task) -> bool:
     return guide_id is not None
 
 
-async def get_task_detail(db: AsyncSession, user: User, task_id: int) -> TaskDetail:
+async def get_task_detail(
+    db: AsyncSession, user: User, task_id: int, today: date | None = None
+) -> TaskDetail:
     checklist = await load_student_checklist(db, user)
     task = visible_task(checklist, task_id)
     return TaskDetail(
-        **checklist.item(task).model_dump(),
+        **checklist.item(task, today or today_in_halifax()).model_dump(),
         full_description=task.full_description or task.short_description,
         required_documents=task.required_documents,
         ticked_documents=await _ticked_documents(db, user, task),
