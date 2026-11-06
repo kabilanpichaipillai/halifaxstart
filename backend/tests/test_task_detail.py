@@ -26,6 +26,8 @@ DETAIL_FIELDS = {
     "status",
     "locked",
     "blocked_by",
+    "effective_group",
+    "deadline_state",
     "full_description",
     "required_documents",
     "ticked_documents",
