@@ -6,7 +6,8 @@ import { ApiError } from './ApiError';
  *     display_name: string | null,
  *     tasks: [{id, title, short_description, category, priority_group, estimated_time_minutes | null,
  *              is_personal, due_date: "YYYY-MM-DD" | null, status, locked,
- *              blocked_by: [{id, title}]}]
+ *              blocked_by: [{id, title}], effective_group, deadline_state}],
+ *     progress: {done, total}
  *   }
  *   -> 409 when onboarding isn't finished (no school or arrival date to build the list from).
  *   Only tasks for the student's school and international status (#19). due_date is already
@@ -14,7 +15,10 @@ import { ApiError } from './ApiError';
  *   group (do_now | do_soon | explore | later); the page moves unfinished tasks due within 7 days
  *   into Do now and puts personal tasks in do_soon (dated within 30 days) or later.
  *   status is not_started | in_progress | applied | done. locked = a prerequisite isn't Done or
- *   Applied (#20); blocked_by names them.
+ *   Applied (#20); blocked_by names them. effective_group is where the row shows today (unfinished
+ *   and due within 7 days or overdue -> do_now) and deadline_state is none | ok | warning (due
+ *   within 3 days) | overdue, both for today in Halifax (#168; same rules as checklist/rules.js).
+ *   progress counts Done rows, personal ones included. The task page (#18) has both fields too.
  *
  *   PATCH /api/v1/checklist/tasks/{id}           {status} -> 200 {id, status, unlocked: [{id, title}]}
  *   PATCH /api/v1/checklist/personal-tasks/{id}  {status} -> 200 {id, status, unlocked: []}

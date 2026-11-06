@@ -193,8 +193,11 @@ onboarding, Log out, Notification settings and Emergency numbers sit under the r
   placeholder library in `src/api/mockTaskLibrary.js` (15 tasks; content unverified, Q13).
 - Backend contract (see `src/api/httpChecklistApi.js`): `GET /api/v1/checklist` → `200
   {display_name, tasks: [{id, title, short_description, category, priority_group,
-  estimated_time_minutes, is_personal, due_date, status, locked, blocked_by: [{id, title}]}]}`, `409`
-  until onboarding is finished. `PATCH /api/v1/checklist/tasks/{id}` and
+  estimated_time_minutes, is_personal, due_date, status, locked, blocked_by: [{id, title}],
+  effective_group, deadline_state}], progress: {done, total}}`, `409` until onboarding is finished.
+  `effective_group` and `deadline_state` (`none | ok | warning | overdue`) are the same rules as
+  `src/checklist/rules.js`, worked out by the server for today in Halifax (#168). The page still
+  regroups locally after a status change so the bar moves without a reload. `PATCH /api/v1/checklist/tasks/{id}` and
   `/api/v1/checklist/personal-tasks/{id}` `{status}` → `200 {id, status, unlocked: [{id, title}]}`.
 
 ## Add a task (#21)
