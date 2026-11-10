@@ -4,6 +4,7 @@ import { checklistApi } from '../api';
 import BackLink from '../components/BackToChecklist';
 import StatusSelector from '../components/StatusSelector';
 import Loader from '../components/Loader';
+import PlaceDetails from '../components/PlaceDetails';
 import { useTask } from '../hooks/usePersonalTask';
 import {
   deadlineState,
@@ -14,7 +15,6 @@ import {
   GROUPS,
   STATUS_LABELS,
 } from '../checklist/rules';
-import { hoursToday, upcomingClosures } from '../checklist/places';
 import { todayInHalifax } from '../utils/dates';
 
 function Section({ id, title, children }) {
@@ -95,42 +95,12 @@ function DocumentList({ documents, ticked, onToggle, error }) {
 
 // Q10: office details come from the Place linked to the task.
 function WhereToGo({ place, today }) {
-  const closures = upcomingClosures(place, today);
   return (
     <aside className="task-page__place" aria-labelledby="task-place-heading">
       <h2 id="task-place-heading" className="task-page__section-title">
         Where to go
       </h2>
-      <dl className="task-page__place-list">
-        <dt>Office</dt>
-        <dd>{place.name}</dd>
-        <dt>Address</dt>
-        <dd>{place.address}</dd>
-        {place.phone && (
-          <>
-            <dt>Phone</dt>
-            <dd>
-              <a className="link" href={`tel:${place.phone.replace(/[^\d+]/g, '')}`}>
-                {place.phone}
-              </a>
-            </dd>
-          </>
-        )}
-        <dt>Hours today</dt>
-        <dd>{hoursToday(place, today)}</dd>
-        <dt>Holiday closures</dt>
-        <dd>
-          {closures.length ? (
-            <ul className="task-page__plain-list">
-              {closures.map((closure) => (
-                <li key={closure.date}>{closure.label}</li>
-              ))}
-            </ul>
-          ) : (
-            'None coming up'
-          )}
-        </dd>
-      </dl>
+      <PlaceDetails place={place} today={today} showName />
     </aside>
   );
 }

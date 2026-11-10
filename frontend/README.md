@@ -257,6 +257,36 @@ PRD, Q14):
   `PATCH /api/v1/checklist/tasks/{id}/documents` `{document, ticked}` → `200 {id, ticked_documents}`
   (stored in `user_document_ticks`), `404` as above, `422` when the document isn't on the task.
 
+## Ask (#57)
+
+- `/ask` (the **Ask** tab) is a plain chat: the student's questions on the right, answers on the left,
+  newest at the bottom. An empty conversation shows four starter questions; tapping one sends it.
+- Each answer has **source chips** naming the tasks and places it came from (never outside links).
+  A task chip opens `/tasks/<id>`, a place chip opens `/places/<id>` (office, address, phone, hours
+  today, closures, **Get directions** in the maps app).
+- The box (500 characters, Enter sends, Shift+Enter adds a line) and **Send** are pinned to the
+  bottom and disabled while an answer loads ("Finding an answer…"). A failed answer shows
+  "Something went wrong" with **Retry**, which resends the same question. At the daily limit (429)
+  it says so, with no Retry.
+- **New conversation** clears the screen; the server keeps the conversation, so the latest one
+  reopens next time. On a phone the bottom bar hides while the box has focus, so the chat keeps the
+  room the keyboard leaves.
+- The mock (`src/api/mockAssistantApi.js`) only knows the four starter questions (placeholder
+  answers); anything else gets the "I don't have verified information" fallback.
+- The backend has no assistant or places endpoints yet, so `assistantApi` and `placesApi` use the
+  in-browser stand-ins **even with `VITE_USE_MOCK_API=false`** (see `src/api/index.js`). With the real
+  backend, the stand-in asks `GET /api/v1/auth/me` whose conversation it is (kept in that browser's
+  `localStorage`) and links task chips to the student's real checklist by the seeded task title;
+  a task that isn't on the checklist gets no chip. Switch both back to the `http*` modules when the
+  backend serves them.
+- Backend contract (see `src/api/httpAssistantApi.js`): `GET /api/v1/assistant/conversation` →
+  `200 {id, messages}`; `POST /api/v1/assistant/conversation/messages` `{question}` → `201
+  {question, answer}`, `422` empty or too long, `429` + `Retry-After` at the daily limit;
+  `POST /api/v1/assistant/conversations` → `201 {id, messages: []}`. A message is `{id, role:
+  student | assistant, text, created_at, sources: [{type: task | place, id, label}]}`.
+  Place page (see `src/api/httpPlacesApi.js`): `GET /api/v1/places/{id}` → `200` the Place with its
+  `id`, `404` when it doesn't exist.
+
 ## Backend
 
 Until the FastAPI auth endpoints exist, the app uses an in-browser mock (`src/api/mockAuthApi.js`)

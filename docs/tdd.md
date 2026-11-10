@@ -29,6 +29,7 @@ that hash but pass at the green hash.
 | #152 | Downgrades never drop an index a foreign key needs (!40) | `290b198` | `4e56566`, `9da7706` | | Daryl Narh |
 | #153 | Edit and delete personal tasks (!41) | `656dc34` | `614989f` | | Daryl Narh |
 | #154 | Task page and document ticks (!42) | `6ea8545` | `5679dc7` | | Daryl Narh |
+| #169 | Ask page (#57): starter questions, source chips to the right task/place, conversation kept, box disabled while loading, Retry, daily limit, place page | `RED_HASH` | `GREEN_HASH` | | Kabilan Chinnaiyan Pichai Pillai |
 
 An MR number after the behaviour means that cycle was still in review when it was recorded; its
 hashes don't change when the MR merges, because we merge with merge commits (no squash or rebase).
