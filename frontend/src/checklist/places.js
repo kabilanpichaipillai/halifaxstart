@@ -48,3 +48,8 @@ export function upcomingClosures(place, today, limit = CLOSURES_SHOWN) {
       label: `${WEEKDAY_NAMES[weekday(closure.date)]} ${formatShortDate(closure.date, today)} · ${closure.name}`,
     }));
 }
+
+/** Q15: directions open the phone's maps app (Google Maps' universal link) at the office address. */
+export function directionsUrl(place) {
+  return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(place.address)}`;
+}
