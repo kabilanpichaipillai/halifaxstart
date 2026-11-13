@@ -8,6 +8,7 @@ import * as httpChecklistApi from './httpChecklistApi';
 import * as mockChecklistApi from './mockChecklistApi';
 import * as mockSchoolsAdminApi from './mockSchoolsAdminApi';
 import * as httpSchoolsAdminApi from './httpSchoolsAdminApi';
+import * as mockOrganisationsAdminApi from './mockOrganisationsAdminApi';
 import * as mockAssistantApi from './mockAssistantApi';
 import * as mockPlacesApi from './mockPlacesApi';
 import { USE_MOCK_API } from './mode';
@@ -22,6 +23,8 @@ export const onboardingApi = useMock ? mockOnboardingApi : httpOnboardingApi;
 export const checklistApi = useMock ? mockChecklistApi : httpChecklistApi;
 // #160: the backend serves the contract in httpSchoolsAdminApi.js.
 export const schoolsAdminApi = useMock ? mockSchoolsAdminApi : httpSchoolsAdminApi;
+// #114: always the in-browser stand-in until the backend has organisations. The contract is in httpOrganisationsAdminApi.js; switch to `useMock ? mock… : http…` once it is served.
+export const organisationsAdminApi = mockOrganisationsAdminApi;
 // #57: always the in-browser stand-ins until the backend has the assistant (F5.x: #47, #46, #52)
 // and a places endpoint. Their contracts are in httpAssistantApi.js and httpPlacesApi.js; switch
 // these two lines to `useMock ? mock… : http…` once the backend serves them.
