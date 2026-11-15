@@ -24,6 +24,8 @@ import PersonalTaskPage from './pages/PersonalTaskPage';
 import TaskPage from './pages/TaskPage';
 import GuidePage from './pages/guide/GuidePage';
 import NotAllowedPage from './pages/NotAllowedPage';
+import AskPage from './pages/AskPage';
+import PlacePage from './pages/PlacePage';
 
 // Opt in to React Router v7 behaviour now so the upgrade is a no-op.
 export const ROUTER_FUTURE_FLAGS = { v7_startTransition: true, v7_relativeSplatPath: true };
@@ -61,10 +63,8 @@ export default function App() {
           <Route path="/checklist" element={<ChecklistPage />} />
           <Route path="/tasks/personal/:taskId" element={<PersonalTaskPage />} />
           <Route path="/tasks/:taskId" element={<TaskPage />} />
-          <Route
-            path="/ask"
-            element={<ComingSoonPage title="Ask" description="The assistant is coming soon (#57)." />}
-          />
+          <Route path="/ask" element={<AskPage />} />
+          <Route path="/places/:placeId" element={<PlacePage />} />
           <Route path="/profile" element={<ProfilePage />} />
           <Route path="/profile/answers" element={<EditAnswersPage />} />
           <Route
