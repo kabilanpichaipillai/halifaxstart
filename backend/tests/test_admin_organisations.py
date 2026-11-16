@@ -165,8 +165,12 @@ async def test_update_changes_fields_and_verified(
 
     response = await admin_client.put(
         f"{URL}/{org_id}",
-        json={"name": "New name", "school_id": school_id, "type": "international_office",
-              "is_verified": True},
+        json={
+            "name": "New name",
+            "school_id": school_id,
+            "type": "international_office",
+            "is_verified": True,
+        },
     )
 
     assert response.status_code == 200
