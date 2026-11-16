@@ -32,6 +32,7 @@ that hash but pass at the green hash.
 | #169 | Ask page (#57): starter questions, source chips to the right task/place, conversation kept, box disabled while loading, Retry, daily limit, place page | `RED_HASH` | `GREEN_HASH` | | Kabilan Chinnaiyan Pichai Pillai |
 | #170 | Conversation kept in the database: reopen after signing in, New conversation keeps the old one, per-student, 401/403, 500-character limit, SIN refused and never stored, sources only from the student's checklist | `RED_170_API` | `GREEN_170_API` | | Kabilan Chinnaiyan Pichai Pillai |
 | #170 | Ask page shows why a question was refused (SIN) without Retry or repeating it; mock refuses a SIN too | `RED_170_UI` | `GREEN_170_UI` | | Kabilan Chinnaiyan Pichai Pillai |
+| #64 | Consulates seeded for every country with an embassy in Canada (the 15 Group 6 named keep the office serving Nova Scotia, all in Canada, complete safe details): India student sees India's consulate, a country with no embassy here (Botswana, Iran) gets none, `consulates` list by name without inactive rows; "All consulates" box: collapsed rows, tap to show/hide, one at a time, search by country or city, offline | `RED_64` | `GREEN_64` | | Sabrina Hehar |
 
 An MR number after the behaviour means that cycle was still in review when it was recorded; its
 hashes don't change when the MR merges, because we merge with merge commits (no squash or rebase).
