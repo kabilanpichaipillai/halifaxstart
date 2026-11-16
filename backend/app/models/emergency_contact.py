@@ -24,5 +24,8 @@ class EmergencyContact(Base):
     sort_order: Mapped[int] = mapped_column(default=0)
     last_verified_at: Mapped[datetime | None] = mapped_column(DateTime)
     is_active: Mapped[bool] = mapped_column(default=True)
+    # A10: the last admin save. Set means the seed loader leaves the row alone from then on.
+    updated_at: Mapped[datetime | None] = mapped_column(DateTime)
+    updated_by: Mapped[int | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
 
     school: Mapped[School | None] = relationship()
