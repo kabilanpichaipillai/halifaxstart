@@ -118,7 +118,10 @@ export default function EmergencyPage() {
       })}
 
       <ConsulateSection data={data} status={status} />
-      <ConsulateDirectory consulates={data?.consulates} />
+      <ConsulateDirectory
+        consulates={data?.consulates}
+        featuredCodes={data?.featured_country_codes}
+      />
     </div>
   );
 }

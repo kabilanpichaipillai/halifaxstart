@@ -75,8 +75,10 @@ npm run build
   saves one; all consulate details in `src/api/mockConsulates.js` are placeholders.
 - **All consulates (#64):** below the student's own consulate, an "All consulates" box lists the 15
   home countries Group 6 named, each as a collapsed row. Tapping a row shows that office's details
-  (one at a time); tapping it again hides them. A "Search countries" field narrows the list by
-  country or city, ignoring case and accents. Those 15 get the office that serves Nova Scotia
+  (one at a time); tapping it again hides them. A "Search countries" field finds any of the 122
+  seeded countries (not only the 15) by country or city, ignoring case and accents. The API
+  sends every record as `consulates` and the 15 as `featured_country_codes`, so the search works
+  offline too. Those 15 get the office that serves Nova Scotia
   (e.g. the U.S. Consulate General in Halifax, India's Consulate General in Toronto; Iran has no
   mission in Canada, so Mexico takes its place). The backend seeds every country with an embassy
   or high commission in Canada (122, `backend/app/seed/data/consulates.json`; the others get

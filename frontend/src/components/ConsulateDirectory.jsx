@@ -18,19 +18,27 @@ function matches(consulate, query) {
   );
 }
 
+// With no search, only the featured countries (Group 6's 15); a search covers every country on
+// file. No featured list (a copy saved before the API sent one) means every country.
+function rowsToShow(consulates, featuredCodes, query) {
+  if (query.trim()) return consulates.filter((consulate) => matches(consulate, query));
+  if (!featuredCodes) return consulates;
+  const featured = new Set(featuredCodes);
+  return consulates.filter((consulate) => featured.has(consulate.country_code));
+}
+
 /**
  * #64: the 15 countries Group 6 named, below the student's own consulate. Each is a collapsed
  * row; tapping it shows that office's details (one at a time, so the page stays short on a
- * phone). A search
- * field narrows the 15 countries by name or city. Left out when there is nothing to list, e.g.
- * a first visit made offline.
+ * phone). The search field finds any country on file by name or city, not only the 15. Left
+ * out when there is nothing to list, e.g. a first visit made offline.
  */
-export default function ConsulateDirectory({ consulates }) {
+export default function ConsulateDirectory({ consulates, featuredCodes }) {
   const [openCode, setOpenCode] = useState(null);
   const [query, setQuery] = useState('');
   if (!consulates?.length) return null;
 
-  const shown = consulates.filter((consulate) => matches(consulate, query));
+  const shown = rowsToShow(consulates, featuredCodes, query);
 
   return (
     <section
@@ -40,7 +48,9 @@ export default function ConsulateDirectory({ consulates }) {
       <h2 id="emergency-section-consulates" className="emergency-section__title">
         All consulates
       </h2>
-      <p className="emergency-section__hint">Tap a country to see its consulate.</p>
+      <p className="emergency-section__hint">
+        Tap a country to see its consulate, or search for any other country.
+      </p>
       <div className="consulate-directory__search">
         <label className="visually-hidden" htmlFor="consulate-directory-search">
           Search countries

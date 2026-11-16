@@ -80,6 +80,7 @@ export async function getEmergencyContacts() {
     consulate: MOCK_CONSULATES[homeCountry] ?? null,
     // #64: every consulate for the "All consulates" box, signed in or not.
     consulates: listMockConsulates(),
+    featured_country_codes: Object.keys(MOCK_CONSULATES).sort(),
     // last_verified_at stays null: none of the mock numbers has been verified by an admin.
     contacts: [...GENERAL_CONTACTS, ...campusContacts].map((contact) => ({
       ...contact,

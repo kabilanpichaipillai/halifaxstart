@@ -43,7 +43,9 @@ class EmergencyResponse(BaseModel):
     home_country: str | None
     # #64: null when there is no active record, so the client shows the directory link instead.
     consulate: ConsulateOut | None
-    # #64: the active consulates of Group 6's 15 countries, by country name, for the "All
-    # consulates" box (any other country only comes back as `consulate`). Part of this
-    # payload (not a separate route) so it is saved for offline use with the rest of the page.
+    # #64: every active consulate, by country name, for the "All consulates" box and its search.
+    # Part of this payload (not a separate route) so it is saved for offline use with the rest
+    # of the page.
     consulates: list[ConsulateOut]
+    # #64: the box lists only these countries (Group 6's 15) until the student searches.
+    featured_country_codes: list[str]
