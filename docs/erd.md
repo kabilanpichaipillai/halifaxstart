@@ -162,6 +162,7 @@ erDiagram
     tasks ||--o{ user_document_ticks : "lists documents"
     schools ||--o{ emergency_contacts : "has numbers"
     users |o--o{ consulates : "last saved"
+    users |o--o{ emergency_contacts : "last saved"
 
     users {
         int id PK
@@ -215,8 +216,10 @@ erDiagram
         string name
         string phone
         int sort_order
-        datetime last_verified_at
+        datetime last_verified_at "set when an admin adds it or picks Save & Mark Verified"
         boolean is_active
+        datetime updated_at "last admin save (A10); the seed skips the row once set"
+        int updated_by FK "admin who saved it"
     }
     consulates {
         int id PK

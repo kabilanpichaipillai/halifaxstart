@@ -405,6 +405,25 @@ in the focused layout (no bottom navigation, Emergency icon kept), on the wirefr
   `variants` entry for that question's answer (`stepFor` in `src/guides/flow.js`). Page tests
   answer the endpoints with `src/test/fakeGuideBackend.js`, which serves that same file.
 
+## Admin: Emergency contacts (A10, #118/#162)
+
+The admin Emergency screens (#162, #174) use this contract (`src/api/httpEmergencyAdminApi.js`). Admins keep each number on the Emergency page
+correct, each with a verified date. All routes need an admin (`401` signed out, `403` for a
+student).
+
+| Endpoint | Success | Errors |
+|---|---|---|
+| `GET /api/v1/admin/emergency-contacts` `?section=&school_id=` | `200 [row]`, turned-off rows included, in the page's section order with Halifax-wide rows before each school's | `422` unknown section |
+| `POST /api/v1/admin/emergency-contacts` `{section, name, phone, school_id \| null, sort_order}` | `201 row`, verified now | `422` blank or over 255-character name, phone that isn't 3–30 characters of digits, spaces, `+ ( ) - .`, unknown section or school |
+| `PUT /api/v1/admin/emergency-contacts/{id}` same body plus `mark_verified` | `200 row`; Save keeps the verified date, "Save & Mark Verified" (`mark_verified: true`) sets it to now | `404`, `422` as above |
+| `PATCH /api/v1/admin/emergency-contacts/{id}/active` `{is_active}` | `200 row` | `404` |
+
+`row` is `{id, slug, section, name, phone, school_id, school_short_name, sort_order,
+last_verified_at, is_active, updated_at, updated_by_email}`. `school_id: null` means every student
+sees it (911, 811, ...). Every save shows on `GET /api/v1/emergency` at once, and a number an admin
+has saved is never overwritten by the seed when the API restarts. Numbers are turned off, not
+deleted.
+
 ## Backend
 
 Until the FastAPI auth endpoints exist, the app uses an in-browser mock (`src/api/mockAuthApi.js`)
