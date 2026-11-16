@@ -24,7 +24,7 @@ export default [
     },
   },
   {
-    files: ['**/*.test.{js,jsx}', 'src/test/**', 'vite.config.js'],
+    files: ['**/*.test.{js,jsx}', 'src/test/**', 'scripts/**', 'vite.config.js'],
     languageOptions: { globals: { ...globals.node } },
   },
 ];
