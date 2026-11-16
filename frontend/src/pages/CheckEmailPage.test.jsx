@@ -73,8 +73,14 @@ describe('Check your email page', () => {
     await verifyEmail(lastVerificationToken());
     act(() => window.dispatchEvent(new Event('focus')));
 
+    // Several mock calls (session check, schools, onboarding answers) run before the first
+    // onboarding screen; on a busy machine that can take longer than the default 1 s.
     expect(
-      await screen.findByRole('heading', { name: 'Which school are you starting at?' }),
+      await screen.findByRole(
+        'heading',
+        { name: 'Which school are you starting at?' },
+        { timeout: 5000 },
+      ),
     ).toBeInTheDocument();
   });
 

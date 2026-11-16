@@ -1,0 +1,43 @@
+"""#170: pure rules of the Ask service (no database)."""
+
+import pytest
+
+from app.services.assistant import canned_answer_for, contains_sin
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "123456789",
+        "My SIN is 123 456 789.",
+        "123-456-789",
+        "sin:123456789?",
+    ],
+)
+def test_sin_shaped_numbers_are_found(text: str) -> None:
+    assert contains_sin(text)
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Call 902-494-2171",  # a phone number: 3-3-4 digits
+        "12345678",  # 8 digits
+        "1234567890",  # 10 digits
+        "I arrive in 10 days",
+        "Do I need a bus pass?",
+    ],
+)
+def test_other_numbers_are_not_mistaken_for_a_sin(text: str) -> None:
+    assert not contains_sin(text)
+
+
+def test_a_starter_question_matches_ignoring_case_and_spaces() -> None:
+    assert canned_answer_for("  do i   need a BUS PASS? ") is canned_answer_for(
+        "Do I need a bus pass?"
+    )
+    assert canned_answer_for("Do I need a bus pass?") is not None
+
+
+def test_any_other_question_has_no_canned_answer() -> None:
+    assert canned_answer_for("Where can I buy a winter coat?") is None

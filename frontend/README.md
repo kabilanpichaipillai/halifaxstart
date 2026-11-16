@@ -271,19 +271,23 @@ PRD, Q14):
 - **New conversation** clears the screen; the server keeps the conversation, so the latest one
   reopens next time. On a phone the bottom bar hides while the box has focus, so the chat keeps the
   room the keyboard leaves.
-- The mock (`src/api/mockAssistantApi.js`) only knows the four starter questions (placeholder
-  answers); anything else gets the "I don't have verified information" fallback.
-- The backend has no assistant or places endpoints yet, so `assistantApi` and `placesApi` use the
-  in-browser stand-ins **even with `VITE_USE_MOCK_API=false`** (see `src/api/index.js`). With the real
-  backend, the stand-in asks `GET /api/v1/auth/me` whose conversation it is (kept in that browser's
-  `localStorage`) and links task chips to the student's real checklist by the seeded task title;
-  a task that isn't on the checklist gets no chip. Switch both back to the `http*` modules when the
-  backend serves them.
+- #170: with `VITE_USE_MOCK_API=false` the **backend keeps the conversation** in the database, so it
+  reopens on any device after signing in. The backend answers the four starter questions with fixed
+  placeholder answers (`backend/app/services/assistant.py`) until the real assistant exists
+  (F5.2/F5.3), and cites only tasks on the student's checklist and places that exist.
+- A question holding a SIN (nine digits, e.g. `123 456 789`) is refused with a short message, no
+  Retry, and the question isn't shown or saved. A phone number is not mistaken for one.
+- The mock (`src/api/mockAssistantApi.js`) keeps the conversation in this browser and gives the same
+  starter answers; anything else gets the "I don't have verified information" fallback.
+- Place chips: `placesApi` is always the in-browser stand-in until the backend has a places
+  endpoint. The backend only cites places that exist in the database, and the seed has none yet
+  (Q13), so with the backend answers have task chips only.
 - Backend contract (see `src/api/httpAssistantApi.js`): `GET /api/v1/assistant/conversation` →
-  `200 {id, messages}`; `POST /api/v1/assistant/conversation/messages` `{question}` → `201
-  {question, answer}`, `422` empty or too long, `429` + `Retry-After` at the daily limit;
-  `POST /api/v1/assistant/conversations` → `201 {id, messages: []}`. A message is `{id, role:
-  student | assistant, text, created_at, sources: [{type: task | place, id, label}]}`.
+  `200 {id, messages}` (`id: null` before the first question);
+  `POST /api/v1/assistant/conversation/messages` `{question}` → `201 {question, answer}`, `422`
+  empty, too long or holding a SIN, `429` + `Retry-After` at the daily limit (not built yet, #52);
+  `POST /api/v1/assistant/conversations` → `201 {id, messages: []}` (the old one is kept). A message
+  is `{id, role: student | assistant, text, created_at, sources: [{type: task | place, id, label}]}`.
   Place page (see `src/api/httpPlacesApi.js`): `GET /api/v1/places/{id}` → `200` the Place with its
   `id`, `404` when it doesn't exist.
 

@@ -30,6 +30,8 @@ that hash but pass at the green hash.
 | #153 | Edit and delete personal tasks (!41) | `656dc34` | `614989f` | | Daryl Narh |
 | #154 | Task page and document ticks (!42) | `6ea8545` | `5679dc7` | | Daryl Narh |
 | #169 | Ask page (#57): starter questions, source chips to the right task/place, conversation kept, box disabled while loading, Retry, daily limit, place page | `RED_HASH` | `GREEN_HASH` | | Kabilan Chinnaiyan Pichai Pillai |
+| #170 | Conversation kept in the database: reopen after signing in, New conversation keeps the old one, per-student, 401/403, 500-character limit, SIN refused and never stored, sources only from the student's checklist | `RED_170_API` | `GREEN_170_API` | | Kabilan Chinnaiyan Pichai Pillai |
+| #170 | Ask page shows why a question was refused (SIN) without Retry or repeating it; mock refuses a SIN too | `RED_170_UI` | `GREEN_170_UI` | | Kabilan Chinnaiyan Pichai Pillai |
 
 An MR number after the behaviour means that cycle was still in review when it was recorded; its
 hashes don't change when the MR merges, because we merge with merge commits (no squash or rebase).

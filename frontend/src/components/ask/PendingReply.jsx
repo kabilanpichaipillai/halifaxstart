@@ -1,8 +1,9 @@
 /**
  * #57: where the answer will appear. While loading, a typing indicator; if it failed, a short
  * message with Retry (resends the same question); at the daily limit, a message without Retry.
+ * #170: a question the server refused shows its reason, also without Retry.
  */
-export default function PendingReply({ state, onRetry }) {
+export default function PendingReply({ state, reason, onRetry }) {
   if (state === 'sending') {
     return (
       <li className="ask-message ask-message--assistant">
@@ -14,6 +15,16 @@ export default function PendingReply({ state, onRetry }) {
           </span>
           Finding an answer…
         </div>
+      </li>
+    );
+  }
+
+  if (state === 'rejected') {
+    return (
+      <li className="ask-message ask-message--assistant">
+        <p className="alert alert--warning" role="alert">
+          {reason}
+        </p>
       </li>
     );
   }
