@@ -22,6 +22,8 @@ __all__ = [
     "EmergencyContact",
     "LoginAttempt",
     "Message",
+    "Organisation",
+    "OrganisationInvite",
     "Place",
     "RefreshToken",
     "School",
