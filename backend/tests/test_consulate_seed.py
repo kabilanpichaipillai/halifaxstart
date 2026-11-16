@@ -141,16 +141,16 @@ async def test_student_from_a_country_not_loaded_gets_no_consulate(
     assert (body["home_country"], body["consulate"]) == (country, None)
 
 
-# --- the "all consulates" box below the student's own consulate ---
+# --- the "all consulates" box below the student's own consulate: Group 6's 15 countries only ---
 
 
-async def test_emergency_lists_every_consulate_by_country_name(
+async def test_all_consulates_lists_only_group_6_countries_by_country_name(
     seeded: None, client: AsyncClient
 ) -> None:
     body = (await client.get(EMERGENCY)).json()
 
     names = [c["country_name"] for c in body["consulates"]]
-    assert {c["country_code"] for c in body["consulates"]} == SEEDED_COUNTRIES
+    assert {c["country_code"] for c in body["consulates"]} == GROUP_6_COUNTRIES
     assert names == sorted(names)
     assert set(body["consulates"][0]) == {
         "country_code",
@@ -174,7 +174,18 @@ async def test_all_consulates_list_leaves_out_inactive_records(
     body = (await client.get(EMERGENCY)).json()
 
     assert "BR" not in {c["country_code"] for c in body["consulates"]}
-    assert len(body["consulates"]) == len(SEEDED_COUNTRIES) - 1
+    assert len(body["consulates"]) == len(GROUP_6_COUNTRIES) - 1
+
+
+async def test_student_from_a_country_outside_the_box_still_sees_their_consulate(
+    seeded: None, signed_in: AsyncClient
+) -> None:
+    await complete_onboarding(signed_in, "DAL", international=True, home_country="DE")
+
+    body = (await signed_in.get(EMERGENCY)).json()
+
+    assert body["consulate"]["office_name"] == "Embassy of the Federal Republic of Germany"
+    assert "DE" not in {c["country_code"] for c in body["consulates"]}
 
 
 async def test_all_consulates_list_is_empty_on_an_empty_database(client: AsyncClient) -> None:
