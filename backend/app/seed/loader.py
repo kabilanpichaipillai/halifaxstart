@@ -76,10 +76,17 @@ async def load_emergency_contacts(db: AsyncSession) -> int:
 
 
 async def load_consulates(db: AsyncSession) -> int:
-    """#64: empty until Group 6 names the countries and a content owner verifies them (Q13).
+    """#64: every country with an embassy or high commission in Canada (122 records).
 
+    The 15 home countries Group 6 named get the office that serves Nova Scotia (e.g. the U.S.
+    Consulate General in Halifax); the rest get their mission in Ottawa. Countries covered from
+    Washington or New York have no office here and are left out.
     No placeholder details are seeded, because wrong consulate details are worse than the
-    Government of Canada directory link the client shows when there is no record.
+    Government of Canada directory link the client shows when there is no record. So a mission
+    the directory lists without a phone number or website (and Iran and Syria, closed since
+    2012) is left out too. Details come from Global Affairs Canada's Foreign Representatives
+    directory and each mission's own site (16 Nov 2026); last_verified_at stays null until an
+    admin checks them.
     """
     return await upsert(db, Consulate, "country_code", read_seed("consulates.json"))
 
