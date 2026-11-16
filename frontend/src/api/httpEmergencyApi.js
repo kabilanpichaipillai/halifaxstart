@@ -13,7 +13,8 @@ import { ApiError } from './ApiError';
  *   }
  *   section is one of emergency | campus_security | mental_health | health | police.
  *   #64: consulate is the active record for the student's home_country, or null when none exists.
- *   #64: consulates is every active record, by country_name, for the "All consulates" box.
+ *   #64: consulates is the active records of the 15 countries Group 6 named, by country_name,
+ *   for the "All consulates" box (any other country only comes back as consulate).
  */
 export async function getEmergencyContacts() {
   const response = await fetch('/api/v1/emergency', { method: 'GET', credentials: 'include' });

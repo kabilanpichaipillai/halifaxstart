@@ -22,10 +22,22 @@ async def get_consulate(db: AsyncSession, country_code: str | None) -> Consulate
     return result.scalar_one_or_none()
 
 
+# #64: the 15 most common home countries Group 6 named; only these appear in the "All
+# consulates" box. A student from any other seeded country still gets their own consulate.
+ALL_CONSULATES_BOX_COUNTRIES = frozenset(
+    {"IN", "CN", "NG", "BD", "PK", "PH", "VN", "NP", "US", "GB", "SA", "KR", "FR", "BR", "MX"}
+)
+
+
 async def list_consulates(db: AsyncSession) -> list[Consulate]:
-    """#64: every active consulate, by country name, for the "All consulates" box."""
+    """#64: the active consulates for the "All consulates" box (Group 6's 15), by country name."""
     result = await db.scalars(
-        select(Consulate).where(Consulate.is_active.is_(True)).order_by(Consulate.country_name)
+        select(Consulate)
+        .where(
+            Consulate.is_active.is_(True),
+            Consulate.country_code.in_(ALL_CONSULATES_BOX_COUNTRIES),
+        )
+        .order_by(Consulate.country_name)
     )
     return list(result)
 

@@ -130,7 +130,7 @@ describe('All consulates box (#64)', () => {
     expect(screen.queryByRole('region', { name: 'All consulates' })).toBeNull();
   });
 
-  // With every embassy in Canada listed (~130 countries), the box needs a search field.
+  // A search field narrows the rows by country or city.
   describe('search', () => {
     const search = () => within(directory()).getByRole('searchbox', { name: 'Search countries' });
 

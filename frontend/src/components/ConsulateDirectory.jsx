@@ -19,9 +19,10 @@ function matches(consulate, query) {
 }
 
 /**
- * #64: every consulate on file, below the student's own. Each country is a collapsed row; tapping
- * it shows that office's details (one at a time, so the page stays short on a phone). A search
- * field narrows the ~130 countries by name or city. Left out when there is nothing to list, e.g.
+ * #64: the 15 countries Group 6 named, below the student's own consulate. Each is a collapsed
+ * row; tapping it shows that office's details (one at a time, so the page stays short on a
+ * phone). A search
+ * field narrows the 15 countries by name or city. Left out when there is nothing to list, e.g.
  * a first visit made offline.
  */
 export default function ConsulateDirectory({ consulates }) {
