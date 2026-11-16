@@ -4,6 +4,11 @@ stages:
   - test
   - build
 
+include:
+  # #161: GitLab's default Code Quality analysis (Code Climate engines: complexity, duplication).
+  # It needs a runner that allows Docker-in-Docker; the template already sets allow_failure.
+  - template: Jobs/Code-Quality.gitlab-ci.yml
+
 # ---------- backend (FastAPI, backend/) ----------
 
 .backend:
@@ -26,6 +31,20 @@ backend-lint:
   script:
     - ruff check .
     - ruff format --check .
+
+# #161: ruff findings as a Code Quality report for the pipeline and merge request widget. On top of
+# the rules backend-lint enforces, it reports complexity (C90) and size (PLR09) without failing,
+# as input for the smell reports.
+backend-code-quality:
+  extends: .backend
+  stage: lint
+  script:
+    - ruff check . --extend-select C90,PLR09 --exit-zero --output-format=gitlab > gl-code-quality-report.json
+  artifacts:
+    when: always
+    reports:
+      codequality: backend/gl-code-quality-report.json
+    expire_in: 1 week
 
 backend-test:
   extends: .backend
@@ -115,6 +134,25 @@ frontend-lint:
   needs: [frontend-install]
   script:
     - npm run lint
+
+# #161: ESLint findings as a Code Quality report (formatter in frontend/scripts). Reports
+# complexity, nesting depth and parameter count as warnings too; frontend-lint stays the gate.
+frontend-code-quality:
+  extends: .frontend
+  stage: lint
+  needs: [frontend-install]
+  script:
+    # Exit 1 means problems were found (frontend-lint fails on those); 2 means ESLint itself broke.
+    - >
+      npx eslint . --format ./scripts/eslint-gitlab-formatter.js
+      --output-file gl-code-quality-report.json
+      --rule '{"complexity": ["warn", 10], "max-depth": ["warn", 4], "max-params": ["warn", 4]}'
+      || [ $? -eq 1 ]
+  artifacts:
+    when: always
+    reports:
+      codequality: frontend/gl-code-quality-report.json
+    expire_in: 1 week
 
 frontend-test:
   extends: .frontend
