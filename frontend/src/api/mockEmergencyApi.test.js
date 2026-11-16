@@ -54,6 +54,14 @@ describe('mock emergency API', () => {
     expect(consulates.map((c) => c.country_code)).not.toContain('IR');
   });
 
+  it('names the 15 countries the All consulates box lists by default (#64)', async () => {
+    const { consulates, featured_country_codes: featured } = await getEmergencyContacts();
+
+    expect(featured).toHaveLength(15);
+    expect(featured).toEqual([...featured].sort());
+    expect(new Set(featured)).toEqual(new Set(consulates.map((c) => c.country_code)));
+  });
+
   it('has no campus numbers for a student whose school is unknown', async () => {
     await signUp({ email: 'someone@gmail.com', password: 'abcd1234' });
 

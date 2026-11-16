@@ -174,6 +174,80 @@ describe('All consulates box (#64)', () => {
 
       expect(within(directory()).getByText(MOCK_CONSULATES.NP.office_name)).toBeVisible();
     });
+
+    // The API sends every seeded consulate (122) but lists Group 6's 15 by default.
+    describe('beyond the 15 countries', () => {
+      const GERMANY = {
+        country_code: 'DE',
+        country_name: 'Germany',
+        office_name: 'Embassy of the Federal Republic of Germany',
+        city: 'Ottawa',
+        address: '1 Waverley Street, Ottawa, ON K2P 0T8',
+        phone: '613-232-1101',
+        email: 'info@ottawa.diplo.de',
+        official_url: 'https://www.canada.diplo.de',
+      };
+
+      function withGermanyOnFile() {
+        const consulates = [...Object.values(MOCK_CONSULATES), GERMANY].sort((a, b) =>
+          a.country_name.localeCompare(b.country_name, 'en'),
+        );
+        vi.spyOn(emergencyApi, 'getEmergencyContacts').mockResolvedValue({
+          school: null,
+          contacts: [],
+          home_country: null,
+          consulate: null,
+          consulates,
+          featured_country_codes: Object.keys(MOCK_CONSULATES).sort(),
+        });
+      }
+
+      it('lists only the 15 countries while the search is empty', async () => {
+        withGermanyOnFile();
+        await openEmergencyPage();
+
+        expect(within(directory()).getAllByRole('button')).toHaveLength(15);
+        expect(within(directory()).queryByRole('button', { name: /^Germany/ })).toBeNull();
+      });
+
+      it('finds any other country on file when searched, with its details on tap', async () => {
+        const user = userEvent.setup();
+        withGermanyOnFile();
+        await openEmergencyPage();
+
+        await user.type(search(), 'germ');
+        await user.click(countryRow('Germany'));
+
+        expect(within(directory()).getAllByRole('button')).toHaveLength(1);
+        expect(within(directory()).getByText(GERMANY.office_name)).toBeVisible();
+        expect(
+          within(directory()).getByRole('link', { name: `Call ${GERMANY.office_name}, ${GERMANY.phone}` }),
+        ).toHaveAttribute('href', 'tel:+16132321101');
+      });
+
+      it('searches every country on file by city too', async () => {
+        const user = userEvent.setup();
+        withGermanyOnFile();
+        await openEmergencyPage();
+
+        await user.type(search(), 'ottawa');
+
+        expect(within(directory()).getByRole('button', { name: /^Germany/ })).toBeVisible();
+      });
+
+      it('lists every country when the API names no default list (a copy saved before it did)', async () => {
+        vi.spyOn(emergencyApi, 'getEmergencyContacts').mockResolvedValue({
+          school: null,
+          contacts: [],
+          home_country: null,
+          consulate: null,
+          consulates: [GERMANY],
+        });
+        await openEmergencyPage();
+
+        expect(within(directory()).getByRole('button', { name: /^Germany/ })).toBeVisible();
+      });
+    });
   });
 
   it('is left out when the API sends an empty list', async () => {
