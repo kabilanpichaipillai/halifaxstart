@@ -2,13 +2,14 @@ from collections.abc import AsyncIterator
 
 import pytest
 from httpx import ASGITransport, AsyncClient
+from sqlalchemy import update
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 from sqlalchemy.pool import StaticPool
 
 from app.api.v1.assistant import get_answerer
 from app.core.db import get_db
 from app.main import app
-from app.models import Base
+from app.models import Base, User
 from app.services.answerers import KeywordAnswerer
 from app.services.assistant import CannedAnswerer
 from app.services.email import OutgoingEmail, get_email_sender
@@ -78,3 +79,14 @@ async def signed_in(client: AsyncClient, outbox: Outbox) -> AsyncClient:
     assert (await verify(client, token_from(outbox.messages[-1]))).status_code == 200
     assert (await log_in(client)).status_code == 200
     return client
+
+
+@pytest.fixture
+async def admin_client(
+    signed_in: AsyncClient, session_factory: async_sessionmaker[AsyncSession]
+) -> AsyncClient:
+    """`signed_in`, made an admin (admins are seeded by the team, so there is no API for it)."""
+    async with session_factory() as session:
+        await session.execute(update(User).values(is_admin=True))
+        await session.commit()
+    return signed_in

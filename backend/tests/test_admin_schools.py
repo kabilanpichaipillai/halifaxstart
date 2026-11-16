@@ -1,6 +1,6 @@
 import pytest
 from httpx import AsyncClient
-from sqlalchemy import select, update
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.models.schools import School
@@ -14,16 +14,6 @@ ROUTES = [
     ("PUT", f"{URL}/1", BODY),
     ("PATCH", f"{URL}/1/active", {"is_active": False}),
 ]
-
-
-@pytest.fixture
-async def admin_client(
-    signed_in: AsyncClient, session_factory: async_sessionmaker[AsyncSession]
-) -> AsyncClient:
-    async with session_factory() as session:
-        await session.execute(update(User).values(is_admin=True))
-        await session.commit()
-    return signed_in
 
 
 async def add_school(
