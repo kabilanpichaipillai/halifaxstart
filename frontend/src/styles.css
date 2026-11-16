@@ -2349,7 +2349,6 @@ body {
     padding-bottom: 16px;
   }
 }
-<<<<<<< HEAD
 .admin__bar {
   display: flex;
   align-items: center;
@@ -2370,9 +2369,8 @@ body {
 .admin__signout:hover {
   background: rgba(255, 255, 255, 0.12);
 }
-=======
+
 .screen__action {
   display: inline-block;
   text-decoration: none;
 }
->>>>>>> feature/task-149/not-allowed-page
