@@ -4,6 +4,7 @@ from app.api.v1 import (
     admin,
     admin_organisations,
     admin_schools,
+    assistant,
     auth,
     checklist,
     emergency,
@@ -24,3 +25,4 @@ api_router.include_router(schools.router)
 api_router.include_router(onboarding.router)
 api_router.include_router(checklist.router)
 api_router.include_router(task_page.router)
+api_router.include_router(assistant.router)

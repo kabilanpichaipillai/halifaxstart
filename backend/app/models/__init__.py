@@ -1,3 +1,4 @@
+from app.models.assistant import Conversation, Message
 from app.models.base import Base
 from app.models.consulate import Consulate
 from app.models.email_token import EmailToken
@@ -16,11 +17,11 @@ from app.models.user_document_tick import UserDocumentTick
 __all__ = [
     "Base",
     "Consulate",
+    "Conversation",
     "EmailToken",
     "EmergencyContact",
     "LoginAttempt",
-    "Organisation",
-    "OrganisationInvite",
+    "Message",
     "Place",
     "RefreshToken",
     "School",

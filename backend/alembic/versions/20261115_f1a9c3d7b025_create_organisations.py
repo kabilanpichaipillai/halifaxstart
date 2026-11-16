@@ -1,7 +1,7 @@
 """create organisations and organisation invites
 
 Revision ID: f1a9c3d7b025
-Revises: e5b2d8f3a614
+Revises: f3a9c1d7b520
 Create Date: 2026-11-15 22:00:00.000000
 
 """
@@ -13,7 +13,7 @@ from alembic import op
 
 # revision identifiers, used by Alembic.
 revision: str = 'f1a9c3d7b025'
-down_revision: str | None = 'e5b2d8f3a614'
+down_revision: str | None = 'f3a9c1d7b520'
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 

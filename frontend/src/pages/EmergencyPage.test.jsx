@@ -12,6 +12,7 @@ const SECTION_TITLES = [
   'Health',
   'Non-emergency police',
   'Consulate',
+  'All consulates',
 ];
 
 const section = (name) => screen.getByRole('region', { name });

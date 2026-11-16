@@ -22,6 +22,21 @@ async def get_consulate(db: AsyncSession, country_code: str | None) -> Consulate
     return result.scalar_one_or_none()
 
 
+# #64: the 15 most common home countries Group 6 named. The "All consulates" box lists only
+# these until the student searches; a search covers every seeded country.
+ALL_CONSULATES_BOX_COUNTRIES = frozenset(
+    {"IN", "CN", "NG", "BD", "PK", "PH", "VN", "NP", "US", "GB", "SA", "KR", "FR", "BR", "MX"}
+)
+
+
+async def list_consulates(db: AsyncSession) -> list[Consulate]:
+    """#64: every active consulate, by country name, so the box's search can find any of them."""
+    result = await db.scalars(
+        select(Consulate).where(Consulate.is_active.is_(True)).order_by(Consulate.country_name)
+    )
+    return list(result)
+
+
 async def get_emergency_info(
     db: AsyncSession,
     school: School | None = None,
@@ -43,6 +58,8 @@ async def get_emergency_info(
         contacts=[EmergencyContactOut.model_validate(row) for row in result.scalars()],
         home_country=home_country,
         consulate=ConsulateOut.model_validate(consulate) if consulate else None,
+        consulates=[ConsulateOut.model_validate(row) for row in await list_consulates(db)],
+        featured_country_codes=sorted(ALL_CONSULATES_BOX_COUNTRIES),
     )
 
 

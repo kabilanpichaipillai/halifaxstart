@@ -9,12 +9,16 @@ import { ApiError } from './ApiError';
  *   sources name the tasks and places an answer was based on (never outside URLs); the client
  *   links them to /tasks/{id} and /places/{id}. Student messages always have sources: [].
  *
+ *   #170: the backend keeps conversations in the database (conversations, messages).
+ *
  *   GET  /api/v1/assistant/conversation
- *     -> 200 {id, messages: [Message]}  the student's current conversation, oldest first;
- *        an empty one when they have never asked anything.
+ *     -> 200 {id, messages: [Message]}  the student's current (newest) conversation, oldest
+ *        message first; {id: null, messages: []} when they have never asked anything.
  *   POST /api/v1/assistant/conversation/messages  {question}
- *     -> 201 {question: Message, answer: Message}, both saved to the current conversation.
- *     -> 422 when the question is empty or longer than MAX_QUESTION_LENGTH (validation/askQuestion.js).
+ *     -> 201 {question: Message, answer: Message}, both saved to the current conversation
+ *        (started on the first question). Surrounding spaces are trimmed.
+ *     -> 422 when the question is empty, longer than MAX_QUESTION_LENGTH, or holds a SIN
+ *        (validation/askQuestion.js); detail says why, and nothing is saved.
  *     -> 429 + Retry-After (seconds to midnight Halifax time) once the daily limit is reached (#52).
  *   POST /api/v1/assistant/conversations
  *     -> 201 {id, messages: []}  starts a new current conversation; the old one is kept.
