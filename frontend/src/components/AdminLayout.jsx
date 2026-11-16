@@ -28,7 +28,8 @@ export default function AdminLayout() {
       </header>
       <div className="admin__body">
         <nav className="admin__nav" aria-label="Admin">
-          <NavLink to="/admin/schools">Schools &amp; organisations</NavLink>
+          <NavLink to="/admin/schools">Schools</NavLink>
+          <NavLink to="/admin/organisations">Organisations</NavLink>
         </nav>
         <main className="admin__main">
           <Outlet />
