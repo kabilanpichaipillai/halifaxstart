@@ -102,6 +102,27 @@ describe('mock assistant API (#57)', () => {
     await expect(askQuestion(text)).rejects.toMatchObject({ status: 422 });
   });
 
+  it.each(['My SIN is 123456789', 'is 123 456 789 right?', '123-456-789'])(
+    'refuses a question holding a SIN (%s) with 422 and keeps nothing',
+    async (text) => {
+      await signIn();
+
+      await expect(askQuestion(text)).rejects.toMatchObject({
+        status: 422,
+        message: expect.stringMatching(/SIN/),
+      });
+      expect((await getConversation()).messages).toEqual([]);
+    },
+  );
+
+  it('does not mistake a phone number for a SIN', async () => {
+    await signIn();
+
+    await expect(askQuestion('Is 902-494-2171 the right number?')).resolves.toHaveProperty(
+      'answer',
+    );
+  });
+
   it('accepts a question exactly at the length limit', async () => {
     await signIn();
 
