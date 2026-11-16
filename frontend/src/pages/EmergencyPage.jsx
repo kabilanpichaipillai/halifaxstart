@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom';
+import ConsulateDirectory from '../components/ConsulateDirectory';
 import ConsulateSection from '../components/ConsulateSection';
 import { GENERAL_CONTACTS } from '../emergency/generalContacts';
 import { toTelHref } from '../emergency/phone';
@@ -117,6 +118,7 @@ export default function EmergencyPage() {
       })}
 
       <ConsulateSection data={data} status={status} />
+      <ConsulateDirectory consulates={data?.consulates} />
     </div>
   );
 }

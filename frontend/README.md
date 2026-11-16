@@ -73,6 +73,16 @@ npm run build
   consulate is saved for offline use with the rest of the page. In the mock, `existing@example.com`
   is from India and new accounts have no home country (directory link) until onboarding (#13)
   saves one; all consulate details in `src/api/mockConsulates.js` are placeholders.
+- **All consulates (#64):** below the student's own consulate, an "All consulates" box lists every
+  country with an embassy or high commission in Canada (122, seeded from
+  `backend/app/seed/data/consulates.json`), each as a collapsed row. Tapping a row shows that
+  office's details (one at a time); tapping it again hides them. A "Search countries" field
+  narrows the list by country or city, ignoring case and accents. The 15 home countries Group 6
+  named get the office that serves Nova Scotia (e.g. the U.S. Consulate General in Halifax,
+  India's Consulate General in Toronto; Iran has no mission in Canada, so Mexico takes its place);
+  the others get their mission in Ottawa. The API sends the list as `consulates` in
+  `GET /api/v1/emergency`, so it works offline too. The mock has only the 15: it copies the seed
+  for 12 of them, and India, China and Nigeria keep their placeholders.
 
 ## Onboarding (#13)
 

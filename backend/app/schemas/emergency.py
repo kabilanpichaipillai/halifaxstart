@@ -43,3 +43,6 @@ class EmergencyResponse(BaseModel):
     home_country: str | None
     # #64: null when there is no active record, so the client shows the directory link instead.
     consulate: ConsulateOut | None
+    # #64: every active consulate, by country name, for the "All consulates" box. Part of this
+    # payload (not a separate route) so it is saved for offline use with the rest of the page.
+    consulates: list[ConsulateOut]

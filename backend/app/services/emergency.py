@@ -22,6 +22,14 @@ async def get_consulate(db: AsyncSession, country_code: str | None) -> Consulate
     return result.scalar_one_or_none()
 
 
+async def list_consulates(db: AsyncSession) -> list[Consulate]:
+    """#64: every active consulate, by country name, for the "All consulates" box."""
+    result = await db.scalars(
+        select(Consulate).where(Consulate.is_active.is_(True)).order_by(Consulate.country_name)
+    )
+    return list(result)
+
+
 async def get_emergency_info(
     db: AsyncSession,
     school: School | None = None,
@@ -43,6 +51,7 @@ async def get_emergency_info(
         contacts=[EmergencyContactOut.model_validate(row) for row in result.scalars()],
         home_country=home_country,
         consulate=ConsulateOut.model_validate(consulate) if consulate else None,
+        consulates=[ConsulateOut.model_validate(row) for row in await list_consulates(db)],
     )
 
 

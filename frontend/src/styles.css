@@ -838,6 +838,65 @@ body {
   outline-offset: -2px;
 }
 
+/* #64 "All consulates" box: one tappable row per country; the open one shows its details. */
+.consulate-directory {
+  margin: 0;
+  padding: 0;
+  border-top: 1px solid var(--color-disabled-bg);
+  list-style: none;
+}
+
+.consulate-directory > li + li {
+  border-top: 1px solid var(--color-disabled-bg);
+}
+
+.consulate-directory__row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 56px;
+  padding: 10px 12px;
+  border: 0;
+  background: none;
+  color: var(--color-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.consulate-directory__row:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: -2px;
+}
+
+/* A chevron drawn with borders: points down when closed, up when open. */
+.consulate-directory__chevron {
+  flex-shrink: 0;
+  width: 10px;
+  height: 10px;
+  margin-right: 4px;
+  border-right: 2px solid var(--color-muted);
+  border-bottom: 2px solid var(--color-muted);
+  transform: rotate(45deg);
+}
+
+.consulate-directory__row[aria-expanded='true'] .consulate-directory__chevron {
+  transform: rotate(-135deg);
+}
+
+.consulate-directory__panel {
+  background: var(--color-sunken);
+}
+
+.consulate-directory__search {
+  padding: 0 12px 12px;
+}
+
+.consulate-directory__search .field__input {
+  width: 100%;
+}
+
 .app__brand:focus-visible,
 .app__emergency:focus-visible,
 .banner__button:focus-visible,

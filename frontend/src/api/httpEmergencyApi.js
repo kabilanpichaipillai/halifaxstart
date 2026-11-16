@@ -8,10 +8,12 @@ import { ApiError } from './ApiError';
  *     contacts: [{id, section, name, phone, last_verified_at}],
  *     home_country: ISO 3166 alpha-2 | null,
  *     consulate: {country_code, country_name, office_name, city, address, phone, email | null,
- *                 official_url} | null
+ *                 official_url} | null,
+ *     consulates: [same shape as consulate]
  *   }
  *   section is one of emergency | campus_security | mental_health | health | police.
  *   #64: consulate is the active record for the student's home_country, or null when none exists.
+ *   #64: consulates is every active record, by country_name, for the "All consulates" box.
  */
 export async function getEmergencyContacts() {
   const response = await fetch('/api/v1/emergency', { method: 'GET', credentials: 'include' });
