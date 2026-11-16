@@ -4,10 +4,11 @@ stages:
   - test
   - build
 
-include:
-  # #161: GitLab's default Code Quality analysis (Code Climate engines: complexity, duplication).
-  # It needs a runner that allows Docker-in-Docker; the template already sets allow_failure.
-  - template: Jobs/Code-Quality.gitlab-ci.yml
+# #161 Code Quality: the backend-code-quality and frontend-code-quality jobs below scan the code
+# directly and upload `codequality` reports, which GitLab shows on pipelines and merge requests.
+# GitLab's Jobs/Code-Quality.gitlab-ci.yml template was tried and dropped: Docker-in-Docker works
+# on our runner, but the Code Climate engine images it pulls (codeclimate/codeclimate-structure)
+# no longer exist on Docker Hub, and GitLab has deprecated the template in favour of scanners.
 
 # ---------- backend (FastAPI, backend/) ----------
 
