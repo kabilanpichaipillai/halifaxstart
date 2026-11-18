@@ -52,6 +52,7 @@ that hash but pass at the green hash.
 | #177  | Refactor only, no behaviour change (!90): google_callback and create_invite take one Mailer and a GoogleCallback dependency (OpenAPI unchanged); DPy 132 -> 130. Behaviour pinned first by characterisation tests (aa53c24, passing when written, so not a red step); all tests pass unchanged                                                                                                                              | —             | —                    | `8ea2dcc` | Kabilan Chinnaiyan Pichai Pillai |
 | #161 | ESLint GitLab Code Quality formatter: empty report, repository-relative paths, severities, parse errors, stable fingerprints (!69) | `f6b5746` | `b947cd5` |  | Daryl Narh |
 | #168 | Checklist urgency from the server: Do now within 7 days or overdue, deadline colours at 3 days, progress counts, on the checklist and task page (!67) | `ce0f9c7`, `d35d77b` | `fdb05c5` |  | Daryl Narh |
+| #55 | Place page and visit pack: opening hours on one Halifax day with holidays applied, `GET /places/{id}` (404 inactive/unknown, 401), visit pack with shared ticks, today/tomorrow, official link fallback, campus directions (none for Other), 404 without an office | `723a88e` | `20a644a` |  | Daryl Narh |
 An MR number after the behaviour means that cycle was still in review when it was recorded; its
 hashes don't change when the MR merges, because we merge with merge commits (no squash or rebase).
 

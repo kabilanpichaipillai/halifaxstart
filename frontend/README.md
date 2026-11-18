@@ -335,9 +335,9 @@ PRD, Q14):
   Retry, and the question isn't shown or saved. A phone number is not mistaken for one.
 - The mock (`src/api/mockAssistantApi.js`) keeps the conversation in this browser and gives the same
   starter answers; anything else gets the "I don't have verified information" fallback.
-- Place chips: `placesApi` is always the in-browser stand-in until the backend has a places
-  endpoint. The backend only cites places that exist in the database, and the seed has none yet
-  (Q13), so with the backend answers have task chips only.
+- Place chips: `placesApi` follows the mock flag (#55 added the backend's places endpoint). The
+  backend only cites places that exist in the database, and the seed has none yet (Q13), so with
+  the backend answers have task chips only.
 - Backend contract (see `src/api/httpAssistantApi.js`): `GET /api/v1/assistant/conversation` →
   `200 {id, messages}` (`id: null` before the first question);
   `POST /api/v1/assistant/conversation/messages` `{question}` → `201 {question, answer}`, `422`
@@ -348,7 +348,9 @@ PRD, Q14):
 - Trying the model locally: put your own `OPENROUTER_API_KEY` and a free `ASSISTANT_MODEL` in the
   root `.env` (root `README.md` has the steps), then `docker compose up --build`.
   Place page (see `src/api/httpPlacesApi.js`): `GET /api/v1/places/{id}` → `200` the Place with its
-  `id`, `404` when it doesn't exist.
+  `id`, website and typical wait, `404` when it doesn't exist or is inactive. Visit pack (#55):
+  `GET /api/v1/checklist/tasks/{id}/visit-pack`, contract in `src/api/httpChecklistApi.js`; the
+  backend is built, the page isn't yet.
 
 ## SIN guide (#24)
 

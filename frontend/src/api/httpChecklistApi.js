@@ -49,6 +49,21 @@ import { ApiError } from './ApiError';
  *        visit pack (#55) shows the same ticks.
  *     -> 404 as above, 422 when document isn't in the task's required_documents.
  *
+ *   #55 Visit pack ("Prepare my visit", shown when the task has a place):
+ *   GET /api/v1/checklist/tasks/{id}/visit-pack
+ *     -> 200 {task_id, title, place: (GET /places/{id} shape, httpPlacesApi.js),
+ *             required_documents: [string], ticked_documents: [string] (same ticks as above),
+ *             today: {date: "YYYY-MM-DD", periods: [{opens, closes}], holiday: string | null},
+ *             tomorrow: (same shape), official_url: string | null,
+ *             directions: {origin: string | null, from_campus: boolean, destination: string | null}}
+ *        today/tomorrow are Halifax days; no periods = closed, and holiday names the closure.
+ *        official_url is the task's source, else the office's website. directions.origin is the
+ *        student's campus ("Saint Mary's University, Halifax") until #15 adds an address, or null
+ *        (school Other), when the maps app starts from where the student is; the page builds the
+ *        bus-directions link and says "from campus" when from_campus is true.
+ *     -> 404 when the task doesn't apply to the student or has no (active) office; 409 before
+ *        onboarding is finished.
+ *
  *   #21 Personal task page:
  *   GET /api/v1/checklist/personal-tasks/{id}
  *     -> 200 {id, title, due_date: "YYYY-MM-DD" | null, notes, status}
