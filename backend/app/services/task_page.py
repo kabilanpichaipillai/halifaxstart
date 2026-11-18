@@ -1,12 +1,14 @@
-"""#18 task page: one visible library task with its page body, office and document ticks."""
+"""#18 task page: one visible library task with its page body, office and document ticks;
+#55 its visit pack."""
 
-from datetime import date
+from datetime import date, timedelta
 
 from sqlalchemy import delete, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.models import GuidedApplication, Place, Task, User, UserDocumentTick
+from app.models import GuidedApplication, School, Task, User, UserDocumentTick
 from app.schemas.checklist import DocumentTicksOut, PlaceOut, TaskDetail
+from app.schemas.places import Directions, VisitPack
 from app.services.checklist import (
     StatusNotAllowed,
     StudentChecklist,
@@ -14,6 +16,15 @@ from app.services.checklist import (
     load_student_checklist,
 )
 from app.services.onboarding import today_in_halifax
+from app.services.opening_hours import day_hours
+from app.services.places import active_place, place_detail
+
+# The onboarding choice for a school we don't list: there is no campus to start directions from.
+NO_CAMPUS_SCHOOL = "Other"
+
+
+class NoOfficeToVisit(TaskNotFound):
+    """#55: the task has no active Place, so there is no visit to prepare (also a 404)."""
 
 
 def visible_task(checklist: StudentChecklist, task_id: int) -> Task:
@@ -37,8 +48,8 @@ async def _ticked_documents(db: AsyncSession, user: User, task: Task) -> list[st
 
 
 async def _place(db: AsyncSession, task: Task) -> PlaceOut | None:
-    place = await db.get(Place, task.place_id) if task.place_id else None
-    if place is None or not place.is_active:
+    place = await active_place(db, task.place_id)
+    if place is None:
         return None
     return PlaceOut(
         name=place.name,
@@ -97,3 +108,38 @@ async def set_document_tick(
         await db.execute(delete(UserDocumentTick).where(UserDocumentTick.id == existing))
     await db.commit()
     return DocumentTicksOut(id=task.id, ticked_documents=await _ticked_documents(db, user, task))
+
+
+async def _campus(db: AsyncSession, school_id: int | None) -> str | None:
+    """Where directions start until #15 adds the student's address: the campus as a maps search
+    ("Saint Mary's University, Halifax"). Schools have no street address of their own."""
+    school = await db.get(School, school_id) if school_id is not None else None
+    if school is None or school.short_name == NO_CAMPUS_SCHOOL:
+        return None
+    return ", ".join(part for part in (school.name, school.city) if part)
+
+
+async def get_visit_pack(
+    db: AsyncSession, user: User, task_id: int, today: date | None = None
+) -> VisitPack:
+    """#55: one page for an office visit; 404 (NoOfficeToVisit) when the task has no office."""
+    checklist = await load_student_checklist(db, user)
+    task = visible_task(checklist, task_id)
+    place = await active_place(db, task.place_id)
+    if place is None:
+        raise NoOfficeToVisit
+    today = today or today_in_halifax()
+    origin = await _campus(db, checklist.profile.school_id)
+    return VisitPack(
+        task_id=task.id,
+        title=task.title,
+        place=place_detail(place),
+        required_documents=task.required_documents,
+        ticked_documents=await _ticked_documents(db, user, task),
+        today=day_hours(place.operating_hours, place.holiday_closures, today),
+        tomorrow=day_hours(place.operating_hours, place.holiday_closures, today + timedelta(1)),
+        official_url=task.source_url or place.website,
+        directions=Directions(
+            origin=origin, from_campus=origin is not None, destination=place.address
+        ),
+    )
