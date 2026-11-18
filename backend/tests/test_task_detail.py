@@ -8,7 +8,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models import Place, Task
 from app.seed.loader import load_all
-from tests.helpers import complete_onboarding
+from tests.helpers import SERVICE_CANADA, WEEKDAY, complete_onboarding
 
 TASKS = "/api/v1/checklist/tasks"
 
@@ -36,26 +36,6 @@ DETAIL_FIELDS = {
     "last_verified_at",
     "has_guide",
     "place",
-}
-
-WEEKDAY = [{"opens": "08:30", "closes": "16:00"}]
-# Its own slug: the seed already has the real Halifax office as service-canada-halifax.
-SERVICE_CANADA = {
-    "slug": "test-service-canada",
-    "name": "Service Canada Centre",
-    "type": "government",
-    "address": "1 Test Street, Halifax, NS",
-    "phone": "902-555-0170",
-    "operating_hours": {
-        "mon": WEEKDAY,
-        "tue": WEEKDAY,
-        "wed": WEEKDAY,
-        "thu": WEEKDAY,
-        "fri": WEEKDAY,
-        "sat": [],
-        "sun": [],
-    },
-    "holiday_closures": [{"date": "2026-12-25", "name": "Christmas Day"}],
 }
 
 
