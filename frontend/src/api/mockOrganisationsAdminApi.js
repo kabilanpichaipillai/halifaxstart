@@ -2,6 +2,7 @@ import { ApiError } from './ApiError';
 import { readStorage, removeStorage, writeStorage } from '../utils/storage';
 import { listSchools } from './mockSchoolsAdminApi';
 import { ORG_TYPES } from './httpOrganisationsAdminApi';
+import { resetMockInvites, saveMockInvite } from './mockInvites';
 
 /*
  * In-browser stand-in for the admin Organisations endpoints until the backend has them (#50).
@@ -85,9 +86,17 @@ export async function createInvite(id, email) {
   await simulateLatency();
   const address = (email ?? '').trim();
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(address)) throw new ApiError(422, 'Enter a valid email');
-  if (!readOrgs().some((o) => o.id === id)) throw new ApiError(404, 'Organisation not found');
+  const org = readOrgs().find((o) => o.id === id);
+  if (!org) throw new ApiError(404, 'Organisation not found');
   const token = Math.random().toString(36).slice(2) + Date.now().toString(36);
   const expires = new Date(Date.now() + INVITE_DAYS * 24 * 60 * 60 * 1000);
+  // #114: remembered so the mock sign-up can check the link, like the real backend does.
+  saveMockInvite(token, {
+    email: address,
+    organisationName: org.name,
+    expiresAt: expires.getTime(),
+    acceptedAt: null,
+  });
   return {
     email: address,
     invite_url: `${window.location.origin}/signup?invite=${token}`,
@@ -98,4 +107,5 @@ export async function createInvite(id, email) {
 /** Test helper: forget the stored organisations. */
 export function resetMockOrganisations() {
   removeStorage(localStorage, ORGS_KEY);
+  resetMockInvites();
 }

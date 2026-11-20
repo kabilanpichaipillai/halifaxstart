@@ -20,10 +20,12 @@ from app.core.clock import utcnow
 from app.core.config import get_settings
 from app.core.db import get_db
 from app.core.security import create_access_token
-from app.models import User
+from app.models import Organisation, User
 from app.schemas.auth import (
     AuthUser,
     ForgotPasswordRequest,
+    InviteCheckRequest,
+    InviteCheckResponse,
     LoginRequest,
     MessageResponse,
     ProfileUpdate,
@@ -35,6 +37,7 @@ from app.schemas.auth import (
 )
 from app.services import auth as auth_service
 from app.services import google_auth as google_service
+from app.services import organisations as org_service
 from app.services import password_reset as reset_service
 from app.services import profile as profile_service
 from app.services import sessions as session_service
@@ -49,6 +52,7 @@ router = APIRouter(prefix="/auth", tags=["auth"])
 
 EMAIL_UNAVAILABLE = "That email can't be used"
 INVALID_LINK = "This link is invalid or expired"
+INVALID_INVITE = "This invitation is invalid or has expired"
 INVALID_CREDENTIALS = "Invalid email or password"
 TOO_MANY_ATTEMPTS = "Too many attempts, try again later"
 SESSION_EXPIRED = "Session expired, please log in again"
@@ -64,8 +68,17 @@ Sender = Annotated[EmailSender, Depends(get_email_sender)]
 RefreshCookie = Annotated[str | None, Cookie(alias=REFRESH_COOKIE)]
 
 
+async def _auth_user(db: AsyncSession, user: User) -> AuthUser:
+    """The student as the web app sees them, with the organisation they joined by invite (#114)."""
+    auth_user = AuthUser.model_validate(user)
+    auth_user.organisation_name = await org_service.organisation_name_for(db, user.id)
+    return auth_user
+
+
 def _set_session_cookies(
-    response: Response, session: session_service.IssuedSession
+    response: Response,
+    session: session_service.IssuedSession,
+    organisation_name: str | None = None,
 ) -> SessionResponse:
     """Access token in the body and a cookie, refresh token in a cookie.
 
@@ -103,6 +116,7 @@ def _set_session_cookies(
         is_verified=session.user.is_verified,
         is_admin=session.user.is_admin,
         display_name=session.user.display_name,
+        organisation_name=organisation_name,
         access_token=access_token,
     )
 
@@ -117,7 +131,10 @@ def _clear_session_cookies(response: Response) -> None:
     "/signup",
     response_model=SessionResponse,
     status_code=status.HTTP_201_CREATED,
-    responses={409: {"description": EMAIL_UNAVAILABLE}},
+    responses={
+        400: {"description": INVALID_INVITE},
+        409: {"description": EMAIL_UNAVAILABLE},
+    },
 )
 async def signup(
     body: SignupRequest,
@@ -126,16 +143,39 @@ async def signup(
     db: DbSession,
     sender: Sender,
 ) -> SessionResponse:
-    """Create an unverified account, sign the student in and email a verification link."""
+    """Create an unverified account, sign the student in and email a verification link.
+
+    With `invite` (#114) the account is tied to the organisation that sent the link. The link
+    must be unused, unexpired and for this same email, otherwise 400.
+    """
     try:
-        user, token = await auth_service.register_user(db, body.email, body.password)
+        user, token = await auth_service.register_user(db, body.email, body.password, body.invite)
+    except org_service.InvalidInviteError:
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, detail=INVALID_INVITE) from None
     except auth_service.EmailUnavailableError:
         raise HTTPException(status.HTTP_409_CONFLICT, detail=EMAIL_UNAVAILABLE) from None
 
     background_tasks.add_task(send_verification_email, sender, user.email, token)
     # Sign-up has no "Remember me", so this session ends with the browser.
     session = await session_service.start_session(db, user, remember_me=False)
-    return _set_session_cookies(response, session)
+    organisation_name = await org_service.organisation_name_for(db, user.id)
+    return _set_session_cookies(response, session, organisation_name)
+
+
+@router.post(
+    "/invite/check",
+    response_model=InviteCheckResponse,
+    responses={400: {"description": INVALID_INVITE}},
+)
+async def check_invite(body: InviteCheckRequest, db: DbSession) -> InviteCheckResponse:
+    """Whether an organisation invite link can still be used (#114), so the sign-up page can say
+    who invited the student and fill in their email. Does not use the link up."""
+    try:
+        invite = await org_service.get_usable_invite(db, body.token)
+    except org_service.InvalidInviteError:
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, detail=INVALID_INVITE) from None
+    organisation = await db.get(Organisation, invite.organisation_id)
+    return InviteCheckResponse(organisation_name=organisation.name, email=invite.email)
 
 
 @router.post(
@@ -164,7 +204,8 @@ async def login(
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, detail=INVALID_CREDENTIALS) from None
 
     session = await session_service.start_session(db, user, body.remember_me)
-    return _set_session_cookies(response, session)
+    organisation_name = await org_service.organisation_name_for(db, user.id)
+    return _set_session_cookies(response, session, organisation_name)
 
 
 @router.post(
@@ -184,7 +225,8 @@ async def refresh(
         failed = JSONResponse({"detail": SESSION_EXPIRED}, status.HTTP_401_UNAUTHORIZED)
         _clear_session_cookies(failed)
         return failed
-    return _set_session_cookies(response, session)
+    organisation_name = await org_service.organisation_name_for(db, session.user.id)
+    return _set_session_cookies(response, session, organisation_name)
 
 
 @router.post("/logout", status_code=status.HTTP_204_NO_CONTENT)
@@ -196,17 +238,15 @@ async def logout(response: Response, db: DbSession, refresh_cookie: RefreshCooki
 
 
 @router.get("/me", response_model=AuthUser, responses={401: {"description": "Not signed in"}})
-async def me(user: Annotated[User, Depends(get_current_user)]) -> AuthUser:
+async def me(user: Annotated[User, Depends(get_current_user)], db: DbSession) -> AuthUser:
     """The signed-in student; `is_verified` is false until the email link is clicked."""
-    return AuthUser.model_validate(user)
+    return await _auth_user(db, user)
 
 
 @router.patch("/me", response_model=AuthUser, responses={403: {"description": "Not verified"}})
 async def update_me(body: ProfileUpdate, user: VerifiedUser, db: DbSession) -> AuthUser:
     """#14: save the display name from the Profile page (blank clears it)."""
-    return AuthUser.model_validate(
-        await profile_service.set_display_name(db, user, body.display_name)
-    )
+    return await _auth_user(db, await profile_service.set_display_name(db, user, body.display_name))
 
 
 @router.post(
@@ -252,7 +292,7 @@ async def verify_email(body: VerifyEmailRequest, db: DbSession) -> AuthUser:
         user = await auth_service.verify_email(db, body.token)
     except auth_service.InvalidVerificationTokenError:
         raise HTTPException(status.HTTP_400_BAD_REQUEST, detail=INVALID_LINK) from None
-    return AuthUser.model_validate(user)
+    return await _auth_user(db, user)
 
 
 @router.post(
@@ -307,7 +347,8 @@ async def reset_password(
         raise HTTPException(status.HTTP_400_BAD_REQUEST, detail=INVALID_LINK) from None
 
     session = await session_service.start_session(db, user, remember_me=False)
-    return _set_session_cookies(response, session)
+    organisation_name = await org_service.organisation_name_for(db, user.id)
+    return _set_session_cookies(response, session, organisation_name)
 
 
 def _clear_google_flow_cookie(response: Response) -> None:

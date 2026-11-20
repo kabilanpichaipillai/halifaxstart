@@ -11,6 +11,7 @@ from app.core.clock import utcnow
 from app.core.config import get_settings
 from app.core.security import generate_url_token, hash_password, hash_token
 from app.models import EmailToken, User
+from app.services import organisations as org_service
 
 # email_tokens holds both verify and reset links (ERD); this module only issues verify ones
 # (reset links are in password_reset.py).
@@ -57,11 +58,22 @@ async def issue_verification_token(db: AsyncSession, user: User) -> str:
     return token
 
 
-async def register_user(db: AsyncSession, email: str, password: str) -> tuple[User, str]:
+async def register_user(
+    db: AsyncSession, email: str, password: str, invite_token: str | None = None
+) -> tuple[User, str]:
     """Create an unverified account and its first verification token.
 
-    `email` must already be trimmed and lowercased (SignupRequest does this).
+    `email` must already be trimmed and lowercased (SignupRequest does this). With an
+    organisation invite (#114) the link must be usable and for this same email; the account is
+    then tied to the organisation and the link is used up, all in one save.
+    Raises `org_service.InvalidInviteError` for a bad link.
     """
+    invite = None
+    if invite_token:
+        invite = await org_service.get_usable_invite(db, invite_token, lock=True)
+        if not org_service.invite_matches_email(invite, email):
+            raise org_service.InvalidInviteError
+
     existing = await db.scalar(select(User.id).where(User.email == email))
     if existing is not None:
         # Hash anyway so a taken email takes about as long as a new one.
@@ -77,6 +89,8 @@ async def register_user(db: AsyncSession, email: str, password: str) -> tuple[Us
         await db.rollback()
         raise EmailUnavailableError from None
 
+    if invite is not None:
+        org_service.accept_invite(db, invite, user)
     token = await issue_verification_token(db, user)
     await db.commit()
     return user, token

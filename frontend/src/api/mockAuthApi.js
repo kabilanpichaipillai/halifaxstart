@@ -1,6 +1,7 @@
 import { ApiError } from './ApiError';
 import { isValidEmail, isValidPassword, normalizeEmail } from '../validation/signup';
 import { readStorage, removeStorage, writeStorage } from '../utils/storage';
+import { acceptMockInvite, findUsableMockInvite } from './mockInvites';
 import {
   DISPLAY_NAME_MAX_LENGTH,
   LOCKOUT_MINUTES,
@@ -109,6 +110,8 @@ function toUser(email, account) {
   let user = { email, is_verified: Boolean(account?.isVerified) };
   // Like is_admin below, display_name is only added when there is one.
   if (account?.displayName) user = { ...user, display_name: account.displayName };
+  // #114: only present for a student who signed up through an organisation invite.
+  if (account?.organisationName) user = { ...user, organisation_name: account.organisationName };
   // The real backend always sends is_admin; the mock adds it only for admins.
   return account?.isAdmin ? { ...user, is_admin: true } : user;
 }
@@ -154,22 +157,42 @@ function sendVerificationEmail(email, verb) {
   return token;
 }
 
-export async function signUp({ email, password }) {
+const INVALID_INVITE = 'This invitation is invalid or has expired';
+
+export async function signUp({ email, password, invite }) {
   await simulateLatency();
   const normalized = normalizeEmail(email);
   if (!isValidEmail(normalized) || !isValidPassword(password)) {
     throw new ApiError(422, 'Invalid email or password');
   }
 
+  // #114: the link must be usable and for this same email, like the real backend checks.
+  const usableInvite = invite ? findUsableMockInvite(invite) : null;
+  if (invite && (!usableInvite || normalizeEmail(usableInvite.email) !== normalized)) {
+    throw new ApiError(400, INVALID_INVITE);
+  }
+
   const accounts = await loadAccounts();
   if (accounts[normalized]) throw new ApiError(409);
 
   accounts[normalized] = await createAccount(password, false);
+  if (usableInvite) {
+    accounts[normalized].organisationName = usableInvite.organisationName;
+    acceptMockInvite(invite);
+  }
   saveAccounts(accounts);
   sendVerificationEmail(normalized, 'sent');
   // Signing up also signs the student in (session ends with the browser).
   startSession(normalized, false);
   return toUser(normalized, accounts[normalized]);
+}
+
+/** #114: stands in for POST /auth/invite/check. Does not use the link up. */
+export async function checkInvite(token) {
+  await simulateLatency();
+  const invite = findUsableMockInvite(token);
+  if (!invite) throw new ApiError(400, INVALID_INVITE);
+  return { organisation_name: invite.organisationName, email: invite.email };
 }
 
 export async function logIn({ email, password, rememberMe }) {
@@ -359,8 +382,8 @@ export async function resetPassword({ token, password }) {
   writeJson(localStorage, RESET_TOKENS_KEY, tokens);
   const accounts = await loadAccounts();
   if (!accounts[entry.email]) throw new ApiError(400, 'This reset link is invalid');
-  const { isVerified } = accounts[entry.email];
-  accounts[entry.email] = await createAccount(password, isVerified);
+  const { isVerified, organisationName } = accounts[entry.email];
+  accounts[entry.email] = { ...(await createAccount(password, isVerified)), organisationName };
   saveAccounts(accounts);
 
   // A new password also clears any lockout from the failed attempts that led here.

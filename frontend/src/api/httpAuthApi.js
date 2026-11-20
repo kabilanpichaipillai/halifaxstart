@@ -3,8 +3,13 @@ import { ApiError } from './ApiError';
 /*
  * Contract expected from the FastAPI backend (#5, #6). The session lives in an HttpOnly cookie:
  * a 30-day refresh cookie with remember_me, a browser-session cookie without it.
- *   POST /api/v1/auth/signup               {email, password, confirmPassword} -> 201 {email, is_verified}
+ *   POST /api/v1/auth/signup               {email, password, confirmPassword, invite?} -> 201 {email, is_verified}
  *        signs the student in; 409 for an email that can't be used (generic), 422 invalid input
+ *        With `invite` (#114, from /signup?invite=...) the account joins the organisation and the
+ *        response has organisation_name; 400 when the link is invalid, used, expired or for
+ *        another email
+ *   POST /api/v1/auth/invite/check         {token} -> 200 {organisation_name, email}
+ *        400 when the link is invalid, used or expired (doesn't use it up)
  *   POST /api/v1/auth/login                {email, password, remember_me} -> 200 {email, is_verified}
  *        401 for any bad credentials (generic); 429 + Retry-After after 10 failures in 15 minutes
  *   POST /api/v1/admin/login               {email, password, remember_me} -> 200 {email, is_verified, is_admin}
@@ -12,7 +17,7 @@ import { ApiError } from './ApiError';
  *   POST /api/v1/auth/refresh              -> 200 {email, is_verified}, rotates the refresh cookie
  *        401 when the session has expired or was logged out (cookies cleared)
  *   POST /api/v1/auth/logout               -> 204, clears the session cookies
- *   GET  /api/v1/auth/me                   -> 200 {email, is_verified, display_name}, 401 when not signed in
+ *   GET  /api/v1/auth/me                   -> 200 {email, is_verified, display_name, organisation_name}, 401 when not signed in
  *   PATCH /api/v1/auth/me                  {display_name} -> 200 the user (#155); trimmed, blank clears
  *        it, 100 characters max (422); 403 until the account is activated
  *   POST /api/v1/auth/verify-email         {token} -> 200 {email, is_verified: true}
@@ -50,8 +55,18 @@ async function request(method, path, body, base = '/api/v1/auth') {
   throw new ApiError(response.status, message, retryAfter);
 }
 
-export function signUp({ email, password, confirmPassword }) {
-  return request('POST', '/signup', { email, password, confirmPassword });
+export function signUp({ email, password, confirmPassword, invite }) {
+  return request('POST', '/signup', {
+    email,
+    password,
+    confirmPassword,
+    ...(invite ? { invite } : {}),
+  });
+}
+
+/** #114: who sent an organisation invite link, so the sign-up page can say so. */
+export function checkInvite(token) {
+  return request('POST', '/invite/check', { token });
 }
 
 export function logIn({ email, password, rememberMe }) {
