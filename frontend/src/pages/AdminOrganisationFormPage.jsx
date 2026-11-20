@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import Loader from '../components/Loader';
+import { MailIcon } from '../components/AdminIcons';
 import { organisationsAdminApi, schoolsAdminApi } from '../api';
 import { ORG_TYPES } from '../api/httpOrganisationsAdminApi';
 
@@ -131,7 +132,7 @@ export default function AdminOrganisationFormPage() {
   if (notFound) {
     return (
       <div>
-        <Link to="/admin/organisations">‹ All organisations</Link>
+        <Link className="admin-back" to="/admin/organisations">‹ All organisations</Link>
         <p>Organisation not found.</p>
       </div>
     );
@@ -144,10 +145,10 @@ export default function AdminOrganisationFormPage() {
 
   return (
     <div>
-      <Link to="/admin/organisations">‹ All organisations</Link>
+      <Link className="admin-back" to="/admin/organisations">‹ All organisations</Link>
       <h1>{isNew ? 'Add organisation' : org.name}</h1>
 
-      <form className="admin-form" onSubmit={handleSubmit} noValidate>
+      <form className="admin-form admin-panel" onSubmit={handleSubmit} noValidate>
         <label>
           Name
           <input
@@ -212,8 +213,11 @@ export default function AdminOrganisationFormPage() {
       </form>
 
       {!isNew && (
-        <form className="admin-form" onSubmit={handleInvite} noValidate>
-          <h2>Invite a member</h2>
+        <form className="admin-form admin-panel" onSubmit={handleInvite} noValidate>
+          <h2 className="admin-panel__title">
+            <MailIcon />
+            Invite a member
+          </h2>
           <p>
             Creates a sign-up link tied to this organisation. It stops working
             after 7 days.
@@ -233,7 +237,7 @@ export default function AdminOrganisationFormPage() {
             </button>
           </div>
           {invite && (
-            <p role="status">
+            <p className="admin-note" role="status">
               Invite for {invite.email} (valid until {formatDate(invite.expires_at)}):{' '}
               <code>{invite.invite_url}</code>
             </p>

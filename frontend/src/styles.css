@@ -1625,6 +1625,19 @@ body {
 .admin-btn { border: 1px solid var(--color-primary); cursor: pointer; font-size: 1rem; }
 .admin-btn--light { background: var(--color-surface); color: var(--color-text); border-color: var(--color-border); }
 
+/* #165 admin forms: white panels, styled selects, teal focus ring, success note for the invite link. */
+.admin-back { display: inline-flex; align-items: center; font-weight: 600; text-decoration: none; }
+.admin-back:hover { text-decoration: underline; }
+.admin-panel { padding: 1.5rem; border: 1px solid var(--color-divider); border-radius: var(--radius-card); background: var(--color-surface); box-shadow: var(--shadow-card); }
+.admin-panel__title { display: flex; align-items: center; gap: 0.6rem; margin: 0; font-size: 1.15rem; }
+.admin-panel__title + p { margin: 0; color: var(--color-muted); }
+.admin-form select { padding: 0.6rem 0.8rem; border: 1px solid var(--color-border); border-radius: var(--radius-input); background: var(--color-surface); color: var(--color-text); font: inherit; font-weight: 400; }
+.admin-form input:not([type='checkbox']):focus,
+.admin-form select:focus { border-color: var(--color-primary); outline: none; box-shadow: 0 0 0 3px var(--color-primary-tint); }
+.admin-form input[type='checkbox'] { width: 18px; height: 18px; }
+.admin-note { margin: 0; padding: 0.75rem 1rem; border: 1px solid var(--color-success); border-radius: var(--radius-input); background: var(--color-success-bg); color: var(--color-text); overflow-wrap: anywhere; }
+.admin-note code { padding: 1px 6px; border-radius: 4px; background: var(--color-surface); font-size: 0.85rem; }
+
 /* #21 Add a task (wireframe p. 22): a form on top of the dimmed checklist. */
 .dialog-backdrop {
   position: fixed;
