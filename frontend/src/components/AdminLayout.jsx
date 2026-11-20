@@ -1,10 +1,11 @@
 import { NavLink, Outlet, useNavigate } from 'react-router-dom';
 import logoUrl from '../assets/hfxstart-logo-navy.svg';
 import { useAuth } from '../auth/AuthContext';
+import { BuildingIcon, CapIcon } from './AdminIcons';
 
 // #113: admin shell from the wireframes (dark top bar + left menu).
-// Only the Schools link for now; the other admin areas arrive with part 2.
-// #150: Sign out in the top bar.
+// Schools and Organisations links; the other admin areas arrive with part 2.
+// #150: Sign out in the top bar. #165: restyle (icons in the menu, ADMIN badge).
 export default function AdminLayout() {
   const navigate = useNavigate();
   const { logOut } = useAuth();
@@ -20,7 +21,7 @@ export default function AdminLayout() {
       <header className="admin__bar">
         <span className="admin__brand">
           <img className="admin__logo" src={logoUrl} alt="HfxStart" />
-          ADMIN
+          <span className="admin__badge">ADMIN</span>
         </span>
         <button type="button" className="admin__signout" onClick={handleSignOut}>
           Sign out
@@ -28,8 +29,14 @@ export default function AdminLayout() {
       </header>
       <div className="admin__body">
         <nav className="admin__nav" aria-label="Admin">
-          <NavLink to="/admin/schools">Schools</NavLink>
-          <NavLink to="/admin/organisations">Organisations</NavLink>
+          <NavLink to="/admin/schools">
+            <CapIcon />
+            Schools
+          </NavLink>
+          <NavLink to="/admin/organisations">
+            <BuildingIcon />
+            Organisations
+          </NavLink>
         </nav>
         <main className="admin__main">
           <Outlet />
