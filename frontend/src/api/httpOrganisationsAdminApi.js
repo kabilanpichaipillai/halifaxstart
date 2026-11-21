@@ -8,6 +8,8 @@ import { ApiError } from './ApiError';
  *   PUT  /api/v1/admin/organisations/{id}          same body -> 200 organisation; 404
  *   POST /api/v1/admin/organisations/{id}/invites  {email}
  *                                                  -> 201 {email, invite_url, expires_at}; 404; 422
+ *        invite_url is the full link (the site address + /signup?invite=...); the backend also
+ *        emails it to the invited person.
  *   organisation = {id, name, school_id, school_name, type, is_verified, updated_at, updated_by_email}
  *   type = student_union | international_office | other
  *   The invite link is valid for 7 days; only an admin session can set is_verified.

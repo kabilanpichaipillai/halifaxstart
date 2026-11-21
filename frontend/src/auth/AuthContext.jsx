@@ -8,6 +8,8 @@ function toUser(data) {
   let user = { email: data.email, isVerified: Boolean(data.is_verified) };
   // #155: only present once the student has set one on the Profile page.
   if (data.display_name) user = { ...user, displayName: data.display_name };
+  // #114: the organisation they joined through an invite; the profile shows an "Org" badge.
+  if (data.organisation_name) user = { ...user, organisationName: data.organisation_name };
   return data.is_admin ? { ...user, isAdmin: true } : user;
 }
 

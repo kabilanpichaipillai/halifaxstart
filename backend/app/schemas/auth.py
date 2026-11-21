@@ -43,6 +43,8 @@ class SignupRequest(BaseModel):
     email: EmailStr = Field(max_length=255)
     password: str
     confirm_password: str = Field(alias="confirmPassword")
+    # #114: the token from an organisation invite link (/signup?invite=...), if there was one.
+    invite: str | None = Field(default=None, max_length=255)
 
     @field_validator("email", mode="before")
     @classmethod
@@ -133,6 +135,8 @@ class AuthUser(BaseModel):
     is_admin: bool
     # #14: optional, set only from the Profile page; the checklist greets the student with it.
     display_name: str | None = None
+    # #114: the organisation the student joined by invite; the profile shows an "Org" badge.
+    organisation_name: str | None = None
 
 
 class SessionResponse(AuthUser):
@@ -144,6 +148,17 @@ class SessionResponse(AuthUser):
 
 class MessageResponse(BaseModel):
     message: str
+
+
+class InviteCheckRequest(BaseModel):
+    """Asks whether an organisation invite link can still be used, without using it up (#114)."""
+
+    token: str = Field(min_length=1, max_length=255)
+
+
+class InviteCheckResponse(BaseModel):
+    organisation_name: str
+    email: str
 
 
 DISPLAY_NAME_MAX_LENGTH = 100  # users.display_name is VARCHAR(100)

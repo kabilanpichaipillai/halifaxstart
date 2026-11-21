@@ -3,6 +3,7 @@ from datetime import datetime
 from sqlalchemy import DateTime, ForeignKey, String, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column
 
+from app.core.clock import utcnow
 from app.models.base import Base
 
 
@@ -34,3 +35,18 @@ class OrganisationInvite(Base):
     token_hash: Mapped[str] = mapped_column(String(64), unique=True)
     expires_at: Mapped[datetime] = mapped_column(DateTime)
     accepted_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+
+
+class OrganisationMember(Base):
+    """#114: the organisation a student joined through an invite (drives the "Org" badge).
+
+    One row per student, so a student belongs to at most one organisation.
+    """
+
+    __tablename__ = "organisation_members"
+
+    user_id: Mapped[int] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), primary_key=True, autoincrement=False
+    )
+    organisation_id: Mapped[int] = mapped_column(ForeignKey("organisations.id", ondelete="CASCADE"))
+    joined_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
