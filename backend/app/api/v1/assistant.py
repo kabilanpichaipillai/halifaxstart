@@ -4,18 +4,24 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.deps import VerifiedUser
+from app.core.config import get_settings
 from app.core.db import get_db
 from app.schemas.assistant import AskIn, AskOut, ConversationOut
 from app.services import assistant as service
+from app.services.answerers import build_answerer
 
 router = APIRouter(prefix="/assistant", tags=["assistant"])
+
+# 503, not 429: the Ask page reads 429 as the student's daily limit (no Retry), while this is a
+# passing problem with the model (e.g. the free model is rate limited) that Retry can fix.
+ASSISTANT_UNAVAILABLE = "The assistant can't answer right now. Please try again in a moment."
 
 Db = Annotated[AsyncSession, Depends(get_db)]
 
 
 def get_answerer() -> service.Answerer:
-    """Where answers come from. The grounded assistant (F5.2/F5.3) replaces this one."""
-    return service.CannedAnswerer()
+    """Where answers come from: LLM_PROVIDER (keyword by default, or openrouter) (#47)."""
+    return build_answerer(get_settings())
 
 
 AnswererDep = Annotated[service.Answerer, Depends(get_answerer)]
@@ -27,14 +33,22 @@ async def get_conversation(user: VerifiedUser, db: Db) -> ConversationOut:
     return await service.get_current_conversation(db, user)
 
 
-@router.post("/conversation/messages", response_model=AskOut, status_code=status.HTTP_201_CREATED)
+@router.post(
+    "/conversation/messages",
+    response_model=AskOut,
+    status_code=status.HTTP_201_CREATED,
+    responses={503: {"description": ASSISTANT_UNAVAILABLE}},
+)
 async def ask_question(body: AskIn, user: VerifiedUser, db: Db, answerer: AnswererDep) -> AskOut:
-    """#57: saves the question and its answer; 422 for a blank, too long or SIN question."""
+    """#57: saves the question and its answer; 422 for a blank, too long or SIN question; 503
+    (nothing saved) when the model can't answer right now."""
     try:
         return await service.ask(db, user, body.question, answerer)
     except service.QuestionRejected as error:
         # A plain 422: Starlette renamed the constant between versions.
         raise HTTPException(422, str(error)) from error
+    except service.AssistantUnavailable as error:
+        raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, ASSISTANT_UNAVAILABLE) from error
 
 
 @router.post("/conversations", response_model=ConversationOut, status_code=status.HTTP_201_CREATED)
