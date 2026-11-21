@@ -38,3 +38,8 @@ that hash but pass at the green hash.
 
 An MR number after the behaviour means that cycle was still in review when it was recorded; its
 hashes don't change when the MR merges, because we merge with merge commits (no squash or rebase).
+
+**Not listed: #169 (Ask page, first version).** Its tests (`AskPage.test.jsx`,
+`mockAssistantApi.test.js`, `PlacePage.test.jsx`) were committed together with the code in one
+commit, `5f2c638`, so there is no separate red commit to cite. The tests exist and pass, but that
+change doesn't count as test-first. Later Ask work follows the cycle: #170 and #173 above.
