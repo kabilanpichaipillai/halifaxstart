@@ -285,9 +285,22 @@ PRD, Q14):
   reopens next time. On a phone the bottom bar hides while the box has focus, so the chat keeps the
   room the keyboard leaves.
 - #170: with `VITE_USE_MOCK_API=false` the **backend keeps the conversation** in the database, so it
-  reopens on any device after signing in. The backend answers the four starter questions with fixed
-  placeholder answers (`backend/app/services/assistant.py`) until the real assistant exists
-  (F5.2/F5.3), and cites only tasks on the student's checklist and places that exist.
+  reopens on any device after signing in. Answers cite only tasks on the student's checklist and
+  active places.
+- #47: where backend answers come from is set by `LLM_PROVIDER`
+  (`backend/app/services/answerers.py`):
+  - `keyword` (default): the four starter questions get fixed answers; any other question quotes
+    the best-matching checklist task and cites the close matches. No match gives the "I don't have
+    verified information" fallback.
+  - `openrouter`: a free [OpenRouter](https://openrouter.ai) model (`ASSISTANT_MODEL`, an id
+    ending in `:free`) writes a short answer from only the matching checklist items. Ids it
+    invents are dropped, links are removed, and immigration, tax or legal advice gets a fixed
+    redirect. If the model is rate limited, down, slower than 20 s or replies with something
+    unusable, the API answers `503` ("try again in a moment"), nothing is saved, and the page
+    shows Retry. Only the question and the matching checklist text are sent, never profile
+    answers or personal tasks. Without `OPENROUTER_API_KEY` and `ASSISTANT_MODEL` the keyword
+    answerer is used.
+  - `canned`: only the fixed starter answers.
 - A question holding a SIN (nine digits, e.g. `123 456 789`) is refused with a short message, no
   Retry, and the question isn't shown or saved. A phone number is not mistaken for one.
 - The mock (`src/api/mockAssistantApi.js`) keeps the conversation in this browser and gives the same
@@ -298,9 +311,12 @@ PRD, Q14):
 - Backend contract (see `src/api/httpAssistantApi.js`): `GET /api/v1/assistant/conversation` →
   `200 {id, messages}` (`id: null` before the first question);
   `POST /api/v1/assistant/conversation/messages` `{question}` → `201 {question, answer}`, `422`
-  empty, too long or holding a SIN, `429` + `Retry-After` at the daily limit (not built yet, #52);
+  empty, too long or holding a SIN, `429` + `Retry-After` at the daily limit (not built yet, #52),
+  `503` when the model can't answer right now (Retry);
   `POST /api/v1/assistant/conversations` → `201 {id, messages: []}` (the old one is kept). A message
   is `{id, role: student | assistant, text, created_at, sources: [{type: task | place, id, label}]}`.
+- Trying the model locally: put your own `OPENROUTER_API_KEY` and a free `ASSISTANT_MODEL` in the
+  root `.env` (root `README.md` has the steps), then `docker compose up --build`.
   Place page (see `src/api/httpPlacesApi.js`): `GET /api/v1/places/{id}` → `200` the Place with its
   `id`, `404` when it doesn't exist.
 
