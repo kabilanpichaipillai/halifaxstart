@@ -27,6 +27,12 @@ services:
       GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
       GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
       GOOGLE_REDIRECT_URI: ${GOOGLE_REDIRECT_URI:-}
+      # Ask answers (#47) from an OpenRouter model. Without OPENROUTER_API_KEY and ASSISTANT_MODEL
+      # in the root .env, answers come from the checklist by keyword instead.
+      LLM_PROVIDER: ${LLM_PROVIDER:-openrouter}
+      OPENROUTER_BASE_URL: ${OPENROUTER_BASE_URL:-https://openrouter.ai/api/v1}
+      OPENROUTER_API_KEY: ${OPENROUTER_API_KEY:-}
+      ASSISTANT_MODEL: ${ASSISTANT_MODEL:-}
     # Not published: the browser reaches the API through nginx on the same origin.
     expose:
       - "8000"

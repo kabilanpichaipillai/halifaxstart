@@ -1,9 +1,8 @@
 """#57/#170 Ask page: the student's conversation, kept in the database.
 
-Answers come from an `Answerer`. Until the grounded assistant exists (F5.2/F5.3: #47, #46),
-`CannedAnswerer` answers the four starter questions and gives the "no verified information"
-fallback otherwise. The real assistant replaces it through the route's `get_answerer` dependency
-without changing this module.
+Answers come from an `Answerer` (see app/services/answerers.py for the model and keyword ones,
+#47). `CannedAnswerer` answers the four starter questions; anything else goes to the answerer
+it wraps, or gets the "no verified information" fallback.
 """
 
 import re
@@ -29,6 +28,7 @@ __all__ = [
     "MAX_QUESTION_LENGTH",
     "Answer",
     "Answerer",
+    "AssistantUnavailable",
     "CannedAnswerer",
     "QuestionRejected",
     "ask",
@@ -50,6 +50,12 @@ _SIN = re.compile(r"(?<!\d)\d{3}[ -]?\d{3}[ -]?\d{3}(?!\d)")
 
 class QuestionRejected(ValueError):
     """A question that must not be saved (422), e.g. one containing a SIN."""
+
+
+class AssistantUnavailable(Exception):
+    """No answer right now (503), e.g. the language model is rate limited or down. Nothing is
+    saved, so the student can resend the same question with Retry. The message is a short
+    reason for logs, never shown to the student."""
 
 
 def contains_sin(text: str) -> bool:
@@ -113,11 +119,17 @@ def canned_answer_for(question: str) -> CannedAnswer | None:
 
 
 class CannedAnswerer:
-    """Stand-in assistant: fixed answers to the starter questions, citing real ids."""
+    """Fixed answers to the starter questions, citing real ids; other questions go to
+    `otherwise` (or get the fallback text)."""
+
+    def __init__(self, otherwise: Answerer | None = None) -> None:
+        self._otherwise = otherwise
 
     async def answer(self, db: AsyncSession, user: User, question: str) -> Answer:
         canned = canned_answer_for(question)
         if canned is None:
+            if self._otherwise is not None:
+                return await self._otherwise.answer(db, user, question)
             return Answer(FALLBACK_ANSWER)
         tasks = await _task_sources(db, user, canned.task_slugs)
         places = await _place_sources(db, canned.place_slugs)
@@ -183,11 +195,13 @@ async def ask(db: AsyncSession, user: User, question: str, answerer: Answerer) -
         raise QuestionRejected(
             "Please don't share your SIN here. Ask your question without the number."
         )
+    # Answer first: if no answer is possible right now, nothing (not even a new conversation)
+    # has been added to the session.
+    answer = await answerer.answer(db, user, question)
     conversation = await _current_conversation(db, user)
     if conversation is None:
         conversation = Conversation(user_id=user.id, messages=[])
         db.add(conversation)
-    answer = await answerer.answer(db, user, question)
     asked = Message(role="student", content=question, sources=[])
     answered = Message(
         role="assistant",

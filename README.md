@@ -31,6 +31,24 @@ exist: set `VITE_USE_MOCK_API=false` and rebuild to call the real API.
 Continue with Google needs `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` in that root `.env`
 (`backend/.env` is not copied into the image); see `.env.example` for the redirect URI to register.
 
+Ask answers (#47) come from a free [OpenRouter](https://openrouter.ai) model. Each teammate uses
+their own key; it lives only in the git-ignored root `.env` and is never committed:
+
+1. Create a free account and a key at <https://openrouter.ai/settings/keys>.
+2. Pick a current free model on <https://openrouter.ai/models?max_price=0>. Its id ends in
+   `:free`. Free model names change, so the repo deliberately has no default.
+3. Add both to the root `.env` (see `.env.example`), then `docker compose up --build`:
+
+   ```bash
+   OPENROUTER_API_KEY=sk-or-...
+   ASSISTANT_MODEL=<model-id>:free
+   ```
+
+Without a key and a model, answers come from the checklist by keyword. Free models are rate
+limited: when the model is busy, down or slow (20 s), Ask shows "try again" with a Retry button.
+Switching provider is a settings change (`LLM_PROVIDER`, see `backend/.env.example`). Details:
+`frontend/README.md`, "Ask (#57)".
+
 ## Run without Docker
 
 ```bash

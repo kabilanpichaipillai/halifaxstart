@@ -5,9 +5,12 @@ from httpx import ASGITransport, AsyncClient
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 from sqlalchemy.pool import StaticPool
 
+from app.api.v1.assistant import get_answerer
 from app.core.db import get_db
 from app.main import app
 from app.models import Base
+from app.services.answerers import KeywordAnswerer
+from app.services.assistant import CannedAnswerer
 from app.services.email import OutgoingEmail, get_email_sender
 from tests.helpers import log_in, sign_up, token_from, verify
 
@@ -59,6 +62,9 @@ async def client(
 
     app.dependency_overrides[get_db] = override_get_db
     app.dependency_overrides[get_email_sender] = lambda: outbox
+    # The keyword answerer whatever backend/.env says, so a real OPENROUTER_API_KEY there never
+    # makes a test call the network (#47).
+    app.dependency_overrides[get_answerer] = lambda: CannedAnswerer(otherwise=KeywordAnswerer())
     async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as ac:
         yield ac
     app.dependency_overrides.clear()
