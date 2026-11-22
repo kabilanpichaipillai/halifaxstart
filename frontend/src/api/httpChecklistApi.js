@@ -72,6 +72,15 @@ import { ApiError } from './ApiError';
  *        thumb changes. The comment is trimmed (blank = null), at most 500 characters.
  *     -> 422 missing/non-boolean is_helpful, a longer comment, or one holding a SIN; 404 as above.
  *
+ *   #48/#111 Report a problem (library tasks only):
+ *   POST /api/v1/checklist/tasks/{id}/report
+ *        {reason: wrong_information | scam | spam | harassment | other, comment?: string | null}
+ *     -> 201 {id, reason, comment, status: "open"} for a new report, 200 with the same shape when
+ *        it updates the student's open report on this task (reporting twice updates the first).
+ *        After an admin handles it, reporting again starts a new report.
+ *     -> 422 unknown reason, no comment for Other, comment over 1000 characters or holding a SIN;
+ *        404 / 409 as above. The page then says "Thanks, we'll look into it."
+ *
  *   #21 Personal task page:
  *   GET /api/v1/checklist/personal-tasks/{id}
  *     -> 200 {id, title, due_date: "YYYY-MM-DD" | null, notes, status}

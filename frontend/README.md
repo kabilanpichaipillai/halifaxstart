@@ -302,6 +302,21 @@ PRD, Q14):
   `PATCH /api/v1/checklist/tasks/{id}/documents` `{document, ticked}` → `200 {id, ticked_documents}`
   (stored in `user_document_ticks`), `404` as above, `422` when the document isn't on the task.
 
+## Report a problem and the report queue (#48)
+
+Not on the pages yet; the backend is built.
+
+- Student (#111): a **Report a problem** link on library task pages (not personal tasks). Reason
+  (Wrong information, Scam, Spam, Harassment, Other) and a comment of up to 1000 characters,
+  required for Other. Contract in `src/api/httpChecklistApi.js`.
+- Admin, A5 (#112): `GET /api/v1/admin/reports?status=open|resolved|dismissed` (default `open`)
+  → `200 [{id, task: {id, title}, reason, comment, status, created_at, updated_at, action_taken,
+  handled_by_email, resolved_at}]`, newest first. It never names the reporter.
+  `PATCH /api/v1/admin/reports/{id}` `{action: resolve | dismiss | hide}` → `200` the row with who
+  (`handled_by_email`) and when (`resolved_at`). Hide deactivates the task, so students no longer
+  see it, and files the report under Resolved with `action_taken: "hidden"`. `409` when the report
+  was already handled, `404` unknown, `422` unknown action or tab, `403` for non-admins.
+
 ## Ask (#57)
 
 - `/ask` (the **Ask** tab) is a plain chat: the student's questions on the right, answers on the left,
