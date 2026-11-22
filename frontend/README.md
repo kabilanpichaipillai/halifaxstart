@@ -281,6 +281,9 @@ PRD, Q14):
 - **Where to go**, only when the task is linked to a Place (Q10): office, address, phone (tap to
   call), today's hours in Halifax time ("Closed today (Remembrance Day)" on a holiday) and the
   next three holiday closures. Beside the main column on screens 900 px and wider.
+- **Was this helpful?** (#59, not on the page yet): thumbs up/down at the bottom of library tasks
+  only, comment of up to 500 characters after choosing. The backend is built
+  (`GET`/`PUT /api/v1/checklist/tasks/{id}/feedback`, contract in `src/api/httpChecklistApi.js`).
 - A locked task starts with a dark banner, "You need to finish this first:", linking to each
   unfinished prerequisite (#20, p. 24).
 - A task that doesn't apply to the student (another school or student type), a link that isn't a
