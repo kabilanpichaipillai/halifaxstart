@@ -16,6 +16,7 @@ from app.api.v1 import (
     onboarding,
     places,
     schools,
+    task_feedback,
     task_page,
 )
 
@@ -35,4 +36,5 @@ api_router.include_router(checklist.router)
 api_router.include_router(task_page.router)
 api_router.include_router(guides.router)
 api_router.include_router(places.router)
+api_router.include_router(task_feedback.router)
 api_router.include_router(assistant.router)
