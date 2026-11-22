@@ -2288,6 +2288,278 @@ body {
   font-size: 0.9375rem;
 }
 
+/* #57 Ask: a plain chat. The page scrolls; the question box sticks to the bottom, above the
+ * phone nav bar, so it stays reachable at 360px with the keyboard open. */
+.ask {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.ask__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.ask__title {
+  margin: 0;
+}
+
+.ask__new,
+.ask__retry {
+  width: auto;
+  min-height: 44px;
+  padding: 8px 14px;
+  font-size: 0.9375rem;
+}
+
+.ask__retry {
+  align-self: flex-start;
+}
+
+.ask-starters__title {
+  margin: 0 0 4px;
+  font-size: 1.125rem;
+}
+
+.ask-starters__list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ask-starters__button {
+  width: 100%;
+  min-height: 48px;
+  padding: 12px 14px;
+  border: 1px solid var(--color-divider);
+  border-radius: var(--radius-input);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.ask-starters__button:hover {
+  border-color: var(--color-primary);
+  background: var(--color-primary-tint);
+}
+
+.ask-starters__button:focus-visible,
+.ask-sources__chip:focus-visible,
+.ask-composer__input:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+.ask__messages {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ask-message {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  max-width: 85%;
+}
+
+.ask-message--student {
+  align-self: flex-end;
+  align-items: flex-end;
+}
+
+.ask-message__bubble {
+  margin: 0;
+  padding: 10px 14px;
+  border: 1px solid var(--color-divider);
+  border-radius: 16px 16px 16px 4px;
+  background: var(--color-surface);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.ask-message--student .ask-message__bubble {
+  border-color: var(--color-primary);
+  border-radius: 16px 16px 4px 16px;
+  background: var(--color-primary);
+  color: #ffffff;
+}
+
+.ask-message__bubble--pending {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--color-muted);
+}
+
+.ask-typing {
+  display: inline-flex;
+  gap: 3px;
+}
+
+.ask-typing span {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+  animation: ask-typing 1.2s infinite ease-in-out;
+}
+
+.ask-typing span:nth-child(2) {
+  animation-delay: 0.15s;
+}
+
+.ask-typing span:nth-child(3) {
+  animation-delay: 0.3s;
+}
+
+@keyframes ask-typing {
+  0%,
+  80%,
+  100% {
+    opacity: 0.3;
+  }
+  40% {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ask-typing span {
+    animation: none;
+  }
+}
+
+.ask-message__error {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+.ask-message__retry {
+  width: auto;
+  min-height: 40px;
+  padding: 6px 14px;
+}
+
+.ask-sources {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ask-sources__chip {
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px;
+  padding: 4px 12px;
+  border: 1px solid var(--color-primary);
+  border-radius: 999px;
+  background: var(--color-primary-tint);
+  color: var(--color-primary);
+  font-size: 0.875rem;
+  font-weight: 600;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+
+/* The newest message scrolls in just above the sticky box. */
+.ask__end {
+  scroll-margin-bottom: 96px;
+}
+
+.ask-composer {
+  position: sticky;
+  bottom: calc(57px + env(safe-area-inset-bottom, 0px));
+  z-index: 1;
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  margin: auto calc(-1 * var(--space)) 0;
+  padding: 10px var(--space);
+  border-top: 1px solid var(--color-divider);
+  background: var(--color-page);
+}
+
+.ask-composer__input {
+  flex: 1;
+  min-width: 0;
+  min-height: 48px;
+  max-height: 120px;
+  padding: 12px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-input);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font: inherit;
+  /* 16px or more, so iOS doesn't zoom in when the box is tapped. */
+  font-size: 1rem;
+  resize: none;
+  field-sizing: content;
+}
+
+.ask-composer__input:disabled {
+  background: var(--color-disabled-bg);
+  color: var(--color-disabled-text);
+}
+
+.ask-composer__send {
+  flex: none;
+  width: auto;
+}
+
+/* The box sits right on the bottom bar, so no extra room under the page. */
+.app:has(.ask) .app__content {
+  padding-bottom: calc(57px + env(safe-area-inset-bottom, 0px));
+}
+
+@media (max-width: 767px) {
+  /* Keyboard open (box focused): hide the bottom bar so the chat keeps the little room left. */
+  .app:has(.ask-composer__input:focus) .app-nav {
+    display: none;
+  }
+
+  .app:has(.ask-composer__input:focus) .ask-composer {
+    bottom: 0;
+  }
+
+  .app:has(.ask-composer__input:focus) .app__content {
+    padding-bottom: 0;
+  }
+}
+
+@media (min-width: 768px) {
+  .app:has(.ask) .app__content {
+    padding-bottom: 0;
+  }
+
+  .ask-composer {
+    bottom: 0;
+    margin-right: 0;
+    margin-left: 0;
+    padding-right: 0;
+    padding-left: 0;
+    padding-bottom: 16px;
+  }
+}
+
 /* #24 SIN guide (wireframes pp. 30–35): one step at a time in the focused (onboarding) column. */
 .guide {
   display: flex;
