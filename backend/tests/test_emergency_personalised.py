@@ -111,11 +111,12 @@ async def test_student_from_india_sees_the_indian_consulate(signed_in: AsyncClie
 
 
 async def test_country_without_a_record_gets_no_consulate(signed_in: AsyncClient) -> None:
-    await complete_onboarding(signed_in, "DAL", international=True, home_country="BR")
+    # Botswana: no embassy in Canada (covered from Washington), so nothing is seeded for it (#64).
+    await complete_onboarding(signed_in, "DAL", international=True, home_country="BW")
 
     body = await emergency(signed_in)
 
-    assert (body["home_country"], body["consulate"]) == ("BR", None)
+    assert (body["home_country"], body["consulate"]) == ("BW", None)
 
 
 # --- seed ---

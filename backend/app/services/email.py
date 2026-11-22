@@ -112,3 +112,30 @@ async def send_password_reset_email(sender: EmailSender, to: str, token: str) ->
     except Exception as exc:
         # The student can ask again. Log the failure type only: the body holds the link.
         logger.error("Password reset email could not be sent: %s", type(exc).__name__)
+
+
+def invite_link(token: str) -> str:
+    base = get_settings().frontend_url.rstrip("/")
+    return f"{base}/signup?{urlencode({'invite': token})}"
+
+
+async def send_organisation_invite_email(
+    sender: EmailSender, to: str, organisation_name: str, token: str, days: int
+) -> None:
+    email = OutgoingEmail(
+        to=to,
+        subject=f"You're invited to join {organisation_name} on HfxStart",
+        body=(
+            f"{organisation_name} has invited you to HfxStart, the checklist for students "
+            "starting out in Halifax.\n\n"
+            f"Create your account here, using this email address ({to}):\n"
+            f"{invite_link(token)}\n\n"
+            f"This link works once and expires in {days} days.\n\n"
+            "If you weren't expecting this, you can ignore this email.\n"
+        ),
+    )
+    try:
+        await sender.send(email)
+    except Exception as exc:
+        # The admin can send a new invite. Log the failure type only: the body holds the link.
+        logger.error("Organisation invite email could not be sent: %s", type(exc).__name__)

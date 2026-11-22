@@ -321,6 +321,12 @@ erDiagram
 
 ## Section 4: the assistant
 
+`conversations` and `messages` are built as drawn (#170). A student's current conversation is
+their newest one (index on `conversations (user_id, id)`); "New conversation" adds a row and keeps
+the old ones. The API calls `messages.content` `text`. `sources` holds
+`[{type: task | place, id, label}]`, always `[]` for the student's own messages. A question holding
+a SIN is refused, so no SIN is ever stored.
+
 ```mermaid
 erDiagram
     users ||--o{ conversations : "asks in"

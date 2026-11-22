@@ -229,6 +229,23 @@ describe('Ask page (#57)', () => {
     expect(screen.queryByRole('button', { name: 'Retry' })).toBeNull();
   });
 
+  it('shows why a question was refused, without Retry and without repeating the SIN', async () => {
+    const user = userEvent.setup();
+    await signIn();
+    renderApp('/ask');
+
+    await user.type(
+      await screen.findByRole('textbox', { name: 'Your question' }),
+      'My SIN is 123 456 789',
+    );
+    await user.click(sendButton());
+
+    expect(await screen.findByText(/don’t share your SIN/i)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Retry' })).toBeNull();
+    expect(screen.queryByText('My SIN is 123 456 789')).toBeNull();
+    expect(questionBox()).toBeEnabled();
+  });
+
   it('starts a new conversation: clears the screen and shows the starters again', async () => {
     const user = userEvent.setup();
     await signIn();

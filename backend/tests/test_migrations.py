@@ -89,6 +89,12 @@ def test_upgrade_creates_task_library_tables(sqlite_url: str) -> None:
     assert {"places", "tasks", "task_schools", "task_dependencies"} <= _tables(sqlite_url)
 
 
+def test_upgrade_creates_assistant_conversation_tables(sqlite_url: str) -> None:
+    command.upgrade(_alembic_config(), "head")
+
+    assert {"conversations", "messages"} <= _tables(sqlite_url)
+
+
 def test_migrations_roll_back_and_reapply(sqlite_url: str) -> None:
     config = _alembic_config()
     command.upgrade(config, "head")

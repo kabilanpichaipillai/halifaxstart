@@ -89,6 +89,19 @@ The first build takes a few minutes. In the `api` log you should see the migrati
 keep running). `docker compose -f docker-compose.vm.yml ps` should show `api` as `healthy` and
 `web` and `mailpit` as `running`.
 
+### Optional: AI answers on the Ask page (#47)
+
+The VM calls a free [OpenRouter](https://openrouter.ai) model over HTTPS, so it needs outbound
+internet access but no extra RAM or disk. Add to the root `.env` on the VM (never commit it):
+
+```bash
+OPENROUTER_API_KEY=sk-or-...        # from https://openrouter.ai/settings/keys
+ASSISTANT_MODEL=<model-id>:free     # a current free model from https://openrouter.ai/models?max_price=0
+```
+
+then restart with the usual `up -d --build` command. Without both lines, Ask answers come from the
+checklist by keyword.
+
 ## 5. Smoke test
 
 ```bash
@@ -134,4 +147,6 @@ docker compose -f docker-compose.vm.yml --profile mail-catcher down    # keeps t
 | `Bind for 0.0.0.0:80 failed: port is already allocated` | Something else uses port 80 (`sudo ss -ltnp \| grep ':80 '`). Stop it, or set `WEB_HOST_PORT=8080` and open `:8080` |
 | The site loads but every screen says "Something went wrong" | The API isn't healthy: `docker compose -f docker-compose.vm.yml logs api` |
 | No activation email in Mailpit | `.env` lacks the three `SMTP_` lines, or the stack was started without `--profile mail-catcher` |
+| Ask answers quote the checklist instead of sounding written by the AI | `OPENROUTER_API_KEY` or `ASSISTANT_MODEL` missing from `.env` (the `api` log says so at the first question) |
+| Ask keeps saying "try again in a moment" | The free model is rate limited or down: `docker compose -f docker-compose.vm.yml logs api \| grep OpenRouter` shows the status (429 = rate limited, 404 = the model id no longer exists, 401 = bad key). Pick another `:free` model, or wait |
 | `docker: permission denied` | Use `sudo docker ...`, or ask course staff to add `student` to the `docker` group |

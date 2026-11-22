@@ -35,11 +35,31 @@ describe('mock emergency API', () => {
       consulate: { country_code: 'IN', office_name: 'High Commission of India' },
     });
 
-    setMockHomeCountry(SEEDED_EMAIL, 'FR');
-    expect(await getEmergencyContacts()).toMatchObject({ home_country: 'FR', consulate: null });
+    // Kenya: not one of the 15 countries with a consulate on file (#64).
+    setMockHomeCountry(SEEDED_EMAIL, 'KE');
+    expect(await getEmergencyContacts()).toMatchObject({ home_country: 'KE', consulate: null });
 
     await logOut();
     expect(await getEmergencyContacts()).toMatchObject({ home_country: null, consulate: null });
+  });
+
+  it('lists all 15 consulates by country name, signed in or not (#64)', async () => {
+    await logOut();
+
+    const { consulates } = await getEmergencyContacts();
+
+    const names = consulates.map((c) => c.country_name);
+    expect(names).toHaveLength(15);
+    expect(names).toEqual([...names].sort());
+    expect(consulates.map((c) => c.country_code)).not.toContain('IR');
+  });
+
+  it('names the 15 countries the All consulates box lists by default (#64)', async () => {
+    const { consulates, featured_country_codes: featured } = await getEmergencyContacts();
+
+    expect(featured).toHaveLength(15);
+    expect(featured).toEqual([...featured].sort());
+    expect(new Set(featured)).toEqual(new Set(consulates.map((c) => c.country_code)));
   });
 
   it('has no campus numbers for a student whose school is unknown', async () => {

@@ -73,6 +73,19 @@ npm run build
   consulate is saved for offline use with the rest of the page. In the mock, `existing@example.com`
   is from India and new accounts have no home country (directory link) until onboarding (#13)
   saves one; all consulate details in `src/api/mockConsulates.js` are placeholders.
+- **All consulates (#64):** below the student's own consulate, an "All consulates" box lists the 15
+  home countries Group 6 named, each as a collapsed row. Tapping a row shows that office's details
+  (one at a time); tapping it again hides them. A "Search countries" field finds any of the 122
+  seeded countries (not only the 15) by country or city, ignoring case and accents. The API
+  sends every record as `consulates` and the 15 as `featured_country_codes`, so the search works
+  offline too. Those 15 get the office that serves Nova Scotia
+  (e.g. the U.S. Consulate General in Halifax, India's Consulate General in Toronto; Iran has no
+  mission in Canada, so Mexico takes its place). The backend seeds every country with an embassy
+  or high commission in Canada (122, `backend/app/seed/data/consulates.json`; the others get
+  their mission in Ottawa), so a student from any of them still sees their own consulate in the
+  Consulate section. The API sends the box's list as `consulates` in `GET /api/v1/emergency`, so
+  it works offline too. The mock copies the seed for 12 of the 15; India, China and Nigeria keep
+  their placeholders.
 
 ## Onboarding (#13)
 
@@ -270,19 +283,39 @@ PRD, Q14):
 - **New conversation** clears the screen; the server keeps the conversation, so the latest one
   reopens next time. On a phone the bottom bar hides while the box has focus, so the chat keeps the
   room the keyboard leaves.
-- The mock (`src/api/mockAssistantApi.js`) only knows the four starter questions (placeholder
-  answers); anything else gets the "I don't have verified information" fallback.
-- The backend has no assistant or places endpoints yet, so `assistantApi` and `placesApi` use the
-  in-browser stand-ins **even with `VITE_USE_MOCK_API=false`** (see `src/api/index.js`). With the real
-  backend, the stand-in asks `GET /api/v1/auth/me` whose conversation it is (kept in that browser's
-  `localStorage`) and links task chips to the student's real checklist by the seeded task title;
-  a task that isn't on the checklist gets no chip. Switch both back to the `http*` modules when the
-  backend serves them.
+- #170: with `VITE_USE_MOCK_API=false` the **backend keeps the conversation** in the database, so it
+  reopens on any device after signing in. Answers cite only tasks on the student's checklist and
+  active places.
+- #47: where backend answers come from is set by `LLM_PROVIDER`
+  (`backend/app/services/answerers.py`):
+  - `keyword` (default): the four starter questions get fixed answers; any other question quotes
+    the best-matching checklist task and cites the close matches. No match gives the "I don't have
+    verified information" fallback.
+  - `openrouter`: a free [OpenRouter](https://openrouter.ai) model (`ASSISTANT_MODEL`, an id
+    ending in `:free`) writes a short answer from only the matching checklist items. Ids it
+    invents are dropped, links are removed, and immigration, tax or legal advice gets a fixed
+    redirect. If the model is rate limited, down, slower than 20 s or replies with something
+    unusable, the API answers `503` ("try again in a moment"), nothing is saved, and the page
+    shows Retry. Only the question and the matching checklist text are sent, never profile
+    answers or personal tasks. Without `OPENROUTER_API_KEY` and `ASSISTANT_MODEL` the keyword
+    answerer is used.
+  - `canned`: only the fixed starter answers.
+- A question holding a SIN (nine digits, e.g. `123 456 789`) is refused with a short message, no
+  Retry, and the question isn't shown or saved. A phone number is not mistaken for one.
+- The mock (`src/api/mockAssistantApi.js`) keeps the conversation in this browser and gives the same
+  starter answers; anything else gets the "I don't have verified information" fallback.
+- Place chips: `placesApi` is always the in-browser stand-in until the backend has a places
+  endpoint. The backend only cites places that exist in the database, and the seed has none yet
+  (Q13), so with the backend answers have task chips only.
 - Backend contract (see `src/api/httpAssistantApi.js`): `GET /api/v1/assistant/conversation` →
-  `200 {id, messages}`; `POST /api/v1/assistant/conversation/messages` `{question}` → `201
-  {question, answer}`, `422` empty or too long, `429` + `Retry-After` at the daily limit;
-  `POST /api/v1/assistant/conversations` → `201 {id, messages: []}`. A message is `{id, role:
-  student | assistant, text, created_at, sources: [{type: task | place, id, label}]}`.
+  `200 {id, messages}` (`id: null` before the first question);
+  `POST /api/v1/assistant/conversation/messages` `{question}` → `201 {question, answer}`, `422`
+  empty, too long or holding a SIN, `429` + `Retry-After` at the daily limit (not built yet, #52),
+  `503` when the model can't answer right now (Retry);
+  `POST /api/v1/assistant/conversations` → `201 {id, messages: []}` (the old one is kept). A message
+  is `{id, role: student | assistant, text, created_at, sources: [{type: task | place, id, label}]}`.
+- Trying the model locally: put your own `OPENROUTER_API_KEY` and a free `ASSISTANT_MODEL` in the
+  root `.env` (root `README.md` has the steps), then `docker compose up --build`.
   Place page (see `src/api/httpPlacesApi.js`): `GET /api/v1/places/{id}` → `200` the Place with its
   `id`, `404` when it doesn't exist.
 

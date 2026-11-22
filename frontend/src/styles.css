@@ -24,6 +24,9 @@
   --color-info-bg: #e9f1fa;
   --radius-input: 8px;
   --radius-button: 6px;
+  --radius-card: 14px;
+  --shadow-card: 0 1px 2px rgb(16 42 67 / 0.06), 0 4px 16px rgb(16 42 67 / 0.06);
+  --color-navy-deep: #152b49; /* darker end of the admin header */
   --space: 16px;
   --font-heading: 'Montserrat Variable', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
 
@@ -838,6 +841,65 @@ body {
   outline-offset: -2px;
 }
 
+/* #64 "All consulates" box: one tappable row per country; the open one shows its details. */
+.consulate-directory {
+  margin: 0;
+  padding: 0;
+  border-top: 1px solid var(--color-disabled-bg);
+  list-style: none;
+}
+
+.consulate-directory > li + li {
+  border-top: 1px solid var(--color-disabled-bg);
+}
+
+.consulate-directory__row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 56px;
+  padding: 10px 12px;
+  border: 0;
+  background: none;
+  color: var(--color-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.consulate-directory__row:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: -2px;
+}
+
+/* A chevron drawn with borders: points down when closed, up when open. */
+.consulate-directory__chevron {
+  flex-shrink: 0;
+  width: 10px;
+  height: 10px;
+  margin-right: 4px;
+  border-right: 2px solid var(--color-muted);
+  border-bottom: 2px solid var(--color-muted);
+  transform: rotate(45deg);
+}
+
+.consulate-directory__row[aria-expanded='true'] .consulate-directory__chevron {
+  transform: rotate(-135deg);
+}
+
+.consulate-directory__panel {
+  background: var(--color-sunken);
+}
+
+.consulate-directory__search {
+  padding: 0 12px 12px;
+}
+
+.consulate-directory__search .field__input {
+  width: 100%;
+}
+
 .app__brand:focus-visible,
 .app__emergency:focus-visible,
 .banner__button:focus-visible,
@@ -1393,28 +1455,163 @@ body {
   color: var(--color-muted);
   font-weight: 500;
 }
-/* #113 admin layout, in the #143 theme: navy header, teal bar on the active menu item. */
-.admin { min-height: 100vh; background: var(--color-surface); color: var(--color-text); }
-.admin__bar { background: var(--color-navy); color: #fff; padding: 1.1rem 2rem; }
-.admin__brand { display: inline-flex; align-items: center; gap: 0.75rem; font-family: var(--font-heading); font-weight: 700; letter-spacing: 0.2em; }
-.admin__logo { display: block; height: 28px; width: auto; }
-.admin__body { display: flex; min-height: calc(100vh - 3.5rem); }
-.admin__nav { width: 15rem; background: var(--color-sunken); border-right: 1px solid var(--color-divider); padding: 1rem 0; }
-.admin__nav a { display: block; padding: 0.7rem 1.5rem; border-left: 3px solid transparent; color: var(--color-muted); text-decoration: none; }
-.admin__nav a.active { border-left-color: var(--color-primary); background: var(--color-primary-tint); color: var(--color-primary); font-weight: 600; }
-.admin__main { flex: 1; padding: 2rem 2.5rem; }
-.admin-toolbar { display: flex; justify-content: space-between; gap: 1rem; margin: 1.5rem 0; }
-.admin-toolbar input { padding: 0.6rem 0.8rem; width: 20rem; max-width: 100%; border: 1px solid var(--color-border); border-radius: var(--radius-input); font: inherit; }
-.admin-btn { background: var(--color-primary); color: #fff; padding: 0.6rem 1.2rem; border-radius: var(--radius-button); text-decoration: none; font-weight: 600; }
+/* #165 admin console restyle, built on the #143 theme tokens (navy header, harbour teal accent). */
+.admin { min-height: 100vh; background: var(--color-page); color: var(--color-text); }
+.admin__bar {
+  display: flex;
+  align-items: center;
+  padding: 0.9rem 2rem;
+  background: linear-gradient(90deg, var(--color-navy) 0, var(--color-navy) 16rem, var(--color-navy-deep) 100%);
+  box-shadow: 0 2px 8px rgb(16 42 67 / 0.25);
+  color: #fff;
+}
+.admin__brand { display: inline-flex; align-items: center; gap: 0.75rem; font-family: var(--font-heading); font-weight: 700; }
+.admin__logo { display: block; height: 32px; width: auto; }
+.admin__badge {
+  padding: 2px 10px;
+  border: 1px solid rgb(255 255 255 / 0.35);
+  border-radius: 6px;
+  background: rgb(255 255 255 / 0.1);
+  font-size: 0.75rem;
+  letter-spacing: 0.16em;
+}
+.admin__signout {
+  margin-left: auto;
+  padding: 6px 14px;
+  border: 1px solid rgba(255, 255, 255, 0.6);
+  border-radius: 6px;
+  background: transparent;
+  color: #fff;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.admin__signout:hover { background: rgba(255, 255, 255, 0.12); }
+.admin__signout:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+
+.admin__body { display: flex; min-height: calc(100vh - 4.5rem); }
+.admin__nav {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  width: 16rem;
+  padding: 1.25rem 0.9rem;
+  border-right: 1px solid var(--color-divider);
+  background: var(--color-surface);
+}
+.admin__nav a {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.7rem 1rem;
+  border-radius: 10px;
+  color: var(--color-muted);
+  font-weight: 500;
+  text-decoration: none;
+}
+.admin__nav a:hover { background: var(--color-sunken); color: var(--color-text); }
+.admin__nav a.active {
+  background: var(--color-primary-tint);
+  box-shadow: inset 3px 0 0 var(--color-primary);
+  color: var(--color-primary);
+  font-weight: 600;
+}
+.admin__nav a:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
+.admin__main {
+  flex: 1;
+  min-width: 0;
+  padding: 2rem 2.5rem 3rem;
+  background: linear-gradient(160deg, var(--color-page) 0%, var(--color-primary-tint) 100%);
+}
+
+/* Simple line icons (AdminIcons.jsx) take the colour of the text around them. */
+.admin-icon {
+  width: 20px;
+  height: 20px;
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.admin-heading { display: flex; flex-wrap: wrap; align-items: center; gap: 0.9rem; }
+.admin-heading h1 { margin: 0; font-size: 1.85rem; line-height: 1.2; }
+.admin-count {
+  padding: 0.2rem 0.7rem;
+  border: 1px solid var(--color-divider);
+  border-radius: 999px;
+  background: var(--color-surface);
+  color: var(--color-muted);
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+/* Tones shared by the stat icons and the school badges. */
+.admin-tone--brand { background: var(--color-primary-tint); color: var(--color-primary); }
+.admin-tone--info { background: var(--color-info-bg); color: var(--color-info); }
+.admin-tone--warn { background: var(--color-warning-bg); color: var(--color-warning); }
+.admin-tone--bad { background: var(--color-error-bg); color: var(--color-error); }
+.admin-tone--good { background: var(--color-success-bg); color: var(--color-success); }
+.admin-tone--neutral { background: var(--color-sunken); color: var(--color-muted); }
+
+.admin-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: 1rem; margin-top: 1.5rem; }
+.admin-stat {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 1rem 1.1rem;
+  border: 1px solid var(--color-divider);
+  border-radius: var(--radius-card);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-card);
+}
+.admin-stat__icon { display: grid; flex: none; place-items: center; width: 44px; height: 44px; border-radius: 12px; }
+.admin-stat__body { display: flex; flex: 1; flex-direction: column; min-width: 0; }
+.admin-stat__label { color: var(--color-muted); font-size: 0.85rem; }
+.admin-stat__value { font-family: var(--font-heading); font-size: 1.5rem; font-weight: 700; line-height: 1.2; }
+.admin-stat__hint { color: var(--color-muted); font-size: 0.8rem; }
+
+.admin-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin: 1.5rem 0; }
+.admin-toolbar input { padding: 0.6rem 0.8rem; width: 20rem; max-width: 100%; border: 1px solid var(--color-border); border-radius: var(--radius-input); background: var(--color-surface); font: inherit; }
+.admin-search { position: relative; width: 20rem; max-width: 100%; }
+.admin-search .admin-icon { position: absolute; top: 50%; left: 0.85rem; color: var(--color-muted); pointer-events: none; transform: translateY(-50%); }
+.admin-search input { width: 100%; padding-left: 2.6rem; box-shadow: var(--shadow-card); }
+.admin-toolbar input:focus { border-color: var(--color-primary); outline: none; box-shadow: 0 0 0 3px var(--color-primary-tint); }
+.admin-btn { display: inline-flex; align-items: center; gap: 0.5rem; background: var(--color-primary); color: #fff; padding: 0.6rem 1.2rem; border-radius: var(--radius-button); text-decoration: none; font-weight: 600; box-shadow: var(--shadow-card); }
+.admin-btn:not(.admin-btn--light):hover { background: var(--color-primary-hover); }
+.admin-btn:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
+
+.admin-card { overflow-x: auto; border: 1px solid var(--color-divider); border-radius: var(--radius-card); background: var(--color-surface); box-shadow: var(--shadow-card); }
 .admin-table { width: 100%; border-collapse: collapse; }
-.admin-table th { text-align: left; background: var(--color-sunken); border-bottom: 1px solid var(--color-text); padding: 0.7rem; }
-.admin-table td { padding: 0.7rem; border-bottom: 1px solid var(--color-divider); }
+.admin-table th { padding: 0.85rem 1rem; border-bottom: 1px solid var(--color-divider); background: var(--color-page); color: var(--color-muted); font-size: 0.75rem; font-weight: 700; letter-spacing: 0.08em; text-align: left; text-transform: uppercase; }
+.admin-table td { padding: 0.85rem 1rem; border-bottom: 1px solid var(--color-divider); vertical-align: middle; }
+.admin-table tbody tr:last-child td { border-bottom: 0; }
+.admin-table tbody tr:hover td { background: var(--color-page); }
 .admin-table a,
 .admin__main a:not(.admin-btn) { color: var(--color-primary); }
+.admin-name { display: flex; align-items: center; gap: 0.85rem; font-weight: 600; }
+.admin-avatar { display: grid; flex: none; place-items: center; width: 40px; height: 40px; border-radius: 10px; }
+.admin-code { padding: 2px 8px; border-radius: 6px; background: var(--color-sunken); font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.8rem; font-weight: 600; }
+.admin-city { display: inline-flex; align-items: center; gap: 0.4rem; }
+.admin-city .admin-icon { width: 16px; height: 16px; color: var(--color-muted); }
+.admin-muted { color: var(--color-muted); font-style: italic; }
+.admin-pill { display: inline-flex; align-items: center; gap: 0.4rem; padding: 0.15rem 0.65rem; border-radius: 999px; font-size: 0.8rem; font-weight: 600; }
+.admin-pill--on { background: var(--color-success-bg); color: var(--color-success); }
+.admin-pill--off { background: var(--color-sunken); color: var(--color-muted); }
+.admin-pill--dot::before { width: 6px; height: 6px; border-radius: 50%; background: currentColor; content: ''; }
+.admin-edit { display: inline-flex; align-items: center; gap: 0.4rem; padding: 0.35rem 0.8rem; border: 1px solid var(--color-border); border-radius: var(--radius-button); background: var(--color-surface); font-weight: 600; text-decoration: none; }
+.admin-edit .admin-icon { width: 16px; height: 16px; }
+.admin-edit:hover { border-color: var(--color-primary); background: var(--color-primary-tint); }
+.admin-edit:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
+.admin-empty { padding: 2.5rem 1rem; color: var(--color-muted); text-align: center; }
 @media (max-width: 700px) {
+  .admin__bar { padding: 0.9rem 1rem; }
   .admin__body { flex-direction: column; }
-  .admin__nav { width: auto; border-right: 0; border-bottom: 1px solid var(--color-divider); }
+  .admin__nav { flex-direction: row; width: auto; padding: 0.5rem; overflow-x: auto; border-right: 0; border-bottom: 1px solid var(--color-divider); }
   .admin__main { padding: 1rem; overflow-x: auto; }
+  .admin-toolbar { flex-wrap: wrap; }
 }
 /* #113 admin form */
 .admin-form { max-width: 34rem; display: flex; flex-direction: column; gap: 1.1rem; margin-top: 1.5rem; }
@@ -1427,6 +1624,19 @@ body {
 .admin-form__actions { display: flex; gap: 0.75rem; }
 .admin-btn { border: 1px solid var(--color-primary); cursor: pointer; font-size: 1rem; }
 .admin-btn--light { background: var(--color-surface); color: var(--color-text); border-color: var(--color-border); }
+
+/* #165 admin forms: white panels, styled selects, teal focus ring, success note for the invite link. */
+.admin-back { display: inline-flex; align-items: center; font-weight: 600; text-decoration: none; }
+.admin-back:hover { text-decoration: underline; }
+.admin-panel { padding: 1.5rem; border: 1px solid var(--color-divider); border-radius: var(--radius-card); background: var(--color-surface); box-shadow: var(--shadow-card); }
+.admin-panel__title { display: flex; align-items: center; gap: 0.6rem; margin: 0; font-size: 1.15rem; }
+.admin-panel__title + p { margin: 0; color: var(--color-muted); }
+.admin-form select { padding: 0.6rem 0.8rem; border: 1px solid var(--color-border); border-radius: var(--radius-input); background: var(--color-surface); color: var(--color-text); font: inherit; font-weight: 400; }
+.admin-form input:not([type='checkbox']):focus,
+.admin-form select:focus { border-color: var(--color-primary); outline: none; box-shadow: 0 0 0 3px var(--color-primary-tint); }
+.admin-form input[type='checkbox'] { width: 18px; height: 18px; }
+.admin-note { margin: 0; padding: 0.75rem 1rem; border: 1px solid var(--color-success); border-radius: var(--radius-input); background: var(--color-success-bg); color: var(--color-text); overflow-wrap: anywhere; }
+.admin-note code { padding: 1px 6px; border-radius: 4px; background: var(--color-surface); font-size: 0.85rem; }
 
 /* #21 Add a task (wireframe p. 22): a form on top of the dimmed checklist. */
 .dialog-backdrop {
@@ -2223,27 +2433,189 @@ body {
     min-width: 112px;
   }
 }
-.admin__bar {
-  display: flex;
-  align-items: center;
-}
-
-.admin__signout {
-  margin-left: auto;
-  padding: 6px 14px;
-  border: 1px solid rgba(255, 255, 255, 0.6);
-  border-radius: 6px;
-  background: transparent;
-  color: #fff;
-  font: inherit;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.admin__signout:hover {
-  background: rgba(255, 255, 255, 0.12);
-}
 .screen__action {
   display: inline-block;
   text-decoration: none;
 }
+
+/* #165 student screens restyle: same tokens and look as the admin pages (cards, soft shadow, pills).
+ * Styling only; no wording or behaviour changes. */
+.app { background: linear-gradient(160deg, var(--color-page) 0%, var(--color-primary-tint) 100%); }
+.app__header { box-shadow: 0 1px 0 var(--color-divider), 0 4px 14px rgb(16 42 67 / 0.06); }
+.app__emergency { border-radius: 10px; box-shadow: var(--shadow-card); }
+
+/* Checklist header: greeting and progress sit on one card. */
+.checklist { gap: 16px; }
+.checklist__header {
+  padding: 1.25rem 1.5rem;
+  border: 1px solid var(--color-divider);
+  border-radius: var(--radius-card);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-card);
+}
+.checklist__greeting { font-size: 1.85rem; }
+.checklist__progress-label { color: var(--color-muted); font-weight: 600; }
+.checklist__progress-track { height: 10px; }
+.checklist__progress-fill { background: linear-gradient(90deg, var(--color-primary), #2a8fa3); }
+.checklist__add {
+  border-color: var(--color-primary);
+  background: var(--color-primary);
+  color: #ffffff;
+  box-shadow: var(--shadow-card);
+}
+.checklist__add:hover:not(:disabled) { background: var(--color-primary-hover); color: #ffffff; }
+
+/* The four groups become cards with a tinted header and a count pill. */
+.checklist-group {
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-card);
+}
+.checklist-group__toggle {
+  min-height: 54px;
+  padding: 10px 18px;
+  background: var(--color-primary-tint);
+  color: var(--color-navy);
+  font-family: var(--font-heading);
+  font-size: 1.05rem;
+}
+.checklist-group__toggle:hover { background: var(--color-sunken); }
+.checklist-group__caret { color: var(--color-primary); }
+.checklist-group__count {
+  padding: 2px 10px;
+  border: 1px solid var(--color-divider);
+  border-radius: 999px;
+  background: var(--color-surface);
+  color: var(--color-muted);
+  font-family: 'Lexend Variable', system-ui, sans-serif;
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+/* Rows: roomier, a hover tint, bigger tick box, status and due date as small pills. */
+.task-row { gap: 14px; padding: 0 18px; }
+.task-row:hover { background: var(--color-page); }
+.task-row__check { width: 20px; height: 20px; margin-top: 17px; accent-color: var(--color-primary); }
+.task-row__link { gap: 6px; padding: 14px 0; }
+.task-row__heading { font-size: 1.02rem; }
+.task-row__meta { align-items: center; gap: 6px 10px; }
+.task-row__due--overdue,
+.task-row__due--warning,
+.task-row__due--ok,
+[class*='task-row__status--'] {
+  padding: 1px 10px;
+  border-radius: 999px;
+  font-size: 0.8rem;
+}
+.task-row__due--overdue { background: var(--color-error-bg); }
+.task-row__due--warning { background: var(--color-warning-bg); }
+.task-row__due--ok { background: var(--color-sunken); }
+[class*='task-row__status--'] { background: var(--color-sunken); }
+.task-row__status--in_progress { background: var(--color-primary-tint); }
+.task-row__status--applied { background: var(--color-info-bg); }
+.task-row__status--done { background: var(--color-success-bg); }
+.chip--overdue { box-shadow: 0 1px 2px rgb(192 57 43 / 0.3); }
+
+/* Onboarding: the question sits on one card, answers are roomy tappable cards. */
+.onboarding {
+  padding: 2rem;
+  border: 1px solid var(--color-divider);
+  border-radius: var(--radius-card);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-card);
+}
+.onboarding-progress__track { height: 8px; }
+.onboarding-progress__fill { background: linear-gradient(90deg, var(--color-primary), #2a8fa3); }
+.onboarding__title { font-size: 1.85rem; }
+.option-cards { gap: 10px; }
+.option-card {
+  min-height: 58px;
+  padding: 14px 18px;
+  border-radius: 12px;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
+}
+.option-card:hover { border-color: var(--color-primary); box-shadow: var(--shadow-card); }
+.option-card--selected { font-weight: 600; }
+.onboarding__actions .button { border-radius: 8px; box-shadow: var(--shadow-card); }
+
+@media (min-width: 768px) {
+  .app--focused .app__content { max-width: calc(600px + 2 * var(--space)); }
+  .app--focused .banner { max-width: 600px; }
+  .app-nav__link { padding: 0 14px; border-bottom: 0; border-radius: 999px; }
+  .app-nav__link:hover { background: var(--color-sunken); }
+  .app-nav__link.active { border-bottom: 0; background: var(--color-primary-tint); }
+}
+@media (max-width: 767px) {
+  .checklist__header { padding: 1rem; }
+  .onboarding { padding: 1.25rem; }
+}
+
+/* Same card look for the other signed-in pages, so the whole app matches. */
+.dialog,
+.profile__fields,
+.task-page__place,
+.guest__content,
+.emergency-section { border-radius: var(--radius-card); box-shadow: var(--shadow-card); }
+.profile__fields,
+.task-page__place { background: var(--color-surface); }
+
+/* #165 onboarding: quiet teal backdrop and two matching fact cards beside the question (wide screens).
+ * CSS only, so there is nothing to wire up; the card wording is the two `content:` lines below. */
+.app--focused {
+  position: relative;
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1440 200' preserveAspectRatio='none'%3E%3Cpath fill='%231b6a7a' fill-opacity='0.07' d='M0 90c240-60 480-60 720-10s480 50 720-20v140H0z'/%3E%3Cpath fill='%231b6a7a' fill-opacity='0.07' d='M0 130c280-50 520-30 760 5s460 30 680-15v80H0z'/%3E%3C/svg%3E")
+      bottom / 100% 180px no-repeat,
+    var(--color-page);
+}
+.app--focused::before,
+.app--focused::after { display: none; }
+@media (min-width: 1280px) {
+  .app--focused::before,
+  .app--focused::after {
+    position: absolute;
+    top: 108px;
+    display: block;
+    box-sizing: border-box;
+    width: 260px;
+    min-height: 200px;
+    padding: 84px 22px 22px;
+    border: 1px solid var(--color-divider);
+    border-radius: var(--radius-card);
+    background-color: var(--color-surface);
+    background-position: 22px 22px;
+    background-repeat: no-repeat;
+    box-shadow: var(--shadow-card);
+    color: var(--color-muted);
+    font-size: 0.95rem;
+    line-height: 1.55;
+    white-space: pre-line;
+  }
+  .app--focused::before {
+    left: calc(50% - 600px);
+    content: 'Founded June 21, 1749. Halifax is now the largest urban area in Atlantic Canada.';
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='44' height='44' viewBox='0 0 44 44'%3E%3Crect width='44' height='44' rx='12' fill='%23fdf3e1'/%3E%3Cg fill='none' stroke='%239a5b00' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='11' y='13' width='22' height='19' rx='3'/%3E%3Cpath d='M11 19h22M17 10v6M27 10v6'/%3E%3C/g%3E%3C/svg%3E");
+  }
+  .app--focused::after {
+    right: calc(50% - 600px);
+    content: 'The stone Citadel on the hill above downtown was built between 1828 and 1856.';
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='44' height='44' viewBox='0 0 44 44'%3E%3Crect width='44' height='44' rx='12' fill='%23e9f1fa'/%3E%3Cg fill='none' stroke='%232b6cb0' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M11 33V17l4 2 3-4 4 3 4-3 3 4 4-2v16zM19 33v-6h6v6'/%3E%3C/g%3E%3C/svg%3E");
+  }
+}
+
+/* #165 onboarding school options: a coloured badge on each school, like the admin Schools list. */
+.option-card:has(.option-card__input[name='school']) .option-card__input { order: -1; }
+.option-card:has(.option-card__input[name='school'])::before {
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  content: '';
+  background-size: contain;
+}
+.option-cards > :nth-child(1):has(.option-card__input[name='school'])::before { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='40' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='10' fill='%23fdf3e1'/%3E%3Cg transform='translate(8 8)' fill='none' stroke='%239a5b00' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 5l10 4.5-10 4.5L2 9.5zM6.5 12v4.2c0 1.3 2.5 2.8 5.5 2.8s5.5-1.5 5.5-2.8V12'/%3E%3C/g%3E%3C/svg%3E"); }
+.option-cards > :nth-child(2):has(.option-card__input[name='school'])::before { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='40' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='10' fill='%23fbeae8'/%3E%3Cg transform='translate(8 8)' fill='none' stroke='%23c0392b' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 5l10 4.5-10 4.5L2 9.5zM6.5 12v4.2c0 1.3 2.5 2.8 5.5 2.8s5.5-1.5 5.5-2.8V12'/%3E%3C/g%3E%3C/svg%3E"); }
+.option-cards > :nth-child(3):has(.option-card__input[name='school'])::before { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='40' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='10' fill='%23e8f4ec'/%3E%3Cg transform='translate(8 8)' fill='none' stroke='%232e7d4f' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 5l10 4.5-10 4.5L2 9.5zM6.5 12v4.2c0 1.3 2.5 2.8 5.5 2.8s5.5-1.5 5.5-2.8V12'/%3E%3C/g%3E%3C/svg%3E"); }
+.option-cards > :nth-child(4):has(.option-card__input[name='school'])::before { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='40' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='10' fill='%23e9f1fa'/%3E%3Cg transform='translate(8 8)' fill='none' stroke='%232b6cb0' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 5l10 4.5-10 4.5L2 9.5zM6.5 12v4.2c0 1.3 2.5 2.8 5.5 2.8s5.5-1.5 5.5-2.8V12'/%3E%3C/g%3E%3C/svg%3E"); }
+.option-cards > :nth-child(5):has(.option-card__input[name='school'])::before { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='40' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='10' fill='%23edf0ef'/%3E%3Cg transform='translate(8 8)' fill='none' stroke='%2356636b' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='5' y='3' width='14' height='18' rx='1.5'/%3E%3Cpath d='M9 8h2M13 8h2M9 12h2M13 12h2M10 21v-4h4v4'/%3E%3C/g%3E%3C/svg%3E"); }
+/* A sixth school or more (added by an admin) keeps a badge too. */
+.option-cards > :nth-child(n+6):has(.option-card__input[name='school'])::before { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='40' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='10' fill='%23e8f4ec'/%3E%3Cg transform='translate(8 8)' fill='none' stroke='%232e7d4f' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 5l10 4.5-10 4.5L2 9.5zM6.5 12v4.2c0 1.3 2.5 2.8 5.5 2.8s5.5-1.5 5.5-2.8V12'/%3E%3C/g%3E%3C/svg%3E"); }

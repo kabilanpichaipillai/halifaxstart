@@ -67,8 +67,11 @@ export default function AskPage() {
           ))}
           {pending && (
             <>
-              <MessageBubble message={{ role: 'student', text: pending.question }} />
-              <PendingReply state={pending.state} onRetry={retry} />
+              {/* A refused question isn't repeated on screen: it may hold a SIN (#170). */}
+              {pending.state !== 'rejected' && (
+                <MessageBubble message={{ role: 'student', text: pending.question }} />
+              )}
+              <PendingReply state={pending.state} reason={pending.reason} onRetry={retry} />
             </>
           )}
         </ol>

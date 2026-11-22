@@ -1,8 +1,10 @@
+from app.models.assistant import Conversation, Message
 from app.models.base import Base
 from app.models.consulate import Consulate
 from app.models.email_token import EmailToken
 from app.models.emergency_contact import EmergencyContact
 from app.models.login_attempt import LoginAttempt
+from app.models.organisations import Organisation, OrganisationInvite, OrganisationMember
 from app.models.place import Place
 from app.models.refresh_token import RefreshToken
 from app.models.schools import School
@@ -15,9 +17,14 @@ from app.models.user_document_tick import UserDocumentTick
 __all__ = [
     "Base",
     "Consulate",
+    "Conversation",
     "EmailToken",
     "EmergencyContact",
     "LoginAttempt",
+    "Message",
+    "Organisation",
+    "OrganisationInvite",
+    "OrganisationMember",
     "Place",
     "RefreshToken",
     "School",

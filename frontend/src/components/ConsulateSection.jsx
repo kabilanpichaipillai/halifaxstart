@@ -49,7 +49,8 @@ function DirectoryLink() {
   );
 }
 
-function ConsulateDetails({ consulate }) {
+// Exported for the "All consulates" box (ConsulateDirectory.jsx), so both show a consulate alike.
+export function ConsulateDetails({ consulate }) {
   const { office_name: name, city, address, phone, email } = consulate;
   const website = consulate.official_url && safeWebsiteUrl(consulate.official_url);
   return (

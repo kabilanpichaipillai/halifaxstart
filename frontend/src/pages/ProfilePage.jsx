@@ -11,7 +11,7 @@ const MENU_ITEMS = [
 
 // #5 (wireframe G): Log out lives in the Profile menu and ends the session on this device.
 export default function ProfilePage() {
-  const { logOut } = useAuth();
+  const { user, logOut } = useAuth();
   const [loggingOut, setLoggingOut] = useState(false);
 
   async function handleLogOut() {
@@ -23,6 +23,13 @@ export default function ProfilePage() {
   return (
     <div className="screen__body">
       <h1 className="screen__title">Profile</h1>
+
+      {/* #114: shown to students who signed up through an organisation invite. */}
+      {user?.organisationName && (
+        <p className="profile__org">
+          <span className="chip">Org</span> {user.organisationName}
+        </p>
+      )}
 
       <ul className="menu" aria-label="Profile menu">
         {MENU_ITEMS.map(({ to, label }) => (
