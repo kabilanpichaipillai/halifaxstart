@@ -143,3 +143,11 @@ export function ListIcon() {
     </svg>
   );
 }
+
+export function PhoneIcon() {
+  return (
+    <svg {...svgProps}>
+      <path d="M6.6 3.5h2.7l1.4 3.6-1.8 1.2a11 11 0 0 0 5.8 5.8l1.2-1.8 3.6 1.4v2.7a2 2 0 0 1-2.2 2A15.5 15.5 0 0 1 4.6 5.7a2 2 0 0 1 2-2.2z" />
+    </svg>
+  );
+}
