@@ -6,6 +6,7 @@ import StatusSelector from '../components/StatusSelector';
 import Loader from '../components/Loader';
 import PlaceDetails from '../components/PlaceDetails';
 import { useTask } from '../hooks/usePersonalTask';
+import { useGuideStarted } from '../hooks/useGuideStarted';
 import {
   deadlineState,
   effectiveGroup,
@@ -112,6 +113,7 @@ function WhereToGo({ place, today }) {
 export default function TaskPage() {
   const { taskId } = useParams();
   const { status, task, retry, updateTask } = useTask(taskId);
+  const guideStarted = useGuideStarted(task);
   const [today] = useState(todayInHalifax);
   // { kind: 'success' | 'warning' | 'error', text } under the selector, or null.
   const [statusMessage, setStatusMessage] = useState(null);
@@ -359,13 +361,13 @@ export default function TaskPage() {
       {(task.place || task.has_guide) && (
         <div className="task-page__side">
           {task.place && <WhereToGo place={task.place} today={today} />}
-          {/* Only tasks with a guide (for now just SIN); the guide itself is #23/#24 (p. 30). */}
+          {/* Only tasks with a guide (for now just SIN); "Continue guide" once started (p. 30). */}
           {task.has_guide && (
             <Link
               className="button button--primary button--link"
               to={`/tasks/${task.id}/guide`}
             >
-              Start guided application
+              {guideStarted ? 'Continue guide' : 'Start guided application'}
             </Link>
           )}
         </div>

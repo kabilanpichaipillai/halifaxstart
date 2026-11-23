@@ -8,8 +8,13 @@ import * as httpChecklistApi from './httpChecklistApi';
 import * as mockChecklistApi from './mockChecklistApi';
 import * as mockSchoolsAdminApi from './mockSchoolsAdminApi';
 import * as httpSchoolsAdminApi from './httpSchoolsAdminApi';
+import * as mockGuideApi from './mockGuideApi';
 import * as mockOrganisationsAdminApi from './mockOrganisationsAdminApi';
 import * as httpOrganisationsAdminApi from './httpOrganisationsAdminApi';
+import * as mockTasksAdminApi from './mockTasksAdminApi';
+import * as httpTasksAdminApi from './httpTasksAdminApi';
+import * as mockConsulatesAdminApi from './mockConsulatesAdminApi';
+import * as httpConsulatesAdminApi from './httpConsulatesAdminApi';
 import * as httpAssistantApi from './httpAssistantApi';
 import * as mockAssistantApi from './mockAssistantApi';
 import * as mockPlacesApi from './mockPlacesApi';
@@ -25,8 +30,14 @@ export const onboardingApi = useMock ? mockOnboardingApi : httpOnboardingApi;
 export const checklistApi = useMock ? mockChecklistApi : httpChecklistApi;
 // #160: the backend serves the contract in httpSchoolsAdminApi.js.
 export const schoolsAdminApi = useMock ? mockSchoolsAdminApi : httpSchoolsAdminApi;
+// #24: the guide endpoints (#23) don't exist on the backend yet; the planned contract is in mockGuideApi.js.
+export const guideApi = mockGuideApi;
 // #114: the backend serves the contract in httpOrganisationsAdminApi.js.
 export const organisationsAdminApi = useMock ? mockOrganisationsAdminApi : httpOrganisationsAdminApi;
+// #121: the backend serves the contract in httpTasksAdminApi.js.
+export const tasksAdminApi = useMock ? mockTasksAdminApi : httpTasksAdminApi;
+// #64 (A4): the backend serves the contract in httpConsulatesAdminApi.js.
+export const consulatesAdminApi = useMock ? mockConsulatesAdminApi : httpConsulatesAdminApi;
 // #170: the backend keeps the conversation (contract in httpAssistantApi.js).
 export const assistantApi = useMock ? mockAssistantApi : httpAssistantApi;
 // #57: always the in-browser stand-in until the backend has a places endpoint (contract in

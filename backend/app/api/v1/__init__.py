@@ -2,8 +2,10 @@ from fastapi import APIRouter
 
 from app.api.v1 import (
     admin,
+    admin_consulates,
     admin_organisations,
     admin_schools,
+    admin_tasks,
     assistant,
     auth,
     checklist,
@@ -18,6 +20,8 @@ api_router = APIRouter(prefix="/api/v1")
 api_router.include_router(admin.router)
 api_router.include_router(admin_schools.router)
 api_router.include_router(admin_organisations.router)
+api_router.include_router(admin_tasks.router)
+api_router.include_router(admin_consulates.router)
 api_router.include_router(health.router)
 api_router.include_router(auth.router)
 api_router.include_router(emergency.router)

@@ -134,3 +134,12 @@ export function MailIcon() {
     </svg>
   );
 }
+
+export function ListIcon() {
+  return (
+    <svg {...svgProps}>
+      <rect x="5" y="3.5" width="14" height="17" rx="2" />
+      <path d="M9 9l1.3 1.3L12.8 8M9 15l1.3 1.3L12.8 14M14.5 9.5H16M14.5 15.5H16" />
+    </svg>
+  );
+}
