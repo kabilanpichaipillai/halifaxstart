@@ -161,6 +161,7 @@ erDiagram
     users ||--o{ user_document_ticks : "ticks"
     tasks ||--o{ user_document_ticks : "lists documents"
     schools ||--o{ emergency_contacts : "has numbers"
+    users |o--o{ consulates : "last saved"
 
     users {
         int id PK
@@ -223,8 +224,10 @@ erDiagram
         string phone
         string email
         string official_url
-        datetime last_verified_at
+        datetime last_verified_at "set when an admin adds it or picks Save & mark verified"
         boolean is_active
+        datetime updated_at "last admin save (A4); the seed skips the row once set"
+        int updated_by FK "admin who saved it"
     }
 ```
 

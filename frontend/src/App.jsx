@@ -26,8 +26,11 @@ import AdminTasksPage from './pages/AdminTasksPage';
 import AdminTaskFormPage from './pages/AdminTaskFormPage';
 import AdminEmergencyPage from './pages/AdminEmergencyPage';
 import AdminEmergencyFormPage from './pages/AdminEmergencyFormPage';
+import AdminConsulatesPage from './pages/AdminConsulatesPage';
+import AdminConsulateFormPage from './pages/AdminConsulateFormPage';
 import PersonalTaskPage from './pages/PersonalTaskPage';
 import TaskPage from './pages/TaskPage';
+import GuidePage from './pages/guide/GuidePage';
 import NotAllowedPage from './pages/NotAllowedPage';
 import AskPage from './pages/AskPage';
 import PlacePage from './pages/PlacePage';
@@ -60,21 +63,14 @@ export default function App() {
       <Route element={<RequireAuth />}>
         <Route element={<AppLayout variant="focused" />}>
           <Route path="/onboarding/:step?" element={<OnboardingPage />} />
+          {/* #24: the guide is one step at a time with no bottom navigation (wireframes pp. 30–35). */}
+          <Route path="/tasks/:taskId/guide/*" element={<GuidePage />} />
         </Route>
         <Route element={<AppLayout />}>
           <Route path="/admin/not-allowed" element={<NotAllowedPage />} />
           <Route path="/checklist" element={<ChecklistPage />} />
           <Route path="/tasks/personal/:taskId" element={<PersonalTaskPage />} />
           <Route path="/tasks/:taskId" element={<TaskPage />} />
-          <Route
-            path="/tasks/:taskId/guide/*"
-            element={
-              <ComingSoonPage
-                title="Guided application"
-                description="The step-by-step guide is coming soon (#23, #24)."
-              />
-            }
-          />
           <Route path="/ask" element={<AskPage />} />
           <Route path="/places/:placeId" element={<PlacePage />} />
           <Route path="/profile" element={<ProfilePage />} />
@@ -112,6 +108,9 @@ export default function App() {
           <Route path="/admin/emergency" element={<AdminEmergencyPage />} />
           <Route path="/admin/emergency/new" element={<AdminEmergencyFormPage />} />
           <Route path="/admin/emergency/:id" element={<AdminEmergencyFormPage />} />
+          <Route path="/admin/consulates" element={<AdminConsulatesPage />} />
+          <Route path="/admin/consulates/new" element={<AdminConsulateFormPage />} />
+          <Route path="/admin/consulates/:countryCode" element={<AdminConsulateFormPage />} />
         </Route>
       </Route>
 
