@@ -1,7 +1,7 @@
 import { NavLink, Outlet, useNavigate } from 'react-router-dom';
 import logoUrl from '../assets/hfxstart-logo-navy.svg';
 import { useAuth } from '../auth/AuthContext';
-import { BuildingIcon, CapIcon } from './AdminIcons';
+import { BuildingIcon, CapIcon, GlobeIcon } from './AdminIcons';
 
 // #113: admin shell from the wireframes (dark top bar + left menu).
 // Schools and Organisations links; the other admin areas arrive with part 2.
@@ -36,6 +36,11 @@ export default function AdminLayout() {
           <NavLink to="/admin/organisations">
             <BuildingIcon />
             Organisations
+          </NavLink>
+          {/* #64 (A4) */}
+          <NavLink to="/admin/consulates">
+            <GlobeIcon />
+            Consulates
           </NavLink>
         </nav>
         <main className="admin__main">

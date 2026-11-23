@@ -162,11 +162,65 @@ export const MOCK_CONSULATES = {
   },
 };
 
-/** #64: every consulate on file, by country name, like the API's `consulates` list. */
+/*
+ * #64 (A4): the records as the mock admin Consulates page edits them (mockConsulatesAdminApi.js),
+ * kept in this browser. Until an admin saves something they are MOCK_CONSULATES, unverified.
+ */
+const RECORDS_KEY = 'hfx.mock.consulateRecords';
+// What the student Emergency page gets for each consulate; the rest is for admins only.
+const PUBLIC_FIELDS = [
+  'country_code',
+  'country_name',
+  'office_name',
+  'city',
+  'address',
+  'phone',
+  'email',
+  'official_url',
+];
+
+const byCountryName = (a, b) => a.country_name.localeCompare(b.country_name, 'en');
+
+function initialRecords() {
+  return Object.values(MOCK_CONSULATES)
+    .sort(byCountryName)
+    .map((consulate, index) => ({
+      id: index + 1,
+      ...consulate,
+      is_active: true,
+      last_verified_at: null,
+      updated_at: null,
+      updated_by_email: null,
+    }));
+}
+
+export function readConsulateRecords() {
+  try {
+    return JSON.parse(readStorage(localStorage, RECORDS_KEY)) ?? initialRecords();
+  } catch {
+    return initialRecords();
+  }
+}
+
+export function saveConsulateRecords(records) {
+  writeStorage(localStorage, RECORDS_KEY, JSON.stringify(records));
+}
+
+function toPublic(record) {
+  return Object.fromEntries(PUBLIC_FIELDS.map((key) => [key, record[key]]));
+}
+
+/** #64: every consulate students may see, by country name, like the API's `consulates` list. */
 export function listMockConsulates() {
-  return Object.values(MOCK_CONSULATES).sort((a, b) =>
-    a.country_name.localeCompare(b.country_name, 'en'),
-  );
+  return readConsulateRecords()
+    .filter((record) => record.is_active)
+    .sort(byCountryName)
+    .map(toPublic);
+}
+
+/** #64: the consulate students from `countryCode` see, or null (they get the directory link). */
+export function mockConsulateFor(countryCode) {
+  return listMockConsulates().find((consulate) => consulate.country_code === countryCode) ?? null;
 }
 
 const HOME_COUNTRIES_KEY = 'hfx.mock.homeCountries';

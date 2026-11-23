@@ -86,6 +86,33 @@ npm run build
   Consulate section. The API sends the box's list as `consulates` in `GET /api/v1/emergency`, so
   it works offline too. The mock copies the seed for 12 of the 15; India, China and Nigeria keep
   their placeholders.
+- **Up to date (#64, A4):** the page asks the API again whenever the student comes back to it
+  (switching back to the tab or app), so an admin's change shows without a reload. Only the newest
+  answer is used, and the API sends `Cache-Control: no-store`, so the browser never reuses an old
+  copy. The offline copy above is unchanged.
+
+## Admin: Consulates (#64, A4)
+
+Sign in at `/admin/login` (mock: `admin@dal.ca` / `Admin-demo-pass1!`) and choose **Consulates**.
+
+1. **List** (`/admin/consulates`): every consulate by country, with office, city, phone, when it
+   was last verified ("Never" until an admin checks it) and whether students see it. Search by
+   country, city or office (accents ignored), show all / shown to students / turned off, and sort
+   by country or by last verified (never checked first). The 15 starting countries are there
+   from the seed (AC3).
+2. **Add** (`/admin/consulates/new`, AC1): pick the country from the list (not Canada, and only
+   once per country: a second one is refused), then office name, city, address, phone, optional
+   email and an `https://` website. It is saved as verified now.
+3. **Edit** (`/admin/consulates/<country code>`, AC2): the country can't change. **Save** keeps
+   the last verified date; **Save & mark verified** sets it to now. **Turn off** hides it from
+   students, who then get the Government of Canada directory link; **Turn on** brings it back.
+   Unsaved edits in the form are kept when turning it off or on.
+4. **Emergency page (AC4):** a student sees the change the next time their page loads or when
+   they come back to it. In the mock, sign out and sign in as `existing@example.com` (from India)
+   to see it.
+
+The backend keeps an admin's work when the API reseeds on start: a consulate an admin has saved
+is never overwritten by `consulates.json`. Contract: `src/api/httpConsulatesAdminApi.js`.
 
 ## Onboarding (#13)
 
