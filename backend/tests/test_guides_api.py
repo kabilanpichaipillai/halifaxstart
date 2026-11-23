@@ -1,4 +1,4 @@
-"""#23/#24 guide endpoints (contract at the top of frontend/src/api/mockGuideApi.js):
+"""#23/#24 guide endpoints (contract at the top of frontend/src/api/httpGuideApi.js):
 GET/PUT /checklist/tasks/{id}/guide and POST /checklist/tasks/{id}/guide/finish."""
 
 import copy
@@ -17,7 +17,8 @@ from tests.helpers import complete_onboarding, log_in, sign_up, token_from, veri
 TASKS = "/api/v1/checklist/tasks"
 HAS_PERMIT = {"study-permit": "yes"}
 NO_PERMIT = {"study-permit": "no"}
-SUBMITTED = {"study-permit": "yes", "submitted": "yes"}
+ONLINE = {"study-permit": "yes", "method": "online"}
+IN_PERSON = {"study-permit": "yes", "method": "in_person"}
 
 GUIDE_FIELDS = {
     "task_id",
@@ -85,10 +86,10 @@ async def test_opens_the_sin_guide_on_its_first_step(
     assert [s["id"] for s in guide["steps"]] == [
         "about",
         "study-permit",
+        "method",
         "documents",
-        "at-the-office",
         "apply",
-        "submitted",
+        "confirm",
     ]
     assert guide["progress"] == {"step": "about", "answers": {}, "status": "not_started"}
 
@@ -98,12 +99,23 @@ async def test_steps_keep_the_names_the_guide_page_reads(
 ) -> None:
     guide = await get_guide(student, db)
 
-    assert option(guide, "submitted", "no")["goTo"] == "apply"
-    assert option(guide, "submitted", "yes")["finish"] is True
-    assert step(guide, "at-the-office")["showsPlace"] is True
-    assert step(guide, "documents")["items"] == "task_documents"
-    assert step(guide, "apply")["link"]["url"].startswith("https://")
+    assert step(guide, "confirm")["finish"] is True
+    assert step(guide, "about")["finish"] is False
     assert step(guide, "about")["source"]["last_verified_at"]
+    apply = step(guide, "apply")
+    assert apply["variesBy"] == "method"
+    assert apply["variants"]["in_person"]["showsPlace"] is True
+    assert apply["variants"]["online"]["link"]["url"].startswith("https://")
+
+
+async def test_the_documents_step_is_the_tasks_own_list_with_wording_per_method(
+    student: AsyncClient, db: AsyncSession
+) -> None:
+    documents = step(await get_guide(student, db), "documents")
+
+    assert documents["items"] == "task_documents"
+    assert any("5 MB" in line for line in documents["variants"]["online"]["body"])
+    assert not any("5 MB" in line for line in documents["variants"]["in_person"]["body"])
 
 
 async def test_the_no_permit_pause_links_the_permit_task_and_the_international_office(
@@ -151,12 +163,23 @@ async def test_needs_sign_in(client: AsyncClient, db: AsyncSession) -> None:
 async def test_saves_the_step_and_answers_so_the_guide_resumes_there(
     student: AsyncClient, db: AsyncSession
 ) -> None:
-    response = await save(student, db, "documents", HAS_PERMIT)
+    response = await save(student, db, "documents", ONLINE)
 
-    expected = {"step": "documents", "answers": HAS_PERMIT, "status": "in_progress"}
+    expected = {"step": "documents", "answers": ONLINE, "status": "in_progress"}
     assert response.status_code == 200, response.text
     assert response.json() == expected
     assert (await get_guide(student, db))["progress"] == expected
+
+
+async def test_switching_from_online_to_in_person_keeps_the_permit_answer(
+    student: AsyncClient, db: AsyncSession
+) -> None:
+    await save(student, db, "apply", ONLINE)
+
+    response = await save(student, db, "documents", IN_PERSON)
+
+    assert response.status_code == 200, response.text
+    assert (await get_guide(student, db))["progress"]["answers"] == IN_PERSON
 
 
 async def test_no_study_permit_pauses_the_guide_on_that_question(
@@ -167,23 +190,27 @@ async def test_no_study_permit_pauses_the_guide_on_that_question(
     assert response.json() == {"step": "study-permit", "answers": NO_PERMIT, "status": "paused"}
 
 
-@pytest.mark.parametrize("later_step", ["documents", "at-the-office", "apply", "submitted"])
+@pytest.mark.parametrize("later_step", ["method", "documents", "apply", "confirm"])
 async def test_no_study_permit_can_never_save_a_later_step(
     student: AsyncClient, db: AsyncSession, later_step: str
 ) -> None:
-    assert (await save(student, db, later_step, NO_PERMIT)).status_code == 409
+    answers = {**NO_PERMIT, "method": "online"}
+
+    assert (await save(student, db, later_step, answers)).status_code == 409
 
 
+@pytest.mark.parametrize(("later_step", "answers"), [("method", {}), ("documents", HAS_PERMIT)])
 async def test_a_step_past_an_unanswered_question_is_refused(
-    student: AsyncClient, db: AsyncSession
+    student: AsyncClient, db: AsyncSession, later_step: str, answers: dict[str, str]
 ) -> None:
-    assert (await save(student, db, "documents", {})).status_code == 409
+    assert (await save(student, db, later_step, answers)).status_code == 409
 
 
 @pytest.mark.parametrize(
     "answers",
     [
         {"study-permit": "maybe"},
+        {"method": "by_mail"},
         {"about": "yes"},
         # CLAUDE.md §8: never accept or store a SIN number.
         {"sin_number": "123456789"},
@@ -200,7 +227,7 @@ async def test_only_the_guides_own_choices_are_accepted(
 async def test_progress_is_each_students_own(
     student: AsyncClient, db: AsyncSession, outbox: Outbox
 ) -> None:
-    await save(student, db, "documents", HAS_PERMIT)
+    await save(student, db, "documents", ONLINE)
 
     student.cookies.clear()
     await sign_up(student, email="second@dal.ca")
@@ -214,10 +241,11 @@ async def test_progress_is_each_students_own(
 # --- POST /checklist/tasks/{id}/guide/finish ---
 
 
+@pytest.mark.parametrize("answers", [ONLINE, IN_PERSON], ids=["online", "in person"])
 async def test_finishing_marks_sin_applied_and_unlocks_what_waits_on_it(
-    student: AsyncClient, db: AsyncSession
+    student: AsyncClient, db: AsyncSession, answers: dict[str, str]
 ) -> None:
-    await save(student, db, "submitted", SUBMITTED)
+    await save(student, db, "confirm", answers)
 
     response = await finish(student, db)
 
@@ -234,14 +262,21 @@ async def test_finishing_marks_sin_applied_and_unlocks_what_waits_on_it(
 
 
 @pytest.mark.parametrize(
-    "answers",
-    [{}, HAS_PERMIT, {"study-permit": "yes", "submitted": "no"}],
+    ("saved_step", "answers"),
+    [
+        (None, {}),
+        ("method", HAS_PERMIT),
+        # The client: opening the guide or getting half-way never changes the status.
+        ("documents", ONLINE),
+        ("apply", IN_PERSON),
+    ],
+    ids=["not started", "no method", "on the documents", "on the application step"],
 )
-async def test_will_not_finish_before_the_application_is_submitted(
-    student: AsyncClient, db: AsyncSession, answers: dict[str, str]
+async def test_will_not_finish_before_the_confirmation_screen(
+    student: AsyncClient, db: AsyncSession, saved_step: str | None, answers: dict[str, str]
 ) -> None:
-    if answers:
-        await save(student, db, "study-permit", answers)
+    if saved_step:
+        await save(student, db, saved_step, answers)
 
     assert (await finish(student, db)).status_code == 409
     task_page = (await student.get(f"{TASKS}/{await task_id(db, 'sin')}")).json()
@@ -262,9 +297,9 @@ async def test_will_not_finish_without_a_study_permit(
 async def test_saved_progress_on_a_step_removed_from_the_guide_starts_over(
     student: AsyncClient, db: AsyncSession
 ) -> None:
-    await save(student, db, "at-the-office", HAS_PERMIT)
+    await save(student, db, "apply", ONLINE)
     rows = copy.deepcopy(read_seed("guides.json"))
-    rows[0]["steps"] = [s for s in rows[0]["steps"] if s["id"] != "at-the-office"]
+    rows[0]["steps"] = [s for s in rows[0]["steps"] if s["id"] != "apply"]
     await load_guides(db, rows)
     await db.commit()
 
