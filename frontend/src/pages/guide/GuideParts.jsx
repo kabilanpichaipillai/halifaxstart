@@ -1,0 +1,132 @@
+import RadioCardGroup from '../../components/RadioCardGroup';
+import { hoursToday } from '../../checklist/places';
+import { formatShortDate } from '../../checklist/rules';
+
+export const STEP_TITLE_ID = 'guide-step-title';
+
+/** "SIN guide · Step 2 of 6" with a bar filled to that step (wireframes pp. 30–34). */
+export function GuideProgress({ title, label, current, total }) {
+  return (
+    <div className="guide__progress">
+      <div className="guide__progress-text">
+        <span className="guide__name">{title}</span>
+        <span id="guide-progress-label">{label}</span>
+      </div>
+      <div
+        className="onboarding-progress__track"
+        role="progressbar"
+        aria-labelledby="guide-progress-label"
+        aria-valuemin={1}
+        aria-valuemax={total}
+        aria-valuenow={current}
+      >
+        <div
+          className="onboarding-progress__fill"
+          style={{ width: `${(current / total) * 100}%` }}
+        />
+      </div>
+    </div>
+  );
+}
+
+export function Paragraphs({ lines }) {
+  return lines.map((line) => (
+    <p key={line} className="screen__text guide__text">
+      {line}
+    </p>
+  ));
+}
+
+/** Every step says where its facts come from and when they were last checked (#24). */
+export function SourceLine({ source, today }) {
+  return (
+    <p className="guide__source">
+      Source:{' '}
+      <a className="link" href={source.url} target="_blank" rel="noreferrer">
+        {source.label}
+      </a>
+      {' · '}Last checked {formatShortDate(source.last_verified_at, today)}
+    </p>
+  );
+}
+
+function QuestionBody({ step, answers, onChoose }) {
+  return (
+    <RadioCardGroup
+      name={step.id}
+      labelledBy={STEP_TITLE_ID}
+      options={step.options.map(({ value, label }) => ({ value, label }))}
+      value={answers[step.id] ?? null}
+      onChange={onChoose}
+    />
+  );
+}
+
+// p. 33: the task's documents, ticked on the same list as the task page.
+function ChecklistBody({ task, onTick }) {
+  return (
+    <fieldset className="guide__checklist" aria-labelledby={STEP_TITLE_ID}>
+      {task.required_documents.map((document) => (
+        <label key={document} className="checkbox guide__checklist-item">
+          <input
+            type="checkbox"
+            className="checkbox__input"
+            checked={task.ticked_documents.includes(document)}
+            onChange={(event) => onTick(document, event.target.checked)}
+          />
+          {document}
+        </label>
+      ))}
+    </fieldset>
+  );
+}
+
+// The office from Places until the visit pack (#55) exists.
+function PlaceCard({ place, today }) {
+  return (
+    <div className="guide__place">
+      <p className="guide__place-name">{place.name}</p>
+      <p className="guide__place-line">{place.address}</p>
+      {place.phone && (
+        <p className="guide__place-line">
+          <a className="link" href={`tel:${place.phone.replace(/[^\d+]/g, '')}`}>
+            {place.phone}
+          </a>
+        </p>
+      )}
+      <p className="guide__place-line">Hours today: {hoursToday(place, today)}</p>
+    </div>
+  );
+}
+
+// p. 34: the official page in a new tab; the guide waits in this one.
+function LinkOutBody({ link }) {
+  return (
+    <>
+      <a
+        className="button button--secondary button--link"
+        href={link.url}
+        target="_blank"
+        rel="noreferrer"
+      >
+        {link.label}
+        <span className="guide__external" aria-hidden="true">
+          ↗
+        </span>
+        <span className="visually-hidden"> (opens in a new tab)</span>
+      </a>
+      <p className="guide__note">We never ask for your SIN number, and we don&apos;t store it.</p>
+    </>
+  );
+}
+
+/** A step's answer controls or extra content, by step type (info, question, checklist, link out). */
+export function StepControls({ step, task, answers, today, onChoose, onTick }) {
+  if (step.type === 'question') {
+    return <QuestionBody step={step} answers={answers} onChoose={onChoose} />;
+  }
+  if (step.type === 'checklist') return <ChecklistBody task={task} onTick={onTick} />;
+  if (step.type === 'link_out') return <LinkOutBody link={step.link} />;
+  if (step.showsPlace && task.place) return <PlaceCard place={task.place} today={today} />;
+  return null;
+}
