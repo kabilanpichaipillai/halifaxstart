@@ -8,6 +8,7 @@ import * as httpChecklistApi from './httpChecklistApi';
 import * as mockChecklistApi from './mockChecklistApi';
 import * as mockSchoolsAdminApi from './mockSchoolsAdminApi';
 import * as httpSchoolsAdminApi from './httpSchoolsAdminApi';
+import * as httpGuideApi from './httpGuideApi';
 import * as mockGuideApi from './mockGuideApi';
 import * as mockOrganisationsAdminApi from './mockOrganisationsAdminApi';
 import * as httpOrganisationsAdminApi from './httpOrganisationsAdminApi';
@@ -26,8 +27,8 @@ export const onboardingApi = useMock ? mockOnboardingApi : httpOnboardingApi;
 export const checklistApi = useMock ? mockChecklistApi : httpChecklistApi;
 // #160: the backend serves the contract in httpSchoolsAdminApi.js.
 export const schoolsAdminApi = useMock ? mockSchoolsAdminApi : httpSchoolsAdminApi;
-// #24: the guide endpoints (#23) don't exist on the backend yet; the planned contract is in mockGuideApi.js.
-export const guideApi = mockGuideApi;
+// #23/#24: the backend serves the contract in httpGuideApi.js.
+export const guideApi = useMock ? mockGuideApi : httpGuideApi;
 // #114: the backend serves the contract in httpOrganisationsAdminApi.js.
 export const organisationsAdminApi = useMock ? mockOrganisationsAdminApi : httpOrganisationsAdminApi;
 // #170: the backend keeps the conversation (contract in httpAssistantApi.js).

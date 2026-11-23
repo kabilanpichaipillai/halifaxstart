@@ -173,8 +173,13 @@ erDiagram
     }
     guided_applications {
         int id PK
-        int task_id FK
+        string slug UK "seed key (#23)"
+        int task_id FK,UK "one guide per task"
         string title
+        string back_label
+        string finished_message
+        string finished_title
+        json finished_body
         int version
         boolean is_active
     }
@@ -182,18 +187,17 @@ erDiagram
         int id PK
         int guide_id FK
         int step_number
-        string step_type
-        json content_payload
-        json prerequisite_rule
+        string step_key "API step id, unique per guide"
+        string step_type "info, question, checklist, link_out"
+        json content_payload "options carry pause / goTo / finish"
     }
     student_guide_progress {
         int id PK
         int user_id FK
-        int guide_id FK
-        int current_step_id FK
-        json completed_steps
-        json responses "never a SIN"
-        string status
+        int guide_id FK "unique with user_id"
+        string current_step "a step_key"
+        json responses "option values only, never a SIN"
+        string status "in_progress, paused, completed"
     }
     user_document_ticks {
         int id PK

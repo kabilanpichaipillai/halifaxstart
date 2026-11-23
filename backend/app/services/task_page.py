@@ -3,7 +3,7 @@
 from sqlalchemy import delete, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.models import Place, Task, User, UserDocumentTick
+from app.models import GuidedApplication, Place, Task, User, UserDocumentTick
 from app.schemas.checklist import DocumentTicksOut, PlaceOut, TaskDetail
 from app.services.checklist import (
     StatusNotAllowed,
@@ -13,7 +13,7 @@ from app.services.checklist import (
 )
 
 
-def _visible_task(checklist: StudentChecklist, task_id: int) -> Task:
+def visible_task(checklist: StudentChecklist, task_id: int) -> Task:
     """#19: a task that doesn't apply to the student is a 404, same as one that doesn't exist."""
     task = next((t for t in checklist.tasks if t.id == task_id), None)
     if task is None:
@@ -46,9 +46,19 @@ async def _place(db: AsyncSession, task: Task) -> PlaceOut | None:
     )
 
 
+async def _has_guide(db: AsyncSession, task: Task) -> bool:
+    """#23: whether "Start guided application" shows (an active guide exists for the task)."""
+    guide_id = await db.scalar(
+        select(GuidedApplication.id).where(
+            GuidedApplication.task_id == task.id, GuidedApplication.is_active
+        )
+    )
+    return guide_id is not None
+
+
 async def get_task_detail(db: AsyncSession, user: User, task_id: int) -> TaskDetail:
     checklist = await load_student_checklist(db, user)
-    task = _visible_task(checklist, task_id)
+    task = visible_task(checklist, task_id)
     return TaskDetail(
         **checklist.item(task).model_dump(),
         full_description=task.full_description or task.short_description,
@@ -57,8 +67,7 @@ async def get_task_detail(db: AsyncSession, user: User, task_id: int) -> TaskDet
         official_links=task.official_links,
         source_url=task.source_url,
         last_verified_at=task.last_verified_at.date() if task.last_verified_at else None,
-        # Guided applications arrive with #23; until then no task has one.
-        has_guide=False,
+        has_guide=await _has_guide(db, task),
         place=await _place(db, task),
     )
 
@@ -67,7 +76,7 @@ async def set_document_tick(
     db: AsyncSession, user: User, task_id: int, document: str, ticked: bool
 ) -> DocumentTicksOut:
     """#18/#55: ticks or unticks one document; ticking twice changes nothing."""
-    task = _visible_task(await load_student_checklist(db, user), task_id)
+    task = visible_task(await load_student_checklist(db, user), task_id)
     if document not in task.required_documents:
         raise StatusNotAllowed("Not one of this task's documents")
     existing = await db.scalar(

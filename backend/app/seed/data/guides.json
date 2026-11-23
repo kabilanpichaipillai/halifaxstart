@@ -1,0 +1,117 @@
+[
+  {
+    "slug": "sin",
+    "task": "sin",
+    "title": "SIN guide",
+    "back_label": "Back to the SIN task",
+    "finished_message": "Your SIN task is now marked Applied.",
+    "finished_title": "You're done with the guide",
+    "finished_body": ["When your SIN arrives, come back and mark the task Done."],
+    "steps": [
+      {
+        "id": "about",
+        "type": "info",
+        "title": "What a SIN is and why you need one",
+        "body": [
+          "A Social Insurance Number (SIN) is a 9-digit number you need to work in Canada and to get paid. Banks and employers will ask for it.",
+          "Applying is free. Never pay anyone to apply for you.",
+          "{deadline}"
+        ],
+        "source": {
+          "label": "Service Canada",
+          "url": "https://example.org/service-canada/sin",
+          "last_verified_at": "2026-10-01"
+        }
+      },
+      {
+        "id": "study-permit",
+        "type": "question",
+        "title": "Do you have your study permit with the work condition?",
+        "body": [
+          "You get it at the airport or border when you first arrive in Canada. Check that it says you may work on or off campus: you need that condition to get a SIN."
+        ],
+        "options": [
+          { "value": "yes", "label": "Yes, I have it" },
+          {
+            "value": "no",
+            "label": "Not yet",
+            "pause": {
+              "title": "You need a study permit that lets you work",
+              "body": [
+                "As a student, you can't apply for a SIN without it. Contact your international student office: they can help you get it or have it corrected.",
+                "Come back to this guide once you have it and you'll pick up from here."
+              ],
+              "link": {
+                "label": "Contact your international student office",
+                "url": "https://example.org/international-student-office"
+              },
+              "task": "study-permit"
+            }
+          }
+        ],
+        "source": {
+          "label": "Immigration, Refugees and Citizenship Canada",
+          "url": "https://example.org/ircc/study-permit",
+          "last_verified_at": "2026-10-01"
+        }
+      },
+      {
+        "id": "documents",
+        "type": "checklist",
+        "title": "Gather your documents",
+        "body": ["Tick each one when you have it ready."],
+        "items": "task_documents",
+        "source": {
+          "label": "Service Canada",
+          "url": "https://example.org/service-canada/sin",
+          "last_verified_at": "2026-10-01"
+        }
+      },
+      {
+        "id": "at-the-office",
+        "type": "info",
+        "title": "What happens at the office",
+        "body": [
+          "An agent checks your original documents and asks a few questions. Copies are not accepted.",
+          "You usually get your SIN the same day, on a printed confirmation letter."
+        ],
+        "showsPlace": true,
+        "source": {
+          "label": "Service Canada",
+          "url": "https://example.org/service-canada/sin",
+          "last_verified_at": "2026-10-01"
+        }
+      },
+      {
+        "id": "apply",
+        "type": "link_out",
+        "title": "Apply with Service Canada",
+        "body": ["The official page opens in a new tab. Come back here when you’re done."],
+        "link": {
+          "label": "Open the official page",
+          "url": "https://example.org/service-canada/sin-apply"
+        },
+        "source": {
+          "label": "Service Canada",
+          "url": "https://example.org/service-canada/sin",
+          "last_verified_at": "2026-10-01"
+        }
+      },
+      {
+        "id": "submitted",
+        "type": "question",
+        "title": "Did you submit your application?",
+        "body": [],
+        "options": [
+          { "value": "yes", "label": "Yes", "finish": true },
+          { "value": "no", "label": "No, not yet", "goTo": "apply" }
+        ],
+        "source": {
+          "label": "Service Canada",
+          "url": "https://example.org/service-canada/sin",
+          "last_verified_at": "2026-10-01"
+        }
+      }
+    ]
+  }
+]

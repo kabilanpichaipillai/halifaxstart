@@ -7,20 +7,14 @@ import { SIN_GUIDE } from '../guides/sinGuide';
 import { readStorage, writeStorage } from '../utils/storage';
 
 /*
- * #23/#24 in-browser stand-in for the guide endpoints until the backend has guided applications
- * (GuidedApplication, GuideStep, StudentGuideProgress in the TechSpec). It enforces the rules the
- * server must: answers are only the guide's own choices (so a SIN can never be stored), a student
- * can only save a step their answers reach (no study permit never reaches the application step),
- * and finishing marks the task Applied through the normal status update. The documents checklist
- * uses the task's own document ticks (PATCH .../documents), so the guide stores no ticks.
+ * #23/#24 in-browser stand-in for the guide endpoints (contract in httpGuideApi.js; the backend
+ * serves it from guided_applications, guide_steps and student_guide_progress). It enforces the
+ * same rules as the server: answers are only the guide's own choices (so a SIN can never be
+ * stored), a student can only save a step their answers reach (no study permit never reaches the
+ * application step), and finishing marks the task Applied through the normal status update. The
+ * documents checklist uses the task's own document ticks (PATCH .../documents), so the guide
+ * stores no ticks. Its SIN content is a copy of backend/app/seed/data/guides.json.
  *
- * Planned contract (all 401 signed out, 404 when the task has no guide or isn't on the checklist):
- *   GET  /api/v1/checklist/tasks/{id}/guide        -> 200 { task_id, title, back_label,
- *                          finished_message, finished_title, finished_body, steps, progress }
- *   PUT  /api/v1/checklist/tasks/{id}/guide        { step, answers } -> 200 progress;
- *                                                    422 unknown answer, 409 step not reachable
- *   POST /api/v1/checklist/tasks/{id}/guide/finish -> 200 { status: "applied", unlocked }; 409
- * progress = { step, answers, status: not_started | in_progress | paused | completed }.
  * A pausing option's `pause.task` is the task it links to, as { id, title } (or null).
  */
 

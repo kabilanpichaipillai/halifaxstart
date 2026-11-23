@@ -352,11 +352,13 @@ in the focused layout (no bottom navigation, Emergency icon kept), following wir
   study permit can't save steps 3–6 or finish (`409`), so they can never reach step 5.
 - Finishing goes through the normal status update, so the tasks that depend on SIN unlock at once
   (#20).
-- The guide API is always the in-browser mock (`src/api/mockGuideApi.js`) until the backend has
-  guided applications (#23). Its planned contract is at the top of that file:
-  `GET /api/v1/checklist/tasks/{id}/guide`, `PUT …/guide` `{step, answers}` and
-  `POST …/guide/finish` → `{status, unlocked}`. With `VITE_USE_MOCK_API=false` the rest of the app
-  uses the backend, but finishing the guide still only updates the mock.
+- #23: the guide follows `VITE_USE_MOCK_API` like the rest of the app. The backend contract is at
+  the top of `src/api/httpGuideApi.js`: `GET /api/v1/checklist/tasks/{id}/guide`, `PUT …/guide`
+  `{step, answers}` and `POST …/guide/finish` → `{id, status, unlocked}`. The backend keeps the
+  content in `guided_applications` / `guide_steps` (seeded from `backend/app/seed/data/guides.json`)
+  and each student's progress in `student_guide_progress`. The mock's copy of the content
+  (`src/guides/sinGuide.js`) must be kept in step with that file. On the backend the SIN task's id
+  is whatever the seed gave it, not 1.
 
 ## Backend
 

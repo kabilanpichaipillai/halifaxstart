@@ -8,13 +8,25 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
 # from app.models import Base, Consulate, EmergencyContact
-from app.models import Base, Consulate, EmergencyContact, Place, School, Task
+from app.models import (
+    Base,
+    Consulate,
+    EmergencyContact,
+    GuidedApplication,
+    GuideStep,
+    Place,
+    School,
+    Task,
+)
 from app.services.task_graph import find_cycle
 
 DATA_DIR = Path(__file__).parent / "data"
 
 # Seed-row keys that name other rows instead of being Task columns.
 TASK_LINK_FIELDS = ("schools", "depends_on", "place")
+
+# #23 guide step types (TechSpec: info | question | checklist | link_out).
+GUIDE_STEP_TYPES = {"info", "question", "checklist", "link_out"}
 
 
 class SeedError(ValueError):
@@ -165,6 +177,73 @@ def _task_columns(row: dict[str, Any]) -> dict[str, Any]:
     return columns
 
 
+async def load_guides(db: AsyncSession, rows: list[dict[str, Any]] | None = None) -> int:
+    """#23/#24: insert or update guides by slug, and their steps by step id.
+
+    `rows` defaults to guides.json. Each row names its task by slug (`task`) and lists its
+    `steps` in order; each step is an `id`, a `type` and the content the guide page shows. Steps
+    missing from the file are deleted. Every reference is checked first, so a bad file changes
+    nothing. Load after tasks.
+    """
+    rows = read_seed("guides.json") if rows is None else rows
+    tasks = await _tasks_by_slug(db)
+    for row in rows:
+        _check_guide_row(row, tasks)
+
+    result = await db.scalars(
+        select(GuidedApplication).options(selectinload(GuidedApplication.steps))
+    )
+    guides = {guide.slug: guide for guide in result}
+    for row in rows:
+        guide = guides.get(row["slug"])
+        if guide is None:
+            guide = GuidedApplication(slug=row["slug"], steps=[])
+            db.add(guide)
+        for field in ("title", "back_label", "finished_message", "finished_title"):
+            setattr(guide, field, row[field])
+        guide.finished_body = row.get("finished_body", [])
+        guide.task_id = tasks[row["task"]].id
+        guide.steps = _guide_steps(guide, row["steps"])
+    await db.flush()
+    return len(rows)
+
+
+def _check_guide_row(row: dict[str, Any], tasks: dict[str, Task]) -> None:
+    slug = row["slug"]
+    if row["task"] not in tasks:
+        raise SeedError(f"guide {slug} names unknown task {row['task']}")
+    ids = [step["id"] for step in row["steps"]]
+    if not ids or len(ids) != len(set(ids)):
+        raise SeedError(f"guide {slug} needs steps with different ids")
+    for step in row["steps"]:
+        where = f"guide {slug} step {step['id']}"
+        if step["type"] not in GUIDE_STEP_TYPES:
+            raise SeedError(f"{where} has unknown type {step['type']}")
+        options = step.get("options") or []
+        if step["type"] == "question" and len(options) < 2:
+            # Fixed choices only, never a text box (CLAUDE.md §8).
+            raise SeedError(f"{where} needs at least two choices")
+        for option in options:
+            if option.get("goTo") and option["goTo"] not in ids:
+                raise SeedError(f"{where} goes to unknown step {option['goTo']}")
+            pause_task = (option.get("pause") or {}).get("task")
+            if pause_task and pause_task not in tasks:
+                raise SeedError(f"{where} links unknown task {pause_task}")
+
+
+def _guide_steps(guide: GuidedApplication, rows: list[dict[str, Any]]) -> list[GuideStep]:
+    """The guide's steps in file order, reusing the rows it already has by step id."""
+    existing = {step.step_key: step for step in guide.steps}
+    steps = []
+    for number, row in enumerate(rows, start=1):
+        step = existing.get(row["id"]) or GuideStep(step_key=row["id"])
+        step.step_number = number
+        step.step_type = row["type"]
+        step.content_payload = {k: v for k, v in row.items() if k not in ("id", "type")}
+        steps.append(step)
+    return steps
+
+
 async def load_all(db: AsyncSession) -> dict[str, int]:
     counts = {
         "schools": await load_schools(db),
@@ -172,6 +251,7 @@ async def load_all(db: AsyncSession) -> dict[str, int]:
         "consulates": await load_consulates(db),
         "places": await load_places(db),
         "tasks": await load_tasks(db),
+        "guides": await load_guides(db),
     }
     await db.commit()
     return counts
