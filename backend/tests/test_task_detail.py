@@ -37,8 +37,9 @@ DETAIL_FIELDS = {
 }
 
 WEEKDAY = [{"opens": "08:30", "closes": "16:00"}]
+# Its own slug: the seed already has the real Halifax office as service-canada-halifax.
 SERVICE_CANADA = {
-    "slug": "service-canada-halifax",
+    "slug": "test-service-canada",
     "name": "Service Canada Centre",
     "type": "government",
     "address": "1 Test Street, Halifax, NS",
@@ -103,14 +104,27 @@ async def test_task_page_has_the_contract_fields(student: AsyncClient, db: Async
     assert body["is_application"] is True
 
 
-async def test_unverified_seed_content_has_no_links_place_or_date(
+async def test_unverified_seed_content_has_no_links_or_date(
     student: AsyncClient, db: AsyncSession
 ) -> None:
     body = await detail(student, db, "sin")
 
     assert body["official_links"] == []
-    assert (body["source_url"], body["last_verified_at"], body["place"]) == (None, None, None)
+    assert (body["source_url"], body["last_verified_at"]) == (None, None)
     assert body["has_guide"] is False
+
+
+async def test_the_seeded_sin_task_shows_the_halifax_service_canada_office(
+    student: AsyncClient, db: AsyncSession
+) -> None:
+    # Taken from the official office page (offices.service.canada.ca/en/Office/1515); the
+    # task's own text is still unverified seed content, hence no links or date above.
+    place = (await detail(student, db, "sin"))["place"]
+
+    assert place["name"] == "Halifax Service Canada Centre and Passport Services"
+    assert place["address"] == "1800 Argyle Street, Suite 101, Halifax, NS B3J 3N8"
+    assert place["operating_hours"]["mon"] == WEEKDAY
+    assert place["operating_hours"]["sun"] == []
 
 
 async def test_full_description_falls_back_to_the_short_one(

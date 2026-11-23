@@ -36,6 +36,7 @@
     "deadline_type": "arrival_relative",
     "deadline_days_offset": 14,
     "required_documents": ["Passport", "Study permit"],
+    "place": "service-canada-halifax",
     "schools": [],
     "depends_on": []
   },
