@@ -22,6 +22,8 @@ import AdminLayout from './components/AdminLayout';
 import AdminSchoolFormPage from './pages/AdminSchoolFormPage';
 import AdminOrganisationsPage from './pages/AdminOrganisationsPage';
 import AdminOrganisationFormPage from './pages/AdminOrganisationFormPage';
+import AdminTasksPage from './pages/AdminTasksPage';
+import AdminTaskFormPage from './pages/AdminTaskFormPage';
 import AdminConsulatesPage from './pages/AdminConsulatesPage';
 import AdminConsulateFormPage from './pages/AdminConsulateFormPage';
 import PersonalTaskPage from './pages/PersonalTaskPage';
@@ -98,6 +100,9 @@ export default function App() {
           <Route path="/admin/organisations" element={<AdminOrganisationsPage />} />
           <Route path="/admin/organisations/new" element={<AdminOrganisationFormPage />} />
           <Route path="/admin/organisations/:id" element={<AdminOrganisationFormPage />} />
+          <Route path="/admin/tasks" element={<AdminTasksPage />} />
+          <Route path="/admin/tasks/new" element={<AdminTaskFormPage />} />
+          <Route path="/admin/tasks/:id" element={<AdminTaskFormPage />} />
           <Route path="/admin/consulates" element={<AdminConsulatesPage />} />
           <Route path="/admin/consulates/new" element={<AdminConsulateFormPage />} />
           <Route path="/admin/consulates/:countryCode" element={<AdminConsulateFormPage />} />

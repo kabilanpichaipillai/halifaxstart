@@ -124,7 +124,7 @@ export default function AdminConsulatesPage() {
       {status === 'ready' && <Stats consulates={consulates} />}
 
       <div className="admin-toolbar admin-toolbar--wrap">
-        <div className="admin-filters">
+        <div className="admin-filters admin-filters--labelled">
           <div className="admin-search">
             <SearchIcon />
             <input
@@ -135,9 +135,9 @@ export default function AdminConsulatesPage() {
               onChange={(e) => setQuery(e.target.value)}
             />
           </div>
-          <label className="admin-select">
+          <label className="admin-filter">
             Show
-            <select value={show} onChange={(e) => setShow(e.target.value)}>
+            <select className="admin-select" value={show} onChange={(e) => setShow(e.target.value)}>
               {SHOW_OPTIONS.map((o) => (
                 <option key={o.value} value={o.value}>
                   {o.label}
@@ -145,9 +145,9 @@ export default function AdminConsulatesPage() {
               ))}
             </select>
           </label>
-          <label className="admin-select">
+          <label className="admin-filter">
             Sort by
-            <select value={sort} onChange={(e) => setSort(e.target.value)}>
+            <select className="admin-select" value={sort} onChange={(e) => setSort(e.target.value)}>
               {SORT_OPTIONS.map((o) => (
                 <option key={o.value} value={o.value}>
                   {o.label}
