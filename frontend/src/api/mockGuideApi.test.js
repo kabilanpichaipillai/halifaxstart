@@ -50,6 +50,16 @@ describe('mock guide API (#24)', () => {
     expect(notYet.pause.task).toEqual({ id: STUDY_PERMIT, title: 'Check your study permit' });
   });
 
+  it('points the "no study permit" pause to the international student office (#24)', async () => {
+    const permitStep = (await getGuide(SIN)).steps.find(({ id }) => id === 'study-permit');
+    const notYet = permitStep.options.find(({ value }) => value === 'no');
+
+    expect(notYet.pause.link).toEqual({
+      label: 'Contact your international student office',
+      url: expect.stringMatching(/^https:\/\//),
+    });
+  });
+
   it('is a 404 for a task without a guide, or one that is not on the checklist', async () => {
     await rejects(getGuide(PHONE), 404);
     await rejects(getGuide(999), 404);

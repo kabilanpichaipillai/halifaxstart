@@ -12,13 +12,13 @@ import { todayInHalifax } from '../utils/dates';
 // Headings from the wireframes (pp. 30–35).
 const TITLES = {
   about: 'What a SIN is and why you need one',
-  permit: 'Do you have your study permit?',
+  permit: 'Do you have your study permit with the work condition?',
   documents: 'Gather your documents',
   office: 'What happens at the office',
   apply: 'Apply with Service Canada',
   submitted: 'Did you submit your application?',
   done: "You're done with the guide",
-  paused: 'You need your study permit first',
+  paused: 'You need a study permit that lets you work',
 };
 
 beforeEach(async () => {
@@ -155,6 +155,9 @@ describe('SIN guide (#24, wireframes pp. 30–35)', () => {
     await next(user, TITLES.paused);
 
     expect(screen.getByText('Paused at step 2')).toBeInTheDocument();
+    const office = screen.getByRole('link', { name: 'Contact your international student office' });
+    expect(office).toHaveAttribute('href', expect.stringMatching(/^https:\/\//));
+    expect(office).toHaveAttribute('target', '_blank');
     expect(screen.getByRole('link', { name: 'Go to Check your study permit' })).toHaveAttribute(
       'href',
       '/tasks/4',
