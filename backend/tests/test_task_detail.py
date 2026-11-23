@@ -110,7 +110,14 @@ async def test_unverified_seed_content_has_no_links_place_or_date(
 
     assert body["official_links"] == []
     assert (body["source_url"], body["last_verified_at"], body["place"]) == (None, None, None)
-    assert body["has_guide"] is False
+
+
+@pytest.mark.parametrize(("slug", "has_guide"), [("sin", True), ("phone-plan", False)])
+async def test_says_whether_the_task_has_a_guided_application(
+    student: AsyncClient, db: AsyncSession, slug: str, has_guide: bool
+) -> None:
+    # #23: "Start guided application" shows only for a task with an active guide (#24: SIN).
+    assert (await detail(student, db, slug))["has_guide"] is has_guide
 
 
 async def test_full_description_falls_back_to_the_short_one(
