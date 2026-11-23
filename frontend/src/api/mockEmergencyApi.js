@@ -1,6 +1,11 @@
 import { GENERAL_CONTACTS } from '../emergency/generalContacts';
 import { getCurrentUser, SEEDED_EMAIL } from './mockAuthApi';
-import { homeCountryFor, listMockConsulates, MOCK_CONSULATES } from './mockConsulates';
+import {
+  homeCountryFor,
+  listMockConsulates,
+  MOCK_CONSULATES,
+  mockConsulateFor,
+} from './mockConsulates';
 
 /*
  * In-browser stand-in for GET /api/v1/emergency (see httpEmergencyApi.js) until the backend and
@@ -77,7 +82,8 @@ export async function getEmergencyContacts() {
   return {
     school: school ? { short_name: shortName, name: school.name } : null,
     home_country: homeCountry,
-    consulate: MOCK_CONSULATES[homeCountry] ?? null,
+    // #64 (A4): the records the mock admin Consulates page edits, so a save shows here.
+    consulate: mockConsulateFor(homeCountry),
     // #64: every consulate for the "All consulates" box, signed in or not.
     consulates: listMockConsulates(),
     featured_country_codes: Object.keys(MOCK_CONSULATES).sort(),

@@ -99,8 +99,15 @@ async def load_consulates(db: AsyncSession) -> int:
     2012) is left out too. Details come from Global Affairs Canada's Foreign Representatives
     directory and each mission's own site (16 Nov 2026); last_verified_at stays null until an
     admin checks them.
+    A row an admin has saved (A4) is left alone, since the API reseeds on every start
+    (SEED_ON_START) and would otherwise undo their edit.
     """
-    return await upsert(db, Consulate, "country_code", read_seed("consulates.json"))
+    admin_saved = set(
+        await db.scalars(select(Consulate.country_code).where(Consulate.updated_at.is_not(None)))
+    )
+    seed = read_seed("consulates.json")
+    rows = [row for row in seed if row["country_code"] not in admin_saved]
+    return await upsert(db, Consulate, "country_code", rows)
 
 
 async def load_places(db: AsyncSession) -> int:

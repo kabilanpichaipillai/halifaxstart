@@ -134,3 +134,20 @@ export function MailIcon() {
     </svg>
   );
 }
+
+export function ListIcon() {
+  return (
+    <svg {...svgProps}>
+      <rect x="5" y="3.5" width="14" height="17" rx="2" />
+      <path d="M9 9l1.3 1.3L12.8 8M9 15l1.3 1.3L12.8 14M14.5 9.5H16M14.5 15.5H16" />
+    </svg>
+  );
+}
+
+export function PhoneIcon() {
+  return (
+    <svg {...svgProps}>
+      <path d="M6.6 3.5h2.7l1.4 3.6-1.8 1.2a11 11 0 0 0 5.8 5.8l1.2-1.8 3.6 1.4v2.7a2 2 0 0 1-2.2 2A15.5 15.5 0 0 1 4.6 5.7a2 2 0 0 1 2-2.2z" />
+    </svg>
+  );
+}

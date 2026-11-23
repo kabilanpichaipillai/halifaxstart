@@ -11,6 +11,12 @@ import * as httpSchoolsAdminApi from './httpSchoolsAdminApi';
 import * as httpGuideApi from './httpGuideApi';
 import * as mockOrganisationsAdminApi from './mockOrganisationsAdminApi';
 import * as httpOrganisationsAdminApi from './httpOrganisationsAdminApi';
+import * as mockTasksAdminApi from './mockTasksAdminApi';
+import * as httpTasksAdminApi from './httpTasksAdminApi';
+import * as mockEmergencyAdminApi from './mockEmergencyAdminApi';
+import * as httpEmergencyAdminApi from './httpEmergencyAdminApi';
+import * as mockConsulatesAdminApi from './mockConsulatesAdminApi';
+import * as httpConsulatesAdminApi from './httpConsulatesAdminApi';
 import * as httpAssistantApi from './httpAssistantApi';
 import * as mockAssistantApi from './mockAssistantApi';
 import * as mockPlacesApi from './mockPlacesApi';
@@ -31,6 +37,12 @@ export const schoolsAdminApi = useMock ? mockSchoolsAdminApi : httpSchoolsAdminA
 export const guideApi = httpGuideApi;
 // #114: the backend serves the contract in httpOrganisationsAdminApi.js.
 export const organisationsAdminApi = useMock ? mockOrganisationsAdminApi : httpOrganisationsAdminApi;
+// #121: the backend serves the contract in httpTasksAdminApi.js.
+export const tasksAdminApi = useMock ? mockTasksAdminApi : httpTasksAdminApi;
+// #162: the backend serves the contract in httpEmergencyAdminApi.js.
+export const emergencyAdminApi = useMock ? mockEmergencyAdminApi : httpEmergencyAdminApi;
+// #64 (A4): the backend serves the contract in httpConsulatesAdminApi.js.
+export const consulatesAdminApi = useMock ? mockConsulatesAdminApi : httpConsulatesAdminApi;
 // #170: the backend keeps the conversation (contract in httpAssistantApi.js).
 export const assistantApi = useMock ? mockAssistantApi : httpAssistantApi;
 // #57: always the in-browser stand-in until the backend has a places endpoint (contract in

@@ -95,6 +95,18 @@ def test_upgrade_creates_assistant_conversation_tables(sqlite_url: str) -> None:
     assert {"conversations", "messages"} <= _tables(sqlite_url)
 
 
+def test_upgrade_adds_who_last_saved_a_consulate(sqlite_url: str) -> None:
+    command.upgrade(_alembic_config(), "head")
+
+    engine = sa.create_engine(sqlite_url.replace("+aiosqlite", ""))
+    try:
+        columns = {c["name"]: c for c in sa.inspect(engine).get_columns("consulates")}
+    finally:
+        engine.dispose()
+    assert columns["updated_at"]["nullable"] is True
+    assert columns["updated_by"]["nullable"] is True
+
+
 def test_migrations_roll_back_and_reapply(sqlite_url: str) -> None:
     config = _alembic_config()
     command.upgrade(config, "head")
