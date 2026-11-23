@@ -2905,3 +2905,18 @@ body {
 .admin-checks--scroll { max-height: 14rem; overflow-y: auto; }
 .admin-link-row { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 0.75rem; padding: 0.75rem; border: 1px solid var(--color-divider); border-radius: var(--radius-input); }
 .admin-panel + .admin-panel { margin-top: 1.5rem; }
+
+/* #64 (A4) admin Consulates: labelled filters, field hints, the saved-by line. */
+.admin-toolbar--wrap { flex-wrap: wrap; align-items: flex-end; }
+.admin-filters--labelled { align-items: flex-end; }
+.admin-filter { display: flex; flex-direction: column; gap: 0.3rem; color: var(--color-muted); font-size: 0.85rem; font-weight: 600; }
+.admin-note--top { margin-top: 1rem; }
+.admin-error { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem; }
+.admin-error [role='alert'] { margin: 0; color: var(--color-error); }
+.admin-meta { display: flex; flex-wrap: wrap; gap: 0.4rem 1.25rem; margin: 0.25rem 0 0; color: var(--color-muted); }
+.admin-panel--spaced { display: flex; flex-direction: column; align-items: flex-start; gap: 0.75rem; max-width: 34rem; margin-top: 2rem; }
+.admin-form .combobox { position: relative; margin-bottom: 0; }
+.admin-form .combobox__list { position: absolute; z-index: 2; right: 0; left: 0; background: var(--color-surface); box-shadow: var(--shadow-card); }
+.admin-btn:disabled { cursor: not-allowed; opacity: 0.6; }
+.admin-field { display: flex; flex-direction: column; gap: 0.35rem; }
+.admin-field label { font-weight: 600; }
