@@ -21,7 +21,13 @@ from app.services.answerers import (
     ModelAnswerer,
     build_answerer,
 )
-from app.services.assistant import FALLBACK_ANSWER, Answer, AssistantUnavailable, CannedAnswerer
+from app.services.assistant import (
+    FALLBACK_ANSWER,
+    Answer,
+    AssistantUnavailable,
+    CannedAnswerer,
+    canned_answer_for,
+)
 from app.services.knowledge import load_knowledge
 from app.services.llm import ModelUnavailable
 from app.services.onboarding import today_in_halifax
@@ -265,10 +271,38 @@ def settings(provider: str, **openrouter: str) -> Settings:
     return Settings(_env_file=None, llm_provider=provider, **openrouter)
 
 
-def test_openrouter_provider_uses_the_model() -> None:
-    configured = settings("openrouter", openrouter_api_key="sk-or-x", assistant_model="m:free")
+STARTER_QUESTION = "Where is the nearest Service Canada?"
 
-    assert isinstance(build_answerer(configured), ModelAnswerer)
+
+@pytest.fixture
+def openrouter_model(monkeypatch: pytest.MonkeyPatch) -> FakeModel:
+    """The model build_answerer gets for a configured OpenRouter provider (no network)."""
+    model = FakeModel({"kind": "no_info", "answer": "", "sources": []})
+    monkeypatch.setattr("app.services.answerers.OpenRouterClient", lambda **_: model)
+    return model
+
+
+def openrouter_settings() -> Settings:
+    return settings("openrouter", openrouter_api_key="sk-or-x", assistant_model="m:free")
+
+
+async def test_openrouter_sends_other_questions_to_the_model(
+    db: AsyncSession, user: User, openrouter_model: FakeModel
+) -> None:
+    await build_answerer(openrouter_settings()).answer(db, user, BUS_QUESTION)
+
+    assert len(openrouter_model.prompts) == 1
+
+
+async def test_openrouter_keeps_the_fixed_starter_answers(
+    db: AsyncSession, user: User, openrouter_model: FakeModel
+) -> None:
+    # The model only sees checklist text, which doesn't mention Service Canada, so sending a
+    # starter question to it turned its fixed answer into "no verified information".
+    answer = await build_answerer(openrouter_settings()).answer(db, user, STARTER_QUESTION)
+
+    assert answer.text == canned_answer_for(STARTER_QUESTION).text
+    assert openrouter_model.prompts == []
 
 
 @pytest.mark.parametrize(
