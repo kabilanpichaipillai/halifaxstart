@@ -27,7 +27,8 @@ export default function ProfilePage() {
       {/* #114: shown to students who signed up through an organisation invite. */}
       {user?.organisationName && (
         <p className="profile__org">
-          <span className="chip">Org</span> {user.organisationName}
+          <span className="chip profile__org-badge">Org</span>{' '}
+          <span className="profile__org-name">{user.organisationName}</span>
         </p>
       )}
 
