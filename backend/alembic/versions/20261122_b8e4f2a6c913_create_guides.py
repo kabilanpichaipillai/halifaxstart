@@ -1,7 +1,7 @@
 """create guided_applications, guide_steps and student_guide_progress
 
 Revision ID: b8e4f2a6c913
-Revises: a7c3e9d1b406
+Revises: d4b7e2c9a618
 Create Date: 2026-11-22 12:00:00.000000
 
 """
@@ -12,7 +12,7 @@ from alembic import op
 
 
 revision: str = 'b8e4f2a6c913'
-down_revision: str | None = 'a7c3e9d1b406'
+down_revision: str | None = 'd4b7e2c9a618'
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 
