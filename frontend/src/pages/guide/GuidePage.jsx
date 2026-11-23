@@ -69,8 +69,21 @@ function PausedScreen({ guide, index, pause, taskId, headingRef }) {
       </h1>
       <Paragraphs lines={pause.body} />
       <div className="guide__actions guide__actions--end">
+        {pause.link && (
+          <a
+            className="button button--primary button--link"
+            href={pause.link.url}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            {pause.link.label}
+          </a>
+        )}
         {pause.task && (
-          <Link className="button button--primary button--link" to={`/tasks/${pause.task.id}`}>
+          <Link
+            className={`button ${pause.link ? 'button--secondary' : 'button--primary'} button--link`}
+            to={`/tasks/${pause.task.id}`}
+          >
             Go to {pause.task.title}
           </Link>
         )}

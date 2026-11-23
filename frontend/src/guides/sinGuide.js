@@ -5,7 +5,8 @@
  * a source link and a last verified date.
  *
  * A question's `options` are the only answers the guide accepts, so nothing can ever hold a SIN
- * number (CLAUDE.md §8). An option can `pause` the guide (no study permit, p. 32), send the student
+ * number (CLAUDE.md §8). An option can `pause` the guide (no study permit, p. 32; `pause.link` opens
+ * outside the app, `pause.task` links a checklist task), send the student
  * back with `goTo` (application not submitted yet, p. 34) or `finish` it (p. 35).
  * `{deadline}` in a body line is filled in with the student's SIN due date.
  */
@@ -40,19 +41,29 @@ export const SIN_GUIDE = {
     {
       id: 'study-permit',
       type: 'question',
-      title: 'Do you have your study permit?',
-      body: ['You get it at the airport or border when you first arrive in Canada.'],
+      title: 'Do you have your study permit with the work condition?',
+      body: [
+        'You get it at the airport or border when you first arrive in Canada. Check that it says ' +
+          'you may work on or off campus: you need that condition to get a SIN.',
+      ],
       options: [
         { value: 'yes', label: 'Yes, I have it' },
         {
           value: 'no',
           label: 'Not yet',
           pause: {
-            title: 'You need your study permit first',
+            title: 'You need a study permit that lets you work',
             body: [
-              "As a student, you can't apply for a SIN without it. Come back to this guide once " +
-                "you have it and you'll pick up from here.",
+              "As a student, you can't apply for a SIN without it. Contact your international " +
+                'student office: they can help you get it or have it corrected.',
+              "Come back to this guide once you have it and you'll pick up from here.",
             ],
+            // #24: the client's "Contact your international student office" with a link.
+            // Placeholder until the content owner gives each school's office (Q13).
+            link: {
+              label: 'Contact your international student office',
+              url: 'https://example.org/international-student-office',
+            },
             // The task this links to (p. 32: "Go to Confirm your study permit"), by slug.
             task: 'study-permit',
           },

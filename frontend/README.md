@@ -325,9 +325,11 @@ PRD, Q14):
 in the focused layout (no bottom navigation, Emergency icon kept), following wireframes pp. 30–35.
 
 1. **Info:** what a SIN is, that applying is free, and the student's SIN deadline.
-2. **Question:** "Do you have your study permit?" **Yes, I have it** carries on. **Not yet**
-   pauses the guide ("Paused at step 2", p. 32): **You need your study permit first**, with
-   **Go to Check your study permit** and **Back to the SIN task**. The SIN status doesn't change,
+2. **Question:** "Do you have your study permit with the work condition?" **Yes, I have it**
+   carries on. **Not yet** pauses the guide ("Paused at step 2", p. 32): **You need a study
+   permit that lets you work**, with **Contact your international student office** (opens in a
+   new tab; placeholder link until each school's office is known, Q13), **Go to Check your study
+   permit** and **Back to the SIN task**. The SIN status doesn't change,
    and reopening the guide asks step 2 again.
 3. **Checklist:** the SIN task's own documents. Ticks are the same ones as on the task page, and
    Next works even if not everything is ticked (it's a reminder, not a gate).
