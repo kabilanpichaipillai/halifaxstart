@@ -24,6 +24,8 @@ import AdminOrganisationsPage from './pages/AdminOrganisationsPage';
 import AdminOrganisationFormPage from './pages/AdminOrganisationFormPage';
 import AdminTasksPage from './pages/AdminTasksPage';
 import AdminTaskFormPage from './pages/AdminTaskFormPage';
+import AdminEmergencyPage from './pages/AdminEmergencyPage';
+import AdminEmergencyFormPage from './pages/AdminEmergencyFormPage';
 import PersonalTaskPage from './pages/PersonalTaskPage';
 import TaskPage from './pages/TaskPage';
 import NotAllowedPage from './pages/NotAllowedPage';
@@ -107,6 +109,9 @@ export default function App() {
           <Route path="/admin/tasks" element={<AdminTasksPage />} />
           <Route path="/admin/tasks/new" element={<AdminTaskFormPage />} />
           <Route path="/admin/tasks/:id" element={<AdminTaskFormPage />} />
+          <Route path="/admin/emergency" element={<AdminEmergencyPage />} />
+          <Route path="/admin/emergency/new" element={<AdminEmergencyFormPage />} />
+          <Route path="/admin/emergency/:id" element={<AdminEmergencyFormPage />} />
         </Route>
       </Route>
 
