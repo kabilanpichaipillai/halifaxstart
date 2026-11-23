@@ -38,6 +38,7 @@ that hash but pass at the green hash.
 | #121 | Admin Tasks API (!77): list, view, create, edit, turn on or off, mark verified; admin only; deadline, document, link and dependency rules; a dependency loop is refused and named; admin queries never read personal tasks | `4c173f4` | `3f9c19e` | | Ifeyinwa Jide-Ebeogu |
 | #121 | Admin Tasks screens (!78): list, add, edit, turn on or off, mark verified | `c093a6f` | `f60e948` | | Ifeyinwa Jide-Ebeogu |
 | #174 | Admin Emergency screens (!82): list, add, edit, turn on or off, mark verified | `0ecab96` | `4a31bec` | | Ifeyinwa Jide-Ebeogu |
+| #173  | With OpenRouter on, the four starter questions keep their fixed answers without calling the model ("Where is the nearest Service Canada?" had become "no verified information"); other questions still go to the model (!84)                                                                                                                                                                                                | `5c6d61d`     | `055acca`            |           | Kabilan Chinnaiyan Pichai Pillai |
 An MR number after the behaviour means that cycle was still in review when it was recorded; its
 hashes don't change when the MR merges, because we merge with merge commits (no squash or rebase).
 
