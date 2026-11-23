@@ -321,8 +321,9 @@ PRD, Q14):
 
 ## SIN guide (#24)
 
-**Start guided application** on the SIN task opens `/tasks/1/guide`: six steps, one per screen,
-in the focused layout (no bottom navigation, Emergency icon kept), following wireframes pp. 30–35.
+**Start guided application** on the SIN task opens `/tasks/<id>/guide`: six steps, one per screen,
+in the focused layout (no bottom navigation, Emergency icon kept), on the wireframes' layout
+(pp. 30–35) with the client's six steps.
 
 1. **Info:** what a SIN is, that applying is free, and the student's SIN deadline.
 2. **Question:** "Do you have your study permit with the work condition?" **Yes, I have it**
@@ -331,34 +332,45 @@ in the focused layout (no bottom navigation, Emergency icon kept), following wir
    new tab; placeholder link until each school's office is known, Q13), **Go to Check your study
    permit** and **Back to the SIN task**. The SIN status doesn't change,
    and reopening the guide asks step 2 again.
-3. **Checklist:** the SIN task's own documents. Ticks are the same ones as on the task page, and
-   Next works even if not everything is ticked (it's a reminder, not a gate).
-4. **Info:** what happens at the office, with the Service Canada Centre's address, phone and
-   today's hours (until the visit pack, #55).
-5. **Link out:** **Apply with Service Canada**, **Open the official page** in a new tab, and "We
-   never ask for your SIN number, and we don't store it."
-6. **Question:** "Did you submit your application?" **No, not yet** goes back to step 5. **Yes**
-   finishes (p. 35): SIN becomes **Applied**, a green banner names what just unlocked (Open a bank
-   account and File your taxes), with **Go to Open a bank account** and **Back to checklist**.
+3. **Question:** "How do you want to apply?" **Online** or **In person at a Service Canada
+   office**.
+4. **Checklist:** the SIN task's own documents. Ticks are the same ones as on the task page, and
+   Next works even if not everything is ticked (it's a reminder, not a gate). Online adds "You
+   also need a digital copy of each document to upload, under 5 MB each"; in person says to bring
+   the originals.
+5. **Link out:** online is **Apply online with Service Canada** with **Open the official page** in
+   a new tab; in person is **Visit a Service Canada office** with the office's address, phone and
+   today's hours (until the visit pack, #55) and **Find another Service Canada office**. Both say
+   "We never ask for your SIN number, and we don't store it."
+6. **Confirm you've applied:** **Finish guide** marks SIN **Applied** (only here: opening the guide
+   or leaving half-way never changes the status). A green banner names what just unlocked (Open a
+   bank account and File your taxes), with **Go to Open a bank account** and **Back to
+   checklist**. We can't see the Service Canada application, so finishing means reaching the end
+   of the guide.
 
 - Every step has **Back** (off on step 1), **Next** (off until a question is answered) and **Save
   and finish later**, which saves and returns to the task. The task's button then says **Continue
-  guide**, and the guide reopens on the saved step.
+  guide**, and the guide reopens on the saved step with the earlier answers.
+- Going **Back** to step 3 and switching method changes steps 4 and 5 and keeps the study permit
+  answer. Nothing is locked in until **Finish guide**.
 - Every step shows "Source: … · Last checked …". Wording, links and dates in
-  `src/guides/sinGuide.js` are placeholders until the content owner writes them (#24, Q13).
+  `backend/app/seed/data/guides.json` are placeholders until the content owner writes them (#24,
+  Q13).
 - The guide never has a text box, and the API only accepts the guide's own choices (`422`
   otherwise), so a SIN number can never be typed or stored (CLAUDE.md §8).
-- The rules (`src/guides/flow.js`) are enforced by the API as the server will: a student with no
-  study permit can't save steps 3–6 or finish (`409`), so they can never reach step 5.
+- The API enforces the rules in `src/guides/flow.js` (its copy is
+  `backend/app/services/guide_flow.py`): a student with no study permit can't save steps 3–6 or
+  finish (`409`), and finishing needs the last screen (`409` before it).
 - Finishing goes through the normal status update, so the tasks that depend on SIN unlock at once
   (#20).
-- #23: the guide follows `VITE_USE_MOCK_API` like the rest of the app. The backend contract is at
-  the top of `src/api/httpGuideApi.js`: `GET /api/v1/checklist/tasks/{id}/guide`, `PUT …/guide`
+- #23: the guide always uses the backend, even with `VITE_USE_MOCK_API` on: it has no in-browser
+  mock, so in mock mode the guide page can't load. The contract is at the top of
+  `src/api/httpGuideApi.js`: `GET /api/v1/checklist/tasks/{id}/guide`, `PUT …/guide`
   `{step, answers}` and `POST …/guide/finish` → `{id, status, unlocked}`. The backend keeps the
   content in `guided_applications` / `guide_steps` (seeded from `backend/app/seed/data/guides.json`)
-  and each student's progress in `student_guide_progress`. The mock's copy of the content
-  (`src/guides/sinGuide.js`) must be kept in step with that file. On the backend the SIN task's id
-  is whatever the seed gave it, not 1.
+  and each student's progress in `student_guide_progress`. A step with `variesBy` shows the
+  `variants` entry for that question's answer (`stepFor` in `src/guides/flow.js`). Page tests
+  answer the endpoints with `src/test/fakeGuideBackend.js`, which serves that same file.
 
 ## Backend
 

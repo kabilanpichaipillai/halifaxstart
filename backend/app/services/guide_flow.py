@@ -25,7 +25,8 @@ def _chosen_option(step: Step, answers: dict[str, Any]) -> Step | None:
 
 def next_step(steps: list[Step], step_id: str, answers: dict[str, Any]) -> str | None:
     """The step after `step_id`: the next in order, the one an answer sends the student to
-    (`goTo`), PAUSED or FINISH. None while its question is unanswered, or after the last step."""
+    (`goTo`), PAUSED, or FINISH (an answer with `finish`, or a `finish` screen such as the SIN
+    guide's confirmation, #24). None while its question is unanswered, or after the last step."""
     index = _index(steps, step_id)
     if index == -1:
         return None
@@ -40,6 +41,8 @@ def next_step(steps: list[Step], step_id: str, answers: dict[str, Any]) -> str |
             return FINISH
         if option.get("goTo"):
             return option["goTo"]
+    elif step.get("finish"):
+        return FINISH
     return steps[index + 1]["id"] if index + 1 < len(steps) else None
 
 

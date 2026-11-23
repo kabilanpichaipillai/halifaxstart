@@ -1,7 +1,7 @@
-"""#23 guide API shapes (contract at the top of frontend/src/api/mockGuideApi.js).
+"""#23 guide API shapes (contract at the top of frontend/src/api/httpGuideApi.js).
 
-Steps keep the field names the guide page and its copy of the rules read (`goTo`, `showsPlace`),
-so the same content works against the mock and the backend."""
+Steps keep the field names the guide page and its copy of the rules read (`goTo`, `showsPlace`,
+`variesBy`), so the seeded content goes to the page unchanged."""
 
 from datetime import date
 from typing import Literal
@@ -48,6 +48,18 @@ class GuideOption(BaseModel):
     finish: bool = False
 
 
+class GuideStepVariant(BaseModel):
+    """What a step shows instead for one answer to an earlier question (#24: online or in
+    person). Fields left null keep the step's own content."""
+
+    model_config = ConfigDict(populate_by_name=True)
+
+    title: str | None = None
+    body: list[str] | None = None
+    link: GuideLink | None = None
+    shows_place: bool | None = Field(default=None, alias="showsPlace")
+
+
 class GuideStepOut(BaseModel):
     model_config = ConfigDict(populate_by_name=True)
 
@@ -62,8 +74,13 @@ class GuideStepOut(BaseModel):
     items: str | None = None
     # link_out
     link: GuideLink | None = None
-    # info: show the task's office (until the visit pack, #55).
+    # Show the task's office (until the visit pack, #55).
     shows_place: bool = Field(default=False, alias="showsPlace")
+    # The earlier question whose answer picks one of `variants`; the page merges it in.
+    varies_by: str | None = Field(default=None, alias="variesBy")
+    variants: dict[str, GuideStepVariant] | None = None
+    # A last screen whose Finish completes the guide (#24 step 6: SIN becomes Applied).
+    finish: bool = False
 
 
 class GuideProgress(BaseModel):

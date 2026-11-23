@@ -56,11 +56,16 @@
         }
       },
       {
-        "id": "documents",
-        "type": "checklist",
-        "title": "Gather your documents",
-        "body": ["Tick each one when you have it ready."],
-        "items": "task_documents",
+        "id": "method",
+        "type": "question",
+        "title": "How do you want to apply?",
+        "body": [
+          "You can apply online or in person. You can come back and change this until you finish the guide."
+        ],
+        "options": [
+          { "value": "online", "label": "Online" },
+          { "value": "in_person", "label": "In person at a Service Canada office" }
+        ],
         "source": {
           "label": "Service Canada",
           "url": "https://example.org/service-canada/sin",
@@ -68,14 +73,26 @@
         }
       },
       {
-        "id": "at-the-office",
-        "type": "info",
-        "title": "What happens at the office",
-        "body": [
-          "An agent checks your original documents and asks a few questions. Copies are not accepted.",
-          "You usually get your SIN the same day, on a printed confirmation letter."
-        ],
-        "showsPlace": true,
+        "id": "documents",
+        "type": "checklist",
+        "title": "Gather your documents",
+        "body": ["Tick each one when you have it ready."],
+        "items": "task_documents",
+        "variesBy": "method",
+        "variants": {
+          "online": {
+            "body": [
+              "Tick each one when you have it ready.",
+              "You also need a digital copy of each document to upload, under 5 MB each."
+            ]
+          },
+          "in_person": {
+            "body": [
+              "Tick each one when you have it ready.",
+              "Bring the originals: copies are not accepted."
+            ]
+          }
+        },
         "source": {
           "label": "Service Canada",
           "url": "https://example.org/service-canada/sin",
@@ -86,10 +103,29 @@
         "id": "apply",
         "type": "link_out",
         "title": "Apply with Service Canada",
-        "body": ["The official page opens in a new tab. Come back here when you’re done."],
-        "link": {
-          "label": "Open the official page",
-          "url": "https://example.org/service-canada/sin-apply"
+        "body": [],
+        "variesBy": "method",
+        "variants": {
+          "online": {
+            "title": "Apply online with Service Canada",
+            "body": ["The official page opens in a new tab. Come back here when you’re done."],
+            "link": {
+              "label": "Open the official page",
+              "url": "https://example.org/service-canada/sin-apply"
+            }
+          },
+          "in_person": {
+            "title": "Visit a Service Canada office",
+            "body": [
+              "An agent checks your original documents and asks a few questions.",
+              "You usually get your SIN the same day, on a printed confirmation letter."
+            ],
+            "showsPlace": true,
+            "link": {
+              "label": "Find another Service Canada office",
+              "url": "https://example.org/service-canada/offices"
+            }
+          }
         },
         "source": {
           "label": "Service Canada",
@@ -98,14 +134,14 @@
         }
       },
       {
-        "id": "submitted",
-        "type": "question",
-        "title": "Did you submit your application?",
-        "body": [],
-        "options": [
-          { "value": "yes", "label": "Yes", "finish": true },
-          { "value": "no", "label": "No, not yet", "goTo": "apply" }
+        "id": "confirm",
+        "type": "info",
+        "title": "Confirm you’ve applied",
+        "body": [
+          "Tap Finish guide once you’ve sent your application online or been to the office. Your SIN task will be marked Applied.",
+          "We can’t see your Service Canada application, so this only records that you finished this guide."
         ],
+        "finish": true,
         "source": {
           "label": "Service Canada",
           "url": "https://example.org/service-canada/sin",
