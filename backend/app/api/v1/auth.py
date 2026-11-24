@@ -15,11 +15,10 @@ from fastapi import (
 from fastapi.responses import JSONResponse, RedirectResponse
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.api.deps import ACCESS_COOKIE, REFRESH_COOKIE, VerifiedUser, get_current_user
-from app.core.clock import utcnow
+from app.api.deps import REFRESH_COOKIE, VerifiedUser, get_current_user
+from app.api.session_cookies import clear_session_cookies, set_session_cookies
 from app.core.config import get_settings
 from app.core.db import get_db
-from app.core.security import create_access_token
 from app.models import Organisation, User
 from app.schemas.auth import (
     AuthUser,
@@ -57,8 +56,6 @@ INVALID_CREDENTIALS = "Invalid email or password"
 TOO_MANY_ATTEMPTS = "Too many attempts, try again later"
 SESSION_EXPIRED = "Session expired, please log in again"
 
-ACCESS_COOKIE_PATH = "/api"
-REFRESH_COOKIE_PATH = "/api/v1/auth"
 # Holds state, nonce and PKCE verifier between /google/start and /google/callback (#10).
 GOOGLE_FLOW_COOKIE = "google_oauth"
 GOOGLE_FLOW_COOKIE_PATH = "/api/v1/auth/google"
@@ -73,58 +70,6 @@ async def _auth_user(db: AsyncSession, user: User) -> AuthUser:
     auth_user = AuthUser.model_validate(user)
     auth_user.organisation_name = await org_service.organisation_name_for(db, user.id)
     return auth_user
-
-
-def _set_session_cookies(
-    response: Response,
-    session: session_service.IssuedSession,
-    organisation_name: str | None = None,
-) -> SessionResponse:
-    """Access token in the body and a cookie, refresh token in a cookie.
-
-    With "Remember me" both cookies persist (the refresh cookie until the token expires).
-    Without it they have no max_age, so they end when the browser closes.
-    """
-    settings = get_settings()
-    access_token = create_access_token(session.user.id)
-    if session.remember_me:
-        access_max_age = settings.access_token_minutes * 60
-        refresh_max_age = max(0, int((session.expires_at - utcnow()).total_seconds()))
-    else:
-        access_max_age = refresh_max_age = None
-    response.set_cookie(
-        ACCESS_COOKIE,
-        access_token,
-        max_age=access_max_age,
-        path=ACCESS_COOKIE_PATH,
-        httponly=True,
-        secure=settings.cookie_secure,
-        samesite="lax",
-    )
-    response.set_cookie(
-        REFRESH_COOKIE,
-        session.refresh_token,
-        max_age=refresh_max_age,
-        path=REFRESH_COOKIE_PATH,
-        httponly=True,
-        secure=settings.cookie_secure,
-        samesite="lax",
-    )
-    return SessionResponse(
-        id=session.user.id,
-        email=session.user.email,
-        is_verified=session.user.is_verified,
-        is_admin=session.user.is_admin,
-        display_name=session.user.display_name,
-        organisation_name=organisation_name,
-        access_token=access_token,
-    )
-
-
-def _clear_session_cookies(response: Response) -> None:
-    secure = get_settings().cookie_secure
-    for name, path in ((ACCESS_COOKIE, ACCESS_COOKIE_PATH), (REFRESH_COOKIE, REFRESH_COOKIE_PATH)):
-        response.delete_cookie(name, path=path, httponly=True, secure=secure, samesite="lax")
 
 
 @router.post(
@@ -159,7 +104,7 @@ async def signup(
     # Sign-up has no "Remember me", so this session ends with the browser.
     session = await session_service.start_session(db, user, remember_me=False)
     organisation_name = await org_service.organisation_name_for(db, user.id)
-    return _set_session_cookies(response, session, organisation_name)
+    return set_session_cookies(response, session, organisation_name)
 
 
 @router.post(
@@ -205,7 +150,7 @@ async def login(
 
     session = await session_service.start_session(db, user, body.remember_me)
     organisation_name = await org_service.organisation_name_for(db, user.id)
-    return _set_session_cookies(response, session, organisation_name)
+    return set_session_cookies(response, session, organisation_name)
 
 
 @router.post(
@@ -223,10 +168,10 @@ async def refresh(
         session = await session_service.rotate_session(db, refresh_cookie)
     except session_service.InvalidRefreshTokenError:
         failed = JSONResponse({"detail": SESSION_EXPIRED}, status.HTTP_401_UNAUTHORIZED)
-        _clear_session_cookies(failed)
+        clear_session_cookies(failed)
         return failed
     organisation_name = await org_service.organisation_name_for(db, session.user.id)
-    return _set_session_cookies(response, session, organisation_name)
+    return set_session_cookies(response, session, organisation_name)
 
 
 @router.post("/logout", status_code=status.HTTP_204_NO_CONTENT)
@@ -234,7 +179,7 @@ async def logout(response: Response, db: DbSession, refresh_cookie: RefreshCooki
     """Revoke the refresh token and clear both cookies. Safe to call when already signed out."""
     if refresh_cookie:
         await session_service.revoke_session(db, refresh_cookie)
-    _clear_session_cookies(response)
+    clear_session_cookies(response)
 
 
 @router.get("/me", response_model=AuthUser, responses={401: {"description": "Not signed in"}})
@@ -348,7 +293,7 @@ async def reset_password(
 
     session = await session_service.start_session(db, user, remember_me=False)
     organisation_name = await org_service.organisation_name_for(db, user.id)
-    return _set_session_cookies(response, session, organisation_name)
+    return set_session_cookies(response, session, organisation_name)
 
 
 def _clear_google_flow_cookie(response: Response) -> None:
@@ -446,6 +391,6 @@ async def google_callback(
     else:
         target = "/onboarding" if created else "/checklist"
     response = RedirectResponse(target, status.HTTP_302_FOUND)
-    _set_session_cookies(response, session)
+    set_session_cookies(response, session)
     _clear_google_flow_cookie(response)
     return response
