@@ -249,10 +249,10 @@ describe('Task page (#18, wireframe p. 23)', () => {
     expect(start).toHaveAttribute('href', '/tasks/1/guide');
     await user.click(start);
 
-    // #24: the SIN guide opens on its first step.
-    expect(
-      await screen.findByRole('heading', { name: 'What a SIN is and why you need one' }),
-    ).toBeInTheDocument();
+    // #24: it leaves the task page for the guide (GuidePage.test.jsx covers the guide itself).
+    await waitFor(() =>
+      expect(screen.queryByRole('heading', { name: 'Get a Social Insurance Number (SIN)' })).toBeNull(),
+    );
   });
 
   it('has no Start guided application on a task without a guide', async () => {

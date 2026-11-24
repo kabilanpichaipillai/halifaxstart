@@ -1,46 +1,44 @@
 import { describe, expect, it } from 'vitest';
-import { SIN_GUIDE } from './sinGuide';
-import { canFinish, canReach, FINISH, nextStep, PAUSED, previousStep, validAnswers } from './flow';
+import {
+  canFinish,
+  canReach,
+  FINISH,
+  nextStep,
+  PAUSED,
+  previousStep,
+  stepFor,
+  validAnswers,
+} from './flow';
 
 const HAS_PERMIT = { 'study-permit': 'yes' };
-const SUBMITTED = { 'study-permit': 'yes', submitted: 'yes' };
-const NOT_SUBMITTED = { 'study-permit': 'yes', submitted: 'no' };
 const NO_PERMIT = { 'study-permit': 'no' };
-
-describe('SIN guide content (#24, wireframes pp. 30–35)', () => {
-  it('has the six steps from the wireframes, in order', () => {
-    expect(SIN_GUIDE.steps.map(({ id, type }) => [id, type])).toEqual([
-      ['about', 'info'],
-      ['study-permit', 'question'],
-      ['documents', 'checklist'],
-      ['at-the-office', 'info'],
-      ['apply', 'link_out'],
-      ['submitted', 'question'],
-    ]);
-  });
-
-  it('records a source link and a verified date on every step', () => {
-    for (const { id, source } of SIN_GUIDE.steps) {
-      expect(source?.url, id).toMatch(/^https:\/\//);
-      expect(source?.last_verified_at, id).toMatch(/^\d{4}-\d{2}-\d{2}$/);
-    }
-  });
-
-  it('only asks questions with fixed choices, so there is nowhere to type a SIN', () => {
-    const questions = SIN_GUIDE.steps.filter(({ type }) => type === 'question');
-    for (const { id, options } of questions) {
-      expect(options.length, id).toBeGreaterThan(1);
-    }
-  });
-});
+const ONLINE = { 'study-permit': 'yes', method: 'online' };
+const IN_PERSON = { 'study-permit': 'yes', method: 'in_person' };
+// A SIN-shaped guide, like backend/tests/test_guide_flow.py: the real content is seeded on the
+// backend (guides.json) and its tests check it.
+const SIN_GUIDE = {
+  steps: [
+    { id: 'about', type: 'info' },
+    {
+      id: 'study-permit',
+      type: 'question',
+      options: [{ value: 'yes' }, { value: 'no', pause: { title: 'Get a permit' } }],
+    },
+    { id: 'method', type: 'question', options: [{ value: 'online' }, { value: 'in_person' }] },
+    { id: 'documents', type: 'checklist' },
+    { id: 'apply', type: 'link_out' },
+    { id: 'confirm', type: 'info', finish: true },
+  ],
+};
 
 describe('guide flow', () => {
   it.each([
     ['about', {}, 'study-permit'],
-    ['study-permit', HAS_PERMIT, 'documents'],
-    ['documents', HAS_PERMIT, 'at-the-office'],
-    ['at-the-office', HAS_PERMIT, 'apply'],
-    ['apply', HAS_PERMIT, 'submitted'],
+    ['study-permit', HAS_PERMIT, 'method'],
+    ['method', ONLINE, 'documents'],
+    ['method', IN_PERSON, 'documents'],
+    ['documents', ONLINE, 'apply'],
+    ['apply', ONLINE, 'confirm'],
   ])('goes from %s to the next step', (from, answers, to) => {
     expect(nextStep(SIN_GUIDE, from, answers)).toBe(to);
   });
@@ -49,58 +47,91 @@ describe('guide flow', () => {
     expect(nextStep(SIN_GUIDE, 'study-permit', NO_PERMIT)).toBe(PAUSED);
   });
 
-  it('finishes on "Yes" to "Did you submit your application?" (p. 35)', () => {
-    expect(nextStep(SIN_GUIDE, 'submitted', SUBMITTED)).toBe(FINISH);
-  });
-
-  it('goes back to the application step on "No" (p. 34)', () => {
-    expect(nextStep(SIN_GUIDE, 'submitted', NOT_SUBMITTED)).toBe('apply');
+  it.each([
+    ['online', ONLINE],
+    ['in person', IN_PERSON],
+  ])('finishes on the confirmation screen (%s)', (_case, answers) => {
+    expect(nextStep(SIN_GUIDE, 'confirm', answers)).toBe(FINISH);
   });
 
   it('stays put on a question that has no answer yet', () => {
     expect(nextStep(SIN_GUIDE, 'study-permit', {})).toBeNull();
-    expect(nextStep(SIN_GUIDE, 'submitted', HAS_PERMIT)).toBeNull();
+    expect(nextStep(SIN_GUIDE, 'method', HAS_PERMIT)).toBeNull();
   });
 
   it('goes back one step, and nowhere from the first', () => {
-    expect(previousStep(SIN_GUIDE, 'documents')).toBe('study-permit');
+    expect(previousStep(SIN_GUIDE, 'documents')).toBe('method');
     expect(previousStep(SIN_GUIDE, 'about')).toBeNull();
   });
 
-  it('reaches every step with a study permit', () => {
+  it('reaches every step with a study permit and a method', () => {
     for (const { id } of SIN_GUIDE.steps) {
-      expect(canReach(SIN_GUIDE, id, HAS_PERMIT), id).toBe(true);
+      expect(canReach(SIN_GUIDE, id, ONLINE), id).toBe(true);
     }
   });
 
   it('never reaches the application step without a study permit', () => {
     expect(canReach(SIN_GUIDE, 'study-permit', NO_PERMIT)).toBe(true);
-    for (const id of ['documents', 'at-the-office', 'apply', 'submitted']) {
-      expect(canReach(SIN_GUIDE, id, NO_PERMIT), id).toBe(false);
+    for (const id of ['method', 'documents', 'apply', 'confirm']) {
+      expect(canReach(SIN_GUIDE, id, { ...NO_PERMIT, method: 'online' }), id).toBe(false);
     }
   });
 
   it('needs every earlier question answered to reach a step', () => {
-    expect(canReach(SIN_GUIDE, 'documents', {})).toBe(false);
-    expect(canReach(SIN_GUIDE, 'not-a-step', HAS_PERMIT)).toBe(false);
+    expect(canReach(SIN_GUIDE, 'documents', HAS_PERMIT)).toBe(false);
+    expect(canReach(SIN_GUIDE, 'not-a-step', ONLINE)).toBe(false);
   });
 
   it.each([
-    ['a permit and a submitted application', SUBMITTED, true],
-    ['an application not submitted yet', NOT_SUBMITTED, false],
-    ['no study permit', { ...NO_PERMIT, submitted: 'yes' }, false],
+    ['a permit, online', ONLINE, true],
+    ['a permit, in person', IN_PERSON, true],
+    ['no method yet', HAS_PERMIT, false],
+    ['no study permit', { ...NO_PERMIT, method: 'online' }, false],
     ['no answers', {}, false],
   ])('can finish with %s: %s', (_case, answers, expected) => {
     expect(canFinish(SIN_GUIDE, answers)).toBe(expected);
   });
 
   it.each([
-    ['both answers', SUBMITTED, true],
+    ['both answers', ONLINE, true],
     ['no answers yet', {}, true],
     ['an unknown choice', { 'study-permit': 'maybe' }, false],
+    ['an unknown method', { method: 'by_mail' }, false],
     ['an answer to a step that is not a question', { about: 'yes' }, false],
     ['anything else, like a SIN', { sin_number: '123456789' }, false],
   ])('checks answers: %s', (_case, answers, valid) => {
     expect(validAnswers(SIN_GUIDE, answers)).toBe(valid);
+  });
+});
+
+describe('stepFor: content that depends on an earlier answer (#24 online / in person)', () => {
+  const step = {
+    id: 'apply',
+    type: 'link_out',
+    title: 'Apply',
+    variesBy: 'method',
+    variants: {
+      online: { title: 'Apply online', link: { label: 'Open', url: 'https://a' } },
+      // The API sends unset variant fields as null; they keep the step's own value.
+      in_person: { title: 'Visit an office', showsPlace: true, link: null },
+    },
+  };
+
+  it('takes the chosen variant over the step', () => {
+    const chosen = stepFor(step, IN_PERSON);
+
+    expect(chosen.title).toBe('Visit an office');
+    expect(chosen.showsPlace).toBe(true);
+    expect(chosen.variants).toBeUndefined();
+  });
+
+  it('switches when the answer changes', () => {
+    expect(stepFor(step, ONLINE).link).toEqual({ label: 'Open', url: 'https://a' });
+    expect(stepFor(step, ONLINE).showsPlace).toBeUndefined();
+  });
+
+  it('keeps its own content when the question is unanswered or the step has no variants', () => {
+    expect(stepFor(step, HAS_PERMIT).title).toBe('Apply');
+    expect(stepFor({ id: 'about', type: 'info', title: 'About' }, ONLINE).title).toBe('About');
   });
 });

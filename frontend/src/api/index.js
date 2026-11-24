@@ -8,7 +8,7 @@ import * as httpChecklistApi from './httpChecklistApi';
 import * as mockChecklistApi from './mockChecklistApi';
 import * as mockSchoolsAdminApi from './mockSchoolsAdminApi';
 import * as httpSchoolsAdminApi from './httpSchoolsAdminApi';
-import * as mockGuideApi from './mockGuideApi';
+import * as httpGuideApi from './httpGuideApi';
 import * as mockOrganisationsAdminApi from './mockOrganisationsAdminApi';
 import * as httpOrganisationsAdminApi from './httpOrganisationsAdminApi';
 import * as mockTasksAdminApi from './mockTasksAdminApi';
@@ -32,8 +32,9 @@ export const onboardingApi = useMock ? mockOnboardingApi : httpOnboardingApi;
 export const checklistApi = useMock ? mockChecklistApi : httpChecklistApi;
 // #160: the backend serves the contract in httpSchoolsAdminApi.js.
 export const schoolsAdminApi = useMock ? mockSchoolsAdminApi : httpSchoolsAdminApi;
-// #24: the guide endpoints (#23) don't exist on the backend yet; the planned contract is in mockGuideApi.js.
-export const guideApi = mockGuideApi;
+// #23/#24: always the backend (contract in httpGuideApi.js); the guide has no in-browser mock, so
+// its content lives only in backend/app/seed/data/guides.json.
+export const guideApi = httpGuideApi;
 // #114: the backend serves the contract in httpOrganisationsAdminApi.js.
 export const organisationsAdminApi = useMock ? mockOrganisationsAdminApi : httpOrganisationsAdminApi;
 // #121: the backend serves the contract in httpTasksAdminApi.js.

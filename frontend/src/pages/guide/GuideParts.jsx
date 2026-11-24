@@ -99,10 +99,12 @@ function PlaceCard({ place, today }) {
   );
 }
 
-// p. 34: the official page in a new tab; the guide waits in this one.
-function LinkOutBody({ link }) {
+// p. 34: a page in a new tab while the guide waits in this one; in person (#24) the office
+// comes first.
+function LinkOutBody({ link, place, today }) {
   return (
     <>
+      {place && <PlaceCard place={place} today={today} />}
       <a
         className="button button--secondary button--link"
         href={link.url}
@@ -126,7 +128,10 @@ export function StepControls({ step, task, answers, today, onChoose, onTick }) {
     return <QuestionBody step={step} answers={answers} onChoose={onChoose} />;
   }
   if (step.type === 'checklist') return <ChecklistBody task={task} onTick={onTick} />;
-  if (step.type === 'link_out') return <LinkOutBody link={step.link} />;
+  if (step.type === 'link_out') {
+    const place = step.showsPlace ? task.place : null;
+    return <LinkOutBody link={step.link} place={place} today={today} />;
+  }
   if (step.showsPlace && task.place) return <PlaceCard place={task.place} today={today} />;
   return null;
 }

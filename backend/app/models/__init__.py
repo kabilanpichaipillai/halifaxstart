@@ -3,6 +3,7 @@ from app.models.base import Base
 from app.models.consulate import Consulate
 from app.models.email_token import EmailToken
 from app.models.emergency_contact import EmergencyContact
+from app.models.guide import GuidedApplication, GuideStep, StudentGuideProgress
 from app.models.login_attempt import LoginAttempt
 from app.models.organisations import Organisation, OrganisationInvite, OrganisationMember
 from app.models.place import Place
@@ -20,6 +21,8 @@ __all__ = [
     "Conversation",
     "EmailToken",
     "EmergencyContact",
+    "GuideStep",
+    "GuidedApplication",
     "LoginAttempt",
     "Message",
     "Organisation",
@@ -28,6 +31,7 @@ __all__ = [
     "Place",
     "RefreshToken",
     "School",
+    "StudentGuideProgress",
     "StudentProfile",
     "StudentTaskState",
     "Task",

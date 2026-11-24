@@ -3,7 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import { ApiError, checklistApi, guideApi } from '../../api';
 import Loader from '../../components/Loader';
 import { formatShortDate } from '../../checklist/rules';
-import { FINISH, nextStep, PAUSED, previousStep } from '../../guides/flow';
+import { FINISH, nextStep, PAUSED, previousStep, stepFor } from '../../guides/flow';
 import { todayInHalifax } from '../../utils/dates';
 import { GuideProgress, Paragraphs, SourceLine, STEP_TITLE_ID, StepControls } from './GuideParts';
 
@@ -69,8 +69,21 @@ function PausedScreen({ guide, index, pause, taskId, headingRef }) {
       </h1>
       <Paragraphs lines={pause.body} />
       <div className="guide__actions guide__actions--end">
+        {pause.link && (
+          <a
+            className="button button--primary button--link"
+            href={pause.link.url}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            {pause.link.label}
+          </a>
+        )}
         {pause.task && (
-          <Link className="button button--primary button--link" to={`/tasks/${pause.task.id}`}>
+          <Link
+            className={`button ${pause.link ? 'button--secondary' : 'button--primary'} button--link`}
+            to={`/tasks/${pause.task.id}`}
+          >
             Go to {pause.task.title}
           </Link>
         )}
@@ -116,8 +129,9 @@ function FinishedScreen({ guide, unlocked, headingRef }) {
 /**
  * #23/#24 guide player (wireframes pp. 30–35): one step at a time with Back, Next and "Save and
  * finish later". Answers and the step are saved as the student goes, so the guide reopens where
- * they left it. "Not yet" to the study permit pauses it; "Yes" to "Did you submit your
- * application?" finishes it and marks the task Applied.
+ * they left it. "Not yet" to the study permit pauses it. Steps 4 and 5 show the version for the
+ * method chosen on step 3 (online or in person), so going Back and changing it changes them.
+ * Finish guide on the last screen marks the task Applied (#24).
  */
 export default function GuidePage() {
   const { taskId: rawId } = useParams();
@@ -168,7 +182,7 @@ export default function GuidePage() {
   const { guide } = loaded;
   const total = guide.steps.length;
   const index = guide.steps.findIndex((item) => item.id === progress.step);
-  const step = guide.steps[index];
+  const step = stepFor(guide.steps[index], progress.answers);
 
   if (progress.status === 'completed') {
     return <FinishedScreen guide={guide} unlocked={unlocked} headingRef={headingRef} />;
@@ -300,7 +314,7 @@ export default function GuidePage() {
           onClick={handleNext}
           disabled={!answered || busy}
         >
-          Next
+          {step.finish ? 'Finish guide' : 'Next'}
         </button>
       </div>
     </div>

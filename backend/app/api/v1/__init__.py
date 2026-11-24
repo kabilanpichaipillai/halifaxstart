@@ -10,6 +10,7 @@ from app.api.v1 import (
     auth,
     checklist,
     emergency,
+    guides,
     health,
     onboarding,
     schools,
@@ -29,4 +30,5 @@ api_router.include_router(schools.router)
 api_router.include_router(onboarding.router)
 api_router.include_router(checklist.router)
 api_router.include_router(task_page.router)
+api_router.include_router(guides.router)
 api_router.include_router(assistant.router)
