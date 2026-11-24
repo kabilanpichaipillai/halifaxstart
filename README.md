@@ -134,6 +134,33 @@ whose pipeline passes (lint and test jobs for whichever of `backend/` and `front
 - Commit messages follow Conventional Commits and reference the GitLab issue,
   e.g. `feat(#16): add task library model`.
 
+## Code smells (DPy)
+
+Every pipeline that touches `backend/` runs **`backend-smells`** (#175). It analyses `backend/app`
+with [DPy 1.8.0](https://www.designite-tools.com/products-dpy) (Designite for Python) for
+architecture, design and implementation smells. The job is **report-only**: smells never fail it,
+and `allow_failure: true` means even a broken run shows as a yellow warning, never a blocked
+merge.
+
+- **Job log:** a count per category and smell type.
+- **Merge request:** the smells appear in the Code Quality widget, next to the other Code Quality
+  findings.
+- **Artifacts:** `backend/dpy-out/`, DPy's full JSON reports (smells and metrics), kept for a week.
+
+Run it locally: download DPy for your platform from <https://www.designite-tools.com/download>,
+then from `backend/`:
+
+```bash
+DPy analyze -i app -o dpy-out                 # DPy.exe on Windows
+python scripts/dpy_report.py dpy-out --codequality gl-dpy-code-quality.json --repo-root ..
+```
+
+The CI job downloads `DPy-linux.zip` and checks it against `DPY_SHA256` in `.gitlab-ci.yml`.
+Designite's download link has no version in it, so when a new DPy release comes out the job stops
+with "not the pinned 1.8.0 build" until someone checks the new build and updates the checksum (and
+the `dpy-1.8.0` cache key). DPy is free to use under Designite's trial licence; an academic licence
+can be requested from the same site.
+
 ## Test-driven development
 
 New behaviour is written test-first: the failing test is committed on its own (`test(#NN): ...`),
