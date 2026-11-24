@@ -137,10 +137,9 @@ whose pipeline passes (lint and test jobs for whichever of `backend/` and `front
 ## Code smells (DPy)
 
 Every pipeline that touches `backend/` runs **`backend-smells`** (#175). It analyses `backend/app`
-with [DPy 1.8.0](https://www.designite-tools.com/products-dpy) (Designite for Python) for
-architecture, design and implementation smells. The job is **report-only**: smells never fail it,
-and `allow_failure: true` means even a broken run shows as a yellow warning, never a blocked
-merge.
+with [DPy](https://www.designite-tools.com/products-dpy) (Designite for Python) for design and
+implementation smells. The job is **report-only**: smells never fail it, and `allow_failure: true`
+means even a broken run shows as a yellow warning, never a blocked merge.
 
 - **Job log:** a count per category and smell type.
 - **Merge request:** the smells appear in the Code Quality widget, next to the other Code Quality
@@ -155,11 +154,19 @@ DPy analyze -i app -o dpy-out                 # DPy.exe on Windows
 python scripts/dpy_report.py dpy-out --codequality gl-dpy-code-quality.json --repo-root ..
 ```
 
-The CI job downloads `DPy-linux.zip` and checks it against `DPY_SHA256` in `.gitlab-ci.yml`.
-Designite's download link has no version in it, so when a new DPy release comes out the job stops
-with "not the pinned 1.8.0 build" until someone checks the new build and updates the checksum (and
-the `dpy-1.8.0` cache key). DPy is free to use under Designite's trial licence; an academic licence
-can be requested from the same site.
+**CI runs DPy 0.0.7, locally you'll likely have 1.8.0**, so the numbers differ:
+
+| | CI (`backend-smells`) | Local download |
+|---|---|---|
+| Version | 0.0.7, from [Zenodo](https://zenodo.org/records/14283946) (CC BY 4.0) | 1.8.0, from designite-tools.com (trial licence; academic licence on request) |
+| Architecture smells | not supported | yes |
+| Why | 1.8.0's Linux build needs an x86-64-v3 CPU; the course runner stops it with "CPU ISA level is lower than required" | |
+
+Use a local 1.8.0 run for the rubric's smell reports, because it's the only one with architecture
+smells. CI is there so reviewers see smells on every merge request. The job downloads the Zenodo
+package once, checks it against `DPY_SHA256` in `.gitlab-ci.yml` and caches the binary (cache key
+`dpy-0.0.7`). If the course runner later supports x86-64-v3, CI can move to 1.8.0: update the URL,
+checksum, the unpack step and the cache key together.
 
 ## Test-driven development
 
