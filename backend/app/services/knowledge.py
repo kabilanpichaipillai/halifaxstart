@@ -55,9 +55,13 @@ class KnowledgeItem:
     text: str
 
 
+# Words this short keep their final "s" (bus, gas): they are rarely plurals.
+_SHORT_WORD_LENGTH = 3
+
+
 def _stem(word: str) -> str:
     """Crude plural folding (banks -> bank) so singular and plural questions match."""
-    if len(word) > 3 and word.endswith("s") and not word.endswith("ss"):
+    if len(word) > _SHORT_WORD_LENGTH and word.endswith("s") and not word.endswith("ss"):
         return word[:-1]
     return word
 

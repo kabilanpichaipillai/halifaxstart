@@ -166,7 +166,7 @@ async def exchange_code(code: str, flow: GoogleFlow) -> GoogleIdentity:
             )
     except httpx.HTTPError:
         raise GoogleSignInError from None
-    if response.status_code != 200:
+    if response.status_code != httpx.codes.OK:
         raise GoogleSignInError
     id_token = response.json().get("id_token")
     if not isinstance(id_token, str):

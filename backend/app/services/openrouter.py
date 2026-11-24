@@ -18,6 +18,7 @@ logger = logging.getLogger(__name__)
 # against this cap too: with 300, nemotron-3.5-super-vl:free spent it all thinking and sent an
 # empty answer (#47). The cap still stops a rambling reply from using up the timeout.
 MAX_REPLY_TOKENS = 1500
+MS_PER_SECOND = 1000
 # One retry on a 5xx: the provider behind OpenRouter often recovers on the next request.
 ATTEMPTS = 2
 
@@ -63,7 +64,7 @@ class OpenRouterClient:
         async with httpx.AsyncClient(timeout=self._timeout, transport=self._transport) as http:
             for attempt in range(1, ATTEMPTS + 1):
                 response = await self._post(http, body, headers)
-                if response.status_code < 500 or attempt == ATTEMPTS:
+                if response.status_code < httpx.codes.INTERNAL_SERVER_ERROR or attempt == ATTEMPTS:
                     break
         return _content(response)
 
@@ -85,9 +86,9 @@ class OpenRouterClient:
 
 
 def _content(response: httpx.Response) -> str:
-    if response.status_code == 429:
+    if response.status_code == httpx.codes.TOO_MANY_REQUESTS:
         raise ModelUnavailable("rate_limited")
-    if response.status_code != 200:
+    if response.status_code != httpx.codes.OK:
         raise ModelUnavailable(f"http_{response.status_code}")
     try:
         content = response.json()["choices"][0]["message"]["content"]
@@ -100,4 +101,4 @@ def _content(response: httpx.Response) -> str:
 
 
 def _ms_since(started: float) -> float:
-    return (time.monotonic() - started) * 1000
+    return (time.monotonic() - started) * MS_PER_SECOND
