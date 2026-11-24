@@ -36,6 +36,10 @@ class OrganisationInvite(Base):
     expires_at: Mapped[datetime] = mapped_column(DateTime)
     accepted_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
 
+    def is_usable(self, now: datetime) -> bool:
+        """An invite link works once (until accepted), and only before it expires."""
+        return self.accepted_at is None and self.expires_at > now
+
 
 class OrganisationMember(Base):
     """#114: the organisation a student joined through an invite (drives the "Org" badge).

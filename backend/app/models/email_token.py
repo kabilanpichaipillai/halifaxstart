@@ -16,3 +16,7 @@ class EmailToken(Base):
     expires_at: Mapped[datetime] = mapped_column(DateTime)
     used_at: Mapped[datetime | None] = mapped_column(DateTime)
     created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
+
+    def is_usable(self, now: datetime) -> bool:
+        """A link works once, and only before it expires (verification #6, reset #9)."""
+        return self.used_at is None and self.expires_at > now
