@@ -9,7 +9,7 @@ changing the answerers.
 
 import re
 from dataclasses import dataclass
-from datetime import date
+from datetime import date, timedelta
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -18,6 +18,19 @@ from app.models import Place, Task, User
 from app.schemas.assistant import SourceRef
 from app.services.checklist import OnboardingIncomplete, load_student_checklist
 from app.services.checklist_rules import due_date
+from app.services.onboarding import today_in_halifax
+
+# Opening hours are stored per day as mon ... sun (Place.operating_hours, edited in A2).
+_DAYS = (
+    ("mon", "Monday"),
+    ("tue", "Tuesday"),
+    ("wed", "Wednesday"),
+    ("thu", "Thursday"),
+    ("fri", "Friday"),
+    ("sat", "Saturday"),
+    ("sun", "Sunday"),
+)
+CLOSURE_WINDOW_DAYS = 60
 
 # A title word counts this much more than a word in the body, so "bus pass" finds the bus pass
 # task before tasks that only mention buses.
@@ -89,17 +102,49 @@ def _task_text(task: Task, arrival: date) -> str:
     return " ".join(part for part in parts if part)
 
 
-def _place_text(place: Place) -> str:
+def _hours_text(hours: dict[str, list[dict[str, str]]]) -> str:
+    """Each day as e.g. "Monday 08:30–16:00" or "Sunday closed". [] means closed that day; a day
+    that isn't in the data is left out, because unknown is not the same as closed."""
+    days = []
+    for key, name in _DAYS:
+        if key not in hours:
+            continue
+        periods = " and ".join(f"{p['opens']}–{p['closes']}" for p in hours[key])
+        days.append(f"{name} {periods or 'closed'}")
+    return "; ".join(days)
+
+
+def _upcoming_closures(closures: list[dict[str, str]], today: date) -> list[str]:
+    """Closures from today to CLOSURE_WINDOW_DAYS ahead, soonest first: enough to answer "is it
+    open on ...?" without filling the prompt with a whole year of holidays."""
+    last = today + timedelta(days=CLOSURE_WINDOW_DAYS)
+    upcoming = sorted(
+        (day, closure["name"])
+        for closure in closures
+        if today <= (day := date.fromisoformat(str(closure["date"]))) <= last
+    )
+    return [f"{name} ({day:%B} {day.day}, {day.year})" for day, name in upcoming]
+
+
+def _place_text(place: Place, today: date) -> str:
     parts = [f"Address: {place.address}." if place.address else ""]
     if place.phone:
         parts.append(f"Phone: {place.phone}.")
+    if place.operating_hours and (hours := _hours_text(place.operating_hours)):
+        parts.append(f"Hours: {hours}.")
+    if closed := _upcoming_closures(place.holiday_closures or [], today):
+        parts.append(f"Closed on: {', '.join(closed)}.")
     if place.typical_wait_minutes:
         parts.append(f"Typical wait: {place.typical_wait_minutes} minutes.")
     return " ".join(part for part in parts if part)
 
 
-async def load_knowledge(db: AsyncSession, user: User) -> list[KnowledgeItem]:
-    """The student's visible library tasks, then the active places those tasks point to."""
+async def load_knowledge(
+    db: AsyncSession, user: User, today: date | None = None
+) -> list[KnowledgeItem]:
+    """The student's visible library tasks, then the active places those tasks point to.
+    `today` (Halifax time by default) decides which holiday closures are upcoming."""
+    today = today or today_in_halifax()
     try:
         checklist = await load_student_checklist(db, user)
     except OnboardingIncomplete:
@@ -115,7 +160,7 @@ async def load_knowledge(db: AsyncSession, user: User) -> list[KnowledgeItem]:
             select(Place).where(Place.id.in_(place_ids), Place.is_active).order_by(Place.id)
         )
         items += [
-            KnowledgeItem(SourceRef(type="place", id=p.id, label=p.name), _place_text(p))
+            KnowledgeItem(SourceRef(type="place", id=p.id, label=p.name), _place_text(p, today))
             for p in places
         ]
     return items

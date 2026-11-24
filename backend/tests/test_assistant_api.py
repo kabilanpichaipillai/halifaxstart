@@ -210,27 +210,26 @@ async def test_a_starter_answer_cites_the_task_by_its_real_id(
 ) -> None:
     answer = (await ask(student, SIN_QUESTION)).json()["answer"]
 
-    assert answer["sources"] == [task_source(await task(db, "sin"))]
+    assert answer["sources"][0] == task_source(await task(db, "sin"))
 
 
-async def test_a_place_is_cited_only_when_it_exists(student: AsyncClient, db: AsyncSession) -> None:
-    place = Place(
-        slug="service-canada-halifax",
-        name="Service Canada Centre",
-        type="government",
-        address="1 Test Street, Halifax, NS",
-        operating_hours={},
-        holiday_closures=[],
-    )
-    db.add(place)
+def task_sources(answer: dict) -> list[dict]:
+    """The task chips only: the seeded Service Canada place is cited for every student."""
+    return [source for source in answer["sources"] if source["type"] == "task"]
+
+
+@pytest.mark.parametrize("active", [True, False], ids=["active", "deactivated"])
+async def test_a_place_is_cited_only_while_it_is_active(
+    student: AsyncClient, db: AsyncSession, active: bool
+) -> None:
+    place = await db.scalar(select(Place).where(Place.slug == "service-canada-halifax"))
+    place.is_active = active
     await db.commit()
 
     answer = (await ask(student, SIN_QUESTION)).json()["answer"]
 
-    assert answer["sources"] == [
-        task_source(await task(db, "sin")),
-        {"type": "place", "id": place.id, "label": "Service Canada Centre"},
-    ]
+    place_chip = {"type": "place", "id": place.id, "label": place.name}
+    assert (place_chip in answer["sources"]) is active
 
 
 async def test_only_tasks_on_the_students_checklist_are_cited(
@@ -249,7 +248,7 @@ async def test_international_only_tasks_are_not_cited_for_a_domestic_student(
 
     answer = (await ask(signed_in, SIN_QUESTION)).json()["answer"]
 
-    assert answer["sources"] == []
+    assert task_sources(answer) == []
 
 
 async def test_before_onboarding_answers_come_without_task_sources(
@@ -258,7 +257,7 @@ async def test_before_onboarding_answers_come_without_task_sources(
     response = await ask(signed_in, SIN_QUESTION)
 
     assert response.status_code == 201
-    assert response.json()["answer"]["sources"] == []
+    assert task_sources(response.json()["answer"]) == []
 
 
 async def test_other_questions_get_the_fallback_without_sources(student: AsyncClient) -> None:
