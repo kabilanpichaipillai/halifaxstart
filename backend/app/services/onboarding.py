@@ -82,24 +82,47 @@ async def _check_answers(
 ) -> dict[str, object]:
     """Validates the fields that were sent and returns them, cleaned, ready to store."""
     values = answers.model_dump(include=answers.model_fields_set)
+    _require_answered(values)
+    if "school_id" in values:
+        await _check_school(db, values["school_id"])
+    if "program" in values:
+        values["program"] = _clean_program(values["program"])
+    if "arrival_date" in values:
+        _check_arrival(values["arrival_date"], today)
+    if "home_country" in values:
+        values["home_country"] = _country_code(values["home_country"])
+    return values
+
+
+def _require_answered(values: dict[str, object]) -> None:
+    """Once a question is sent it needs an answer; only the program may be cleared."""
     for field, value in values.items():
         if value is None and field != "program":
             raise InvalidAnswer(f"{field} is required")
 
-    if "school_id" in values:
-        school = await db.get(School, values["school_id"])
-        if school is None or not school.is_active:
-            raise InvalidAnswer("Unknown school")
-    if "program" in values:
-        # Skip and a blank answer both clear the program.
-        values["program"] = (values["program"] or "").strip() or None
-    if "arrival_date" in values and not is_arrival_in_range(values["arrival_date"], today):
+
+async def _check_school(db: AsyncSession, school_id: int) -> None:
+    school = await db.get(School, school_id)
+    if school is None or not school.is_active:
+        raise InvalidAnswer("Unknown school")
+
+
+def _clean_program(program: str | None) -> str | None:
+    """Skip and a blank answer both clear the program."""
+    return (program or "").strip() or None
+
+
+def _check_arrival(arrival: date, today: date) -> None:
+    if not is_arrival_in_range(arrival, today):
         raise InvalidAnswer("Arrival date must be within a year of today")
-    if "home_country" in values:
-        values["home_country"] = values["home_country"].upper()
-        if values["home_country"] not in COUNTRY_CODES:
-            raise InvalidAnswer("Unknown country")
-    return values
+
+
+def _country_code(country: str) -> str:
+    """ISO alpha-2, upper case, from the list the web app offers."""
+    code = country.upper()
+    if code not in COUNTRY_CODES:
+        raise InvalidAnswer("Unknown country")
+    return code
 
 
 async def save_answers(

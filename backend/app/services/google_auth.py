@@ -174,6 +174,11 @@ async def exchange_code(code: str, flow: GoogleFlow) -> GoogleIdentity:
     return read_id_token(id_token, flow.nonce)
 
 
+def _is_filled(claim: object) -> bool:
+    """Google's sub and email claims must be non-empty strings."""
+    return isinstance(claim, str) and bool(claim)
+
+
 def read_id_token(id_token: str, nonce: str) -> GoogleIdentity:
     """Check the ID token's audience, issuer, expiry and nonce.
 
@@ -197,7 +202,7 @@ def read_id_token(id_token: str, nonce: str) -> GoogleIdentity:
     if not secrets.compare_digest(str(claims.get("nonce", "")), nonce):
         raise GoogleSignInError
     sub, email = claims.get("sub"), claims.get("email")
-    if not isinstance(sub, str) or not isinstance(email, str) or not sub or not email:
+    if not (_is_filled(sub) and _is_filled(email)):
         raise GoogleSignInError
     return GoogleIdentity(
         sub=sub,

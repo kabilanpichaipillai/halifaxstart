@@ -366,13 +366,7 @@ async def google_callback(
     """Where Google sends the student back. Signs them in with the same cookies as email log in."""
     flow = google_service.decode_flow(flow_cookie)
     try:
-        # The state must match the cookie set by /start in this browser (stops login CSRF).
-        if flow is None or not state or not secrets.compare_digest(state, flow.state):
-            raise google_service.GoogleSignInError
-        if error == "access_denied":
-            raise google_service.GoogleCancelledError
-        if error or not code:
-            raise google_service.GoogleSignInError
+        _check_google_callback(flow, state, error, code)
         identity = await google_service.exchange_code(code, flow)
         user, created, token = await google_service.sign_in_with_google(db, identity)
     except google_service.GoogleSignInError as exc:
@@ -384,13 +378,29 @@ async def google_callback(
     if token is not None:
         background_tasks.add_task(send_verification_email, sender, user.email, token)
     session = await session_service.start_session(db, user, flow.remember_me)
-    # Until the activation link is opened the student waits on "Check your email"; after that a
-    # new account starts onboarding and everyone else lands on the checklist.
-    if not user.is_verified:
-        target = "/check-email"
-    else:
-        target = "/onboarding" if created else "/checklist"
-    response = RedirectResponse(target, status.HTTP_302_FOUND)
+    response = RedirectResponse(_landing_page(user, created), status.HTTP_302_FOUND)
     set_session_cookies(response, session)
     _clear_google_flow_cookie(response)
     return response
+
+
+def _check_google_callback(
+    flow: google_service.GoogleFlow | None, state: str | None, error: str | None, code: str | None
+) -> None:
+    """Raise unless Google came back to this browser's sign-in with a code."""
+    # The state must match the cookie set by /start in this browser (stops login CSRF).
+    if flow is None or not state or not secrets.compare_digest(state, flow.state):
+        raise google_service.GoogleSignInError
+    if error == "access_denied":
+        raise google_service.GoogleCancelledError
+    if error or not code:
+        raise google_service.GoogleSignInError
+
+
+def _landing_page(user: User, created: bool) -> str:
+    """Where a student signed in with Google lands."""
+    # Until the activation link is opened the student waits on "Check your email"; after that a
+    # new account starts onboarding and everyone else lands on the checklist.
+    if not user.is_verified:
+        return "/check-email"
+    return "/onboarding" if created else "/checklist"
