@@ -170,24 +170,11 @@ checksum, the unpack step and the cache key together.
 
 ### Design smell report (#176)
 
-[docs/smells/design-smells.csv](docs/smells/design-smells.csv) lists every design smell DPy 1.8.0
-reports for `backend/app`, each with a status and a justification for not refactoring it.
-
-| | Design smells (DPy 1.8.0, local) |
-|---|---|
-| Before #176 | 65 |
-| After #176 | 65: 1 fixed, and DPy's feature-envy check moved 3 instances rather than removing them |
-
-- **Fixed (1):** Deficient encapsulation. Admin sign-in used `auth.py`'s private cookie helper;
-  the helpers now live in `app/api/session_cookies.py` as public functions (`460ea5a`).
-- **Refactored, still reported (5):** the "not used and not expired" rule for email links and
-  invites now lives on the models (`EmailToken.is_usable`, `OrganisationInvite.is_usable`,
-  `1477465`), removing duplicated logic. DPy still flags the services because they query the
-  database and hash tokens, which is their job.
-- **Justified (60):** framework inheritance (SQLAlchemy models, Pydantic schemas, exception
-  families: 30), modules of independent route functions or Pydantic validators that DPy reads as
-  low-cohesion classes (8), `Settings` as the single environment-variable config (1), data-only
-  schemas (1), and feature envy that is our layering (route handlers → services → models: 20).
+DPy 1.8.0 reports 65 design smells in `backend/app`: 1 fixed, 5 refactored but still reported, 60
+justified. [docs/smells/design-smells.md](docs/smells/design-smells.md) explains what was fixed,
+what was refactored and why the rest is kept, with code examples.
+[docs/smells/design-smells.csv](docs/smells/design-smells.csv) lists every instance with its
+status and justification.
 
 ## Test-driven development
 
