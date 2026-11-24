@@ -43,16 +43,25 @@ class Smell:
     description: str
 
 
+# Field names, newest DPy first: 1.8.0 (local) writes Method/Class/Description, 0.0.7 (CI, see
+# .gitlab-ci.yml) writes Function/Method, Class/Module and Details.
+_NAME_FIELDS = ("Method", "Function/Method", "Class", "Class/Module", "Module", "Package")
+_DESCRIPTION_FIELDS = ("Description", "Details")
+
+
+def _first(row: dict[str, str], fields: tuple[str, ...]) -> str:
+    return next((row[field] for field in fields if row.get(field)), "")
+
+
 def _smell(category: str, row: dict[str, str]) -> Smell:
-    name = row.get("Method") or row.get("Class") or row.get("Module") or row.get("Package", "")
     return Smell(
         category=category,
         smell=row.get("Smell", "Unknown smell"),
         file=row.get("File", ""),
         package=row.get("Package", ""),
-        name=name,
+        name=_first(row, _NAME_FIELDS),
         line=row.get("Line no", ""),
-        description=row.get("Description", ""),
+        description=_first(row, _DESCRIPTION_FIELDS),
     )
 
 
