@@ -125,6 +125,50 @@ def test_a_code_quality_issue_names_the_smell_and_where_it_is(tmp_path: Path) ->
     assert issue["severity"] == "minor"
 
 
+# DPy 0.0.7 (the build CI runs, because 1.8.0 needs an x86-64-v3 CPU) names three fields
+# differently and has no architecture smells.
+OLD_COMPLEX = {
+    "Package": "app.services",
+    "Module": "auth",
+    "Class": "",
+    "Smell": "Complex method",
+    "Function/Method": "sign_in",
+    "Line no": "412",
+    "File": f"{ROOT}/backend/app/services/auth.py",
+    "Details": "Cyclomatic complexity of 9.",
+}
+OLD_DESIGN = {
+    "Package": "app.api",
+    "Module": "deps",
+    "Smell": "Multifaceted abstraction",
+    "Class/Module": "deps",
+    "Line no": "1",
+    "File": f"{ROOT}/backend/app/api/deps.py",
+    "Details": "Class 'deps' has a high LCOM value of 1.",
+}
+
+
+@pytest.mark.parametrize(
+    ("row", "description"),
+    [
+        (COMPLEX, "Complex method in sign_in: Cyclomatic complexity of 9."),
+        (OLD_COMPLEX, "Complex method in sign_in: Cyclomatic complexity of 9."),
+        (DESIGN, "Multifaceted abstraction in deps: Class 'deps' has a high LCOM value of 1."),
+        (OLD_DESIGN, "Multifaceted abstraction in deps: Class 'deps' has a high LCOM value of 1."),
+    ],
+    ids=["1.8.0-implementation", "0.0.7-implementation", "1.8.0-design", "0.0.7-design"],
+)
+def test_both_dpy_versions_describe_a_smell_the_same_way(
+    tmp_path: Path, row: dict, description: str
+) -> None:
+    kind = "implementation" if "Complex" in row["Smell"] else "design"
+    out = write_reports(tmp_path, **{kind: [row]})
+
+    (issue,) = code_quality(load_smells(out), ROOT)
+
+    assert issue["description"] == description
+
+
 def test_an_architecture_smell_points_at_its_package(tmp_path: Path) -> None:
     # Architecture smells name a package, not a file.
     (issue,) = code_quality(load_smells(write_reports(tmp_path, arch=[ARCH])), ROOT)
