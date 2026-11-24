@@ -2,12 +2,8 @@
 
 from fastapi import APIRouter, HTTPException, Request, Response, status
 
-from app.api.v1.auth import (
-    INVALID_CREDENTIALS,
-    TOO_MANY_ATTEMPTS,
-    DbSession,
-    _set_session_cookies,
-)
+from app.api.session_cookies import set_session_cookies
+from app.api.v1.auth import INVALID_CREDENTIALS, TOO_MANY_ATTEMPTS, DbSession
 from app.schemas.auth import LoginRequest, SessionResponse
 from app.services import sessions as session_service
 
@@ -43,4 +39,4 @@ async def admin_login(
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, detail=INVALID_CREDENTIALS)
 
     session = await session_service.start_session(db, user, body.remember_me)
-    return _set_session_cookies(response, session)
+    return set_session_cookies(response, session)

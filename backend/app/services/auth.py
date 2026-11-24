@@ -128,7 +128,7 @@ async def verify_email(db: AsyncSession, token: str) -> User:
         .with_for_update()
     )
     now = utcnow()
-    if record is None or record.used_at is not None or record.expires_at <= now:
+    if record is None or not record.is_usable(now):
         raise InvalidVerificationTokenError
 
     user = await db.get(User, record.user_id)

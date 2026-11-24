@@ -168,6 +168,14 @@ package once, checks it against `DPY_SHA256` in `.gitlab-ci.yml` and caches the 
 `dpy-0.0.7`). If the course runner later supports x86-64-v3, CI can move to 1.8.0: update the URL,
 checksum, the unpack step and the cache key together.
 
+### Design smell report (#176)
+
+DPy 1.8.0 reports 65 design smells in `backend/app`: 1 fixed, 5 refactored but still reported, 60
+justified. [docs/smells/design-smells.md](docs/smells/design-smells.md) explains what was fixed,
+what was refactored and why the rest is kept, with code examples.
+[docs/smells/design-smells.csv](docs/smells/design-smells.csv) lists every instance with its
+status and justification.
+
 ## Test-driven development
 
 New behaviour is written test-first: the failing test is committed on its own (`test(#NN): ...`),
