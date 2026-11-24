@@ -49,14 +49,18 @@ backend-smells:
   stage: lint
   allow_failure: true
   variables:
-    # Designite's download URL has no version in it, so the checksum pins DPy 1.8.0. A newer build
-    # stops the job (yellow, not red) until someone checks it and updates DPY_SHA256.
-    DPY_URL: https://www.designite-tools.com/assets/DPy-linux.zip
-    DPY_SHA256: 319a2a633d6b77b243508e1d24ed1bdbec73e7d8462ec1825618069707e9724c
+    # DPy 0.0.7, not the newer 1.8.0 from designite-tools.com: 1.8.0's Linux build needs an
+    # x86-64-v3 CPU and the course runner stops it with "CPU ISA level is lower than required".
+    # 0.0.7 runs on any x86-64 CPU but has no architecture smells and names some report fields
+    # differently (scripts/dpy_report.py reads both). Zenodo record, CC BY 4.0; the package is a
+    # replication bundle, so the Linux build is a zip inside the zip.
+    DPY_URL: https://zenodo.org/api/records/14283946/files/rep_package_DPy.zip/content
+    DPY_SHA256: e15173ecca7339eec9fb82ef10034ccb68da001c8974c37b233eca82faae021d
+    DPY_LINUX_ZIP: DPy/DPy-ubuntu-v0.0.7.zip
     # DPy bundles GitPython, which otherwise refuses to start without a git binary in the image.
     GIT_PYTHON_REFRESH: quiet
   cache:
-    key: dpy-1.8.0
+    key: dpy-0.0.7
     paths:
       - backend/.dpy/
   # The report script needs only the standard library, so skip the pip install from .backend.
@@ -66,8 +70,9 @@ backend-smells:
     - |
       if [ ! -x .dpy/DPy ]; then
         python -c "import sys, urllib.request; urllib.request.urlretrieve(sys.argv[1], 'dpy.zip')" "$DPY_URL"
-        echo "$DPY_SHA256  dpy.zip" | sha256sum -c - || { echo "DPy-linux.zip is not the pinned 1.8.0 build: check it, then update DPY_SHA256"; exit 1; }
-        python -m zipfile -e dpy.zip .dpy && chmod +x .dpy/DPy && rm dpy.zip
+        echo "$DPY_SHA256  dpy.zip" | sha256sum -c - || { echo "the DPy package is not the pinned 0.0.7 one: check it, then update DPY_SHA256"; exit 1; }
+        python -c "import io, sys, zipfile; inner = zipfile.ZipFile(io.BytesIO(zipfile.ZipFile('dpy.zip').read(sys.argv[1]))); inner.extract('DPy', '.dpy')" "$DPY_LINUX_ZIP"
+        chmod +x .dpy/DPy && rm dpy.zip
       fi
     # DPy prints long tables; keep them out of the job log unless it fails.
     - .dpy/DPy analyze -i app -o dpy-out > dpy.log 2>&1 || { tail -n 30 dpy.log; exit 1; }
