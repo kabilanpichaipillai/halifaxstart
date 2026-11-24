@@ -22,7 +22,7 @@ async def get_usable_invite(
         # Two people opening the same link at once: only one of them gets to use it.
         query = query.with_for_update()
     invite = await db.scalar(query)
-    if invite is None or invite.accepted_at is not None or invite.expires_at <= utcnow():
+    if invite is None or not invite.is_usable(utcnow()):
         raise InvalidInviteError
     return invite
 

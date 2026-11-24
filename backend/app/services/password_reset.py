@@ -68,7 +68,7 @@ async def _usable_token(db: AsyncSession, token: str, *, lock: bool) -> EmailTok
         EmailToken.token_hash == hash_token(token), EmailToken.purpose == RESET_PURPOSE
     )
     record = await db.scalar(query.with_for_update() if lock else query)
-    if record is None or record.used_at is not None or record.expires_at <= utcnow():
+    if record is None or not record.is_usable(utcnow()):
         raise InvalidResetTokenError
     return record
 
