@@ -40,6 +40,51 @@ backend-test:
       junit: backend/junit.xml
     expire_in: 1 week
 
+# #175: DPy (Designite for Python) code smell report for backend/app. Report-only, like the Code
+# Quality jobs: smells never fail it and allow_failure means even a broken run can't block a merge.
+# The summary is in the job log, the smells in the merge request's Code Quality widget, and the
+# full DPy reports in the job artifacts.
+backend-smells:
+  extends: .backend
+  stage: lint
+  allow_failure: true
+  variables:
+    # DPy 0.0.7, not the newer 1.8.0 from designite-tools.com: 1.8.0's Linux build needs an
+    # x86-64-v3 CPU and the course runner stops it with "CPU ISA level is lower than required".
+    # 0.0.7 runs on any x86-64 CPU but has no architecture smells and names some report fields
+    # differently (scripts/dpy_report.py reads both). Zenodo record, CC BY 4.0; the package is a
+    # replication bundle, so the Linux build is a zip inside the zip.
+    DPY_URL: https://zenodo.org/api/records/14283946/files/rep_package_DPy.zip/content
+    DPY_SHA256: e15173ecca7339eec9fb82ef10034ccb68da001c8974c37b233eca82faae021d
+    DPY_LINUX_ZIP: DPy/DPy-ubuntu-v0.0.7.zip
+    # DPy bundles GitPython, which otherwise refuses to start without a git binary in the image.
+    GIT_PYTHON_REFRESH: quiet
+  cache:
+    key: dpy-0.0.7
+    paths:
+      - backend/.dpy/
+  # The report script needs only the standard library, so skip the pip install from .backend.
+  before_script:
+    - cd backend
+  script:
+    - |
+      if [ ! -x .dpy/DPy ]; then
+        python -c "import sys, urllib.request; urllib.request.urlretrieve(sys.argv[1], 'dpy.zip')" "$DPY_URL"
+        echo "$DPY_SHA256  dpy.zip" | sha256sum -c - || { echo "the DPy package is not the pinned 0.0.7 one: check it, then update DPY_SHA256"; exit 1; }
+        python -c "import io, sys, zipfile; inner = zipfile.ZipFile(io.BytesIO(zipfile.ZipFile('dpy.zip').read(sys.argv[1]))); inner.extract('DPy', '.dpy')" "$DPY_LINUX_ZIP"
+        chmod +x .dpy/DPy && rm dpy.zip
+      fi
+    # DPy prints long tables; keep them out of the job log unless it fails.
+    - .dpy/DPy analyze -i app -o dpy-out > dpy.log 2>&1 || { tail -n 30 dpy.log; exit 1; }
+    - python scripts/dpy_report.py dpy-out --codequality gl-dpy-code-quality.json
+  artifacts:
+    when: always
+    paths:
+      - backend/dpy-out/
+    reports:
+      codequality: backend/gl-dpy-code-quality.json
+    expire_in: 1 week
+
 # ---------- frontend (React + Vite, frontend/) ----------
 
 .frontend:

@@ -318,8 +318,9 @@ PRD, Q14):
   - `keyword` (default): the four starter questions get fixed answers; any other question quotes
     the best-matching checklist task and cites the close matches. No match gives the "I don't have
     verified information" fallback.
-  - `openrouter`: a free [OpenRouter](https://openrouter.ai) model (`ASSISTANT_MODEL`, an id
-    ending in `:free`) writes a short answer from only the matching checklist items. Ids it
+  - `openrouter`: the four starter questions keep their fixed answers; for any other question a
+    free [OpenRouter](https://openrouter.ai) model (`ASSISTANT_MODEL`, an id ending in `:free`)
+    writes a short answer from only the matching checklist items. Ids it
     invents are dropped, links are removed, and immigration, tax or legal advice gets a fixed
     redirect. If the model is rate limited, down, slower than 20 s or replies with something
     unusable, the API answers `503` ("try again in a moment"), nothing is saved, and the page

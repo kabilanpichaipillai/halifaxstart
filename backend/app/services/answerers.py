@@ -159,5 +159,7 @@ def build_answerer(settings: Settings) -> Answerer:
             model=settings.assistant_model.strip(),
             timeout_seconds=settings.assistant_timeout_seconds,
         )
-        return ModelAnswerer(client)
+        # Starter questions keep their fixed answers: the model only sees checklist text, which
+        # may not cover them (e.g. Service Canada is a place, not a task), and it saves quota.
+        return CannedAnswerer(otherwise=ModelAnswerer(client))
     return keyword

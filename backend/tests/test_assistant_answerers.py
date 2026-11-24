@@ -2,7 +2,7 @@
 content. When the model can't give a usable answer the student gets a 503 and can Retry."""
 
 import json
-from datetime import timedelta
+from datetime import date, timedelta
 
 import pytest
 from httpx import AsyncClient
@@ -21,7 +21,13 @@ from app.services.answerers import (
     ModelAnswerer,
     build_answerer,
 )
-from app.services.assistant import FALLBACK_ANSWER, Answer, AssistantUnavailable, CannedAnswerer
+from app.services.assistant import (
+    FALLBACK_ANSWER,
+    Answer,
+    AssistantUnavailable,
+    CannedAnswerer,
+    canned_answer_for,
+)
 from app.services.knowledge import load_knowledge
 from app.services.llm import ModelUnavailable
 from app.services.onboarding import today_in_halifax
@@ -134,6 +140,71 @@ async def test_active_places_of_visible_tasks_are_included(db: AsyncSession, use
     places = [i.source for i in await load_knowledge(db, user) if i.source.type == "place"]
 
     assert places == [SourceRef(type="place", id=open_place.id, label="Service Canada Centre")]
+
+
+# --- what the assistant knows about an office (hours, closures) ---
+
+TODAY = date(2026, 11, 23)
+WEEKDAY = [{"opens": "08:30", "closes": "16:00"}]
+WEEK = {day: WEEKDAY for day in ("mon", "tue", "wed", "thu", "fri")} | {"sat": [], "sun": []}
+
+
+async def office_text(db: AsyncSession, user: User, **place: object) -> str:
+    """The knowledge text of a Service Canada office linked to the student's SIN task."""
+    office = Place(slug="sc", name="Service Canada Centre", type="government", **place)
+    db.add(office)
+    await db.flush()
+    (await task(db, "sin")).place_id = office.id
+    await db.commit()
+    (text,) = [
+        i.text
+        for i in await load_knowledge(db, user, today=TODAY)
+        if i.source == SourceRef(type="place", id=office.id, label="Service Canada Centre")
+    ]
+    return text
+
+
+async def test_an_office_lists_its_hours_for_every_day(db: AsyncSession, user: User) -> None:
+    text = await office_text(db, user, operating_hours=WEEK)
+
+    assert (
+        "Hours: Monday 08:30–16:00; Tuesday 08:30–16:00; Wednesday 08:30–16:00; "
+        "Thursday 08:30–16:00; Friday 08:30–16:00; Saturday closed; Sunday closed."
+    ) in text
+
+
+async def test_a_day_with_a_lunch_break_lists_both_periods(db: AsyncSession, user: User) -> None:
+    split = [{"opens": "08:30", "closes": "12:00"}, {"opens": "13:00", "closes": "16:00"}]
+
+    text = await office_text(db, user, operating_hours={"mon": split})
+
+    assert "Hours: Monday 08:30–12:00 and 13:00–16:00." in text
+
+
+async def test_an_office_without_hours_says_nothing_about_hours(
+    db: AsyncSession, user: User
+) -> None:
+    # No hours is unknown, not closed, so the model mustn't be told it is closed.
+    text = await office_text(db, user, address="1 Test Street", operating_hours={})
+
+    assert "Hours" not in text
+    assert "closed" not in text
+
+
+@pytest.mark.parametrize(
+    ("days_away", "listed"),
+    [(-1, False), (0, True), (60, True), (61, False)],
+    ids=["yesterday", "today", "last-day-in-window", "too-far-ahead"],
+)
+async def test_only_closures_in_the_next_60_days_are_listed(
+    db: AsyncSession, user: User, days_away: int, listed: bool
+) -> None:
+    day = TODAY + timedelta(days=days_away)
+    closures = [{"date": day.isoformat(), "name": "Test Holiday"}]
+
+    text = await office_text(db, user, operating_hours=WEEK, holiday_closures=closures)
+
+    assert (f"Closed on: Test Holiday ({day:%B} {day.day}, {day.year})." in text) is listed
 
 
 async def test_before_onboarding_there_is_no_knowledge(
@@ -265,10 +336,38 @@ def settings(provider: str, **openrouter: str) -> Settings:
     return Settings(_env_file=None, llm_provider=provider, **openrouter)
 
 
-def test_openrouter_provider_uses_the_model() -> None:
-    configured = settings("openrouter", openrouter_api_key="sk-or-x", assistant_model="m:free")
+STARTER_QUESTION = "Where is the nearest Service Canada?"
 
-    assert isinstance(build_answerer(configured), ModelAnswerer)
+
+@pytest.fixture
+def openrouter_model(monkeypatch: pytest.MonkeyPatch) -> FakeModel:
+    """The model build_answerer gets for a configured OpenRouter provider (no network)."""
+    model = FakeModel({"kind": "no_info", "answer": "", "sources": []})
+    monkeypatch.setattr("app.services.answerers.OpenRouterClient", lambda **_: model)
+    return model
+
+
+def openrouter_settings() -> Settings:
+    return settings("openrouter", openrouter_api_key="sk-or-x", assistant_model="m:free")
+
+
+async def test_openrouter_sends_other_questions_to_the_model(
+    db: AsyncSession, user: User, openrouter_model: FakeModel
+) -> None:
+    await build_answerer(openrouter_settings()).answer(db, user, BUS_QUESTION)
+
+    assert len(openrouter_model.prompts) == 1
+
+
+async def test_openrouter_keeps_the_fixed_starter_answers(
+    db: AsyncSession, user: User, openrouter_model: FakeModel
+) -> None:
+    # The model only sees checklist text, which doesn't mention Service Canada, so sending a
+    # starter question to it turned its fixed answer into "no verified information".
+    answer = await build_answerer(openrouter_settings()).answer(db, user, STARTER_QUESTION)
+
+    assert answer.text == canned_answer_for(STARTER_QUESTION).text
+    assert openrouter_model.prompts == []
 
 
 @pytest.mark.parametrize(
