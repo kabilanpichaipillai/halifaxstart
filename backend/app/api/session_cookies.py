@@ -5,6 +5,8 @@ as student sign-in instead of reaching into auth.py's private ones (#176, DPy "D
 encapsulation").
 """
 
+from datetime import timedelta
+
 from fastapi import Response
 
 from app.api.deps import ACCESS_COOKIE, REFRESH_COOKIE
@@ -31,7 +33,7 @@ def set_session_cookies(
     settings = get_settings()
     access_token = create_access_token(session.user.id)
     if session.remember_me:
-        access_max_age = settings.access_token_minutes * 60
+        access_max_age = int(timedelta(minutes=settings.access_token_minutes).total_seconds())
         refresh_max_age = max(0, int((session.expires_at - utcnow()).total_seconds()))
     else:
         access_max_age = refresh_max_age = None

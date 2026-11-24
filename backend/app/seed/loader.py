@@ -1,4 +1,5 @@
 import json
+from collections.abc import Collection
 from datetime import date
 from pathlib import Path
 from typing import Any
@@ -164,17 +165,20 @@ def _check_task_rows(
     graph |= {row["slug"]: list(row.get("depends_on", [])) for row in rows}
     for row in rows:
         slug = row["slug"]
-        for prerequisite in row.get("depends_on", []):
-            if prerequisite not in graph:
-                raise SeedError(f"{slug} depends on unknown task {prerequisite}")
-        for code in row.get("schools", []):
-            if code not in schools:
-                raise SeedError(f"{slug} names unknown school {code}")
-        if row.get("place") and row["place"] not in places:
-            raise SeedError(f"{slug} names unknown place {row['place']}")
+        _require_known(slug, "depends on unknown task", row.get("depends_on", []), graph)
+        _require_known(slug, "names unknown school", row.get("schools", []), schools)
+        place = [row["place"]] if row.get("place") else []
+        _require_known(slug, "names unknown place", place, places)
     cycle = find_cycle(graph)
     if cycle:
         raise DependencyCycleError(cycle)
+
+
+def _require_known(slug: str, problem: str, names: list[str], known: Collection[str]) -> None:
+    """Every task, school or place a seed row names must exist."""
+    for name in names:
+        if name not in known:
+            raise SeedError(f"{slug} {problem} {name}")
 
 
 def _task_columns(row: dict[str, Any]) -> dict[str, Any]:

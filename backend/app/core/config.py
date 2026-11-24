@@ -85,7 +85,7 @@ class Settings(BaseSettings):
         return bool(key.strip() and self.assistant_model.strip())
 
     @model_validator(mode="after")
-    def _require_real_secret_outside_dev(self) -> "Settings":
+    def _require_real_secret(self) -> "Settings":
         if self.environment not in {"local", "test"} and self.secret_key == DEV_SECRET_KEY:
             raise ValueError("SECRET_KEY must be set outside local development")
         return self

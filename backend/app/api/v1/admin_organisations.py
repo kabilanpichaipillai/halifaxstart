@@ -5,10 +5,11 @@ import secrets
 from datetime import UTC, timedelta
 from typing import Annotated
 
-from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.api.background_email import Mailer
 from app.api.deps import AdminUser
 from app.core.clock import utcnow
 from app.core.db import get_db
@@ -21,17 +22,11 @@ from app.schemas.organisations import (
     OrganisationAdminOut,
     OrganisationIn,
 )
-from app.services.email import (
-    EmailSender,
-    get_email_sender,
-    invite_link,
-    send_organisation_invite_email,
-)
+from app.services.email import invite_link, send_organisation_invite_email
 
 router = APIRouter(prefix="/admin/organisations", tags=["admin"])
 
 Db = Annotated[AsyncSession, Depends(get_db)]
-Sender = Annotated[EmailSender, Depends(get_email_sender)]
 
 INVITE_DAYS = 7
 
@@ -137,8 +132,7 @@ async def create_invite(
     body: InviteIn,
     admin: AdminUser,
     db: Db,
-    background_tasks: BackgroundTasks,
-    sender: Sender,
+    mailer: Mailer,
 ) -> InviteOut:
     """A sign-up link tied to the organisation, valid for seven days.
 
@@ -157,9 +151,7 @@ async def create_invite(
         )
     )
     await db.commit()
-    background_tasks.add_task(
-        send_organisation_invite_email, sender, body.email, org.name, token, INVITE_DAYS
-    )
+    mailer.send(send_organisation_invite_email, body.email, org.name, token, INVITE_DAYS)
     return InviteOut(
         email=body.email,
         invite_url=invite_link(token),

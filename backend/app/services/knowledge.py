@@ -55,9 +55,13 @@ class KnowledgeItem:
     text: str
 
 
+# Words this short keep their final "s" (bus, gas): they are rarely plurals.
+_SHORT_WORD_LENGTH = 3
+
+
 def _stem(word: str) -> str:
     """Crude plural folding (banks -> bank) so singular and plural questions match."""
-    if len(word) > 3 and word.endswith("s") and not word.endswith("ss"):
+    if len(word) > _SHORT_WORD_LENGTH and word.endswith("s") and not word.endswith("ss"):
         return word[:-1]
     return word
 
@@ -126,16 +130,18 @@ def _upcoming_closures(closures: list[dict[str, str]], today: date) -> list[str]
     return [f"{name} ({day:%B} {day.day}, {day.year})" for day, name in upcoming]
 
 
+def _labelled(label: str, value: str | None) -> str:
+    """'Label: value.', or nothing when the place doesn't have that detail."""
+    return f"{label}: {value}." if value else ""
+
+
 def _place_text(place: Place, today: date) -> str:
-    parts = [f"Address: {place.address}." if place.address else ""]
-    if place.phone:
-        parts.append(f"Phone: {place.phone}.")
-    if place.operating_hours and (hours := _hours_text(place.operating_hours)):
-        parts.append(f"Hours: {hours}.")
-    if closed := _upcoming_closures(place.holiday_closures or [], today):
-        parts.append(f"Closed on: {', '.join(closed)}.")
-    if place.typical_wait_minutes:
-        parts.append(f"Typical wait: {place.typical_wait_minutes} minutes.")
+    wait = place.typical_wait_minutes
+    closures = _upcoming_closures(place.holiday_closures or [], today)
+    parts = [_labelled("Address", place.address), _labelled("Phone", place.phone)]
+    parts.append(_labelled("Hours", _hours_text(place.operating_hours or {})))
+    parts.append(_labelled("Closed on", ", ".join(closures)))
+    parts.append(_labelled("Typical wait", f"{wait} minutes" if wait else None))
     return " ".join(part for part in parts if part)
 
 

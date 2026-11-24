@@ -191,6 +191,12 @@ async def test_an_office_without_hours_says_nothing_about_hours(
     assert "closed" not in text
 
 
+async def test_an_office_lists_its_typical_wait(db: AsyncSession, user: User) -> None:
+    text = await office_text(db, user, typical_wait_minutes=30)
+
+    assert "Typical wait: 30 minutes." in text
+
+
 @pytest.mark.parametrize(
     ("days_away", "listed"),
     [(-1, False), (0, True), (60, True), (61, False)],
