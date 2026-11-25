@@ -245,6 +245,7 @@ erDiagram
     users ||--o| notification_settings : "chooses"
     users ||--o{ reminder_log : "emailed"
     tasks ||--o{ reminder_log : "reminded about"
+    student_task_states ||--o{ reminder_log : "personal task reminded about"
     schools ||--o{ organisations : "has"
     organisations ||--o{ organisation_invites : "invites"
     users ||--o{ task_feedback : "rates"
@@ -263,18 +264,24 @@ erDiagram
     schools {
         int id PK
     }
+    student_task_states {
+        int id PK
+    }
     notification_settings {
         int user_id PK, FK
         boolean deadline_reminders
         boolean next_step_emails
         boolean weekly_summary
         string unsubscribe_token UK
+        datetime updated_at
     }
     reminder_log {
         int id PK
         int user_id FK
-        int task_id FK
-        string kind "7, 3 or 1 day"
+        int task_id FK "library task, or null"
+        int personal_task_id FK "personal task, or null"
+        int days_before "7, 3 or 1"
+        date due_date
         datetime sent_at
     }
     organisations {

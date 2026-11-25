@@ -1,0 +1,9 @@
+$title
+Due $due
+
+$description
+
+Open task: $task_link
+
+You're getting this because deadline reminders are on.
+Manage notifications: $settings_link

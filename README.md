@@ -49,6 +49,21 @@ limited: when the model is busy, down or slow (20 s), Ask shows "try again" with
 Switching provider is a settings change (`LLM_PROVIDER`, see `backend/.env.example`). Details:
 `frontend/README.md`, "Ask (#57)".
 
+Deadline reminders (#60) are sent by the `scheduler` service every day at 08:00 Halifax time
+(`REMINDER_HOUR`); locally they land in Mailpit at <http://localhost:8025>. To see one without
+waiting:
+
+1. Sign up, open the activation link in Mailpit, and finish onboarding.
+2. On the checklist, add a personal task due 7 days from today (or pick a task whose due date is
+   3 days or 1 day away).
+3. Run `docker compose exec scheduler python -m app.jobs.reminders`: an email titled
+   "<Task> is due in 7 days" arrives, with an "Open task" button (plus one for any other task due
+   within 7 days). Running it again sends nothing.
+
+Reminders go out 7, 3 and 1 day before each unfinished task, never twice, and not for finished
+(done or applied) tasks, unverified accounts, or students who muted reminders (the switch
+arrives with the notification settings page, #62).
+
 ## Run without Docker
 
 ```bash
