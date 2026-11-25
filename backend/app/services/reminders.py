@@ -114,30 +114,38 @@ def _reminders_for(
     user_id: int, checklist: StudentChecklist, today: date
 ) -> Iterator[tuple[dict[str, Any], DeadlineReminder]]:
     """(log fields, email content) for each of the student's tasks due a reminder today."""
+    yield from _library_reminders(user_id, checklist, today)
+    yield from _personal_reminders(user_id, checklist.personal, today)
+
+
+def _library_reminders(
+    user_id: int, checklist: StudentChecklist, today: date
+) -> Iterator[tuple[dict[str, Any], DeadlineReminder]]:
     statuses = checklist.statuses()
     for task in checklist.tasks:
         due = due_date(task, checklist.profile.arrival_date)
         step = reminder_step(due, statuses.get(task.id, "not_started"), today)
-        if step is not None and due is not None:
-            yield (
-                _log(user_id, step, due, task_id=task.id),
-                DeadlineReminder(
-                    task.title, task.short_description, due, (due - today).days, f"/tasks/{task.id}"
-                ),
-            )
-    for state in checklist.personal:
-        step = reminder_step(state.due_date, state.status, today)
-        if step is not None and state.due_date is not None:
-            yield (
-                _log(user_id, step, state.due_date, personal_task_id=state.id),
-                DeadlineReminder(
-                    state.custom_title or "Your task",
-                    PERSONAL_TASK_DESCRIPTION,
-                    state.due_date,
-                    (state.due_date - today).days,
-                    f"/tasks/personal/{state.id}",
-                ),
-            )
+        if step is None or due is None:
+            continue
+        path = f"/tasks/{task.id}"
+        reminder = DeadlineReminder(
+            task.title, task.short_description, due, (due - today).days, path
+        )
+        yield _log(user_id, step, due, task_id=task.id), reminder
+
+
+def _personal_reminders(
+    user_id: int, states: list[StudentTaskState], today: date
+) -> Iterator[tuple[dict[str, Any], DeadlineReminder]]:
+    for state in states:
+        due = state.due_date
+        step = reminder_step(due, state.status, today)
+        if step is None or due is None:
+            continue
+        title = state.custom_title or "Your task"
+        path = f"/tasks/personal/{state.id}"
+        reminder = DeadlineReminder(title, PERSONAL_TASK_DESCRIPTION, due, (due - today).days, path)
+        yield _log(user_id, step, due, personal_task_id=state.id), reminder
 
 
 def _log(

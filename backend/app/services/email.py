@@ -7,13 +7,12 @@ import asyncio
 import logging
 import smtplib
 from dataclasses import dataclass
-from datetime import date
 from email.message import EmailMessage
 from typing import Protocol
 from urllib.parse import urlencode
 
 from app.core.config import Settings, get_settings
-from app.services.reminder_email import ReminderContent, reminder_html, reminder_text
+from app.services.reminder_email import DeadlineReminder, reminder_html, reminder_text
 
 logger = logging.getLogger(__name__)
 
@@ -153,18 +152,6 @@ async def send_organisation_invite_email(
         logger.error("Organisation invite email could not be sent: %s", type(exc).__name__)
 
 
-@dataclass(frozen=True)
-class DeadlineReminder:
-    """What a deadline reminder email (#60) says about one task."""
-
-    title: str
-    description: str
-    due: date
-    days_left: int
-    # The task's page in the web app, e.g. /tasks/12 or /tasks/personal/40.
-    path: str
-
-
 def notification_settings_link() -> str:
     return f"{get_settings().frontend_url.rstrip('/')}/settings/notifications"
 
@@ -175,18 +162,12 @@ def _due_in(days: int) -> str:
 
 async def send_deadline_reminder(sender: EmailSender, to: str, reminder: DeadlineReminder) -> None:
     task_link = get_settings().frontend_url.rstrip("/") + reminder.path
-    content = ReminderContent(
-        title=reminder.title,
-        description=reminder.description,
-        due=f"{reminder.due:%A}, {reminder.due.day} {reminder.due:%B %Y}",
-        task_link=task_link,
-        settings_link=notification_settings_link(),
-    )
+    settings_link = notification_settings_link()
     email = OutgoingEmail(
         to=to,
         subject=f"{reminder.title} is due in {_due_in(reminder.days_left)}",
-        body=reminder_text(content),
-        html=reminder_html(content),
+        body=reminder_text(reminder, task_link, settings_link),
+        html=reminder_html(reminder, task_link, settings_link),
     )
     try:
         await sender.send(email)

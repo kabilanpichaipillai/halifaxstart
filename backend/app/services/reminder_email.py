@@ -7,6 +7,7 @@ and Outlook lays out with Word, so it uses only tables and inline styles, a "bul
 """
 
 from dataclasses import dataclass
+from datetime import date
 from html import escape
 
 PRIMARY = "#1b6a7a"  # Harbour Teal
@@ -18,29 +19,37 @@ FONT = "Arial, Helvetica, sans-serif"
 
 
 @dataclass(frozen=True)
-class ReminderContent:
+class DeadlineReminder:
+    """What a deadline reminder email says about one task."""
+
     title: str
     description: str
-    due: str  # already formatted, e.g. "Thursday, 17 September 2026"
-    task_link: str
-    settings_link: str
+    due: date
+    days_left: int
+    # The task's page in the web app, e.g. /tasks/12 or /tasks/personal/40.
+    path: str
 
 
-def reminder_text(c: ReminderContent) -> str:
-    description = f"{c.description}\n\n" if c.description else ""
+def long_date(day: date) -> str:
+    """e.g. "Thursday, 17 September 2026"."""
+    return f"{day:%A}, {day.day} {day:%B %Y}"
+
+
+def reminder_text(r: DeadlineReminder, task_link: str, settings_link: str) -> str:
+    description = f"{r.description}\n\n" if r.description else ""
     return (
-        f"{c.title}\n"
-        f"Due {c.due}\n\n"
+        f"{r.title}\n"
+        f"Due {long_date(r.due)}\n\n"
         f"{description}"
-        f"Open task: {c.task_link}\n\n"
+        f"Open task: {task_link}\n\n"
         "You're getting this because deadline reminders are on.\n"
-        f"Manage notifications: {c.settings_link}\n"
+        f"Manage notifications: {settings_link}\n"
     )
 
 
-def reminder_html(c: ReminderContent) -> str:
-    title, description, due = escape(c.title), escape(c.description), escape(c.due)
-    task_link, settings_link = escape(c.task_link, quote=True), escape(c.settings_link, quote=True)
+def reminder_html(r: DeadlineReminder, task_link: str, settings_link: str) -> str:
+    title, description, due = escape(r.title), escape(r.description), escape(long_date(r.due))
+    task_link, settings_link = escape(task_link, quote=True), escape(settings_link, quote=True)
     description_row = (
         f'<tr><td style="padding:0 0 24px;font:16px/24px {FONT};color:{TEXT};">'
         f"{description}</td></tr>"
