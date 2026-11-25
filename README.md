@@ -163,12 +163,12 @@ python scripts/dpy_report.py dpy-out --codequality gl-dpy-code-quality.json --re
 | Why | 1.8.0's Linux build needs an x86-64-v3 CPU; the course runner stops it with "CPU ISA level is lower than required" | |
 
 Use a local 1.8.0 run for the rubric's smell reports, because it's the only one with architecture
-smells. CI is there so reviewers see smells on every merge request. The job downloads the Zenodo
+smells ([report](docs/smells/architecture-smells.md)). CI is there so reviewers see smells on every merge request. The job downloads the Zenodo
 package once, checks it against `DPY_SHA256` in `.gitlab-ci.yml` and caches the binary (cache key
 `dpy-0.0.7`). If the course runner later supports x86-64-v3, CI can move to 1.8.0: update the URL,
 checksum, the unpack step and the cache key together.
 
-### Smell reports (#176, #177)
+### Smell reports (#176, #177, #178)
 
 Measured locally with DPy 1.8.0 on `backend/app`. Each `.md` explains what was fixed and why the
 rest is kept, with code examples; each `.csv` lists every instance with its status and
@@ -176,6 +176,7 @@ justification.
 
 | Report | Before | After | Fixed | Justified |
 |---|---|---|---|---|
+| [Architecture smells](docs/smells/architecture-smells.md) ([CSV](docs/smells/architecture-smells.csv)) | 4 | 4 | 0 | 4 |
 | [Design smells](docs/smells/design-smells.md) ([CSV](docs/smells/design-smells.csv)) | 65 | 65 | 1 (+5 refactored, still reported) | 60 |
 | [Implementation smells](docs/smells/implementation-smells.md) ([CSV](docs/smells/implementation-smells.csv)) | 145 | 130 | 15 | 130 |
 
