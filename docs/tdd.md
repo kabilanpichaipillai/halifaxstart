@@ -50,6 +50,14 @@ that hash but pass at the green hash.
 | #177  | Refactor only, no behaviour change (!90): magic numbers named (httpx.codes, MS_PER_SECOND, _SHORT_WORD_LENGTH) and _require_real_secret_outside_dev shortened; DPy implementation smells 145 -> 137. Behaviour pinned first by characterisation tests (aa53c24, passing when written, so not a red step); all tests pass unchanged                                                                                          | —             | —                    | `3aba7e5` | Kabilan Chinnaiyan Pichai Pillai |
 | #177  | Refactor only, no behaviour change (!90): _check_answers, _check_task_rows, google_callback and _place_text split into helpers, read_id_token's condition named; DPy 137 -> 132. Behaviour pinned first by characterisation tests (aa53c24, passing when written, so not a red step); all tests pass unchanged                                                                                                              | —             | —                    | `e124930` | Kabilan Chinnaiyan Pichai Pillai |
 | #177  | Refactor only, no behaviour change (!90): google_callback and create_invite take one Mailer and a GoogleCallback dependency (OpenAPI unchanged); DPy 132 -> 130. Behaviour pinned first by characterisation tests (aa53c24, passing when written, so not a red step); all tests pass unchanged                                                                                                                              | —             | —                    | `8ea2dcc` | Kabilan Chinnaiyan Pichai Pillai |
+| #113 | cover the schools admin mock API | `f99bfac` | `51e46b9`, `c415f70` |  | Iphie |
+| #155 | specify saving the display name | `6c65853` | `1017f69` |  | Daryl Bubune Atito Narh |
+| #155 | specify saving the display name in the app | `e0ee294` | `b410a91` | `a2ad1bd` | Daryl Bubune Atito Narh |
+| #04 | expect sign-up to send confirmPassword | `f81cb25` | `8e586ad` |  | Kabilan Chinnaiyan Pichai Pillai |
+| #64 | consulates admin API and reseed rules | `2971884` | `673be7f` |  | heharsabrina |
+| #64 | admin consulates pages, fresh Emergency | `ad5e7b2` | `e9abafe` |  | heharsabrina |
+| #175 | specify the DPy smell report | `66afdfa` | `b97345e` |  | Kabilan Chinnaiyan Pichai Pillai |  <!-- CHECK: red commit touches non-test files -->
+| #175 | read DPy 0.0.7 smell reports too | `085bcaa` | `40794cc`, `4dea064` |  | Kabilan Chinnaiyan Pichai Pillai |
 An MR number after the behaviour means that cycle was still in review when it was recorded; its
 hashes don't change when the MR merges, because we merge with merge commits (no squash or rebase).
 
