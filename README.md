@@ -61,8 +61,16 @@ waiting:
    within 7 days). Running it again sends nothing.
 
 Reminders go out 7, 3 and 1 day before each unfinished task, never twice, and not for finished
-(done or applied) tasks, unverified accounts, or students who muted reminders (the switch
-arrives with the notification settings page, #62).
+(done or applied) tasks, unverified accounts, or students who muted reminders.
+
+Notification settings (#185) are on Profile → **Notifications**: three switches (Deadline
+reminders, Next-step notifications, Weekly summary), all on until the student changes one. To try
+it:
+
+1. Sign in and open Profile → Notifications.
+2. Turn off **Deadline reminders**: "Saved" appears, and the switch is still off after a reload.
+3. Run the reminder job again (step 3 above): no reminder arrives for that student. The other two
+   switches are unchanged.
 
 ## Run without Docker
 
