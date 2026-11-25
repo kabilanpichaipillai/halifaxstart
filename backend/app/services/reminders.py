@@ -1,8 +1,7 @@
-"""Deadline reminder emails (#60): 7, 3 and 1 day before each task that isn't finished.
+"""Deadline reminder emails (#60): 7, 3 and 1 day before each task that isn't finished."""
 
-Run once a day (app/jobs/reminders.py). Each reminder is logged before it is sent and the log has
-a unique key, so running twice, or two runs at once, never sends the same reminder again.
-"""
+# Run once a day (app/jobs/reminders.py). Each reminder is logged before it is sent and the log
+# has a unique key, so running twice, or two runs at once, never sends the same reminder again.
 
 import logging
 from collections.abc import Iterator
@@ -84,29 +83,26 @@ async def _pending_reminders(db: AsyncSession, today: date) -> list[_Pending]:
 
 async def _students_to_remind(db: AsyncSession) -> list[tuple[User, StudentProfile]]:
     """Verified, onboarded students who haven't muted deadline reminders."""
-    rows = await db.execute(
-        select(User, StudentProfile)
-        .join(StudentProfile, StudentProfile.user_id == User.id)
-        .outerjoin(NotificationSettings, NotificationSettings.user_id == User.id)
-        .where(
-            User.email_verified_at.is_not(None),
-            StudentProfile.onboarding_completed_at.is_not(None),
-            or_(NotificationSettings.user_id.is_(None), NotificationSettings.deadline_reminders),
-        )
-        .order_by(User.id)
+    verified = User.email_verified_at.is_not(None)
+    onboarded = StudentProfile.onboarding_completed_at.is_not(None)
+    # No settings row means every switch is on.
+    reminders_on = or_(
+        NotificationSettings.user_id.is_(None), NotificationSettings.deadline_reminders
     )
+    query = select(User, StudentProfile).join(StudentProfile, StudentProfile.user_id == User.id)
+    query = query.outerjoin(NotificationSettings, NotificationSettings.user_id == User.id)
+    rows = await db.execute(query.where(verified, onboarded, reminders_on).order_by(User.id))
     return [(user, profile) for user, profile in rows]
 
 
 async def _sent_keys(db: AsyncSession, user_id: int) -> set[tuple[Any, ...]]:
-    rows = await db.execute(
-        select(
-            ReminderLog.task_id,
-            ReminderLog.personal_task_id,
-            ReminderLog.days_before,
-            ReminderLog.due_date,
-        ).where(ReminderLog.user_id == user_id)
+    key = (
+        ReminderLog.task_id,
+        ReminderLog.personal_task_id,
+        ReminderLog.days_before,
+        ReminderLog.due_date,
     )
+    rows = await db.execute(select(*key).where(ReminderLog.user_id == user_id))
     return {tuple(row) for row in rows}
 
 
@@ -155,10 +151,5 @@ def _log(
     task_id: int | None = None,
     personal_task_id: int | None = None,
 ) -> dict[str, Any]:
-    return {
-        "user_id": user_id,
-        "task_id": task_id,
-        "personal_task_id": personal_task_id,
-        "days_before": step,
-        "due_date": due,
-    }
+    task = dict(task_id=task_id, personal_task_id=personal_task_id)
+    return dict(user_id=user_id, days_before=step, due_date=due, **task)

@@ -1,10 +1,8 @@
-"""Deadline reminders (#60).
+"""Deadline reminders (#60): `python -m app.jobs.reminders [--daily]`."""
 
-`python -m app.jobs.reminders` sends today's reminders once (for cron or a demo).
-`python -m app.jobs.reminders --daily` keeps running and sends them every day at REMINDER_HOUR,
-Halifax time; the compose `scheduler` service runs this. Sending twice on one day is harmless:
-the reminder log stops repeats.
-"""
+# Without --daily it sends today's reminders once (for cron or a demo). With --daily it keeps
+# running and sends them every day at REMINDER_HOUR, Halifax time; the compose `scheduler` service
+# runs this. Sending twice on one day is harmless: the reminder log stops repeats.
 
 import argparse
 import asyncio

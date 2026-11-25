@@ -163,12 +163,10 @@ def _due_in(days: int) -> str:
 async def send_deadline_reminder(sender: EmailSender, to: str, reminder: DeadlineReminder) -> None:
     task_link = get_settings().frontend_url.rstrip("/") + reminder.path
     settings_link = notification_settings_link()
-    email = OutgoingEmail(
-        to=to,
-        subject=f"{reminder.title} is due in {_due_in(reminder.days_left)}",
-        body=reminder_text(reminder, task_link, settings_link),
-        html=reminder_html(reminder, task_link, settings_link),
-    )
+    subject = f"{reminder.title} is due in {_due_in(reminder.days_left)}"
+    body = reminder_text(reminder, task_link, settings_link)
+    html = reminder_html(reminder, task_link, settings_link)
+    email = OutgoingEmail(to=to, subject=subject, body=body, html=html)
     try:
         await sender.send(email)
     except Exception as exc:
