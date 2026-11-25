@@ -65,6 +65,45 @@ that hash but pass at the green hash.
 | #114 | Organisations endpoints (tests and code in one commit) | n/a | `1c4d55d` | | Iphie |
 | #114 | Organisations admin screens and mock/real clients (tests and code in one commit) | n/a | `dd7377a` | | Iphie |
 | #114 | Invite sign-up and Org badge (tests and code in one commit) | n/a | `9853296` | | Iphie |
+| #145 | expose is_admin in the login response (tests and code in one commit) | n/a | `dbf9b9a` |  | Iphie |
+| #147 | add create-admin script (tests and code in one commit) | n/a | `d74bb49` |  | Iphie |
+| #04 | add signup flow and CI pipeline (tests and code in one commit) | n/a | `01f1235` |  | Kabilan |
+| #05 | add email sign-in with auth context and guards (tests and code in one commit) | n/a | `297d64c` |  | Kabilan |
+| #05 | updated the UI based on latest wireframe (tests and code in one commit) | n/a | `483940d` |  | Kabilan |
+| #06 | made changes for latest wireframe (tests and code in one commit) | n/a | `69ae319` |  | Kabilan |
+| #09 | add forgot/reset password flow (tests and code in one commit) | n/a | `762ee4d` |  | Kabilan |
+| #10 | add Google sign-in to sign up and email login page (tests and code in one commit) | n/a | `5e980a0` |  | Kabilan |
+| #10 | pick a Google account before signing in (tests and code in one commit) | n/a | `7e58391` |  | Kabilan |
+| #127 | add sign-up and email verification API (tests and code in one commit) | n/a | `3a67f64` |  | Kabilan |
+| #136 | add email login API (tests and code in one commit) | n/a | `0c842af` |  | Kabilan |
+| #173 | office hours reach the assistant | `e5ce367` | `40a7f37`, `9ab181e` |  | Kabilan |
+| #? | require email activation before using the app (tests and code in one commit) | n/a | `5d6a8e8` |  | Kabilan |
+| #130 | add emergency contacts API and seed (tests and code in one commit) | n/a | `1fc7ce2` |  | Daryl |
+| #131 | add consulate lookup to emergency API (tests and code in one commit) | n/a | `35f4ba7` |  | Daryl |
+| #132 | add onboarding and schools API (tests and code in one commit) | n/a | `c3e7f53` |  | Daryl |
+| #138 | specify the checklist API | `1e205e5` | `4c745a9`, `802a242` |  | Daryl |
+| #117 | add emergency page with offline support (tests and code in one commit) | n/a | `fa7cf6b` |  | Sabrina |
+| #117 | show name and number only on emergency rows (tests and code in one commit) | n/a | `122fadf` |  | Sabrina |
+| #119 | add consulate section to emergency page (tests and code in one commit) | n/a | `50e673f` |  | Sabrina |
+| #139 | add a task form on the checklist (tests and code in one commit) | n/a | `3e73266` |  | Sabrina |
+| #140 | add personal task details page (tests and code in one commit) | n/a | `e39337e` |  | Sabrina |
+| #141 | add task details page (tests and code in one commit) | n/a | `016f247` |  | Sabrina |
+| #141 | add status selector to the task page (tests and code in one commit) | n/a | `4c0561a` |  | Sabrina |
+| #141 | add Start guided application button for SIN (tests and code in one commit) | n/a | `d2a7f13` |  | Sabrina |
+| #141 | add Mark done with Undo to the task page (tests and code in one commit) | n/a | `38a2936` |  | Sabrina |
+| #141 | add status selector to personal tasks (tests and code in one commit) | n/a | `fe6e8f5` |  | Sabrina |
+| #141 | add edit and delete to personal tasks (tests and code in one commit) | n/a | `f951629` |  | Sabrina |
+| #17 | add checklist home screen (tests and code in one commit) | n/a | `e5a9f25` |  | Sabrina |
+| #17 | open Explore and Later groups by default (tests and code in one commit) | n/a | `33ff1bd` |  | Sabrina |
+| #20 | ask before opening a locked task (tests and code in one commit) | n/a | `811f6af` |  | Sabrina |
+| #129 | connect onboarding pages to the backend API (tests and code in one commit) | n/a | `abe8b50` |  | Kanika |
+| #13 | add student onboarding UI (tests and code in one commit) | n/a | `7775a58` |  | Kanika |
+| #14 | add edit my answers page (tests and code in one commit) | n/a | `76f9315` |  | Kanika |
+| #14 | save profile answers through the API (tests and code in one commit) | n/a | `e2f8a9a` |  | Kanika |
+| #143 | add the HfxStart loader to loading screens (tests and code in one commit) | n/a | `f1bc3f0` |  | Kanika |
+| #143 | move the main links into the header (tests and code in one commit) | n/a | `c88ff07` |  | Kanika |
+| #23 | specify the guide engine and endpoints | `f2c4249` | `bb227ba`, `728efd8` |  | Kanika |
+| #24 | follow the wireframe steps for the SIN guide | `320646d` | `4ba01ed`, `831a154` |  | Kanika |
 
 n/a in the Red column: the tests were committed together with the code in the Green commit.
 
