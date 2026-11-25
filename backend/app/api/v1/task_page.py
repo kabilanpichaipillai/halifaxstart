@@ -7,6 +7,7 @@ from app.api.deps import VerifiedUser
 from app.api.v1.errors import checklist_http_errors
 from app.core.db import get_db
 from app.schemas.checklist import DocumentTick, DocumentTicksOut, TaskDetail
+from app.schemas.places import VisitPack
 from app.services import task_page as service
 
 # Same /checklist prefix as the checklist routes, kept in its own module so the two can change
@@ -30,3 +31,9 @@ async def set_document_tick(
     return await checklist_http_errors(
         service.set_document_tick(db, user, task_id, body.document, body.ticked)
     )
+
+
+@router.get("/tasks/{task_id}/visit-pack", response_model=VisitPack)
+async def get_visit_pack(task_id: int, user: VerifiedUser, db: Db) -> VisitPack:
+    """#55: everything for one office visit; 404 when the task doesn't apply or has no office."""
+    return await checklist_http_errors(service.get_visit_pack(db, user, task_id))

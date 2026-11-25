@@ -3,6 +3,7 @@ from fastapi import APIRouter
 from app.api.v1 import (
     admin,
     admin_consulates,
+    admin_emergency,
     admin_organisations,
     admin_schools,
     admin_tasks,
@@ -13,6 +14,7 @@ from app.api.v1 import (
     guides,
     health,
     onboarding,
+    places,
     schools,
     task_page,
 )
@@ -23,6 +25,7 @@ api_router.include_router(admin_schools.router)
 api_router.include_router(admin_organisations.router)
 api_router.include_router(admin_tasks.router)
 api_router.include_router(admin_consulates.router)
+api_router.include_router(admin_emergency.router)
 api_router.include_router(health.router)
 api_router.include_router(auth.router)
 api_router.include_router(emergency.router)
@@ -31,4 +34,5 @@ api_router.include_router(onboarding.router)
 api_router.include_router(checklist.router)
 api_router.include_router(task_page.router)
 api_router.include_router(guides.router)
+api_router.include_router(places.router)
 api_router.include_router(assistant.router)

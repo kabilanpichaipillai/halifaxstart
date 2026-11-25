@@ -193,8 +193,11 @@ onboarding, Log out, Notification settings and Emergency numbers sit under the r
   placeholder library in `src/api/mockTaskLibrary.js` (15 tasks; content unverified, Q13).
 - Backend contract (see `src/api/httpChecklistApi.js`): `GET /api/v1/checklist` → `200
   {display_name, tasks: [{id, title, short_description, category, priority_group,
-  estimated_time_minutes, is_personal, due_date, status, locked, blocked_by: [{id, title}]}]}`, `409`
-  until onboarding is finished. `PATCH /api/v1/checklist/tasks/{id}` and
+  estimated_time_minutes, is_personal, due_date, status, locked, blocked_by: [{id, title}],
+  effective_group, deadline_state}], progress: {done, total}}`, `409` until onboarding is finished.
+  `effective_group` and `deadline_state` (`none | ok | warning | overdue`) are the same rules as
+  `src/checklist/rules.js`, worked out by the server for today in Halifax (#168). The page still
+  regroups locally after a status change so the bar moves without a reload. `PATCH /api/v1/checklist/tasks/{id}` and
   `/api/v1/checklist/personal-tasks/{id}` `{status}` → `200 {id, status, unlocked: [{id, title}]}`.
 
 ## Add a task (#21)
@@ -332,9 +335,9 @@ PRD, Q14):
   Retry, and the question isn't shown or saved. A phone number is not mistaken for one.
 - The mock (`src/api/mockAssistantApi.js`) keeps the conversation in this browser and gives the same
   starter answers; anything else gets the "I don't have verified information" fallback.
-- Place chips: `placesApi` is always the in-browser stand-in until the backend has a places
-  endpoint. The backend only cites places that exist in the database, and the seed has none yet
-  (Q13), so with the backend answers have task chips only.
+- Place chips: `placesApi` follows the mock flag (#55 added the backend's places endpoint). The
+  backend only cites places that exist in the database, and the seed has none yet (Q13), so with
+  the backend answers have task chips only.
 - Backend contract (see `src/api/httpAssistantApi.js`): `GET /api/v1/assistant/conversation` →
   `200 {id, messages}` (`id: null` before the first question);
   `POST /api/v1/assistant/conversation/messages` `{question}` → `201 {question, answer}`, `422`
@@ -345,7 +348,9 @@ PRD, Q14):
 - Trying the model locally: put your own `OPENROUTER_API_KEY` and a free `ASSISTANT_MODEL` in the
   root `.env` (root `README.md` has the steps), then `docker compose up --build`.
   Place page (see `src/api/httpPlacesApi.js`): `GET /api/v1/places/{id}` → `200` the Place with its
-  `id`, `404` when it doesn't exist.
+  `id`, website and typical wait, `404` when it doesn't exist or is inactive. Visit pack (#55):
+  `GET /api/v1/checklist/tasks/{id}/visit-pack`, contract in `src/api/httpChecklistApi.js`; the
+  backend is built, the page isn't yet.
 
 ## SIN guide (#24)
 
@@ -399,6 +404,25 @@ in the focused layout (no bottom navigation, Emergency icon kept), on the wirefr
   and each student's progress in `student_guide_progress`. A step with `variesBy` shows the
   `variants` entry for that question's answer (`stepFor` in `src/guides/flow.js`). Page tests
   answer the endpoints with `src/test/fakeGuideBackend.js`, which serves that same file.
+
+## Admin: Emergency contacts (A10, #118/#162)
+
+The admin Emergency screens (#162, #174) use this contract (`src/api/httpEmergencyAdminApi.js`). Admins keep each number on the Emergency page
+correct, each with a verified date. All routes need an admin (`401` signed out, `403` for a
+student).
+
+| Endpoint | Success | Errors |
+|---|---|---|
+| `GET /api/v1/admin/emergency-contacts` `?section=&school_id=` | `200 [row]`, turned-off rows included, in the page's section order with Halifax-wide rows before each school's | `422` unknown section |
+| `POST /api/v1/admin/emergency-contacts` `{section, name, phone, school_id \| null, sort_order}` | `201 row`, verified now | `422` blank or over 255-character name, phone that isn't 3–30 characters of digits, spaces, `+ ( ) - .`, unknown section or school |
+| `PUT /api/v1/admin/emergency-contacts/{id}` same body plus `mark_verified` | `200 row`; Save keeps the verified date, "Save & Mark Verified" (`mark_verified: true`) sets it to now | `404`, `422` as above |
+| `PATCH /api/v1/admin/emergency-contacts/{id}/active` `{is_active}` | `200 row` | `404` |
+
+`row` is `{id, slug, section, name, phone, school_id, school_short_name, sort_order,
+last_verified_at, is_active, updated_at, updated_by_email}`. `school_id: null` means every student
+sees it (911, 811, ...). Every save shows on `GET /api/v1/emergency` at once, and a number an admin
+has saved is never overwritten by the seed when the API restarts. Numbers are turned off, not
+deleted.
 
 ## Backend
 

@@ -30,6 +30,9 @@ ITEM_FIELDS = {
     "status",
     "locked",
     "blocked_by",
+    # #168: worked out on the server in Halifax time.
+    "deadline_state",
+    "effective_group",
 }
 
 
@@ -160,6 +163,60 @@ async def test_due_dates_follow_arrival_fixed_date_or_none(signed_in: AsyncClien
     assert (await task(signed_in, "Find a place to live"))["due_date"] is None
 
 
+# --- urgency and progress (#168) ---
+
+
+async def bank_account_due_in(client: AsyncClient, days: int) -> dict[str, Any]:
+    # The bank account task (usually Do soon) is due 21 days after arrival.
+    arrival = today_in_halifax() + timedelta(days=days - 21)
+    await onboard(client, "SMU", international=True, arrival=arrival)
+    return await task(client, "Open a bank account")
+
+
+async def test_task_due_in_5_days_shows_in_do_now(signed_in: AsyncClient) -> None:
+    bank = await bank_account_due_in(signed_in, 5)
+
+    assert bank["priority_group"] == "do_soon"
+    assert bank["effective_group"] == "do_now"
+    assert bank["deadline_state"] == "ok"
+
+
+async def test_overdue_task_is_flagged_and_moved_to_do_now(signed_in: AsyncClient) -> None:
+    bank = await bank_account_due_in(signed_in, -1)
+
+    assert bank["deadline_state"] == "overdue"
+    assert bank["effective_group"] == "do_now"
+
+
+async def test_task_due_in_8_days_stays_in_its_group(signed_in: AsyncClient) -> None:
+    bank = await bank_account_due_in(signed_in, 8)
+
+    assert bank["effective_group"] == "do_soon"
+
+
+async def test_progress_starts_at_nothing_done(international_smu: AsyncClient) -> None:
+    body = await checklist(international_smu)
+
+    assert body["progress"] == {"done": 0, "total": len(body["tasks"])}
+
+
+async def test_progress_counts_done_tasks_including_personal_ones(
+    international_smu: AsyncClient,
+) -> None:
+    library = await tasks_by_title(international_smu)
+    await set_status(international_smu, library["Get your student ID card"]["id"], "done")
+    await set_status(
+        international_smu, library["Apply for a Social Insurance Number (SIN)"]["id"], "applied"
+    )
+    personal = (await add_personal(international_smu)).json()
+    await international_smu.patch(f"{PERSONAL}/{personal['id']}", json={"status": "done"})
+
+    body = await checklist(international_smu)
+
+    # Applied isn't Done yet, so it doesn't fill the bar.
+    assert body["progress"] == {"done": 2, "total": len(library) + 1}
+
+
 # --- locks and status (#20, #21) ---
 
 
@@ -282,7 +339,8 @@ async def test_status_survives_logging_out_and_in(international_smu: AsyncClient
 
 
 async def test_add_personal_task(international_smu: AsyncClient) -> None:
-    response = await add_personal(international_smu, due_date="2026-11-01", notes="IKEA")
+    due = (today_in_halifax() + timedelta(days=30)).isoformat()
+    response = await add_personal(international_smu, due_date=due, notes="IKEA")
 
     assert response.status_code == 201
     body = response.json()
@@ -296,8 +354,10 @@ async def test_add_personal_task(international_smu: AsyncClient) -> None:
         "estimated_time_minutes": None,
         "is_personal": True,
         "is_application": False,
-        "due_date": "2026-11-01",
+        "due_date": due,
         "status": "not_started",
+        "deadline_state": "ok",
+        "effective_group": "do_soon",
         "locked": False,
         "blocked_by": [],
     }

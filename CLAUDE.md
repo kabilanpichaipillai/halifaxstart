@@ -442,7 +442,9 @@ its own ERD box.
 - **Migration chain:** … student_profiles `e2a7c5b19d44` → task library `a4d8e6f2b1c7` → schools
   audit `d8d0d54cf4f5` (head on develop) → student_task_states `b9c3f7d2e815` (!31) →
   emergency school_id `c7e1a9b4d302` (!39) → user_document_ticks `e5b2d8f3a614` (!42) →
-  conversations/messages `f3a9c1d7b520` (#170).
+  conversations/messages `f3a9c1d7b520` (#170) → organisations `f1a9c3d7b025` (#114) →
+  organisation_members `a7c3e9d1b406` (#114) → consulates audit `d4b7e2c9a618` (#64) → guides
+  `b8e4f2a6c913` (#23) → emergency contacts audit `a7c3e9f1b246` (#118).
   `tests/test_migrations.py` runs the chain up and down on SQLite, so a second head fails CI.
 - **Frontend on develop:** auth (wireframes, forgot/reset, Google), onboarding on the real API,
   Profile "Edit my answers" (#14), Emergency page (offline) with consulate section, checklist home

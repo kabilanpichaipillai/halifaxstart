@@ -6,7 +6,8 @@ import { ApiError } from './ApiError';
  *     display_name: string | null,
  *     tasks: [{id, title, short_description, category, priority_group, estimated_time_minutes | null,
  *              is_personal, due_date: "YYYY-MM-DD" | null, status, locked,
- *              blocked_by: [{id, title}]}]
+ *              blocked_by: [{id, title}], effective_group, deadline_state}],
+ *     progress: {done, total}
  *   }
  *   -> 409 when onboarding isn't finished (no school or arrival date to build the list from).
  *   Only tasks for the student's school and international status (#19). due_date is already
@@ -14,7 +15,10 @@ import { ApiError } from './ApiError';
  *   group (do_now | do_soon | explore | later); the page moves unfinished tasks due within 7 days
  *   into Do now and puts personal tasks in do_soon (dated within 30 days) or later.
  *   status is not_started | in_progress | applied | done. locked = a prerequisite isn't Done or
- *   Applied (#20); blocked_by names them.
+ *   Applied (#20); blocked_by names them. effective_group is where the row shows today (unfinished
+ *   and due within 7 days or overdue -> do_now) and deadline_state is none | ok | warning (due
+ *   within 3 days) | overdue, both for today in Halifax (#168; same rules as checklist/rules.js).
+ *   progress counts Done rows, personal ones included. The task page (#18) has both fields too.
  *
  *   PATCH /api/v1/checklist/tasks/{id}           {status} -> 200 {id, status, unlocked: [{id, title}]}
  *   PATCH /api/v1/checklist/personal-tasks/{id}  {status} -> 200 {id, status, unlocked: []}
@@ -44,6 +48,21 @@ import { ApiError } from './ApiError';
  *     -> 200 {id, ticked_documents: [string]}. Saved per student (user_document_ticks); the
  *        visit pack (#55) shows the same ticks.
  *     -> 404 as above, 422 when document isn't in the task's required_documents.
+ *
+ *   #55 Visit pack ("Prepare my visit", shown when the task has a place):
+ *   GET /api/v1/checklist/tasks/{id}/visit-pack
+ *     -> 200 {task_id, title, place: (GET /places/{id} shape, httpPlacesApi.js),
+ *             required_documents: [string], ticked_documents: [string] (same ticks as above),
+ *             today: {date: "YYYY-MM-DD", periods: [{opens, closes}], holiday: string | null},
+ *             tomorrow: (same shape), official_url: string | null,
+ *             directions: {origin: string | null, from_campus: boolean, destination: string | null}}
+ *        today/tomorrow are Halifax days; no periods = closed, and holiday names the closure.
+ *        official_url is the task's source, else the office's website. directions.origin is the
+ *        student's campus ("Saint Mary's University, Halifax") until #15 adds an address, or null
+ *        (school Other), when the maps app starts from where the student is; the page builds the
+ *        bus-directions link and says "from campus" when from_campus is true.
+ *     -> 404 when the task doesn't apply to the student or has no (active) office; 409 before
+ *        onboarding is finished.
  *
  *   #21 Personal task page:
  *   GET /api/v1/checklist/personal-tasks/{id}

@@ -134,6 +134,39 @@ whose pipeline passes (lint and test jobs for whichever of `backend/` and `front
 - Commit messages follow Conventional Commits and reference the GitLab issue,
   e.g. `feat(#16): add task library model`.
 
+## Continuous integration
+
+`.gitlab-ci.yml` runs on every push. Backend jobs run when `backend/` changes and frontend jobs
+when `frontend/` changes (both when the CI file itself changes):
+
+| Stage | Backend | Frontend |
+|---|---|---|
+| install | | `frontend-install`: `npm ci` |
+| lint | `backend-lint`: `ruff check .`, `ruff format --check .` | `frontend-lint`: `npm run lint` |
+| lint | `backend-code-quality` | `frontend-code-quality` |
+| lint | `backend-smells` (DPy, below) | |
+| test | `backend-test`: `pytest` (JUnit report) | `frontend-test`: `npm test` (JUnit report) |
+| build | | `frontend-build`: `npm run build` |
+
+**Code Quality (#161).** The two `*-code-quality` jobs upload GitLab `codequality` reports, which
+show on the pipeline's Code Quality tab and in the merge request widget as new or fixed findings.
+Besides the lint rules, they report complexity and size, so long or tangled code shows up before
+review. They never fail the pipeline; the lint jobs stay the gate.
+
+- Backend: `ruff check . --extend-select C90,PLR09 --exit-zero --output-format=gitlab`
+  (McCabe complexity over 10; too many arguments, branches, returns or statements).
+- Frontend: ESLint with `--format ./scripts/eslint-gitlab-formatter.js` and the extra warnings
+  `complexity` over 10, `max-depth` over 4 and `max-params` over 4. ESLint 9 has no GitLab
+  formatter of its own, so the formatter lives in `frontend/scripts/`.
+
+To see the same findings locally: `python -m ruff check . --extend-select C90,PLR09` from
+`backend/`, and from `frontend/`
+`npx eslint . --rule '{"complexity": ["warn", 10], "max-depth": ["warn", 4], "max-params": ["warn", 4]}'`.
+
+GitLab's `Jobs/Code-Quality.gitlab-ci.yml` template was tried first. Docker-in-Docker works on the
+course runner, but the Code Climate engine images the template pulls are no longer on Docker Hub,
+and GitLab has deprecated the template in favour of running scanners directly, as above.
+
 ## Code smells (DPy)
 
 Every pipeline that touches `backend/` runs **`backend-smells`** (#175). It analyses `backend/app`

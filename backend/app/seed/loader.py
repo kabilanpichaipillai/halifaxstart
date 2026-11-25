@@ -76,11 +76,19 @@ async def load_emergency_contacts(db: AsyncSession) -> int:
     """#63: Halifax-wide numbers (no `school`) and campus rows keyed by school short name.
 
     Only campus numbers corroborated by the team are seeded, unverified until an admin checks
-    them (A10); the other schools' rows wait for the content owner (Q13).
+    them (A10); the other schools' rows wait for the content owner (Q13). A row an admin has
+    saved is left alone, since the API reseeds on every start (SEED_ON_START).
     """
     schools = {school.short_name: school.id for school in await db.scalars(select(School))}
+    admin_saved = set(
+        await db.scalars(
+            select(EmergencyContact.slug).where(EmergencyContact.updated_at.is_not(None))
+        )
+    )
     rows = []
     for row in read_seed("emergency_contacts.json"):
+        if row["slug"] in admin_saved:
+            continue
         code = row.pop("school", None)
         if code is not None and code not in schools:
             raise SeedError(f"{row['slug']} names unknown school {code}")
