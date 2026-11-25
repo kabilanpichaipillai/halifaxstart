@@ -138,3 +138,14 @@ frontend-build:
   artifacts:
     paths: [frontend/dist/]
     expire_in: 1 week
+
+# ---------- docs (every pipeline) ----------
+
+# #104: the only job without a `changes:` rule. A merge request that touches only Markdown (or any
+# file outside backend/ and frontend/) would otherwise start no jobs, so GitLab creates no pipeline
+# and "Pipelines must succeed" blocks the merge. It also checks every Markdown link to a repo file.
+docs-links:
+  image: python:3.12-slim
+  stage: lint
+  script:
+    - python backend/scripts/check_doc_links.py .
