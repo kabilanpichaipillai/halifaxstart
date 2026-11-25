@@ -87,7 +87,8 @@ The first build takes a few minutes. In the `api` log you should see the migrati
 (`Running upgrade ... -> ...`), the seed counts (`schools: 5 rows`, `tasks: 19 rows`, ...), then
 `Uvicorn running on http://0.0.0.0:8000`. Press Ctrl+C to stop following the log (the containers
 keep running). `docker compose -f docker-compose.vm.yml ps` should show `api` as `healthy` and
-`web` and `mailpit` as `running`.
+`web`, `scheduler` and `mailpit` as `running`. `scheduler` sends the deadline reminder emails (#60)
+every day at 08:00 Halifax time (`REMINDER_HOUR` in `.env`).
 
 ### Optional: AI answers on the Ask page (#47)
 
@@ -117,6 +118,9 @@ Then in a browser on the Dal network:
 4. The checklist appears: the bus pass is there, SIN is in Do now, and Bank account is locked
    until SIN is done. Open a task, tick a document, mark SIN done, and the bank account unlocks.
 5. The Emergency icon (header) opens the emergency numbers.
+6. Add a personal task due 7 days from today, then run
+   `docker compose -f docker-compose.vm.yml exec scheduler python -m app.jobs.reminders`: a
+   "... is due in 7 days" reminder for it arrives in the Mailpit inbox.
 
 ## Updating to a new release
 
