@@ -1,11 +1,35 @@
-"""Send today's deadline reminders (#60): `python -m app.jobs.reminders`."""
+"""Deadline reminders (#60).
 
+`python -m app.jobs.reminders` sends today's reminders once (for cron or a demo).
+`python -m app.jobs.reminders --daily` keeps running and sends them every day at REMINDER_HOUR,
+Halifax time; the compose `scheduler` service runs this. Sending twice on one day is harmless:
+the reminder log stops repeats.
+"""
+
+import argparse
 import asyncio
 import logging
+from datetime import UTC, datetime, time, timedelta
 
+from app.core.config import get_settings
 from app.core.db import SessionLocal, engine
 from app.services.email import get_email_sender
 from app.services.reminders import send_due_reminders
+
+logger = logging.getLogger(__name__)
+
+
+def next_run(now: datetime, hour: int) -> datetime:
+    """The next `hour`:00 after `now`, in `now`'s time zone."""
+    today_at = datetime.combine(now.date(), time(hour), tzinfo=now.tzinfo)
+    if now < today_at:
+        return today_at
+    return datetime.combine(now.date() + timedelta(days=1), time(hour), tzinfo=now.tzinfo)
+
+
+def seconds_until(target: datetime, now: datetime) -> float:
+    # Compare in UTC: subtracting two times in the same zone ignores a daylight-saving change.
+    return max(0.0, (target.astimezone(UTC) - now.astimezone(UTC)).total_seconds())
 
 
 async def run_once() -> int:
@@ -13,7 +37,25 @@ async def run_once() -> int:
         return await send_due_reminders(db, get_email_sender())
 
 
+async def run_daily() -> None:
+    settings = get_settings()
+    while True:
+        now = datetime.now(settings.tz)
+        run_at = next_run(now, settings.reminder_hour)
+        logger.info("Next deadline reminders at %s", run_at.isoformat())
+        await asyncio.sleep(seconds_until(run_at, now))
+        try:
+            await run_once()
+        except Exception:
+            # Keep the scheduler alive (e.g. the database restarting); try again tomorrow.
+            logger.exception("Deadline reminder run failed")
+
+
 async def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("--daily", action="store_true", help="run every day at REMINDER_HOUR")
+    if parser.parse_args().daily:
+        await run_daily()
     sent = await run_once()
     await engine.dispose()
     print(f"deadline reminders sent: {sent}")
