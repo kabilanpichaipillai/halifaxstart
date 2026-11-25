@@ -13,6 +13,7 @@ from typing import Protocol
 from urllib.parse import urlencode
 
 from app.core.config import Settings, get_settings
+from app.services.reminder_email import ReminderContent, reminder_html, reminder_text
 
 logger = logging.getLogger(__name__)
 
@@ -22,10 +23,24 @@ class OutgoingEmail:
     to: str
     subject: str
     body: str
+    # Optional HTML version; mail apps show it instead of `body`, which stays the fallback.
+    html: str | None = None
 
 
 class EmailSender(Protocol):
     async def send(self, email: OutgoingEmail) -> None: ...
+
+
+def build_message(email: OutgoingEmail, sender: str) -> EmailMessage:
+    """Plain text, or multipart/alternative (plain text, then HTML) when there is HTML."""
+    message = EmailMessage()
+    message["From"] = sender
+    message["To"] = email.to
+    message["Subject"] = email.subject
+    message.set_content(email.body)
+    if email.html is not None:
+        message.add_alternative(email.html, subtype="html")
+    return message
 
 
 class SmtpEmailSender:
@@ -34,11 +49,7 @@ class SmtpEmailSender:
 
     def _send_sync(self, email: OutgoingEmail) -> None:
         s = self._settings
-        message = EmailMessage()
-        message["From"] = s.email_from
-        message["To"] = email.to
-        message["Subject"] = email.subject
-        message.set_content(email.body)
+        message = build_message(email, sender=s.email_from)
         with smtplib.SMTP(s.smtp_host, s.smtp_port, timeout=15) as smtp:
             if s.smtp_starttls:
                 smtp.starttls()
@@ -154,12 +165,28 @@ class DeadlineReminder:
     path: str
 
 
+def notification_settings_link() -> str:
+    return f"{get_settings().frontend_url.rstrip('/')}/settings/notifications"
+
+
+def _due_in(days: int) -> str:
+    return f"{days} day" if days == 1 else f"{days} days"
+
+
 async def send_deadline_reminder(sender: EmailSender, to: str, reminder: DeadlineReminder) -> None:
-    base = get_settings().frontend_url.rstrip("/")
+    task_link = get_settings().frontend_url.rstrip("/") + reminder.path
+    content = ReminderContent(
+        title=reminder.title,
+        description=reminder.description,
+        due=f"{reminder.due:%A}, {reminder.due.day} {reminder.due:%B %Y}",
+        task_link=task_link,
+        settings_link=notification_settings_link(),
+    )
     email = OutgoingEmail(
         to=to,
-        subject=f"{reminder.title} is due in {reminder.days_left} days",
-        body=f"{reminder.title} is due on {reminder.due}.\n\n{base}{reminder.path}\n",
+        subject=f"{reminder.title} is due in {_due_in(reminder.days_left)}",
+        body=reminder_text(content),
+        html=reminder_html(content),
     )
     try:
         await sender.send(email)
