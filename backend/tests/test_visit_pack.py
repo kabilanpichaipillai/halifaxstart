@@ -172,9 +172,10 @@ async def test_a_holiday_today_says_why_it_is_closed(
 async def test_task_without_an_office_has_no_visit_pack(
     student: AsyncClient, db: AsyncSession
 ) -> None:
-    sin = await task(db)
+    # The seed links SIN to the real Service Canada office, so use a task with no office.
+    phone_plan = await task(db, "phone-plan")
 
-    assert (await student.get(f"{TASKS}/{sin.id}/visit-pack")).status_code == 404
+    assert (await student.get(f"{TASKS}/{phone_plan.id}/visit-pack")).status_code == 404
 
 
 async def test_inactive_office_has_no_visit_pack(student: AsyncClient, db: AsyncSession) -> None:
