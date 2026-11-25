@@ -7,6 +7,7 @@ import asyncio
 import logging
 import smtplib
 from dataclasses import dataclass
+from datetime import date
 from email.message import EmailMessage
 from typing import Protocol
 from urllib.parse import urlencode
@@ -139,3 +140,29 @@ async def send_organisation_invite_email(
     except Exception as exc:
         # The admin can send a new invite. Log the failure type only: the body holds the link.
         logger.error("Organisation invite email could not be sent: %s", type(exc).__name__)
+
+
+@dataclass(frozen=True)
+class DeadlineReminder:
+    """What a deadline reminder email (#60) says about one task."""
+
+    title: str
+    description: str
+    due: date
+    days_left: int
+    # The task's page in the web app, e.g. /tasks/12 or /tasks/personal/40.
+    path: str
+
+
+async def send_deadline_reminder(sender: EmailSender, to: str, reminder: DeadlineReminder) -> None:
+    base = get_settings().frontend_url.rstrip("/")
+    email = OutgoingEmail(
+        to=to,
+        subject=f"{reminder.title} is due in {reminder.days_left} days",
+        body=f"{reminder.title} is due on {reminder.due}.\n\n{base}{reminder.path}\n",
+    )
+    try:
+        await sender.send(email)
+    except Exception as exc:
+        # Already logged as sent (never twice), so it is not retried. Log the failure type only.
+        logger.error("Deadline reminder could not be sent: %s", type(exc).__name__)
