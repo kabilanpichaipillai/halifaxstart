@@ -147,5 +147,8 @@ frontend-build:
 docs-links:
   image: python:3.12-slim
   stage: lint
+  # A job with no rules runs only in branch pipelines; this rule adds it to merge request ones too.
+  rules:
+    - when: on_success
   script:
     - python backend/scripts/check_doc_links.py .
