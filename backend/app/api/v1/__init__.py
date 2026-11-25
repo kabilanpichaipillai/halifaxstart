@@ -15,6 +15,7 @@ from app.api.v1 import (
     health,
     onboarding,
     places,
+    problem_reports,
     schools,
     task_feedback,
     task_page,
@@ -37,4 +38,6 @@ api_router.include_router(task_page.router)
 api_router.include_router(guides.router)
 api_router.include_router(places.router)
 api_router.include_router(task_feedback.router)
+api_router.include_router(problem_reports.router)
+api_router.include_router(problem_reports.admin_router)
 api_router.include_router(assistant.router)

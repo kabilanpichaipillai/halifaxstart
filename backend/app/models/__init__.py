@@ -7,6 +7,7 @@ from app.models.guide import GuidedApplication, GuideStep, StudentGuideProgress
 from app.models.login_attempt import LoginAttempt
 from app.models.organisations import Organisation, OrganisationInvite, OrganisationMember
 from app.models.place import Place
+from app.models.problem_report import ProblemReport
 from app.models.refresh_token import RefreshToken
 from app.models.schools import School
 from app.models.student_profile import StudentProfile
@@ -30,6 +31,7 @@ __all__ = [
     "OrganisationInvite",
     "OrganisationMember",
     "Place",
+    "ProblemReport",
     "RefreshToken",
     "School",
     "StudentGuideProgress",

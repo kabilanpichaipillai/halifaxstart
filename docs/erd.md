@@ -305,12 +305,14 @@ erDiagram
         int id PK
         int user_id FK
         int task_id FK
-        string reason
-        text comment
-        string status
-        string action_taken
+        string reason "wrong_information|scam|spam|harassment|other"
+        string comment "1000 chars"
+        string status "open|resolved|dismissed"
+        string action_taken "resolved|dismissed|hidden"
         int handled_by FK
         datetime resolved_at
+        datetime created_at
+        datetime updated_at
     }
     app_settings {
         string setting_key PK
