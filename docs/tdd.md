@@ -58,6 +58,16 @@ that hash but pass at the green hash.
 | #64 | admin consulates pages, fresh Emergency | `ad5e7b2` | `e9abafe` |  | heharsabrina |
 | #175 | specify the DPy smell report | `66afdfa` | `b97345e` |  | Kabilan Chinnaiyan Pichai Pillai |  <!-- CHECK: red commit touches non-test files -->
 | #175 | read DPy 0.0.7 smell reports too | `085bcaa` | `40794cc`, `4dea064` |  | Kabilan Chinnaiyan Pichai Pillai |
+| #149 | Not allowed page for students (tests and code in one commit) | n/a | `b00ffeb` | | Iphie |
+| #158 | Admin login route (tests and code in one commit) | n/a | `e7d7eee` | | Iphie |
+| #160 | Admin Schools endpoints (tests and code in one commit) | n/a | `a05ffdf` | | Iphie |
+| #160 | Real Schools admin client (tests and code in one commit) | n/a | `5a860c1` | | Iphie |
+| #114 | Organisations endpoints (tests and code in one commit) | n/a | `1c4d55d` | | Iphie |
+| #114 | Organisations admin screens and mock/real clients (tests and code in one commit) | n/a | `dd7377a` | | Iphie |
+| #114 | Invite sign-up and Org badge (tests and code in one commit) | n/a | `9853296` | | Iphie |
+
+n/a in the Red column: the tests were committed together with the code in the Green commit.
+
 An MR number after the behaviour means that cycle was still in review when it was recorded; its
 hashes don't change when the MR merges, because we merge with merge commits (no squash or rebase).
 
