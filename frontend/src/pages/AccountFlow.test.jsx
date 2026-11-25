@@ -102,7 +102,7 @@ describe('Log out', () => {
     const menu = screen.getByRole('list', { name: 'Profile menu' });
     expect(within(menu).getAllByRole('link').map((link) => link.textContent)).toEqual([
       'Edit my answers',
-      'Reminders',
+      'Notifications',
       'Emergency contacts',
       'Account',
     ]);
