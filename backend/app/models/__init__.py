@@ -12,6 +12,7 @@ from app.models.schools import School
 from app.models.student_profile import StudentProfile
 from app.models.student_task_state import StudentTaskState
 from app.models.task import Task, task_dependencies, task_schools
+from app.models.task_feedback import TaskFeedback
 from app.models.user import User
 from app.models.user_document_tick import UserDocumentTick
 
@@ -35,6 +36,7 @@ __all__ = [
     "StudentProfile",
     "StudentTaskState",
     "Task",
+    "TaskFeedback",
     "User",
     "UserDocumentTick",
     "task_dependencies",
