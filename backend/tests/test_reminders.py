@@ -273,3 +273,31 @@ async def test_a_failed_send_is_not_retried(db: AsyncSession, outbox: Outbox) ->
 
     assert await logged_steps(db) == [7]
     assert await run(db, outbox, TODAY) == 0
+
+
+# --- #186: every reminder carries the student's unsubscribe link ---
+
+
+async def test_a_student_without_settings_gets_an_unsubscribe_token(
+    db: AsyncSession, outbox: Outbox
+) -> None:
+    user = await add_student(db)
+    await add_task(db)
+
+    await run(db, outbox, TODAY)
+
+    settings = await db.get(NotificationSettings, user.id)
+    assert settings is not None
+    assert f"token={settings.unsubscribe_token}&type=deadline_reminders" in outbox.messages[0].body
+    assert outbox.messages[0].unsubscribe_url is not None
+
+
+async def test_an_existing_unsubscribe_token_is_reused(db: AsyncSession, outbox: Outbox) -> None:
+    user = await add_student(db)
+    db.add(NotificationSettings(user_id=user.id, unsubscribe_token="kept-token"))
+    await db.commit()
+    await add_task(db)
+
+    await run(db, outbox, TODAY)
+
+    assert "token=kept-token&type=deadline_reminders" in outbox.messages[0].body
