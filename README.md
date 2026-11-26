@@ -45,7 +45,9 @@ their own key; it lives only in the git-ignored root `.env` and is never committ
    ```
 
 Without a key and a model, answers come from the checklist by keyword. Free models are rate
-limited: when the model is busy, down or slow (20 s), Ask shows "try again" with a Retry button.
+limited: when the model is busy or down, Ask shows "try again" with a Retry button. A model slower
+than 5 s (`ASSISTANT_TIMEOUT_SECONDS`) is cut off and the keyword answer is given instead, so
+answers arrive in about 6 s (#190).
 Switching provider is a settings change (`LLM_PROVIDER`, see `backend/.env.example`). Details:
 `frontend/README.md`, "Ask (#57)".
 
@@ -64,6 +66,12 @@ a place), a domestic student to student services at their school. The question i
 `assistant_unanswered_log` for admins (A7): one row per wording and student type, counting how
 often it was asked and when last, and never who asked. Answered, advice and refused questions
 are not logged.
+
+The story's acceptance criteria are tests (#190, `backend/tests/test_assistant_acceptance.py`):
+10 questions from the seeded content each get the right task as their first source, 5 off-topic
+questions get the "don't have verified information" answer, "Should I apply for PR?" gets the
+advice redirect, no answer contains a link, and each answer arrives within 6 s, including when
+the model hangs.
 
 Each student can ask 30 questions a day (#52, `ASSISTANT_DAILY_LIMIT`). The 31st gets `429` with
 `Retry-After` set to the seconds until midnight in Halifax, when the count starts again (one
