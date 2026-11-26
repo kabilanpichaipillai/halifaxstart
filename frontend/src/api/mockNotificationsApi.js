@@ -2,18 +2,20 @@ import { ApiError } from './ApiError';
 import { currentSessionEmail } from './mockAuthApi';
 import { readStorage, writeStorage } from '../utils/storage';
 
-// In-browser stand-in for the notification settings endpoints (see httpNotificationsApi.js),
-// kept per signed-in student in this browser.
+// In-browser stand-in for the notification endpoints (see httpNotificationsApi.js), kept per
+// student in this browser. The mock sends no emails, so unsubscribeTokenFor() stands in for the
+// token a real email link carries.
 const SETTINGS_KEY = 'hfx.mock.notifications';
+const TOKENS_KEY = 'hfx.mock.unsubscribe-tokens';
 const ALL_ON = {
   deadline_reminders: true,
   next_step_emails: true,
   weekly_summary: true,
 };
 
-function readAll() {
+function readJson(key) {
   try {
-    return JSON.parse(readStorage(localStorage, SETTINGS_KEY)) ?? {};
+    return JSON.parse(readStorage(localStorage, key)) ?? {};
   } catch {
     return {};
   }
@@ -25,8 +27,22 @@ function signedInEmail() {
   return email;
 }
 
+function settingsFor(email) {
+  return { ...ALL_ON, ...readJson(SETTINGS_KEY)[email] };
+}
+
+function saveFor(email, changes) {
+  const saved = { ...settingsFor(email), ...changes };
+  writeStorage(
+    localStorage,
+    SETTINGS_KEY,
+    JSON.stringify({ ...readJson(SETTINGS_KEY), [email]: saved }),
+  );
+  return saved;
+}
+
 export async function getNotificationSettings() {
-  return { ...ALL_ON, ...readAll()[signedInEmail()] };
+  return settingsFor(signedInEmail());
 }
 
 export async function updateNotificationSettings(changes) {
@@ -36,7 +52,24 @@ export async function updateNotificationSettings(changes) {
     ([name, on]) => Object.hasOwn(ALL_ON, name) && typeof on === 'boolean',
   );
   if (!valid) throw new ApiError(422, 'Each switch is true or false');
-  const saved = { ...(await getNotificationSettings()), ...changes };
-  writeStorage(localStorage, SETTINGS_KEY, JSON.stringify({ ...readAll(), [email]: saved }));
-  return saved;
+  return saveFor(email, changes);
+}
+
+/** The student's unsubscribe token, made on first use (the backend makes it with the settings). */
+export function unsubscribeTokenFor(email) {
+  const tokens = readJson(TOKENS_KEY);
+  if (!tokens[email]) {
+    tokens[email] = `mock-${Math.random().toString(36).slice(2)}`;
+    writeStorage(localStorage, TOKENS_KEY, JSON.stringify(tokens));
+  }
+  return tokens[email];
+}
+
+export async function unsubscribe(token, type) {
+  if (!Object.hasOwn(ALL_ON, type)) throw new ApiError(422, 'Unknown email type');
+  const tokens = readJson(TOKENS_KEY);
+  const email = Object.keys(tokens).find((key) => tokens[key] === token);
+  if (!email) throw new ApiError(404, 'This unsubscribe link is not valid.');
+  saveFor(email, { [type]: false });
+  return { type };
 }
