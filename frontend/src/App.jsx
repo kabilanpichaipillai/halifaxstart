@@ -13,7 +13,6 @@ import ForgotPasswordPage from './pages/ForgotPasswordPage';
 import ResetPasswordPage from './pages/ResetPasswordPage';
 import ProfilePage from './pages/ProfilePage';
 import EditAnswersPage from './pages/EditAnswersPage';
-import ComingSoonPage from './pages/ComingSoonPage';
 import NotificationsPage from './pages/NotificationsPage';
 import UnsubscribePage from './pages/UnsubscribePage';
 import EmergencyPage from './pages/EmergencyPage';
@@ -80,12 +79,6 @@ export default function App() {
           <Route path="/profile" element={<ProfilePage />} />
           <Route path="/profile/answers" element={<EditAnswersPage />} />
           <Route path="/settings/notifications" element={<NotificationsPage />} />
-          <Route
-            path="/account"
-            element={
-              <ComingSoonPage title="Account" description="Account settings are coming soon (#14)." />
-            }
-          />
         </Route>
                 {/* #113: the is_admin check is not enforced yet, so any signed-in user can open this. */}
               </Route>
