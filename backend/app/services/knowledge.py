@@ -93,6 +93,21 @@ def rank(
     return [item for _, item in kept[:limit]]
 
 
+# A brief answer (#47): how many sentences of an item the keyword answerer quotes.
+BRIEF_SENTENCES = 2
+_SENTENCE_END = re.compile(r"(?<=[.!?])\s+")
+
+
+def best_sentences(text: str, question: str, count: int = BRIEF_SENTENCES) -> str:
+    """The `count` sentences sharing most words with the question, in their original order."""
+    # Ties go to the earlier sentence, so with no overlap it is the first `count`.
+    sentences = _SENTENCE_END.split(text.strip())
+    question_words = _words(question)
+    scores = [len(_words(sentence) & question_words) for sentence in sentences]
+    ranked = sorted(range(len(sentences)), key=lambda i: scores[i], reverse=True)
+    return " ".join(sentences[i] for i in sorted(ranked[:count]))
+
+
 def _task_text(task: Task, arrival: date) -> str:
     parts = [task.short_description, task.full_description or ""]
     if task.required_documents:

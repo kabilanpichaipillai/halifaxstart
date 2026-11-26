@@ -49,6 +49,14 @@ limited: when the model is busy, down or slow (20 s), Ask shows "try again" with
 Switching provider is a settings change (`LLM_PROVIDER`, see `backend/.env.example`). Details:
 `frontend/README.md`, "Ask (#57)".
 
+Whichever provider answers, the same guardrails apply (#188, `backend/app/services/guardrails/`).
+A question asking for immigration, tax or legal advice ("Should I apply for PR?", "Can I appeal
+my visa refusal?") gets a fixed message pointing to the international office, IRCC and the CRA,
+and never reaches the answerer. Factual questions on the same subjects ("How do I file my
+taxes?") are still answered from the checklist. No answer keeps a web or email address, not even
+one typed into a task's description; the source chips are the only links. Keyword answers quote
+the one or two sentences of the matching task that the question is about.
+
 Each student can ask 30 questions a day (#52, `ASSISTANT_DAILY_LIMIT`). The 31st gets `429` with
 `Retry-After` set to the seconds until midnight in Halifax, when the count starts again (one
 `assistant_daily_usage` row per student per day, so nothing has to reset it). Only answered
