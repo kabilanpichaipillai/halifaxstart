@@ -7,8 +7,12 @@ import { ApiError } from './ApiError';
  *   PATCH /api/v1/notifications/settings  {any of the three: true | false}
  *     -> 200 all three switches as saved; 422 for null, a non-boolean or an unknown field
  *   Both: 401 signed out, 403 until the email is verified.
+ *   POST  /api/v1/notifications/unsubscribe?token=...&type=<one of the three>   (#186, no sign-in)
+ *     -> 200 {type}; 404 when no student has the token; 422 for a missing part or unknown type.
+ *     Mail apps POST the same address for their own Unsubscribe button (RFC 8058).
  */
 const SETTINGS_URL = '/api/v1/notifications/settings';
+const UNSUBSCRIBE_URL = '/api/v1/notifications/unsubscribe';
 
 async function parse(response) {
   const data = await response.json().catch(() => null);
@@ -28,4 +32,10 @@ export async function updateNotificationSettings(changes) {
     body: JSON.stringify(changes),
   });
   return parse(response);
+}
+
+export async function unsubscribe(token, type) {
+  // The token in the link says whose switch it is, so no cookies are sent.
+  const query = new URLSearchParams({ token, type });
+  return parse(await fetch(`${UNSUBSCRIBE_URL}?${query}`, { method: 'POST', credentials: 'omit' }));
 }

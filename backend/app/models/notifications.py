@@ -7,6 +7,8 @@ from sqlalchemy.orm import Mapped, mapped_column
 from app.core.clock import utcnow
 from app.models.base import Base
 
+UNSUBSCRIBE_TOKEN_LENGTH = 64
+
 
 def new_unsubscribe_token() -> str:
     return secrets.token_urlsafe(32)
@@ -28,7 +30,7 @@ class NotificationSettings(Base):
     next_step_emails: Mapped[bool] = mapped_column(default=True)
     weekly_summary: Mapped[bool] = mapped_column(default=True)
     unsubscribe_token: Mapped[str] = mapped_column(
-        String(64), unique=True, default=new_unsubscribe_token
+        String(UNSUBSCRIBE_TOKEN_LENGTH), unique=True, default=new_unsubscribe_token
     )
     updated_at: Mapped[datetime] = mapped_column(
         DateTime, server_default=func.now(), onupdate=func.now()
@@ -61,4 +63,17 @@ class ReminderLog(Base):
     # 7, 3 or 1 (app.services.reminder_rules.REMINDER_DAYS).
     days_before: Mapped[int]
     due_date: Mapped[date] = mapped_column(Date)
+    sent_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+
+
+class WeeklySummaryLog(Base):
+    """One weekly summary email (#187), written before it is sent, so one per student per week."""
+
+    __tablename__ = "weekly_summary_log"
+    __table_args__ = (UniqueConstraint("user_id", "week_of"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
+    # The Monday of the week it was sent for (Halifax time).
+    week_of: Mapped[date] = mapped_column(Date)
     sent_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)

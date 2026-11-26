@@ -1,4 +1,4 @@
-"""#60: what a deadline reminder email says, as plain text and HTML."""
+"""#60/#186: what a deadline reminder email says, as text and HTML, and how to unsubscribe."""
 
 import logging
 from datetime import date
@@ -23,13 +23,17 @@ BANK = DeadlineReminder(
 )
 
 
+TOKEN = "tok-123"
+UNSUBSCRIBE_QUERY = "token=tok-123&type=deadline_reminders"
+
+
 def frontend(path: str) -> str:
     return get_settings().frontend_url.rstrip("/") + path
 
 
 async def reminder_email(reminder: DeadlineReminder = BANK) -> OutgoingEmail:
     outbox = Outbox()
-    await send_deadline_reminder(outbox, "student@dal.ca", reminder)
+    await send_deadline_reminder(outbox, "student@dal.ca", reminder, TOKEN)
     assert len(outbox.messages) == 1
     return outbox.messages[0]
 
@@ -103,11 +107,49 @@ async def test_a_failed_send_is_logged_without_the_content(
     outbox.fail = True
 
     with caplog.at_level(logging.ERROR):
-        await send_deadline_reminder(outbox, "student@dal.ca", BANK)
+        await send_deadline_reminder(outbox, "student@dal.ca", BANK, TOKEN)
 
     assert "Deadline reminder could not be sent: ConnectionError" in caplog.text
     assert "student@dal.ca" not in caplog.text
     assert "bank" not in caplog.text.lower()
+    assert TOKEN not in caplog.text
+
+
+# --- #186: unsubscribe ---
+
+
+async def test_plain_text_footer_turns_off_deadline_reminders() -> None:
+    body = (await reminder_email()).body
+
+    assert f"Turn off deadline reminders: {frontend('/unsubscribe?' + UNSUBSCRIBE_QUERY)}" in body
+
+
+async def test_html_footer_turns_off_deadline_reminders() -> None:
+    html = (await reminder_email()).html
+
+    assert html is not None
+    link = frontend("/unsubscribe?" + UNSUBSCRIBE_QUERY).replace("&", "&amp;")
+    assert f'href="{link}"' in html
+    assert ">Turn off deadline reminders<" in html
+
+
+async def test_mail_apps_get_a_one_click_unsubscribe_address() -> None:
+    email = await reminder_email()
+
+    one_click = frontend("/api/v1/notifications/unsubscribe?" + UNSUBSCRIBE_QUERY)
+    assert email.unsubscribe_url == one_click
+
+
+def test_message_with_an_unsubscribe_address_has_one_click_headers() -> None:
+    # RFC 8058: mail apps show their own Unsubscribe button and POST to this address.
+    url = "https://hfxstart.ca/api/v1/notifications/unsubscribe?token=t&type=weekly_summary"
+    message = build_message(
+        OutgoingEmail(to="a@dal.ca", subject="Hi", body="Plain", unsubscribe_url=url),
+        sender="HfxStart <no-reply@hfxstart.ca>",
+    )
+
+    assert message["List-Unsubscribe"] == f"<{url}>"
+    assert message["List-Unsubscribe-Post"] == "List-Unsubscribe=One-Click"
 
 
 def test_message_with_html_is_sent_as_plain_text_plus_html() -> None:
@@ -130,3 +172,4 @@ def test_message_without_html_stays_plain_text() -> None:
     assert message.get_content_type() == "text/plain"
     assert message["To"] == "a@dal.ca"
     assert message["Subject"] == "Hi"
+    assert message["List-Unsubscribe"] is None

@@ -12,7 +12,14 @@ from typing import Protocol
 from urllib.parse import urlencode
 
 from app.core.config import Settings, get_settings
-from app.services.reminder_email import DeadlineReminder, reminder_html, reminder_text
+from app.services.reminder_email import (
+    DeadlineReminder,
+    EmailLinks,
+    reminder_html,
+    reminder_text,
+)
+from app.services.weekly_summary_email import summary_html, summary_text, tasks
+from app.services.weekly_summary_rules import WeeklySummary
 
 logger = logging.getLogger(__name__)
 
@@ -24,6 +31,8 @@ class OutgoingEmail:
     body: str
     # Optional HTML version; mail apps show it instead of `body`, which stays the fallback.
     html: str | None = None
+    # #186: the one-click unsubscribe address mail apps POST to (List-Unsubscribe, RFC 8058).
+    unsubscribe_url: str | None = None
 
 
 class EmailSender(Protocol):
@@ -36,6 +45,9 @@ def build_message(email: OutgoingEmail, sender: str) -> EmailMessage:
     message["From"] = sender
     message["To"] = email.to
     message["Subject"] = email.subject
+    if email.unsubscribe_url is not None:
+        message["List-Unsubscribe"] = f"<{email.unsubscribe_url}>"
+        message["List-Unsubscribe-Post"] = "List-Unsubscribe=One-Click"
     message.set_content(email.body)
     if email.html is not None:
         message.add_alternative(email.html, subtype="html")
@@ -152,23 +164,56 @@ async def send_organisation_invite_email(
         logger.error("Organisation invite email could not be sent: %s", type(exc).__name__)
 
 
+def _frontend(path: str) -> str:
+    return get_settings().frontend_url.rstrip("/") + path
+
+
 def notification_settings_link() -> str:
-    return f"{get_settings().frontend_url.rstrip('/')}/settings/notifications"
+    return _frontend("/settings/notifications")
+
+
+def unsubscribe_page_link(token: str, email_type: str) -> str:
+    """#186: the footer link; the web page turns that email type off without sign-in."""
+    return _frontend(f"/unsubscribe?{urlencode({'token': token, 'type': email_type})}")
+
+
+def one_click_unsubscribe_url(token: str, email_type: str) -> str:
+    """#186: what mail apps POST to (through the web app's /api proxy, like Google sign-in)."""
+    query = urlencode({"token": token, "type": email_type})
+    return _frontend(f"/api/v1/notifications/unsubscribe?{query}")
 
 
 def _due_in(days: int) -> str:
     return f"{days} day" if days == 1 else f"{days} days"
 
 
-async def send_deadline_reminder(sender: EmailSender, to: str, reminder: DeadlineReminder) -> None:
-    task_link = get_settings().frontend_url.rstrip("/") + reminder.path
-    settings_link = notification_settings_link()
+async def send_deadline_reminder(
+    sender: EmailSender, to: str, reminder: DeadlineReminder, unsubscribe_token: str
+) -> None:
+    unsubscribe = unsubscribe_page_link(unsubscribe_token, "deadline_reminders")
+    links = EmailLinks(_frontend(reminder.path), notification_settings_link(), unsubscribe)
     subject = f"{reminder.title} is due in {_due_in(reminder.days_left)}"
-    body = reminder_text(reminder, task_link, settings_link)
-    html = reminder_html(reminder, task_link, settings_link)
-    email = OutgoingEmail(to=to, subject=subject, body=body, html=html)
+    body, html = reminder_text(reminder, links), reminder_html(reminder, links)
+    one_click = one_click_unsubscribe_url(unsubscribe_token, "deadline_reminders")
+    email = OutgoingEmail(to=to, subject=subject, body=body, html=html, unsubscribe_url=one_click)
     try:
         await sender.send(email)
     except Exception as exc:
         # Already logged as sent (never twice), so it is not retried. Log the failure type only.
         logger.error("Deadline reminder could not be sent: %s", type(exc).__name__)
+
+
+async def send_weekly_summary(
+    sender: EmailSender, to: str, summary: WeeklySummary, unsubscribe_token: str
+) -> None:
+    unsubscribe = unsubscribe_page_link(unsubscribe_token, "weekly_summary")
+    links = EmailLinks(_frontend("/checklist"), notification_settings_link(), unsubscribe)
+    subject = f"Your week: {tasks(summary.tasks_left)} left"
+    body, html = summary_text(summary, links), summary_html(summary, links)
+    one_click = one_click_unsubscribe_url(unsubscribe_token, "weekly_summary")
+    email = OutgoingEmail(to=to, subject=subject, body=body, html=html, unsubscribe_url=one_click)
+    try:
+        await sender.send(email)
+    except Exception as exc:
+        # Logged as sent for this week, so it is not retried. Log the failure type only.
+        logger.error("Weekly summary could not be sent: %s", type(exc).__name__)
