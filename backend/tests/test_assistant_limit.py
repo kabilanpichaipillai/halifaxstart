@@ -13,7 +13,11 @@ from app.core.config import Settings
 from app.main import app
 from app.models import AssistantDailyUsage, Message, User
 from app.services.assistant import AssistantUnavailable, CannedAnswerer, ask
-from app.services.assistant_usage import DailyLimitReached, seconds_until_midnight
+from app.services.assistant_usage import (
+    DailyLimitReached,
+    seconds_until_midnight,
+    set_daily_question_limit,
+)
 from app.services.onboarding import today_in_halifax
 
 MESSAGES = "/api/v1/assistant/conversation/messages"
@@ -45,6 +49,35 @@ async def questions_counted(db: AsyncSession, user_id: int) -> int:
 
 def test_the_limit_is_30_a_day_by_default() -> None:
     assert Settings().assistant_daily_limit == LIMIT
+
+
+# --- an admin-set limit (app_settings) ---
+
+
+async def set_limit(db: AsyncSession, limit: int) -> None:
+    admin = User(email="admin@dal.ca", is_admin=True)
+    db.add(admin)
+    await db.commit()
+    await set_daily_question_limit(db, limit, admin)
+
+
+async def test_an_admin_set_limit_replaces_30(signed_in: AsyncClient, db: AsyncSession) -> None:
+    await set_limit(db, 5)
+
+    statuses = [(await ask_api(signed_in)).status_code for _ in range(6)]
+
+    assert statuses == [201] * 5 + [429]
+
+
+async def test_raising_the_limit_lets_the_student_ask_again_at_once(
+    signed_in: AsyncClient, db: AsyncSession
+) -> None:
+    await used_today(db, await student_id(db), LIMIT)
+    assert (await ask_api(signed_in)).status_code == 429
+
+    await set_limit(db, LIMIT + 1)
+
+    assert (await ask_api(signed_in)).status_code == 201
 
 
 # --- the limit ---
