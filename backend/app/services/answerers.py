@@ -12,6 +12,7 @@ Every answerer cites only tasks on the student's checklist and active places, an
 outside links (CLAUDE.md §7 Assistant).
 """
 
+import asyncio
 import logging
 import re
 from typing import Literal
@@ -89,10 +90,21 @@ class KeywordAnswerer:
 
 
 class ModelAnswerer:
-    """Answers with a language model, from the verified items the question matches only."""
+    """Answers with a language model, from the verified items the question matches only.
 
-    def __init__(self, model: ChatModel) -> None:
+    A model slower than `budget_seconds` gets `backup`'s answer instead (#190: about 6 s per
+    answer); any other failure means try again (503).
+    """
+
+    def __init__(
+        self,
+        model: ChatModel,
+        backup: Answerer | None = None,
+        budget_seconds: float | None = None,
+    ) -> None:
         self._model = model
+        self._backup = backup
+        self._budget = budget_seconds
 
     async def answer(self, db: AsyncSession, user: User, question: str) -> Answer:
         matches = rank(await load_knowledge(db, user), question)
@@ -100,19 +112,30 @@ class ModelAnswerer:
             # Nothing verified to ground an answer in, so a model answer would be a guess.
             return Answer(FALLBACK_ANSWER)
         try:
-            raw = await self._model.chat(SYSTEM_PROMPT, _prompt(question, matches), REPLY_SCHEMA)
-            reply = _parse(raw)
-        except (ModelUnavailable, ValidationError) as error:
-            # Never the question or the reply: either may hold personal details. ModelUnavailable
-            # carries only a short reason (e.g. rate_limited, timeout).
-            reason = str(error) if isinstance(error, ModelUnavailable) else "unreadable_reply"
+            reply = await self._reply(question, matches)
+        except (TimeoutError, ModelUnavailable, ValidationError) as error:
+            reason = _reason(error)
+            # Never the question or the reply: either may hold personal details.
             logger.warning("Model gave no usable answer (%s)", reason)
+            if reason == "timeout" and self._backup is not None:
+                return await self._backup.answer(db, user, question)
             raise AssistantUnavailable(reason) from error
         answer = _to_answer(reply, matches)
         if answer is None:
             logger.warning("Model gave no usable answer (empty_answer)")
             raise AssistantUnavailable("empty_answer")
         return answer
+
+    async def _reply(self, question: str, matches: list[KnowledgeItem]) -> _Reply:
+        chat = self._model.chat(SYSTEM_PROMPT, _prompt(question, matches), REPLY_SCHEMA)
+        return _parse(await asyncio.wait_for(chat, self._budget))
+
+
+def _reason(error: Exception) -> str:
+    """A short reason for the log. ModelUnavailable carries one (e.g. rate_limited)."""
+    if isinstance(error, TimeoutError):
+        return "timeout"
+    return str(error) if isinstance(error, ModelUnavailable) else "unreadable_reply"
 
 
 def _parse(raw: str) -> _Reply:
@@ -157,5 +180,7 @@ def build_answerer(settings: Settings) -> Answerer:
         )
         # Starter questions keep their fixed answers: the model only sees checklist text, which
         # may not cover them (e.g. Service Canada is a place, not a task), and it saves quota.
-        return CannedAnswerer(otherwise=ModelAnswerer(client))
+        budget = settings.assistant_timeout_seconds
+        model = ModelAnswerer(client, backup=KeywordAnswerer(), budget_seconds=budget)
+        return CannedAnswerer(otherwise=model)
     return keyword

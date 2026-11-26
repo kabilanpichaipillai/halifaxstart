@@ -81,8 +81,9 @@ class Settings(BaseSettings):
     # No default on purpose: free model names change. Pick one ending in ":free" on
     # https://openrouter.ai/models.
     assistant_model: str = ""
-    # Per attempt; one retry on a 5xx. Past this the student gets the Retry message.
-    assistant_timeout_seconds: float = 20
+    # The model's whole budget, a 5xx retry included, so answers arrive in about 6 s (#47, #190).
+    # Past it the student gets the keyword answer instead.
+    assistant_timeout_seconds: float = 5
 
     @property
     def openrouter_configured(self) -> bool:
