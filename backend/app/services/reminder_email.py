@@ -31,16 +31,25 @@ def long_date(day: date) -> str:
     return f"{day:%A}, {day.day} {day:%B %Y}"
 
 
-def _fields(r: DeadlineReminder, task_link: str, settings_link: str) -> dict[str, str]:
-    due = long_date(r.due)
-    links = dict(task_link=task_link, settings_link=settings_link)
-    return dict(title=r.title, description=r.description, due=due, **links)
+@dataclass(frozen=True)
+class ReminderLinks:
+    """Full URLs: the task, the Notifications page and the #186 unsubscribe page."""
+
+    task: str
+    settings: str
+    unsubscribe: str
 
 
-def reminder_text(r: DeadlineReminder, task_link: str, settings_link: str) -> str:
-    return TEXT_TEMPLATE.substitute(_fields(r, task_link, settings_link))
+def _fields(r: DeadlineReminder, links: ReminderLinks) -> dict[str, str]:
+    urls = dict(task_link=links.task, settings_link=links.settings)
+    urls["unsubscribe_link"] = links.unsubscribe
+    return dict(title=r.title, description=r.description, due=long_date(r.due), **urls)
 
 
-def reminder_html(r: DeadlineReminder, task_link: str, settings_link: str) -> str:
-    fields = _fields(r, task_link, settings_link)
+def reminder_text(r: DeadlineReminder, links: ReminderLinks) -> str:
+    return TEXT_TEMPLATE.substitute(_fields(r, links))
+
+
+def reminder_html(r: DeadlineReminder, links: ReminderLinks) -> str:
+    fields = _fields(r, links)
     return HTML_TEMPLATE.substitute({name: escape(value) for name, value in fields.items()})

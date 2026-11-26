@@ -7,6 +7,8 @@ from sqlalchemy.orm import Mapped, mapped_column
 from app.core.clock import utcnow
 from app.models.base import Base
 
+UNSUBSCRIBE_TOKEN_LENGTH = 64
+
 
 def new_unsubscribe_token() -> str:
     return secrets.token_urlsafe(32)
@@ -28,7 +30,7 @@ class NotificationSettings(Base):
     next_step_emails: Mapped[bool] = mapped_column(default=True)
     weekly_summary: Mapped[bool] = mapped_column(default=True)
     unsubscribe_token: Mapped[str] = mapped_column(
-        String(64), unique=True, default=new_unsubscribe_token
+        String(UNSUBSCRIBE_TOKEN_LENGTH), unique=True, default=new_unsubscribe_token
     )
     updated_at: Mapped[datetime] = mapped_column(
         DateTime, server_default=func.now(), onupdate=func.now()

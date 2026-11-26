@@ -1,9 +1,15 @@
-"""#185 (#62): read and change a student's three email switches."""
+"""#185/#186 (#62): a student's three email switches, from the settings page or an email link."""
 
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models import NotificationSettings, User
-from app.schemas.notifications import NotificationSwitches, NotificationSwitchesUpdate
+from app.schemas.notifications import EmailType, NotificationSwitches, NotificationSwitchesUpdate
+
+
+class InvalidUnsubscribeLink(Exception):
+    """No student has this unsubscribe token."""
+
 
 # No settings row means every switch is on (#60 reads it the same way).
 ALL_ON = NotificationSwitches(deadline_reminders=True, next_step_emails=True, weekly_summary=True)
@@ -33,3 +39,29 @@ async def update_switches(
         setattr(row, name, on)
     await db.commit()
     return _out(row)
+
+
+async def unsubscribe(db: AsyncSession, token: str, email_type: EmailType) -> None:
+    """#186: turn off one email type for the student this token belongs to, without sign-in."""
+    by_token = NotificationSettings.unsubscribe_token == token
+    row = await db.scalar(select(NotificationSettings).where(by_token))
+    if row is None:
+        raise InvalidUnsubscribeLink
+    setattr(row, email_type, False)
+    await db.commit()
+
+
+async def unsubscribe_tokens(db: AsyncSession, user_ids: set[int]) -> dict[int, str]:
+    """#186: each student's token for email links, saving a settings row (all on) if missing."""
+    if not user_ids:
+        return {}
+    query = select(NotificationSettings).where(NotificationSettings.user_id.in_(user_ids))
+    rows = {row.user_id: row for row in await db.scalars(query)}
+    for user_id in user_ids - rows.keys():
+        rows[user_id] = NotificationSettings(user_id=user_id)
+        db.add(rows[user_id])
+    # The token default is filled in on flush.
+    await db.flush()
+    tokens = {user_id: row.unsubscribe_token for user_id, row in rows.items()}
+    await db.commit()
+    return tokens

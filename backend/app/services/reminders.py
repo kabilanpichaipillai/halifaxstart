@@ -25,6 +25,7 @@ from app.models import (
 from app.services.checklist import StudentChecklist
 from app.services.checklist_rules import due_date
 from app.services.email import DeadlineReminder, EmailSender, send_deadline_reminder
+from app.services.notification_settings import unsubscribe_tokens
 from app.services.onboarding import today_in_halifax
 from app.services.reminder_rules import reminder_step
 
@@ -49,6 +50,8 @@ async def send_due_reminders(
     """Send every reminder due `today` (Halifax time). Returns how many were sent."""
     today = today or today_in_halifax()
     pending = await _pending_reminders(db, today)
+    # #186: every reminder has a one-click unsubscribe link.
+    tokens = await unsubscribe_tokens(db, {item.log["user_id"] for item in pending})
     sent = 0
     for item in pending:
         db.add(ReminderLog(**item.log))
@@ -58,7 +61,8 @@ async def send_due_reminders(
             # Another run logged it first: it is that run's to send.
             await db.rollback()
             continue
-        await send_deadline_reminder(sender, item.to, item.reminder)
+        token = tokens[item.log["user_id"]]
+        await send_deadline_reminder(sender, item.to, item.reminder, token)
         sent += 1
     # Counts only: email addresses and task titles stay out of the logs.
     logger.info("Deadline reminders: %d sent", sent)
