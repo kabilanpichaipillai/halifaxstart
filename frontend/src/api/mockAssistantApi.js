@@ -23,8 +23,65 @@ const LATENCY_MS = import.meta.env.MODE === 'test' ? 0 : 900;
 // (ASSISTANT_DAILY_LIMIT). Refused questions (422) don't count; New conversation doesn't reset it.
 export const DAILY_QUESTION_LIMIT = 30;
 
+// #189: the backend's general fallback. With a finished profile the backend names the
+// student's own office (and logs the question for admins); the mock keeps the general one.
 export const FALLBACK_ANSWER =
-  "I don't have verified information about that yet. Try asking about one of your checklist tasks, or contact your school's international office.";
+  "I don't have verified information on that. Your school's international student office can help.";
+
+// #188: the backend's fixed reply to immigration, tax or legal advice
+// (backend/app/services/guardrails/advice.py, which this check copies in short).
+export const ADVICE_ANSWER =
+  "I can't give immigration, tax or legal advice. For advice about your situation, contact your school's international office, or the Government of Canada (IRCC for immigration, the CRA for taxes).";
+
+// A subject and a judgement about the student's own case, both needed (see advice.py).
+const ADVICE_TOPIC_WORDS = [
+  'pr',
+  'permanent resid[a-z]*',
+  'immigra[a-z]*',
+  'visas?',
+  'permits?',
+  'pgwp',
+  'citizenship',
+  'deport[a-z]*',
+  'refugee',
+  'asylum',
+  'ircc',
+  'tax(es|ed)?',
+  'cra',
+  'legal[a-z]*',
+  'illegal[a-z]*',
+  'laws?',
+  'lawyers?',
+  'lawsuit',
+  'sue',
+  'court',
+  'lease',
+  'landlord',
+  'evict[a-z]*',
+];
+const ADVICE_JUDGEMENT_WORDS = [
+  'should (i|we)',
+  'allowed',
+  'eligib[a-z]*',
+  'qualify',
+  'is it legal',
+  'appeal[a-z]*',
+  'refus[a-z]*',
+  'reject[a-z]*',
+  'denied',
+  'chances?',
+  'advice',
+  'advise',
+  'recommend[a-z]*',
+  'lawyers?',
+];
+const anyWord = (words) => new RegExp(`\\b(${words.join('|')})\\b`, 'i');
+const ADVICE_TOPIC = anyWord(ADVICE_TOPIC_WORDS);
+const ADVICE_JUDGEMENT = anyWord(ADVICE_JUDGEMENT_WORDS);
+
+function asksForAdvice(question) {
+  return ADVICE_TOPIC.test(question) && ADVICE_JUDGEMENT.test(question);
+}
 
 function taskSources(slugs) {
   return slugs
@@ -61,6 +118,14 @@ const CANNED_ANSWERS = {
     places: ['service-canada-halifax'],
   },
 };
+
+// [text, sources] for a question, like the backend: advice first, then the starter answers.
+function replyTo(question) {
+  if (asksForAdvice(question)) return [ADVICE_ANSWER, []];
+  const canned = CANNED_ANSWERS[normalise(question)];
+  if (!canned) return [FALLBACK_ANSWER, []];
+  return [canned.text, [...taskSources(canned.tasks), ...canned.places.map(placeSource)]];
+}
 
 function normalise(question) {
   return question.trim().replace(/\s+/g, ' ').toLowerCase();
@@ -121,14 +186,8 @@ export async function askQuestion(text) {
 
   let { nextId } = state;
   const conversationId = state.conversation.id ?? nextId++;
-  const canned = CANNED_ANSWERS[normalise(trimmed)];
   const question = message(nextId++, 'student', trimmed);
-  const answer = canned
-    ? message(nextId++, 'assistant', canned.text, [
-        ...taskSources(canned.tasks),
-        ...canned.places.map(placeSource),
-      ])
-    : message(nextId++, 'assistant', FALLBACK_ANSWER);
+  const answer = message(nextId++, 'assistant', ...replyTo(trimmed));
   const conversation = {
     id: conversationId,
     messages: [...state.conversation.messages, question, answer],

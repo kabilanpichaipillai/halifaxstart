@@ -22,9 +22,11 @@ from app.schemas.assistant import (
     MessageOut,
     SourceRef,
 )
+from app.services.assistant_fallback import FALLBACK_ANSWER, fallback_for
 from app.services.assistant_usage import check_daily_limit, count_question
 from app.services.checklist import OnboardingIncomplete, load_student_checklist
 from app.services.guardrails import ADVICE_ANSWER, asks_for_advice, remove_links
+from app.services.unanswered_log import log_unanswered
 
 __all__ = [
     "FALLBACK_ANSWER",
@@ -41,10 +43,6 @@ __all__ = [
     "start_new_conversation",
 ]
 
-FALLBACK_ANSWER = (
-    "I don't have verified information about that yet. Try asking about one of your checklist "
-    "tasks, or contact your school's international office."
-)
 
 # Nine digits, optionally grouped 3-3-3 by spaces or dashes, not part of a longer number
 # (so a 3-3-4 phone number is not a SIN).
@@ -201,6 +199,13 @@ async def _answer(db: AsyncSession, user: User, question: str, answerer: Answere
     return Answer(remove_links(answer.text), answer.sources)
 
 
+async def _unanswered(db: AsyncSession, user: User, question: str, now: datetime) -> Answer:
+    """The student's own fallback (#189), with the question logged for admins."""
+    fallback = await fallback_for(db, user)
+    await log_unanswered(db, question, fallback.student_type, now)
+    return Answer(remove_links(fallback.text), fallback.sources)
+
+
 async def ask(
     db: AsyncSession, user: User, question: str, answerer: Answerer, now: datetime | None = None
 ) -> AskOut:
@@ -215,6 +220,8 @@ async def ask(
     # Answer first: if no answer is possible right now, nothing (not even a new conversation or a
     # use of the daily limit) has been added to the session.
     answer = await _answer(db, user, question, answerer)
+    if answer.text == FALLBACK_ANSWER:
+        answer = await _unanswered(db, user, question, now)
     conversation = await _current_conversation(db, user)
     if conversation is None:
         conversation = Conversation(user_id=user.id, messages=[])
