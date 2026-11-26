@@ -1,23 +1,23 @@
-import { useEffect, useState } from "react";
-import { notificationsApi } from "../api";
-import Loader from "../components/Loader";
+import { useEffect, useState } from 'react';
+import { notificationsApi } from '../api';
+import Loader from '../components/Loader';
 
 // #185 (#62): the three email switches. Each one saves as soon as it changes.
 const SWITCHES = [
   {
-    name: "deadline_reminders",
-    label: "Deadline reminders",
-    hint: "An email 7, 3 and 1 day before a task is due.",
+    name: 'deadline_reminders',
+    label: 'Deadline reminders',
+    hint: 'An email 7, 3 and 1 day before a task is due.',
   },
   {
-    name: "next_step_emails",
-    label: "Next-step notifications",
-    hint: "An email when finishing a task unlocks new ones.",
+    name: 'next_step_emails',
+    label: 'Next-step notifications',
+    hint: 'An email when finishing a task unlocks new ones.',
   },
   {
-    name: "weekly_summary",
-    label: "Weekly summary",
-    hint: "A Monday morning email with your progress and next deadlines.",
+    name: 'weekly_summary',
+    label: 'Weekly summary',
+    hint: 'A Monday morning email with your progress and next deadlines.',
   },
 ];
 
@@ -52,7 +52,7 @@ function SwitchRow({ item, on, onChange }) {
 export default function NotificationsPage() {
   const [switches, setSwitches] = useState(null);
   const [loadFailed, setLoadFailed] = useState(false);
-  const [saveState, setSaveState] = useState("idle");
+  const [saveState, setSaveState] = useState('idle');
 
   useEffect(() => {
     let active = true;
@@ -68,15 +68,13 @@ export default function NotificationsPage() {
   async function handleChange(name, on) {
     // Shown at once; put back if the save fails, so the page never shows an unsaved switch.
     setSwitches((current) => ({ ...current, [name]: on }));
-    setSaveState("saving");
+    setSaveState('saving');
     try {
-      setSwitches(
-        await notificationsApi.updateNotificationSettings({ [name]: on }),
-      );
-      setSaveState("saved");
+      setSwitches(await notificationsApi.updateNotificationSettings({ [name]: on }));
+      setSaveState('saved');
     } catch {
       setSwitches((current) => ({ ...current, [name]: !on }));
-      setSaveState("failed");
+      setSaveState('failed');
     }
   }
 
@@ -95,23 +93,16 @@ export default function NotificationsPage() {
   return (
     <div className="screen__body">
       <h1 className="screen__title">Notifications</h1>
-      <p className="screen__text screen__text--muted">
-        Choose which emails HfxStart sends you.
-      </p>
+      <p className="screen__text screen__text--muted">Choose which emails HfxStart sends you.</p>
       <ul className="notification-switches">
         {SWITCHES.map((item) => (
-          <SwitchRow
-            key={item.name}
-            item={item}
-            on={switches[item.name]}
-            onChange={handleChange}
-          />
+          <SwitchRow key={item.name} item={item} on={switches[item.name]} onChange={handleChange} />
         ))}
       </ul>
       <p className="notification-switches__saved" role="status">
-        {saveState === "saved" ? "Saved" : ""}
+        {saveState === 'saved' ? 'Saved' : ''}
       </p>
-      {saveState === "failed" && (
+      {saveState === 'failed' && (
         <p className="alert alert--error" role="alert">
           We couldn’t save that change. Please try again.
         </p>
