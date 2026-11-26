@@ -75,6 +75,12 @@ export async function getSchools() {
   return SEEDED_SCHOOLS;
 }
 
+/** The signed-in student's school answer ('DAL', ...), or '' (#191: the mock bus answer). */
+export function currentSchoolId() {
+  const email = currentSessionEmail();
+  return email ? loadState(email).answers.school_id : '';
+}
+
 /** `{ answers, current_step, completed }` for the signed-in student. */
 export async function getOnboarding() {
   await simulateLatency();
