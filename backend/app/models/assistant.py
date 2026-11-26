@@ -64,3 +64,27 @@ class AssistantDailyUsage(Base):
     user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
     usage_date: Mapped[date] = mapped_column(Date)
     question_count: Mapped[int] = mapped_column(default=0)
+
+
+class AssistantUnansweredLog(Base):
+    """A question the assistant had no verified answer for (#189), for admins to review (A7).
+
+    One row per wording (normalized_query) and student type, counted each time it is asked.
+    It never says who asked: there is no user column (CLAUDE.md §8).
+    """
+
+    __tablename__ = "assistant_unanswered_log"
+    __table_args__ = (UniqueConstraint("normalized_query", "student_type"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    # The wording the first time it was asked.
+    question_text: Mapped[str] = mapped_column(Text)
+    # Lower case, single spaces, no closing "?": 500 is the longest question (MAX_QUESTION_LENGTH).
+    normalized_query: Mapped[str] = mapped_column(String(500))
+    # international | domestic | unknown (asked before onboarding was finished).
+    student_type: Mapped[str] = mapped_column(String(20))
+    occurrence_count: Mapped[int] = mapped_column(default=1)
+    # UTC, like every stored timestamp.
+    last_asked_at: Mapped[datetime] = mapped_column(DateTime)
+    # Set by an admin (A7); asking the question again sets it back to False.
+    is_addressed: Mapped[bool] = mapped_column(default=False)

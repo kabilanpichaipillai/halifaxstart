@@ -92,9 +92,8 @@ def test_upgrade_creates_task_library_tables(sqlite_url: str) -> None:
 def test_upgrade_creates_assistant_conversation_tables(sqlite_url: str) -> None:
     command.upgrade(_alembic_config(), "head")
 
-    assert {"conversations", "messages", "assistant_daily_usage", "app_settings"} <= _tables(
-        sqlite_url
-    )
+    assistant_tables = {"conversations", "messages", "assistant_daily_usage", "app_settings"}
+    assert assistant_tables | {"assistant_unanswered_log"} <= _tables(sqlite_url)
 
 
 def test_upgrade_creates_the_notification_tables(sqlite_url: str) -> None:

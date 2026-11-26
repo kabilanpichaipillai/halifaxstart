@@ -351,7 +351,8 @@ erDiagram
 their newest one (index on `conversations (user_id, id)`); "New conversation" adds a row and keeps
 the old ones. The API calls `messages.content` `text`. `sources` holds
 `[{type: task | place, id, label}]`, always `[]` for the student's own messages. A question holding
-a SIN is refused, so no SIN is ever stored.
+a SIN is refused, so no SIN is ever stored. `assistant_unanswered_log` (#189) has no user column
+on purpose: admins see what was asked and by which type of student, never who asked.
 
 ```mermaid
 erDiagram
@@ -384,12 +385,12 @@ erDiagram
     }
     assistant_unanswered_log {
         int id PK
-        text question_text
-        text normalized_query
-        string student_type
+        text question_text "first wording asked (#189)"
+        string normalized_query "UK with student_type"
+        string student_type "international, domestic or unknown"
         int occurrence_count
         datetime last_asked_at
-        boolean is_addressed
+        boolean is_addressed "asking again sets it back to false"
     }
     knowledge_chunks {
         int id PK

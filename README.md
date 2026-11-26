@@ -57,6 +57,14 @@ taxes?") are still answered from the checklist. No answer keeps a web or email a
 one typed into a task's description; the source chips are the only links. Keyword answers quote
 the one or two sentences of the matching task that the question is about.
 
+A question with no verified answer gets "I don't have verified information on that." plus who can
+help (#189): an international student is sent to their international student office (by name and
+phone, with a chip, once an admin gives the "Check in with your international student office" task
+a place), a domestic student to student services at their school. The question is saved in
+`assistant_unanswered_log` for admins (A7): one row per wording and student type, counting how
+often it was asked and when last, and never who asked. Answered, advice and refused questions
+are not logged.
+
 Each student can ask 30 questions a day (#52, `ASSISTANT_DAILY_LIMIT`). The 31st gets `429` with
 `Retry-After` set to the seconds until midnight in Halifax, when the count starts again (one
 `assistant_daily_usage` row per student per day, so nothing has to reset it). Only answered

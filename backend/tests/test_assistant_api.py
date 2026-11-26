@@ -10,7 +10,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models import Conversation, Message, Place, Task
 from app.seed.loader import load_all
-from app.services.assistant import FALLBACK_ANSWER, MAX_QUESTION_LENGTH
+from app.services.assistant import MAX_QUESTION_LENGTH
 from tests.conftest import Outbox
 from tests.helpers import complete_onboarding, log_in, sign_up, token_from, verify
 
@@ -258,9 +258,3 @@ async def test_before_onboarding_answers_come_without_task_sources(
 
     assert response.status_code == 201
     assert task_sources(response.json()["answer"]) == []
-
-
-async def test_other_questions_get_the_fallback_without_sources(student: AsyncClient) -> None:
-    answer = (await ask(student, "What is the best pizza in Halifax?")).json()["answer"]
-
-    assert answer == {**answer, "text": FALLBACK_ANSWER, "sources": []}
