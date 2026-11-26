@@ -49,6 +49,21 @@ limited: when the model is busy, down or slow (20 s), Ask shows "try again" with
 Switching provider is a settings change (`LLM_PROVIDER`, see `backend/.env.example`). Details:
 `frontend/README.md`, "Ask (#57)".
 
+Deadline reminders (#60) are sent by the `scheduler` service every day at 08:00 Halifax time
+(`REMINDER_HOUR`); locally they land in Mailpit at <http://localhost:8025>. To see one without
+waiting:
+
+1. Sign up, open the activation link in Mailpit, and finish onboarding.
+2. On the checklist, add a personal task due 7 days from today (or pick a task whose due date is
+   3 days or 1 day away).
+3. Run `docker compose exec scheduler python -m app.jobs.reminders`: an email titled
+   "<Task> is due in 7 days" arrives, with an "Open task" button (plus one for any other task due
+   within 7 days). Running it again sends nothing.
+
+Reminders go out 7, 3 and 1 day before each unfinished task, never twice, and not for finished
+(done or applied) tasks, unverified accounts, or students who muted reminders (the switch
+arrives with the notification settings page, #62).
+
 ## Run without Docker
 
 ```bash
@@ -134,6 +149,39 @@ whose pipeline passes (lint and test jobs for whichever of `backend/` and `front
 - Commit messages follow Conventional Commits and reference the GitLab issue,
   e.g. `feat(#16): add task library model`.
 
+## Continuous integration
+
+`.gitlab-ci.yml` runs on every push. Backend jobs run when `backend/` changes and frontend jobs
+when `frontend/` changes (both when the CI file itself changes):
+
+| Stage | Backend | Frontend |
+|---|---|---|
+| install | | `frontend-install`: `npm ci` |
+| lint | `backend-lint`: `ruff check .`, `ruff format --check .` | `frontend-lint`: `npm run lint` |
+| lint | `backend-code-quality` | `frontend-code-quality` |
+| lint | `backend-smells` (DPy, below) | |
+| test | `backend-test`: `pytest` (JUnit report) | `frontend-test`: `npm test` (JUnit report) |
+| build | | `frontend-build`: `npm run build` |
+
+**Code Quality (#161).** The two `*-code-quality` jobs upload GitLab `codequality` reports, which
+show on the pipeline's Code Quality tab and in the merge request widget as new or fixed findings.
+Besides the lint rules, they report complexity and size, so long or tangled code shows up before
+review. They never fail the pipeline; the lint jobs stay the gate.
+
+- Backend: `ruff check . --extend-select C90,PLR09 --exit-zero --output-format=gitlab`
+  (McCabe complexity over 10; too many arguments, branches, returns or statements).
+- Frontend: ESLint with `--format ./scripts/eslint-gitlab-formatter.js` and the extra warnings
+  `complexity` over 10, `max-depth` over 4 and `max-params` over 4. ESLint 9 has no GitLab
+  formatter of its own, so the formatter lives in `frontend/scripts/`.
+
+To see the same findings locally: `python -m ruff check . --extend-select C90,PLR09` from
+`backend/`, and from `frontend/`
+`npx eslint . --rule '{"complexity": ["warn", 10], "max-depth": ["warn", 4], "max-params": ["warn", 4]}'`.
+
+GitLab's `Jobs/Code-Quality.gitlab-ci.yml` template was tried first. Docker-in-Docker works on the
+course runner, but the Code Climate engine images the template pulls are no longer on Docker Hub,
+and GitLab has deprecated the template in favour of running scanners directly, as above.
+
 ## Code smells (DPy)
 
 Every pipeline that touches `backend/` runs **`backend-smells`** (#175). It analyses `backend/app`
@@ -163,12 +211,12 @@ python scripts/dpy_report.py dpy-out --codequality gl-dpy-code-quality.json --re
 | Why | 1.8.0's Linux build needs an x86-64-v3 CPU; the course runner stops it with "CPU ISA level is lower than required" | |
 
 Use a local 1.8.0 run for the rubric's smell reports, because it's the only one with architecture
-smells. CI is there so reviewers see smells on every merge request. The job downloads the Zenodo
+smells ([report](docs/smells/architecture-smells.md)). CI is there so reviewers see smells on every merge request. The job downloads the Zenodo
 package once, checks it against `DPY_SHA256` in `.gitlab-ci.yml` and caches the binary (cache key
 `dpy-0.0.7`). If the course runner later supports x86-64-v3, CI can move to 1.8.0: update the URL,
 checksum, the unpack step and the cache key together.
 
-### Smell reports (#176, #177)
+### Smell reports (#176, #177, #178)
 
 Measured locally with DPy 1.8.0 on `backend/app`. Each `.md` explains what was fixed and why the
 rest is kept, with code examples; each `.csv` lists every instance with its status and
@@ -176,6 +224,7 @@ justification.
 
 | Report | Before | After | Fixed | Justified |
 |---|---|---|---|---|
+| [Architecture smells](docs/smells/architecture-smells.md) ([CSV](docs/smells/architecture-smells.csv)) | 4 | 4 | 0 | 4 |
 | [Design smells](docs/smells/design-smells.md) ([CSV](docs/smells/design-smells.csv)) | 65 | 65 | 1 (+5 refactored, still reported) | 60 |
 | [Implementation smells](docs/smells/implementation-smells.md) ([CSV](docs/smells/implementation-smells.csv)) | 145 | 130 | 15 | 130 |
 

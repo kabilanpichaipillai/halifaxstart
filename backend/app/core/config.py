@@ -48,6 +48,9 @@ class Settings(BaseSettings):
     reset_token_hours: int = 1
     reset_request_cooldown_seconds: int = 60
 
+    # Hour of the day (Halifax time, 0-23) the scheduler sends deadline reminders (#60).
+    reminder_hour: int = 8
+
     # Base URL of the student web app, used to build links in emails (/verify-email?token=...).
     frontend_url: str = "http://localhost:5173"
 

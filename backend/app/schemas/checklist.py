@@ -6,6 +6,7 @@ from pydantic import BaseModel, ConfigDict, Field, StrictBool, field_validator
 # #21 status selector. "applied" is only accepted on application tasks.
 TaskStatus = Literal["not_started", "in_progress", "applied", "done"]
 PriorityGroup = Literal["do_now", "do_soon", "explore", "later"]
+DeadlineState = Literal["none", "ok", "warning", "overdue"]
 
 
 class TaskRef(BaseModel):
@@ -20,7 +21,7 @@ class ChecklistItem(BaseModel):
     title: str
     short_description: str
     category: str
-    # The task's usual group; the client promotes tasks due within 7 days to do_now (#17).
+    # The task's usual group; effective_group is where it shows today (#168).
     priority_group: PriorityGroup
     estimated_time_minutes: int | None
     is_personal: bool
@@ -30,11 +31,23 @@ class ChecklistItem(BaseModel):
     status: TaskStatus
     locked: bool
     blocked_by: list[TaskRef]
+    # #168, in Halifax time: due within 7 days or overdue (and unfinished) -> do_now.
+    effective_group: PriorityGroup
+    # #22: none (no due date) | ok | warning (due within 3 days) | overdue; finished = never late.
+    deadline_state: DeadlineState
+
+
+class Progress(BaseModel):
+    """#168 "X of Y done": every task on the list counts, personal ones included (#21)."""
+
+    done: int
+    total: int
 
 
 class ChecklistOut(BaseModel):
     display_name: str | None
     tasks: list[ChecklistItem]
+    progress: Progress
 
 
 class StatusUpdate(BaseModel):

@@ -4,6 +4,12 @@ stages:
   - test
   - build
 
+# #161 Code Quality: the backend-code-quality and frontend-code-quality jobs below scan the code
+# directly and upload `codequality` reports, which GitLab shows on pipelines and merge requests.
+# GitLab's Jobs/Code-Quality.gitlab-ci.yml template was tried and dropped: Docker-in-Docker works
+# on our runner, but the Code Climate engine images it pulls (codeclimate/codeclimate-structure)
+# no longer exist on Docker Hub, and GitLab has deprecated the template in favour of scanners.
+
 # ---------- backend (FastAPI, backend/) ----------
 
 .backend:
@@ -26,6 +32,20 @@ backend-lint:
   script:
     - ruff check .
     - ruff format --check .
+
+# #161: ruff findings as a Code Quality report for the pipeline and merge request widget. On top of
+# the rules backend-lint enforces, it reports complexity (C90) and size (PLR09) without failing,
+# as input for the smell reports.
+backend-code-quality:
+  extends: .backend
+  stage: lint
+  script:
+    - ruff check . --extend-select C90,PLR09 --exit-zero --output-format=gitlab > gl-code-quality-report.json
+  artifacts:
+    when: always
+    reports:
+      codequality: backend/gl-code-quality-report.json
+    expire_in: 1 week
 
 backend-test:
   extends: .backend
@@ -116,6 +136,25 @@ frontend-lint:
   script:
     - npm run lint
 
+# #161: ESLint findings as a Code Quality report (formatter in frontend/scripts). Reports
+# complexity, nesting depth and parameter count as warnings too; frontend-lint stays the gate.
+frontend-code-quality:
+  extends: .frontend
+  stage: lint
+  needs: [frontend-install]
+  script:
+    # Exit 1 means problems were found (frontend-lint fails on those); 2 means ESLint itself broke.
+    - >
+      npx eslint . --format ./scripts/eslint-gitlab-formatter.js
+      --output-file gl-code-quality-report.json
+      --rule '{"complexity": ["warn", 10], "max-depth": ["warn", 4], "max-params": ["warn", 4]}'
+      || [ $? -eq 1 ]
+  artifacts:
+    when: always
+    reports:
+      codequality: frontend/gl-code-quality-report.json
+    expire_in: 1 week
+
 frontend-test:
   extends: .frontend
   stage: test
@@ -138,3 +177,17 @@ frontend-build:
   artifacts:
     paths: [frontend/dist/]
     expire_in: 1 week
+
+# ---------- docs (every pipeline) ----------
+
+# #104: the only job without a `changes:` rule. A merge request that touches only Markdown (or any
+# file outside backend/ and frontend/) would otherwise start no jobs, so GitLab creates no pipeline
+# and "Pipelines must succeed" blocks the merge. It also checks every Markdown link to a repo file.
+docs-links:
+  image: python:3.12-slim
+  stage: lint
+  # A job with no rules runs only in branch pipelines; this rule adds it to merge request ones too.
+  rules:
+    - when: on_success
+  script:
+    - python backend/scripts/check_doc_links.py .

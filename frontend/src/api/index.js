@@ -19,6 +19,7 @@ import * as mockConsulatesAdminApi from './mockConsulatesAdminApi';
 import * as httpConsulatesAdminApi from './httpConsulatesAdminApi';
 import * as httpAssistantApi from './httpAssistantApi';
 import * as mockAssistantApi from './mockAssistantApi';
+import * as httpPlacesApi from './httpPlacesApi';
 import * as mockPlacesApi from './mockPlacesApi';
 
 // The in-browser mocks are the default; set VITE_USE_MOCK_API=false to use the FastAPI backend.
@@ -45,8 +46,7 @@ export const emergencyAdminApi = useMock ? mockEmergencyAdminApi : httpEmergency
 export const consulatesAdminApi = useMock ? mockConsulatesAdminApi : httpConsulatesAdminApi;
 // #170: the backend keeps the conversation (contract in httpAssistantApi.js).
 export const assistantApi = useMock ? mockAssistantApi : httpAssistantApi;
-// #57: always the in-browser stand-in until the backend has a places endpoint (contract in
-// httpPlacesApi.js); switch to `useMock ? mockPlacesApi : httpPlacesApi` then.
-export const placesApi = mockPlacesApi;
+// #57/#55: GET /api/v1/places/{id} (contract in httpPlacesApi.js).
+export const placesApi = useMock ? mockPlacesApi : httpPlacesApi;
 export { ApiError } from './ApiError';
 export { RESEND_COOLDOWN_SECONDS } from './constants';

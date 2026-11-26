@@ -56,7 +56,7 @@ that hash but pass at the green hash.
 | #04 | expect sign-up to send confirmPassword | `f81cb25` | `8e586ad` |  | Kabilan Chinnaiyan Pichai Pillai |
 | #64 | consulates admin API and reseed rules | `2971884` | `673be7f` |  | heharsabrina |
 | #64 | admin consulates pages, fresh Emergency | `ad5e7b2` | `e9abafe` |  | heharsabrina |
-| #175 | specify the DPy smell report | `66afdfa` | `b97345e` |  | Kabilan Chinnaiyan Pichai Pillai |  <!-- CHECK: red commit touches non-test files -->
+| #175 | specify the DPy smell report | `66afdfa` | `b97345e` |  | Kabilan Chinnaiyan Pichai Pillai |
 | #175 | read DPy 0.0.7 smell reports too | `085bcaa` | `40794cc`, `4dea064` |  | Kabilan Chinnaiyan Pichai Pillai |
 | #149 | Not allowed page for students (tests and code in one commit) | n/a | `b00ffeb` | | Iphie |
 | #158 | Admin login route (tests and code in one commit) | n/a | `e7d7eee` | | Iphie |
@@ -104,6 +104,12 @@ that hash but pass at the green hash.
 | #143 | move the main links into the header (tests and code in one commit) | n/a | `c88ff07` |  | Kanika |
 | #23 | specify the guide engine and endpoints | `f2c4249` | `bb227ba`, `728efd8` |  | Kanika |
 | #24 | follow the wireframe steps for the SIN guide | `320646d` | `4ba01ed`, `831a154` |  | Kanika |
+| #161 | ESLint GitLab Code Quality formatter: empty report, repository-relative paths, severities, parse errors, stable fingerprints (!69) | `f6b5746` | `b947cd5` |  | Daryl Narh |
+| #168 | Checklist urgency from the server: Do now within 7 days or overdue, deadline colours at 3 days, progress counts, on the checklist and task page (!67) | `ce0f9c7`, `d35d77b` | `fdb05c5` |  | Daryl Narh |
+| #55 | Place page and visit pack: opening hours on one Halifax day with holidays applied, `GET /places/{id}` (404 inactive/unknown, 401), visit pack with shared ticks, today/tomorrow, official link fallback, campus directions (none for Other), 404 without an office (!71) | `51f4dfe` | `bc64ce1` |  | Daryl Narh |
+| #118 | Emergency contacts admin (A10): admin-only list/add/edit/turn off, verified dates, validation, student page follows, reseed keeps admin edits (!68) | `9262034` | `9258e05` |  | Daryl Narh |
+| #59 | Was this helpful?: one answer per student per task, shown on return, changing it replaces it, trimmed comment up to 500 characters (499/500/501), SIN refused and not stored, thumb required and boolean, 404 for tasks that don't apply and personal tasks, 409/401 | `6ec6bcf` | `2678853` |  | Daryl Narh |
+| #48 | Report a problem and the A5 queue: four reasons need no comment, Other needs one, 1000/1001 characters, SIN refused, reporting again updates the open report, a handled one starts a new report; Open/Resolved/Dismissed tabs without the reporter, Resolve/Dismiss record who and when, Hide deactivates the task, 409 twice, 403/404/422 | `1bf3160` | `f12457f` |  | Daryl Narh |
 
 n/a in the Red column: the tests were committed together with the code in the Green commit.
 

@@ -1,7 +1,7 @@
 """#17 checklist: the student's visible library tasks with computed dates, locks and statuses,
 plus their private personal tasks (#21). The rules themselves live in checklist_rules."""
 
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -14,13 +14,21 @@ from app.schemas.checklist import (
     PersonalTaskCreate,
     PersonalTaskOut,
     PersonalTaskUpdate,
+    Progress,
     StatusResult,
     TaskRef,
     TaskStatus,
 )
-from app.services.checklist_rules import blocked_by, due_date, is_visible
+from app.services.checklist_rules import (
+    blocked_by,
+    deadline_state,
+    due_date,
+    effective_group,
+    is_visible,
+)
+from app.services.onboarding import today_in_halifax
 
-# #21: personal tasks always arrive in Do soon; the client regroups them by date.
+# #21: a personal task's usual group is Do soon; like any task it moves up when due (#168).
 PERSONAL_GROUP = "do_soon"
 PERSONAL_CATEGORY = "personal"
 
@@ -60,9 +68,11 @@ class StudentChecklist:
         statuses = self.statuses()
         return {task.id for task in self.tasks if blocked_by(task, self.visible_ids, statuses)}
 
-    def item(self, task: Task) -> ChecklistItem:
+    def item(self, task: Task, today: date) -> ChecklistItem:
         statuses = self.statuses()
         blockers = blocked_by(task, self.visible_ids, statuses)
+        due = due_date(task, self.profile.arrival_date)
+        status = statuses.get(task.id, "not_started")
         return ChecklistItem(
             id=task.id,
             title=task.title,
@@ -72,14 +82,16 @@ class StudentChecklist:
             estimated_time_minutes=task.estimated_time_minutes,
             is_personal=False,
             is_application=task.is_application,
-            due_date=due_date(task, self.profile.arrival_date),
-            status=statuses.get(task.id, "not_started"),
+            due_date=due,
+            status=status,
             locked=bool(blockers),
             blocked_by=[TaskRef(id=b.id, title=b.title) for b in blockers],
+            effective_group=effective_group(task.priority_group, due, status, today),
+            deadline_state=deadline_state(due, status, today),
         )
 
 
-def _personal_item(state: StudentTaskState) -> ChecklistItem:
+def _personal_item(state: StudentTaskState, today: date) -> ChecklistItem:
     return ChecklistItem(
         id=state.id,
         title=state.custom_title or "",
@@ -93,6 +105,8 @@ def _personal_item(state: StudentTaskState) -> ChecklistItem:
         status=state.status,
         locked=False,
         blocked_by=[],
+        effective_group=effective_group(PERSONAL_GROUP, state.due_date, state.status, today),
+        deadline_state=deadline_state(state.due_date, state.status, today),
     )
 
 
@@ -123,12 +137,19 @@ async def load_student_checklist(db: AsyncSession, user: User) -> StudentCheckli
     return StudentChecklist(profile, list(tasks), list(states))
 
 
-async def get_checklist(db: AsyncSession, user: User) -> ChecklistOut:
-    """#17: library tasks first (seed order), then personal tasks (oldest first)."""
+async def get_checklist(db: AsyncSession, user: User, today: date | None = None) -> ChecklistOut:
+    """#17: library tasks first (seed order), then personal tasks (oldest first); groups and
+    deadline colours are for `today` in Halifax (#168)."""
+    today = today or today_in_halifax()
     checklist = await load_student_checklist(db, user)
-    items = [checklist.item(task) for task in checklist.tasks]
-    items += [_personal_item(state) for state in checklist.personal]
-    return ChecklistOut(display_name=user.display_name, tasks=items)
+    items = [checklist.item(task, today) for task in checklist.tasks]
+    items += [_personal_item(state, today) for state in checklist.personal]
+    done = sum(item.status == "done" for item in items)
+    return ChecklistOut(
+        display_name=user.display_name,
+        tasks=items,
+        progress=Progress(done=done, total=len(items)),
+    )
 
 
 async def update_task_status(
@@ -158,7 +179,7 @@ async def update_task_status(
 
 
 async def add_personal_task(
-    db: AsyncSession, user: User, data: PersonalTaskCreate
+    db: AsyncSession, user: User, data: PersonalTaskCreate, today: date | None = None
 ) -> ChecklistItem:
     state = StudentTaskState(
         user_id=user.id,
@@ -170,7 +191,7 @@ async def add_personal_task(
     )
     db.add(state)
     await db.commit()
-    return _personal_item(state)
+    return _personal_item(state, today or today_in_halifax())
 
 
 async def _own_personal_task(db: AsyncSession, user: User, task_id: int) -> StudentTaskState:
