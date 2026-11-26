@@ -1,4 +1,4 @@
-from app.models.assistant import Conversation, Message
+from app.models.assistant import AssistantDailyUsage, Conversation, Message
 from app.models.base import Base
 from app.models.consulate import Consulate
 from app.models.email_token import EmailToken
@@ -19,6 +19,7 @@ from app.models.user import User
 from app.models.user_document_tick import UserDocumentTick
 
 __all__ = [
+    "AssistantDailyUsage",
     "Base",
     "Consulate",
     "Conversation",
