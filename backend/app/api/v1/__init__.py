@@ -13,6 +13,7 @@ from app.api.v1 import (
     emergency,
     guides,
     health,
+    notifications,
     onboarding,
     places,
     problem_reports,
@@ -41,3 +42,4 @@ api_router.include_router(task_feedback.router)
 api_router.include_router(problem_reports.router)
 api_router.include_router(problem_reports.admin_router)
 api_router.include_router(assistant.router)
+api_router.include_router(notifications.router)

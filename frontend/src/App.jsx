@@ -14,6 +14,7 @@ import ResetPasswordPage from './pages/ResetPasswordPage';
 import ProfilePage from './pages/ProfilePage';
 import EditAnswersPage from './pages/EditAnswersPage';
 import ComingSoonPage from './pages/ComingSoonPage';
+import NotificationsPage from './pages/NotificationsPage';
 import EmergencyPage from './pages/EmergencyPage';
 import OnboardingPage from './pages/onboarding/OnboardingPage';
 import ChecklistPage from './pages/ChecklistPage';
@@ -75,15 +76,7 @@ export default function App() {
           <Route path="/places/:placeId" element={<PlacePage />} />
           <Route path="/profile" element={<ProfilePage />} />
           <Route path="/profile/answers" element={<EditAnswersPage />} />
-          <Route
-            path="/settings/notifications"
-            element={
-              <ComingSoonPage
-                title="Reminders"
-                description="Reminder settings are coming soon (#62)."
-              />
-            }
-          />
+          <Route path="/settings/notifications" element={<NotificationsPage />} />
           <Route
             path="/account"
             element={
