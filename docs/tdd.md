@@ -122,6 +122,7 @@ that hash but pass at the green hash.
 | #186 | Unsubscribe page: names each email type, Manage all notifications link, a link that doesn't work, no call for a link with a part missing, Try again when the server can't be reached (!97) | `798ef5d` | `049a00a` |  | Kabilan Chinnaiyan Pichai Pillai |
 | #187 | Weekly summary: tasks left and progress like the checklist (rounded down, applied still left), next three unfinished deadlines, none when all done; joined under 2 days at 2 days − 1 s / 2 days; Mondays only; once a week, a new one next Monday; unverified, not onboarded, switch off; personal tasks without notes; email text/HTML, escaping, unsubscribe link and headers; migration (!98) | `15373c2` | `fa7640c` |  | Kabilan Chinnaiyan Pichai Pillai |
 | #14 | Profile menu has no Account placeholder: Edit my answers, Notifications, Emergency contacts; `/account` opens the checklist like any unknown page | `7c71839` | `8edd49e` |  | Kabilan Chinnaiyan Pichai Pillai |
+| #183 | Admin Places screens: list, add, edit, hours per day, holidays, schools, turn off | `151ad3d` | `3d458b7` | n/a | Iphie |
 
 n/a in the Red column: the tests were committed together with the code in the Green commit.
 
