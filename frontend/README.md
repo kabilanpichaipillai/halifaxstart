@@ -350,6 +350,9 @@ Not on the pages yet; the backend is built.
     answers or personal tasks. Without `OPENROUTER_API_KEY` and `ASSISTANT_MODEL` the keyword
     answerer is used.
   - `canned`: only the fixed starter answers.
+- #188, with every provider: a question asking for immigration, tax or legal advice gets a fixed
+  redirect (international office, IRCC, CRA) with no sources; links and email addresses are
+  removed from every answer; keyword answers quote at most two sentences of the matching task.
 - A question holding a SIN (nine digits, e.g. `123 456 789`) is refused with a short message, no
   Retry, and the question isn't shown or saved. A phone number is not mistaken for one.
 - The mock (`src/api/mockAssistantApi.js`) keeps the conversation in this browser and gives the same
