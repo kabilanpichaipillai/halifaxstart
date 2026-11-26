@@ -17,6 +17,8 @@ import * as mockEmergencyAdminApi from './mockEmergencyAdminApi';
 import * as httpEmergencyAdminApi from './httpEmergencyAdminApi';
 import * as mockConsulatesAdminApi from './mockConsulatesAdminApi';
 import * as httpConsulatesAdminApi from './httpConsulatesAdminApi';
+import * as mockPlacesAdminApi from './mockPlacesAdminApi';
+import * as httpPlacesAdminApi from './httpPlacesAdminApi';
 import * as httpAssistantApi from './httpAssistantApi';
 import * as mockAssistantApi from './mockAssistantApi';
 import * as httpPlacesApi from './httpPlacesApi';
@@ -46,6 +48,8 @@ export const tasksAdminApi = useMock ? mockTasksAdminApi : httpTasksAdminApi;
 export const emergencyAdminApi = useMock ? mockEmergencyAdminApi : httpEmergencyAdminApi;
 // #64 (A4): the backend serves the contract in httpConsulatesAdminApi.js.
 export const consulatesAdminApi = useMock ? mockConsulatesAdminApi : httpConsulatesAdminApi;
+// #56 (A2): the backend serves the contract in httpPlacesAdminApi.js.
+export const placesAdminApi = useMock ? mockPlacesAdminApi : httpPlacesAdminApi;
 // #170: the backend keeps the conversation (contract in httpAssistantApi.js).
 export const assistantApi = useMock ? mockAssistantApi : httpAssistantApi;
 // #57/#55: GET /api/v1/places/{id} (contract in httpPlacesApi.js).

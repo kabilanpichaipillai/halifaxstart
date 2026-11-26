@@ -29,6 +29,8 @@ import AdminEmergencyPage from './pages/AdminEmergencyPage';
 import AdminEmergencyFormPage from './pages/AdminEmergencyFormPage';
 import AdminConsulatesPage from './pages/AdminConsulatesPage';
 import AdminConsulateFormPage from './pages/AdminConsulateFormPage';
+import AdminPlacesPage from './pages/AdminPlacesPage';
+import AdminPlaceFormPage from './pages/AdminPlaceFormPage';
 import PersonalTaskPage from './pages/PersonalTaskPage';
 import TaskPage from './pages/TaskPage';
 import GuidePage from './pages/guide/GuidePage';
@@ -104,6 +106,9 @@ export default function App() {
           <Route path="/admin/consulates" element={<AdminConsulatesPage />} />
           <Route path="/admin/consulates/new" element={<AdminConsulateFormPage />} />
           <Route path="/admin/consulates/:countryCode" element={<AdminConsulateFormPage />} />
+          <Route path="/admin/places" element={<AdminPlacesPage />} />
+          <Route path="/admin/places/new" element={<AdminPlaceFormPage />} />
+          <Route path="/admin/places/:id" element={<AdminPlaceFormPage />} />
         </Route>
       </Route>
 
