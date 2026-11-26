@@ -1,9 +1,9 @@
 """#185/#186 (#62): a student's three email switches, from the settings page or an email link."""
 
-from sqlalchemy import select
+from sqlalchemy import or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.models import NotificationSettings, User
+from app.models import NotificationSettings, StudentProfile, User
 from app.schemas.notifications import EmailType, NotificationSwitches, NotificationSwitchesUpdate
 
 
@@ -65,3 +65,19 @@ async def unsubscribe_tokens(db: AsyncSession, user_ids: set[int]) -> dict[int, 
     tokens = {user_id: row.unsubscribe_token for user_id, row in rows.items()}
     await db.commit()
     return tokens
+
+
+async def students_to_email(
+    db: AsyncSession, email_type: EmailType
+) -> list[tuple[User, StudentProfile]]:
+    """Verified, onboarded students with this email type's switch on (#60, #187)."""
+    verified = User.email_verified_at.is_not(None)
+    onboarded = StudentProfile.onboarding_completed_at.is_not(None)
+    # No settings row means every switch is on.
+    switch_on = or_(
+        NotificationSettings.user_id.is_(None), getattr(NotificationSettings, email_type)
+    )
+    query = select(User, StudentProfile).join(StudentProfile, StudentProfile.user_id == User.id)
+    query = query.outerjoin(NotificationSettings, NotificationSettings.user_id == User.id)
+    rows = await db.execute(query.where(verified, onboarded, switch_on).order_by(User.id))
+    return [(user, profile) for user, profile in rows]

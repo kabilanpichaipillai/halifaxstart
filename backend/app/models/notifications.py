@@ -64,3 +64,16 @@ class ReminderLog(Base):
     days_before: Mapped[int]
     due_date: Mapped[date] = mapped_column(Date)
     sent_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+
+
+class WeeklySummaryLog(Base):
+    """One weekly summary email (#187), written before it is sent, so one per student per week."""
+
+    __tablename__ = "weekly_summary_log"
+    __table_args__ = (UniqueConstraint("user_id", "week_of"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
+    # The Monday of the week it was sent for (Halifax time).
+    week_of: Mapped[date] = mapped_column(Date)
+    sent_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)

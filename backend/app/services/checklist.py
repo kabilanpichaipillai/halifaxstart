@@ -124,26 +124,39 @@ async def load_student_checklist(db: AsyncSession, user: User) -> StudentCheckli
     profile = await db.scalar(select(StudentProfile).where(StudentProfile.user_id == user.id))
     if profile is None or profile.onboarding_completed_at is None:
         raise OnboardingIncomplete
-    tasks = await db.scalars(
-        select(Task)
-        .options(selectinload(Task.schools), selectinload(Task.prerequisites))
-        .order_by(Task.id)
-    )
-    states = await db.scalars(
-        select(StudentTaskState)
-        .where(StudentTaskState.user_id == user.id)
-        .order_by(StudentTaskState.id)
-    )
-    return StudentChecklist(profile, list(tasks), list(states))
+    return StudentChecklist(profile, await load_task_library(db), await _states(db, user.id))
+
+
+async def load_task_library(db: AsyncSession) -> list[Task]:
+    """Every task in seed order, with what visibility and locks need."""
+    options = selectinload(Task.schools), selectinload(Task.prerequisites)
+    return list(await db.scalars(select(Task).options(*options).order_by(Task.id)))
+
+
+async def _states(db: AsyncSession, user_id: int) -> list[StudentTaskState]:
+    own = StudentTaskState.user_id == user_id
+    return list(await db.scalars(select(StudentTaskState).where(own).order_by(StudentTaskState.id)))
+
+
+def checklist_items(checklist: StudentChecklist, today: date) -> list[ChecklistItem]:
+    """Every row: library tasks first (seed order), then personal tasks (oldest first)."""
+    items = [checklist.item(task, today) for task in checklist.tasks]
+    return items + [_personal_item(state, today) for state in checklist.personal]
+
+
+async def student_items(
+    db: AsyncSession, profile: StudentProfile, tasks: list[Task], today: date
+) -> list[ChecklistItem]:
+    """#187: one student's rows for a job that has loaded the task library once for everyone."""
+    states = await _states(db, profile.user_id)
+    return checklist_items(StudentChecklist(profile, tasks, states), today)
 
 
 async def get_checklist(db: AsyncSession, user: User, today: date | None = None) -> ChecklistOut:
     """#17: library tasks first (seed order), then personal tasks (oldest first); groups and
     deadline colours are for `today` in Halifax (#168)."""
     today = today or today_in_halifax()
-    checklist = await load_student_checklist(db, user)
-    items = [checklist.item(task, today) for task in checklist.tasks]
-    items += [_personal_item(state, today) for state in checklist.personal]
+    items = checklist_items(await load_student_checklist(db, user), today)
     done = sum(item.status == "done" for item in items)
     return ChecklistOut(
         display_name=user.display_name,

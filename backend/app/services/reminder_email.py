@@ -32,24 +32,24 @@ def long_date(day: date) -> str:
 
 
 @dataclass(frozen=True)
-class ReminderLinks:
-    """Full URLs: the task, the Notifications page and the #186 unsubscribe page."""
+class EmailLinks:
+    """Full URLs: the email's main button, the Notifications page and the #186 unsubscribe page."""
 
-    task: str
+    action: str
     settings: str
     unsubscribe: str
 
 
-def _fields(r: DeadlineReminder, links: ReminderLinks) -> dict[str, str]:
-    urls = dict(task_link=links.task, settings_link=links.settings)
+def _fields(r: DeadlineReminder, links: EmailLinks) -> dict[str, str]:
+    urls = dict(task_link=links.action, settings_link=links.settings)
     urls["unsubscribe_link"] = links.unsubscribe
     return dict(title=r.title, description=r.description, due=long_date(r.due), **urls)
 
 
-def reminder_text(r: DeadlineReminder, links: ReminderLinks) -> str:
+def reminder_text(r: DeadlineReminder, links: EmailLinks) -> str:
     return TEXT_TEMPLATE.substitute(_fields(r, links))
 
 
-def reminder_html(r: DeadlineReminder, links: ReminderLinks) -> str:
+def reminder_html(r: DeadlineReminder, links: EmailLinks) -> str:
     fields = _fields(r, links)
     return HTML_TEMPLATE.substitute({name: escape(value) for name, value in fields.items()})
