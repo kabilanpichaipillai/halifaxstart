@@ -87,6 +87,16 @@ To try it locally, open a reminder in Mailpit, click "Turn off deadline reminder
 window (signed out), then run the reminder job again: nothing arrives. Mailpit's "Headers" tab
 shows the two `List-Unsubscribe` headers.
 
+The weekly summary (#187) goes out on Mondays at 08:00 Halifax time, in the same `scheduler` run
+as the reminders. "Your week: N tasks left" shows progress the way the checklist counts it
+("40% done: 6 of 15 tasks"), the next three deadlines (unfinished, due today or later) and an
+**Open my checklist** button, with the same one-click unsubscribe footer and headers. It is not
+sent if every task is done, the student joined under 2 days ago, the email isn't verified,
+onboarding isn't finished, or the Weekly summary switch is off. It is logged before it is sent
+(`weekly_summary_log`, one row per student per week), so running the job twice on a Monday sends
+nothing the second time. To see one, run the reminder command above on a Monday (it sends nothing
+on other days) with an account at least 2 days old.
+
 ## Run without Docker
 
 ```bash

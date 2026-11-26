@@ -14,10 +14,12 @@ from urllib.parse import urlencode
 from app.core.config import Settings, get_settings
 from app.services.reminder_email import (
     DeadlineReminder,
-    ReminderLinks,
+    EmailLinks,
     reminder_html,
     reminder_text,
 )
+from app.services.weekly_summary_email import summary_html, summary_text, tasks
+from app.services.weekly_summary_rules import WeeklySummary
 
 logger = logging.getLogger(__name__)
 
@@ -189,7 +191,7 @@ async def send_deadline_reminder(
     sender: EmailSender, to: str, reminder: DeadlineReminder, unsubscribe_token: str
 ) -> None:
     unsubscribe = unsubscribe_page_link(unsubscribe_token, "deadline_reminders")
-    links = ReminderLinks(_frontend(reminder.path), notification_settings_link(), unsubscribe)
+    links = EmailLinks(_frontend(reminder.path), notification_settings_link(), unsubscribe)
     subject = f"{reminder.title} is due in {_due_in(reminder.days_left)}"
     body, html = reminder_text(reminder, links), reminder_html(reminder, links)
     one_click = one_click_unsubscribe_url(unsubscribe_token, "deadline_reminders")
@@ -199,3 +201,19 @@ async def send_deadline_reminder(
     except Exception as exc:
         # Already logged as sent (never twice), so it is not retried. Log the failure type only.
         logger.error("Deadline reminder could not be sent: %s", type(exc).__name__)
+
+
+async def send_weekly_summary(
+    sender: EmailSender, to: str, summary: WeeklySummary, unsubscribe_token: str
+) -> None:
+    unsubscribe = unsubscribe_page_link(unsubscribe_token, "weekly_summary")
+    links = EmailLinks(_frontend("/checklist"), notification_settings_link(), unsubscribe)
+    subject = f"Your week: {tasks(summary.tasks_left)} left"
+    body, html = summary_text(summary, links), summary_html(summary, links)
+    one_click = one_click_unsubscribe_url(unsubscribe_token, "weekly_summary")
+    email = OutgoingEmail(to=to, subject=subject, body=body, html=html, unsubscribe_url=one_click)
+    try:
+        await sender.send(email)
+    except Exception as exc:
+        # Logged as sent for this week, so it is not retried. Log the failure type only.
+        logger.error("Weekly summary could not be sent: %s", type(exc).__name__)

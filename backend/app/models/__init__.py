@@ -5,7 +5,7 @@ from app.models.email_token import EmailToken
 from app.models.emergency_contact import EmergencyContact
 from app.models.guide import GuidedApplication, GuideStep, StudentGuideProgress
 from app.models.login_attempt import LoginAttempt
-from app.models.notifications import NotificationSettings, ReminderLog
+from app.models.notifications import NotificationSettings, ReminderLog, WeeklySummaryLog
 from app.models.organisations import Organisation, OrganisationInvite, OrganisationMember
 from app.models.place import Place
 from app.models.problem_report import ProblemReport
@@ -44,6 +44,7 @@ __all__ = [
     "TaskFeedback",
     "User",
     "UserDocumentTick",
+    "WeeklySummaryLog",
     "task_dependencies",
     "task_schools",
 ]

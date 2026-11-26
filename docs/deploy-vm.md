@@ -88,7 +88,8 @@ The first build takes a few minutes. In the `api` log you should see the migrati
 `Uvicorn running on http://0.0.0.0:8000`. Press Ctrl+C to stop following the log (the containers
 keep running). `docker compose -f docker-compose.vm.yml ps` should show `api` as `healthy` and
 `web`, `scheduler` and `mailpit` as `running`. `scheduler` sends the deadline reminder emails (#60)
-every day at 08:00 Halifax time (`REMINDER_HOUR` in `.env`).
+every day at 08:00 Halifax time (`REMINDER_HOUR` in `.env`), and on Mondays the weekly summary
+(#187) in the same run.
 
 ### Optional: AI answers on the Ask page (#47)
 
@@ -120,7 +121,8 @@ Then in a browser on the Dal network:
 5. The Emergency icon (header) opens the emergency numbers.
 6. Add a personal task due 7 days from today, then run
    `docker compose -f docker-compose.vm.yml exec scheduler python -m app.jobs.reminders`: a
-   "... is due in 7 days" reminder for it arrives in the Mailpit inbox.
+   "... is due in 7 days" reminder for it arrives in the Mailpit inbox. On a Monday the same
+   command also sends "Your week: N tasks left" to students who joined at least 2 days ago.
 
 ## Updating to a new release
 
