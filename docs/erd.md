@@ -329,9 +329,9 @@ erDiagram
         datetime updated_at
     }
     app_settings {
-        string setting_key PK
-        string value
-        int updated_by
+        string setting_key PK "e.g. assistant_daily_limit (#52)"
+        string value "text; each reader parses its own key"
+        int updated_by FK "admin, null if deleted"
         datetime updated_at
     }
     audit_log {
@@ -377,10 +377,10 @@ erDiagram
     }
     assistant_daily_usage {
         int id PK
-        int user_id FK
-        date usage_date
+        int user_id FK "UK with usage_date"
+        date usage_date "Halifax day"
         int question_count
-        decimal estimated_cost
+        decimal estimated_cost "planned (#52 admin numbers), not built yet"
     }
     assistant_unanswered_log {
         int id PK

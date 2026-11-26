@@ -73,6 +73,8 @@ class Settings(BaseSettings):
     # Ask answers (#47). "keyword" needs nothing extra, so tests and CI never call a model.
     # "openrouter" needs OPENROUTER_API_KEY and ASSISTANT_MODEL; without them keyword is used.
     llm_provider: Literal["canned", "keyword", "openrouter"] = "keyword"
+    # #52: questions per student per Halifax day; the next one gets 429 until midnight.
+    assistant_daily_limit: int = 30
     openrouter_base_url: str = "https://openrouter.ai/api/v1"
     # SecretStr so the key never shows up in a repr, a traceback or a log line.
     openrouter_api_key: SecretStr | None = None

@@ -1,7 +1,17 @@
-from datetime import datetime
+from datetime import date, datetime
 from typing import Any
 
-from sqlalchemy import JSON, DateTime, ForeignKey, Index, String, Text, func
+from sqlalchemy import (
+    JSON,
+    Date,
+    DateTime,
+    ForeignKey,
+    Index,
+    String,
+    Text,
+    UniqueConstraint,
+    func,
+)
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.models.base import Base
@@ -39,3 +49,18 @@ class Message(Base):
     content: Mapped[str] = mapped_column(Text)
     sources: Mapped[list[dict[str, Any]]] = mapped_column(JSON, default=list)
     created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
+
+
+class AssistantDailyUsage(Base):
+    """How many questions a student asked on one Halifax day (#52), for the daily limit.
+
+    One row per student per day, so the limit starts again at midnight without a reset job.
+    """
+
+    __tablename__ = "assistant_daily_usage"
+    __table_args__ = (UniqueConstraint("user_id", "usage_date"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
+    usage_date: Mapped[date] = mapped_column(Date)
+    question_count: Mapped[int] = mapped_column(default=0)

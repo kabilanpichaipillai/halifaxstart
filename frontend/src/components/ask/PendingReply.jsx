@@ -1,6 +1,9 @@
+import { Link } from 'react-router-dom';
+
 /**
  * #57: where the answer will appear. While loading, a typing indicator; if it failed, a short
  * message with Retry (resends the same question); at the daily limit, a message without Retry.
+ * #52: the limit message points to the checklist, which still works until midnight.
  * #170: a question the server refused shows its reason, also without Retry.
  */
 export default function PendingReply({ state, reason, onRetry }) {
@@ -33,7 +36,8 @@ export default function PendingReply({ state, reason, onRetry }) {
     return (
       <li className="ask-message ask-message--assistant">
         <p className="alert alert--warning" role="alert">
-          You’ve reached today’s question limit. You can ask again tomorrow.
+          You’ve reached today’s limit — try the <Link to="/checklist">checklist</Link> or come back
+          tomorrow.
         </p>
       </li>
     );

@@ -1,6 +1,7 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import {
   askQuestion,
+  DAILY_QUESTION_LIMIT,
   FALLBACK_ANSWER,
   getConversation,
   MAX_QUESTION_LENGTH,
@@ -133,5 +134,76 @@ describe('mock assistant API (#57)', () => {
     await logOut();
 
     await expect(getConversation()).rejects.toMatchObject({ status: 401 });
+  });
+});
+
+// #52 (task #115): like the backend, 30 questions per student per Halifax day.
+describe('mock assistant daily limit (#52)', () => {
+  // 1 Nov 2026 onwards Halifax is UTC-4, so its midnight is 04:00 UTC.
+  const HALIFAX_LATE_EVENING = new Date('2026-11-26T03:30:00Z'); // 25 Nov, 23:30 in Halifax
+  const HALIFAX_MIDNIGHT = new Date('2026-11-26T04:00:00Z'); // 26 Nov, 00:00 in Halifax
+
+  async function askTimes(count) {
+    for (let i = 0; i < count; i += 1) await askQuestion(`Question ${i + 1}`);
+  }
+
+  function at(moment) {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(moment);
+  }
+
+  it('is 30 questions a day', () => {
+    expect(DAILY_QUESTION_LIMIT).toBe(30);
+  });
+
+  it('answers the 30th question and refuses the 31st with 429, saving nothing', async () => {
+    await signIn();
+    await askTimes(DAILY_QUESTION_LIMIT - 1);
+
+    await expect(askQuestion('The 30th')).resolves.toHaveProperty('answer');
+    await expect(askQuestion('The 31st')).rejects.toMatchObject({ status: 429 });
+    const texts = (await getConversation()).messages.map((message) => message.text);
+    expect(texts).toContain('The 30th');
+    expect(texts).not.toContain('The 31st');
+  });
+
+  it('does not count refused questions', async () => {
+    await signIn();
+    await expect(askQuestion('   ')).rejects.toMatchObject({ status: 422 });
+    await expect(askQuestion('My SIN is 123 456 789')).rejects.toMatchObject({ status: 422 });
+
+    await askTimes(DAILY_QUESTION_LIMIT);
+
+    await expect(askQuestion('One more')).rejects.toMatchObject({ status: 429 });
+  });
+
+  it('keeps counting after New conversation', async () => {
+    await signIn();
+    await askTimes(DAILY_QUESTION_LIMIT);
+
+    await startNewConversation();
+
+    await expect(askQuestion('One more')).rejects.toMatchObject({ status: 429 });
+  });
+
+  it('counts each student separately', async () => {
+    await signIn();
+    await askTimes(DAILY_QUESTION_LIMIT);
+    await logOut();
+    await signUp({ email: 'other@dal.ca', password: 'abcd1234' });
+
+    await expect(askQuestion('My first question')).resolves.toHaveProperty('answer');
+  });
+
+  it('starts again at midnight in Halifax, not UTC', async () => {
+    at(new Date('2026-11-25T23:30:00Z')); // already 26 Nov in UTC, still 25 Nov in Halifax
+    await signIn();
+    await askTimes(DAILY_QUESTION_LIMIT);
+
+    at(HALIFAX_LATE_EVENING);
+    await expect(askQuestion('Still 25 Nov')).rejects.toMatchObject({ status: 429 });
+
+    at(HALIFAX_MIDNIGHT);
+    await expect(askQuestion('A new day')).resolves.toHaveProperty('answer');
   });
 });

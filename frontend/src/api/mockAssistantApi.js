@@ -2,6 +2,7 @@ import { ApiError } from './ApiError';
 import { currentSessionEmail } from './mockAuthApi';
 import { MOCK_PLACES } from './mockPlaces';
 import { MOCK_TASK_LIBRARY } from './mockTaskLibrary';
+import { todayInHalifax } from '../utils/dates';
 import { readStorage, writeStorage } from '../utils/storage';
 import { containsSin, MAX_QUESTION_LENGTH, SIN_REFUSAL } from '../validation/askQuestion';
 
@@ -17,6 +18,10 @@ export { MAX_QUESTION_LENGTH };
 
 const ASSISTANT_KEY = 'hfx.mock.assistant';
 const LATENCY_MS = import.meta.env.MODE === 'test' ? 0 : 900;
+
+// #52 (task #115): questions per student per Halifax day, the backend's default
+// (ASSISTANT_DAILY_LIMIT). Refused questions (422) don't count; New conversation doesn't reset it.
+export const DAILY_QUESTION_LIMIT = 30;
 
 export const FALLBACK_ANSWER =
   "I don't have verified information about that yet. Try asking about one of your checklist tasks, or contact your school's international office.";
@@ -79,7 +84,8 @@ function readAll() {
   }
 }
 
-// One student's state: the current conversation and the next free id for messages/conversations.
+// One student's state: the current conversation, the next free id for messages/conversations, and
+// usage: {day, count}, today's questions (added by #52; older saved states don't have it).
 function loadState(email) {
   return readAll()[email] ?? { conversation: { id: null, messages: [] }, nextId: 1 };
 }
@@ -108,6 +114,11 @@ export async function askQuestion(text) {
   if (containsSin(trimmed)) throw new ApiError(422, SIN_REFUSAL);
 
   const state = loadState(email);
+  const today = todayInHalifax();
+  const askedToday = state.usage?.day === today ? state.usage.count : 0;
+  // The page doesn't use Retry-After (it only says "come back tomorrow"), so the mock leaves it 0.
+  if (askedToday >= DAILY_QUESTION_LIMIT) throw new ApiError(429, 'Daily limit reached');
+
   let { nextId } = state;
   const conversationId = state.conversation.id ?? nextId++;
   const canned = CANNED_ANSWERS[normalise(trimmed)];
@@ -122,7 +133,7 @@ export async function askQuestion(text) {
     id: conversationId,
     messages: [...state.conversation.messages, question, answer],
   };
-  saveState(email, { conversation, nextId });
+  saveState(email, { conversation, nextId, usage: { day: today, count: askedToday + 1 } });
   return { question, answer };
 }
 
@@ -132,6 +143,6 @@ export async function startNewConversation() {
   const email = signedInEmail();
   const state = loadState(email);
   const conversation = { id: state.nextId, messages: [] };
-  saveState(email, { conversation, nextId: state.nextId + 1 });
+  saveState(email, { ...state, conversation, nextId: state.nextId + 1 });
   return conversation;
 }

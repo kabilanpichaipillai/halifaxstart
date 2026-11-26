@@ -7,6 +7,7 @@ it wraps, or gets the "no verified information" fallback.
 
 import re
 from dataclasses import dataclass, field
+from datetime import UTC, datetime
 from typing import Protocol
 
 from sqlalchemy import select
@@ -21,6 +22,7 @@ from app.schemas.assistant import (
     MessageOut,
     SourceRef,
 )
+from app.services.assistant_usage import check_daily_limit, count_question
 from app.services.checklist import OnboardingIncomplete, load_student_checklist
 
 __all__ = [
@@ -189,14 +191,19 @@ async def get_current_conversation(db: AsyncSession, user: User) -> Conversation
     return _conversation_out(await _current_conversation(db, user))
 
 
-async def ask(db: AsyncSession, user: User, question: str, answerer: Answerer) -> AskOut:
+async def ask(
+    db: AsyncSession, user: User, question: str, answerer: Answerer, now: datetime | None = None
+) -> AskOut:
     """Saves the question and its answer to the current conversation (started if none)."""
+    # Refused with QuestionRejected (a SIN) or DailyLimitReached (today's limit, #52).
     if contains_sin(question):
         raise QuestionRejected(
             "Please don't share your SIN here. Ask your question without the number."
         )
-    # Answer first: if no answer is possible right now, nothing (not even a new conversation)
-    # has been added to the session.
+    now = now or datetime.now(UTC)
+    await check_daily_limit(db, user.id, now)
+    # Answer first: if no answer is possible right now, nothing (not even a new conversation or a
+    # use of the daily limit) has been added to the session.
     answer = await answerer.answer(db, user, question)
     conversation = await _current_conversation(db, user)
     if conversation is None:
@@ -209,6 +216,7 @@ async def ask(db: AsyncSession, user: User, question: str, answerer: Answerer) -
         sources=[source.model_dump() for source in answer.sources],
     )
     conversation.messages.extend([asked, answered])
+    await count_question(db, user.id, now)
     await db.commit()
     # created_at is set by the database.
     for message in (asked, answered):
