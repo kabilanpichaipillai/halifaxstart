@@ -15,6 +15,7 @@ import ProfilePage from './pages/ProfilePage';
 import EditAnswersPage from './pages/EditAnswersPage';
 import ComingSoonPage from './pages/ComingSoonPage';
 import NotificationsPage from './pages/NotificationsPage';
+import UnsubscribePage from './pages/UnsubscribePage';
 import EmergencyPage from './pages/EmergencyPage';
 import OnboardingPage from './pages/onboarding/OnboardingPage';
 import ChecklistPage from './pages/ChecklistPage';
@@ -56,6 +57,8 @@ export default function App() {
       {/* #9: not guest-only, so a reset link still works in a browser that is signed in. */}
       <Route path="/forgot-password" element={<ForgotPasswordPage />} />
       <Route path="/reset-password" element={<ResetPasswordPage />} />
+      {/* #186: an email's unsubscribe link works signed in or out. */}
+      <Route path="/unsubscribe" element={<UnsubscribePage />} />
       {/* #63: no sign-in needed, so the page still opens offline when the session can't be checked. */}
       <Route element={<AppLayout />}>
         <Route path="/emergency" element={<EmergencyPage />} />

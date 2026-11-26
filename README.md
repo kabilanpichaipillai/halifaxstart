@@ -72,6 +72,21 @@ it:
 3. Run the reminder job again (step 3 above): no reminder arrives for that student. The other two
    switches are unchanged.
 
+Every email can be unsubscribed from in one click, without signing in (#186):
+
+- **Footer link.** A deadline reminder ends with "Turn off deadline reminders". It opens
+  `/unsubscribe?token=...&type=deadline_reminders`, which turns that type off and shows "You're
+  unsubscribed" with a **Manage all notifications** link. A broken or unknown link says so.
+- **Mail app button.** Each reminder also carries `List-Unsubscribe` and
+  `List-Unsubscribe-Post: List-Unsubscribe=One-Click` headers (RFC 8058). Gmail and Outlook show
+  their own Unsubscribe button and `POST` to
+  `{FRONTEND_URL}/api/v1/notifications/unsubscribe?token=...&type=...`. Only a `POST` unsubscribes,
+  so link scanners opening the address change nothing.
+
+To try it locally, open a reminder in Mailpit, click "Turn off deadline reminders" in a private
+window (signed out), then run the reminder job again: nothing arrives. Mailpit's "Headers" tab
+shows the two `List-Unsubscribe` headers.
+
 ## Run without Docker
 
 ```bash

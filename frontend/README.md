@@ -383,7 +383,13 @@ back and an error says so, so the page never shows a setting that wasn't saved.
   `null`, a non-boolean or an unknown field. Both are `401` signed out and `403` until the email
   is verified.
 - The mock keeps each student's switches in `localStorage`.
-- One-click unsubscribe from an email (#186) and the weekly summary (#187) come next.
+- **Unsubscribe page (#186).** `/unsubscribe?token=...&type=<switch name>` is the footer link in
+  every email. It works signed in or out: it calls `POST /api/v1/notifications/unsubscribe` with
+  the same query (no cookies) and shows "You're unsubscribed", naming the email type, with a
+  **Manage all notifications** link. A 404/422, or a link with a part missing, shows "This link
+  doesn't work" (with the same link); a network error shows Try again. In mock mode there are no
+  emails, so `unsubscribeTokenFor(email)` in `src/api/mockNotificationsApi.js` gives the token.
+- The weekly summary (#187) comes next.
 
 ## SIN guide (#24)
 

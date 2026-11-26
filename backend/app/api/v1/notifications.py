@@ -8,6 +8,7 @@ from app.core.db import get_db
 from app.schemas.notifications import NotificationSwitches, NotificationSwitchesUpdate
 from app.services import notification_settings as service
 
+# The signed-in settings page. One-click unsubscribe (no sign-in) is in unsubscribe.py.
 router = APIRouter(prefix="/notifications", tags=["notifications"])
 
 Db = Annotated[AsyncSession, Depends(get_db)]

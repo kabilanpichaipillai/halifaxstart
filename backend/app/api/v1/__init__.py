@@ -20,6 +20,7 @@ from app.api.v1 import (
     schools,
     task_feedback,
     task_page,
+    unsubscribe,
 )
 
 api_router = APIRouter(prefix="/api/v1")
@@ -43,3 +44,4 @@ api_router.include_router(problem_reports.router)
 api_router.include_router(problem_reports.admin_router)
 api_router.include_router(assistant.router)
 api_router.include_router(notifications.router)
+api_router.include_router(unsubscribe.router)

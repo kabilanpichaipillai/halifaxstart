@@ -1,6 +1,9 @@
-from typing import Any
+from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, StrictBool, field_validator
+
+# #186: each email type is named after the switch that turns it off.
+EmailType = Literal["deadline_reminders", "next_step_emails", "weekly_summary"]
 
 
 class NotificationSwitches(BaseModel):
@@ -27,3 +30,9 @@ class NotificationSwitchesUpdate(BaseModel):
         if value is None:
             raise ValueError("must be true or false")
         return value
+
+
+class Unsubscribed(BaseModel):
+    """#186: the email type that was turned off. No account details: the caller isn't signed in."""
+
+    type: EmailType
