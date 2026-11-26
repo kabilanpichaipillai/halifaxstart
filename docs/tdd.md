@@ -56,6 +56,8 @@ that hash but pass at the green hash.
 | #118 | Emergency contacts admin (A10): admin-only list/add/edit/turn off, verified dates, validation, student page follows, reseed keeps admin edits (!68) | `9262034` | `9258e05` |  | Daryl Narh |
 | #59 | Was this helpful?: one answer per student per task, shown on return, changing it replaces it, trimmed comment up to 500 characters (499/500/501), SIN refused and not stored, thumb required and boolean, 404 for tasks that don't apply and personal tasks, 409/401 | `6ec6bcf` | `2678853` |  | Daryl Narh |
 | #48 | Report a problem and the A5 queue: four reasons need no comment, Other needs one, 1000/1001 characters, SIN refused, reporting again updates the open report, a handled one starts a new report; Open/Resolved/Dismissed tabs without the reporter, Resolve/Dismiss record who and when, Hide deactivates the task, 409 twice, 403/404/422 | `1bf3160` | `f12457f` |  | Daryl Narh |
+| #183 | Admin Places screens: list, add, edit, hours per day, holidays, schools, turn off | `151ad3d` | `3d458b7` | n/a | Iphie |
+
 An MR number after the behaviour means that cycle was still in review when it was recorded; its
 hashes don't change when the MR merges, because we merge with merge commits (no squash or rebase).
 
