@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import {
+  ADVICE_ANSWER,
   askQuestion,
   DAILY_QUESTION_LIMIT,
   FALLBACK_ANSWER,
@@ -66,6 +67,34 @@ describe('mock assistant API (#57)', () => {
     const { answer } = await askQuestion('What is the best pizza in Halifax?');
 
     expect(answer).toMatchObject({ text: FALLBACK_ANSWER, sources: [] });
+  });
+
+  // #189: the backend's general fallback (it names the student's own office when it knows it).
+  it('says who can help when it has no verified information', () => {
+    expect(FALLBACK_ANSWER).toBe(
+      "I don't have verified information on that. Your school's international student office can help.",
+    );
+  });
+
+  // #188: like the backend, advice questions get a fixed redirect without sources.
+  it.each(['Should I apply for PR?', 'Can I appeal my visa refusal?'])(
+    'redirects "%s" to official help',
+    async (question) => {
+      await signIn();
+
+      const { answer } = await askQuestion(question);
+
+      expect(answer).toMatchObject({ text: ADVICE_ANSWER, sources: [] });
+      expect(ADVICE_ANSWER).toMatch(/IRCC/);
+    },
+  );
+
+  it('still answers a factual question on the same subject', async () => {
+    await signIn();
+
+    const { answer } = await askQuestion('How do I file my taxes?');
+
+    expect(answer.text).not.toBe(ADVICE_ANSWER);
   });
 
   it('matches a starter question regardless of case and surrounding spaces', async () => {
