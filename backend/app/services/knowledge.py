@@ -67,7 +67,9 @@ def _stem(word: str) -> str:
 
 
 def _words(text: str) -> set[str]:
-    return {_stem(w) for w in _WORD.findall(text.lower()) if w not in _STOPWORDS}
+    # One letter says nothing: the "s" of "what's" matched every "school's" (#190).
+    words = _WORD.findall(text.lower())
+    return {_stem(w) for w in words if len(w) > 1 and w not in _STOPWORDS}
 
 
 def _score(item: KnowledgeItem, question_words: set[str]) -> int:

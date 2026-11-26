@@ -344,9 +344,10 @@ Not on the pages yet; the backend is built.
     free [OpenRouter](https://openrouter.ai) model (`ASSISTANT_MODEL`, an id ending in `:free`)
     writes a short answer from only the matching checklist items. Ids it
     invents are dropped, links are removed, and immigration, tax or legal advice gets a fixed
-    redirect. If the model is rate limited, down, slower than 20 s or replies with something
-    unusable, the API answers `503` ("try again in a moment"), nothing is saved, and the page
-    shows Retry. Only the question and the matching checklist text are sent, never profile
+    redirect. If the model is slower than 5 s (`ASSISTANT_TIMEOUT_SECONDS`), the keyword answer
+    is given instead, so an answer arrives in about 6 s (#190). If it is rate limited, down or
+    replies with something unusable, the API answers `503` ("try again in a moment"), nothing is
+    saved, and the page shows Retry. Only the question and the matching checklist text are sent, never profile
     answers or personal tasks. Without `OPENROUTER_API_KEY` and `ASSISTANT_MODEL` the keyword
     answerer is used.
   - `canned`: only the fixed starter answers.
