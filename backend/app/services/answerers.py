@@ -28,19 +28,13 @@ from app.services.assistant import (
     AssistantUnavailable,
     CannedAnswerer,
 )
-from app.services.knowledge import KnowledgeItem, load_knowledge, rank
+from app.services.guardrails import ADVICE_ANSWER, remove_links
+from app.services.knowledge import KnowledgeItem, best_sentences, load_knowledge, rank
 from app.services.llm import ChatModel, ModelUnavailable
 from app.services.openrouter import OpenRouterClient
 
 logger = logging.getLogger(__name__)
 
-ADVICE_ANSWER = (
-    "I can't give immigration, tax or legal advice. For advice about your situation, contact "
-    "your school's international office, or the Government of Canada (IRCC for immigration, the "
-    "CRA for taxes)."
-)
-
-_URL = re.compile(r"\b(?:https?://|www\.)\S+", re.IGNORECASE)
 # Models without structured outputs often wrap the JSON in ```json fences or a sentence.
 _JSON_OBJECT = re.compile(r"\{.*\}", re.DOTALL)
 
@@ -81,14 +75,16 @@ def _key(item: KnowledgeItem) -> str:
 
 
 class KeywordAnswerer:
-    """Quotes the best-matching checklist item and cites every close match."""
+    """Quotes the best-matching checklist item (only the sentences the question is about, so the
+    answer stays brief) and cites every close match."""
 
     async def answer(self, db: AsyncSession, user: User, question: str) -> Answer:
         matches = rank(await load_knowledge(db, user), question)
         if not matches:
             return Answer(FALLBACK_ANSWER)
         best = matches[0]
-        text = f"Here's what your checklist says about {best.source.label}: {best.text}"
+        quote = best_sentences(best.text, question)
+        text = f"Here's what your checklist says about {best.source.label}: {quote}"
         return Answer(text.strip(), [item.source for item in matches])
 
 
@@ -130,7 +126,7 @@ def _to_answer(reply: _Reply, matches: list[KnowledgeItem]) -> Answer | None:
         return Answer(FALLBACK_ANSWER)
     if reply.kind == "advice":
         return Answer(ADVICE_ANSWER)
-    text = " ".join(_URL.sub("", reply.answer).split())
+    text = remove_links(reply.answer)
     if not text:
         return None
     given = {_key(item): item.source for item in matches}

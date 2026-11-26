@@ -24,6 +24,7 @@ from app.schemas.assistant import (
 )
 from app.services.assistant_usage import check_daily_limit, count_question
 from app.services.checklist import OnboardingIncomplete, load_student_checklist
+from app.services.guardrails import ADVICE_ANSWER, asks_for_advice, remove_links
 
 __all__ = [
     "FALLBACK_ANSWER",
@@ -191,6 +192,15 @@ async def get_current_conversation(db: AsyncSession, user: User) -> Conversation
     return _conversation_out(await _current_conversation(db, user))
 
 
+async def _answer(db: AsyncSession, user: User, question: str, answerer: Answerer) -> Answer:
+    """The answerer's answer, kept within the guardrails (#188)."""
+    # Advice questions never reach the answerer, and no link it writes or quotes is kept.
+    if asks_for_advice(question):
+        return Answer(ADVICE_ANSWER)
+    answer = await answerer.answer(db, user, question)
+    return Answer(remove_links(answer.text), answer.sources)
+
+
 async def ask(
     db: AsyncSession, user: User, question: str, answerer: Answerer, now: datetime | None = None
 ) -> AskOut:
@@ -204,7 +214,7 @@ async def ask(
     await check_daily_limit(db, user.id, now)
     # Answer first: if no answer is possible right now, nothing (not even a new conversation or a
     # use of the daily limit) has been added to the session.
-    answer = await answerer.answer(db, user, question)
+    answer = await _answer(db, user, question, answerer)
     conversation = await _current_conversation(db, user)
     if conversation is None:
         conversation = Conversation(user_id=user.id, messages=[])
