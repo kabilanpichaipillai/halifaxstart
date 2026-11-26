@@ -121,7 +121,10 @@ async def load_consulates(db: AsyncSession) -> int:
 
 async def load_places(db: AsyncSession) -> int:
     """Offices tasks point to (Q10). Empty until addresses and hours are verified (Q13)."""
-    return await upsert(db, Place, "slug", read_seed("places.json"))
+    # Rows an admin has saved are theirs now: the seed must not undo the edit.
+    edited = set(await db.scalars(select(Place.slug).where(Place.updated_at.is_not(None))))
+    rows = [row for row in read_seed("places.json") if row["slug"] not in edited]
+    return await upsert(db, Place, "slug", rows)
 
 
 async def load_tasks(db: AsyncSession, rows: list[dict[str, Any]] | None = None) -> int:

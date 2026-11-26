@@ -108,11 +108,9 @@ that hash but pass at the green hash.
 | #168 | Checklist urgency from the server: Do now within 7 days or overdue, deadline colours at 3 days, progress counts, on the checklist and task page (!67) | `ce0f9c7`, `d35d77b` | `fdb05c5` |  | Daryl Narh |
 | #55 | Place page and visit pack: opening hours on one Halifax day with holidays applied, `GET /places/{id}` (404 inactive/unknown, 401), visit pack with shared ticks, today/tomorrow, official link fallback, campus directions (none for Other), 404 without an office (!71) | `51f4dfe` | `bc64ce1` |  | Daryl Narh |
 | #118 | Emergency contacts admin (A10): admin-only list/add/edit/turn off, verified dates, validation, student page follows, reseed keeps admin edits (!68) | `9262034` | `9258e05` |  | Daryl Narh |
+| #184 | Admin Places API (!96): list, add, edit, turn off, schools, hours, holidays | `08df5fe` | `3039a44` | n/a | Iphie |
 | #59 | Was this helpful?: one answer per student per task, shown on return, changing it replaces it, trimmed comment up to 500 characters (499/500/501), SIN refused and not stored, thumb required and boolean, 404 for tasks that don't apply and personal tasks, 409/401 | `6ec6bcf` | `2678853` |  | Daryl Narh |
 | #48 | Report a problem and the A5 queue: four reasons need no comment, Other needs one, 1000/1001 characters, SIN refused, reporting again updates the open report, a handled one starts a new report; Open/Resolved/Dismissed tabs without the reporter, Resolve/Dismiss record who and when, Hide deactivates the task, 409 twice, 403/404/422 | `1bf3160` | `f12457f` |  | Daryl Narh |
-
-n/a in the Red column: the tests were committed together with the code in the Green commit.
-
 | #60 | Deadline reminder step rule: 7, 3 or 1 day at 8/7/6/4/3/2/1/0/−1 days left, nothing without a due date or once done/applied (!94) | `af7f002` | `795c2a0` |  | Kabilan Chinnaiyan Pichai Pillai |
 | #60 | Reminder job: one 7-, 3- and 1-day email each, never twice on a day, one catch-up after a missed day, none for done/applied, unverified, muted, not onboarded or hidden tasks, a new due date gets its own, personal tasks, a failed send is not retried (!94) | `f569fbb` | `c0759af` |  | Kabilan Chinnaiyan Pichai Pillai |
 | #60 | Reminder email: subject "1 day" vs "N days", task and settings links, plain text + HTML for Gmail/Outlook, title escaped, failure logged without content (!94) | `3072959` | `5bda2cd` |  | Kabilan Chinnaiyan Pichai Pillai |
@@ -124,6 +122,9 @@ n/a in the Red column: the tests were committed together with the code in the Gr
 | #186 | Unsubscribe page: names each email type, Manage all notifications link, a link that doesn't work, no call for a link with a part missing, Try again when the server can't be reached (!97) | `798ef5d` | `049a00a` |  | Kabilan Chinnaiyan Pichai Pillai |
 | #187 | Weekly summary: tasks left and progress like the checklist (rounded down, applied still left), next three unfinished deadlines, none when all done; joined under 2 days at 2 days − 1 s / 2 days; Mondays only; once a week, a new one next Monday; unverified, not onboarded, switch off; personal tasks without notes; email text/HTML, escaping, unsubscribe link and headers; migration (!98) | `15373c2` | `fa7640c` |  | Kabilan Chinnaiyan Pichai Pillai |
 | #14 | Profile menu has no Account placeholder: Edit my answers, Notifications, Emergency contacts; `/account` opens the checklist like any unknown page | `7c71839` | `8edd49e` |  | Kabilan Chinnaiyan Pichai Pillai |
+
+n/a in the Red column: the tests were committed together with the code in the Green commit.
+
 An MR number after the behaviour means that cycle was still in review when it was recorded; its
 hashes don't change when the MR merges, because we merge with merge commits (no squash or rebase).
 
