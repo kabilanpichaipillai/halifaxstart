@@ -152,8 +152,13 @@ async def _apply(db: AsyncSession, task: Task, data: TaskIn, admin: User) -> Non
         schools = list(await db.scalars(select(School).where(School.id.in_(set(data.school_ids)))))
         if len(schools) != len(set(data.school_ids)):
             raise TaskRuleError("A school does not exist")
-    if data.place_id is not None and await db.get(Place, data.place_id) is None:
-        raise TaskRuleError("The place does not exist")
+    if data.place_id is not None:
+        place = await db.get(Place, data.place_id)
+        if place is None:
+            raise TaskRuleError("The place does not exist")
+        # A turned off place keeps the tasks already linked to it, but gets no new links.
+        if not place.is_active and data.place_id != task.place_id:
+            raise TaskRuleError("The place is turned off")
     prerequisites = await _check_dependencies(db, task.slug, task.id, data.prerequisite_ids)
 
     task.title = data.title

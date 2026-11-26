@@ -449,3 +449,26 @@ verify. To call the real backend (proxied from `/api` to `localhost:8000`), set
 Server-side rules the backend must enforce: lowercase email, Argon2id/bcrypt password hash, generic
 401 for any bad credentials, 15-minute lockout after 10 failures in 15 minutes, 24 h single-use
 verification link, 60 s resend limit, no reminder emails until verified.
+
+## Admin: Places (#56, A2)
+
+All routes need an admin. Base path `/api/v1/admin/places`.
+
+| Method | Path | Does |
+| --- | --- | --- |
+| GET | `/` | Every place by name, turned off ones too |
+| POST | `/` | Add a place (201). Saved as verified |
+| PUT | `/{id}` | Edit. `mark_verified: true` = Save & Mark Verified |
+| PATCH | `/{id}/active` | `{"is_active": true/false}`. Places are never deleted |
+
+Body (`PlaceIn`): `name`, `type`, `address` (required); `phone`, `website` (https), `notes`,
+`typical_wait_minutes` (0 to 600), `school_ids` (empty = every school), `operating_hours`
+(`{"mon": [{"opens": "08:30", "closes": "16:00"}], ..., "sun": []}`, up to 4 periods a day, no
+overlap), `holiday_closures` (`[{"date": "2026-12-25", "name": "Christmas Day"}]`, one per date).
+
+`type` is one of: `service_canada`, `access_nova_scotia`, `bank`, `clinic`, `school_office`,
+`tax_clinic`, `campus`, `grocery`, `pharmacy`, `other`.
+
+Errors: 401 not signed in, 403 not an admin, 404 `Place not found`, 409 `A place with that name
+and address already exists`, 422 a rule is broken. A turned off place cannot be newly linked to
+a task (422 `The place is turned off`); tasks already linked keep it.
