@@ -359,7 +359,8 @@ Not on the pages yet; the backend is built.
 - Backend contract (see `src/api/httpAssistantApi.js`): `GET /api/v1/assistant/conversation` →
   `200 {id, messages}` (`id: null` before the first question);
   `POST /api/v1/assistant/conversation/messages` `{question}` → `201 {question, answer}`, `422`
-  empty, too long or holding a SIN, `429` + `Retry-After` at the daily limit (not built yet, #52),
+  empty, too long or holding a SIN, `429` + `Retry-After` (seconds to Halifax midnight) after 30
+  questions that day (#52; only saved questions count, not 422s or 503s),
   `503` when the model can't answer right now (Retry);
   `POST /api/v1/assistant/conversations` → `201 {id, messages: []}` (the old one is kept). A message
   is `{id, role: student | assistant, text, created_at, sources: [{type: task | place, id, label}]}`.

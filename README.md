@@ -49,6 +49,13 @@ limited: when the model is busy, down or slow (20 s), Ask shows "try again" with
 Switching provider is a settings change (`LLM_PROVIDER`, see `backend/.env.example`). Details:
 `frontend/README.md`, "Ask (#57)".
 
+Each student can ask 30 questions a day (#52, `ASSISTANT_DAILY_LIMIT`). The 31st gets `429` with
+`Retry-After` set to the seconds until midnight in Halifax, when the count starts again (one
+`assistant_daily_usage` row per student per day, so nothing has to reset it). Only answered
+questions count: one refused for a SIN or a blank, or one the model couldn't answer (503), doesn't
+use up the limit. To try it, set `ASSISTANT_DAILY_LIMIT=2` in `backend/.env`, ask three
+questions, and the third is refused.
+
 Deadline reminders (#60) are sent by the `scheduler` service every day at 08:00 Halifax time
 (`REMINDER_HOUR`); locally they land in Mailpit at <http://localhost:8025>. To see one without
 waiting:

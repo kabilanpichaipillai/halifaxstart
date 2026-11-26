@@ -377,10 +377,10 @@ erDiagram
     }
     assistant_daily_usage {
         int id PK
-        int user_id FK
-        date usage_date
+        int user_id FK "UK with usage_date"
+        date usage_date "Halifax day"
         int question_count
-        decimal estimated_cost
+        decimal estimated_cost "planned (#52 admin numbers), not built yet"
     }
     assistant_unanswered_log {
         int id PK
