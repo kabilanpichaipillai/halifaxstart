@@ -329,9 +329,9 @@ erDiagram
         datetime updated_at
     }
     app_settings {
-        string setting_key PK
-        string value
-        int updated_by
+        string setting_key PK "e.g. assistant_daily_limit (#52)"
+        string value "text; each reader parses its own key"
+        int updated_by FK "admin, null if deleted"
         datetime updated_at
     }
     audit_log {

@@ -56,6 +56,11 @@ questions count: one refused for a SIN or a blank, or one the model couldn't ans
 use up the limit. To try it, set `ASSISTANT_DAILY_LIMIT=2` in `backend/.env`, ask three
 questions, and the third is refused.
 
+An admin can change the limit without a deploy: it is saved in `app_settings` under
+`assistant_daily_limit` (with who changed it and when) and applies to the very next question.
+`ASSISTANT_DAILY_LIMIT` is only the default until then, or if the saved value isn't a positive
+whole number. The admin screen for it comes with the Admin → Assistant page (#52).
+
 Deadline reminders (#60) are sent by the `scheduler` service every day at 08:00 Halifax time
 (`REMINDER_HOUR`); locally they land in Mailpit at <http://localhost:8025>. To see one without
 waiting:
