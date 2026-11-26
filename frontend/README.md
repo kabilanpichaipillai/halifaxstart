@@ -355,8 +355,13 @@ Not on the pages yet; the backend is built.
   removed from every answer; keyword answers quote at most two sentences of the matching task.
 - A question holding a SIN (nine digits, e.g. `123 456 789`) is refused with a short message, no
   Retry, and the question isn't shown or saved. A phone number is not mistaken for one.
+- #189: with no verified answer the backend says "I don't have verified information on that." and
+  who can help: the student's international student office (name, phone and a place chip when
+  known, else the task chip and school name) or, for a domestic student, student services at
+  their school. The question is logged for admins.
 - The mock (`src/api/mockAssistantApi.js`) keeps the conversation in this browser and gives the same
-  starter answers; anything else gets the "I don't have verified information" fallback. Like the
+  starter answers and the advice redirect; anything else gets the general fallback ("Your school's
+  international student office can help."). Like the
   backend it allows 30 questions per student per Halifax day (refused questions don't count, New
   conversation doesn't reset it), then answers `429`.
 - Place chips: `placesApi` follows the mock flag (#55 added the backend's places endpoint). The
