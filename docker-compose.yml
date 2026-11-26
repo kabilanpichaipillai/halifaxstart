@@ -67,6 +67,26 @@ services:
       retries: 6
       start_period: 15s
 
+  # Deadline reminder emails (#60), every day at REMINDER_HOUR (Halifax time), to Mailpit.
+  # Send today's reminders now: docker compose exec scheduler python -m app.jobs.reminders
+  scheduler:
+    build: ./backend
+    command: ["python", "-m", "app.jobs.reminders", "--daily"]
+    environment:
+      ENVIRONMENT: local
+      DATABASE_URL: ${DATABASE_URL:-mysql+aiomysql://hfxstart:hfxstart@db:3306/hfxstart?charset=utf8mb4}
+      FRONTEND_URL: ${FRONTEND_URL:-http://localhost:8080}
+      REMINDER_HOUR: ${REMINDER_HOUR:-8}
+      SMTP_HOST: ${SMTP_HOST:-mailpit}
+      SMTP_PORT: ${SMTP_PORT:-1025}
+      SMTP_STARTTLS: ${SMTP_STARTTLS:-false}
+      SMTP_USERNAME: ${SMTP_USERNAME:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+    depends_on:
+      # The API container runs the migrations, so wait until it is up.
+      api:
+        condition: service_healthy
+
   web:
     build:
       context: ./frontend

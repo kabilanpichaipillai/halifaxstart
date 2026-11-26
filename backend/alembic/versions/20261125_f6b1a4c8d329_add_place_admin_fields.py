@@ -1,7 +1,7 @@
 """add place admin fields and school links
 
 Revision ID: f6b1a4c8d329
-Revises: a7c3e9f1b246, d4b7e2c9a618
+Revises: a7c3e9f1b246, d4b7e2c9a618, e8b3c1f5a729
 Create Date: 2026-11-25 10:00:00.000000
 
 """
@@ -12,7 +12,7 @@ import sqlalchemy as sa
 from alembic import op
 
 revision: str = "f6b1a4c8d329"
-down_revision: str | Sequence[str] | None = ("a7c3e9f1b246", "d4b7e2c9a618")
+down_revision: str | Sequence[str] | None = ("a7c3e9f1b246", "d4b7e2c9a618", "e8b3c1f5a729")
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 

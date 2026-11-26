@@ -14,10 +14,14 @@ from app.api.v1 import (
     emergency,
     guides,
     health,
+    notifications,
     onboarding,
     places,
+    problem_reports,
     schools,
+    task_feedback,
     task_page,
+    unsubscribe,
 )
 
 api_router = APIRouter(prefix="/api/v1")
@@ -37,4 +41,9 @@ api_router.include_router(checklist.router)
 api_router.include_router(task_page.router)
 api_router.include_router(guides.router)
 api_router.include_router(places.router)
+api_router.include_router(task_feedback.router)
+api_router.include_router(problem_reports.router)
+api_router.include_router(problem_reports.admin_router)
 api_router.include_router(assistant.router)
+api_router.include_router(notifications.router)
+api_router.include_router(unsubscribe.router)

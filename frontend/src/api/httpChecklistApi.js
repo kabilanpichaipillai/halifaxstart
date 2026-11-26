@@ -64,6 +64,23 @@ import { ApiError } from './ApiError';
  *     -> 404 when the task doesn't apply to the student or has no (active) office; 409 before
  *        onboarding is finished.
  *
+ *   #59 Was this helpful? (library tasks only; personal tasks have no such route):
+ *   GET /api/v1/checklist/tasks/{id}/feedback  -> 200 {is_helpful: boolean | null, comment: string | null}
+ *     (both null before the student has answered, so the page can show their earlier choice).
+ *   PUT /api/v1/checklist/tasks/{id}/feedback  {is_helpful: boolean, comment?: string | null}
+ *     -> 200 the saved answer. Replaces any earlier one, so send the comment again when only the
+ *        thumb changes. The comment is trimmed (blank = null), at most 500 characters.
+ *     -> 422 missing/non-boolean is_helpful, a longer comment, or one holding a SIN; 404 as above.
+ *
+ *   #48/#111 Report a problem (library tasks only):
+ *   POST /api/v1/checklist/tasks/{id}/report
+ *        {reason: wrong_information | scam | spam | harassment | other, comment?: string | null}
+ *     -> 201 {id, reason, comment, status: "open"} for a new report, 200 with the same shape when
+ *        it updates the student's open report on this task (reporting twice updates the first).
+ *        After an admin handles it, reporting again starts a new report.
+ *     -> 422 unknown reason, no comment for Other, comment over 1000 characters or holding a SIN;
+ *        404 / 409 as above. The page then says "Thanks, we'll look into it."
+ *
  *   #21 Personal task page:
  *   GET /api/v1/checklist/personal-tasks/{id}
  *     -> 200 {id, title, due_date: "YYYY-MM-DD" | null, notes, status}

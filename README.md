@@ -49,6 +49,54 @@ limited: when the model is busy, down or slow (20 s), Ask shows "try again" with
 Switching provider is a settings change (`LLM_PROVIDER`, see `backend/.env.example`). Details:
 `frontend/README.md`, "Ask (#57)".
 
+Deadline reminders (#60) are sent by the `scheduler` service every day at 08:00 Halifax time
+(`REMINDER_HOUR`); locally they land in Mailpit at <http://localhost:8025>. To see one without
+waiting:
+
+1. Sign up, open the activation link in Mailpit, and finish onboarding.
+2. On the checklist, add a personal task due 7 days from today (or pick a task whose due date is
+   3 days or 1 day away).
+3. Run `docker compose exec scheduler python -m app.jobs.reminders`: an email titled
+   "<Task> is due in 7 days" arrives, with an "Open task" button (plus one for any other task due
+   within 7 days). Running it again sends nothing.
+
+Reminders go out 7, 3 and 1 day before each unfinished task, never twice, and not for finished
+(done or applied) tasks, unverified accounts, or students who muted reminders.
+
+Notification settings (#185) are on Profile → **Notifications**: three switches (Deadline
+reminders, Next-step notifications, Weekly summary), all on until the student changes one. To try
+it:
+
+1. Sign in and open Profile → Notifications.
+2. Turn off **Deadline reminders**: "Saved" appears, and the switch is still off after a reload.
+3. Run the reminder job again (step 3 above): no reminder arrives for that student. The other two
+   switches are unchanged.
+
+Every email can be unsubscribed from in one click, without signing in (#186):
+
+- **Footer link.** A deadline reminder ends with "Turn off deadline reminders". It opens
+  `/unsubscribe?token=...&type=deadline_reminders`, which turns that type off and shows "You're
+  unsubscribed" with a **Manage all notifications** link. A broken or unknown link says so.
+- **Mail app button.** Each reminder also carries `List-Unsubscribe` and
+  `List-Unsubscribe-Post: List-Unsubscribe=One-Click` headers (RFC 8058). Gmail and Outlook show
+  their own Unsubscribe button and `POST` to
+  `{FRONTEND_URL}/api/v1/notifications/unsubscribe?token=...&type=...`. Only a `POST` unsubscribes,
+  so link scanners opening the address change nothing.
+
+To try it locally, open a reminder in Mailpit, click "Turn off deadline reminders" in a private
+window (signed out), then run the reminder job again: nothing arrives. Mailpit's "Headers" tab
+shows the two `List-Unsubscribe` headers.
+
+The weekly summary (#187) goes out on Mondays at 08:00 Halifax time, in the same `scheduler` run
+as the reminders. "Your week: N tasks left" shows progress the way the checklist counts it
+("40% done: 6 of 15 tasks"), the next three deadlines (unfinished, due today or later) and an
+**Open my checklist** button, with the same one-click unsubscribe footer and headers. It is not
+sent if every task is done, the student joined under 2 days ago, the email isn't verified,
+onboarding isn't finished, or the Weekly summary switch is off. It is logged before it is sent
+(`weekly_summary_log`, one row per student per week), so running the job twice on a Monday sends
+nothing the second time. To see one, run the reminder command above on a Monday (it sends nothing
+on other days) with an account at least 2 days old.
+
 ## Run without Docker
 
 ```bash

@@ -95,6 +95,12 @@ def test_upgrade_creates_assistant_conversation_tables(sqlite_url: str) -> None:
     assert {"conversations", "messages"} <= _tables(sqlite_url)
 
 
+def test_upgrade_creates_the_notification_tables(sqlite_url: str) -> None:
+    command.upgrade(_alembic_config(), "head")
+
+    assert {"notification_settings", "reminder_log", "weekly_summary_log"} <= _tables(sqlite_url)
+
+
 def test_upgrade_adds_who_last_saved_a_consulate(sqlite_url: str) -> None:
     command.upgrade(_alembic_config(), "head")
 

@@ -245,6 +245,8 @@ erDiagram
     users ||--o| notification_settings : "chooses"
     users ||--o{ reminder_log : "emailed"
     tasks ||--o{ reminder_log : "reminded about"
+    student_task_states ||--o{ reminder_log : "personal task reminded about"
+    users ||--o{ weekly_summary_log : "summarised"
     schools ||--o{ organisations : "has"
     organisations ||--o{ organisation_invites : "invites"
     users ||--o{ task_feedback : "rates"
@@ -263,18 +265,30 @@ erDiagram
     schools {
         int id PK
     }
+    student_task_states {
+        int id PK
+    }
     notification_settings {
         int user_id PK, FK
         boolean deadline_reminders
         boolean next_step_emails
         boolean weekly_summary
         string unsubscribe_token UK
+        datetime updated_at
     }
     reminder_log {
         int id PK
         int user_id FK
-        int task_id FK
-        string kind "7, 3 or 1 day"
+        int task_id FK "library task, or null"
+        int personal_task_id FK "personal task, or null"
+        int days_before "7, 3 or 1"
+        date due_date
+        datetime sent_at
+    }
+    weekly_summary_log {
+        int id PK
+        int user_id FK "UK with week_of"
+        date week_of "the Monday, Halifax time"
         datetime sent_at
     }
     organisations {
@@ -305,12 +319,14 @@ erDiagram
         int id PK
         int user_id FK
         int task_id FK
-        string reason
-        text comment
-        string status
-        string action_taken
+        string reason "wrong_information|scam|spam|harassment|other"
+        string comment "1000 chars"
+        string status "open|resolved|dismissed"
+        string action_taken "resolved|dismissed|hidden"
         int handled_by FK
         datetime resolved_at
+        datetime created_at
+        datetime updated_at
     }
     app_settings {
         string setting_key PK

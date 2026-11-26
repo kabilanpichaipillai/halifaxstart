@@ -281,6 +281,9 @@ PRD, Q14):
 - **Where to go**, only when the task is linked to a Place (Q10): office, address, phone (tap to
   call), today's hours in Halifax time ("Closed today (Remembrance Day)" on a holiday) and the
   next three holiday closures. Beside the main column on screens 900 px and wider.
+- **Was this helpful?** (#59, not on the page yet): thumbs up/down at the bottom of library tasks
+  only, comment of up to 500 characters after choosing. The backend is built
+  (`GET`/`PUT /api/v1/checklist/tasks/{id}/feedback`, contract in `src/api/httpChecklistApi.js`).
 - A locked task starts with a dark banner, "You need to finish this first:", linking to each
   unfinished prerequisite (#20, p. 24).
 - A task that doesn't apply to the student (another school or student type), a link that isn't a
@@ -298,6 +301,21 @@ PRD, Q14):
   `404` when it doesn't exist or doesn't apply.
   `PATCH /api/v1/checklist/tasks/{id}/documents` `{document, ticked}` → `200 {id, ticked_documents}`
   (stored in `user_document_ticks`), `404` as above, `422` when the document isn't on the task.
+
+## Report a problem and the report queue (#48)
+
+Not on the pages yet; the backend is built.
+
+- Student (#111): a **Report a problem** link on library task pages (not personal tasks). Reason
+  (Wrong information, Scam, Spam, Harassment, Other) and a comment of up to 1000 characters,
+  required for Other. Contract in `src/api/httpChecklistApi.js`.
+- Admin, A5 (#112): `GET /api/v1/admin/reports?status=open|resolved|dismissed` (default `open`)
+  → `200 [{id, task: {id, title}, reason, comment, status, created_at, updated_at, action_taken,
+  handled_by_email, resolved_at}]`, newest first. It never names the reporter.
+  `PATCH /api/v1/admin/reports/{id}` `{action: resolve | dismiss | hide}` → `200` the row with who
+  (`handled_by_email`) and when (`resolved_at`). Hide deactivates the task, so students no longer
+  see it, and files the report under Resolved with `action_taken: "hidden"`. `409` when the report
+  was already handled, `404` unknown, `422` unknown action or tab, `403` for non-admins.
 
 ## Ask (#57)
 
@@ -351,6 +369,27 @@ PRD, Q14):
   `id`, website and typical wait, `404` when it doesn't exist or is inactive. Visit pack (#55):
   `GET /api/v1/checklist/tasks/{id}/visit-pack`, contract in `src/api/httpChecklistApi.js`; the
   backend is built, the page isn't yet.
+
+## Notifications (#185, part of #62)
+
+Profile → **Notifications** (`/settings/notifications`) has three switches: Deadline reminders,
+Next-step notifications and Weekly summary, each with a one-line hint. They start on. A switch
+saves as soon as it changes and "Saved" appears under the list; if the save fails the switch goes
+back and an error says so, so the page never shows a setting that wasn't saved.
+
+- Contract (`src/api/httpNotificationsApi.js`): `GET /api/v1/notifications/settings` → `200`
+  `{deadline_reminders, next_step_emails, weekly_summary}`; `PATCH` the same path with only the
+  switch that changed (e.g. `{"weekly_summary": false}`) → `200` all three as saved, `422` for
+  `null`, a non-boolean or an unknown field. Both are `401` signed out and `403` until the email
+  is verified.
+- The mock keeps each student's switches in `localStorage`.
+- **Unsubscribe page (#186).** `/unsubscribe?token=...&type=<switch name>` is the footer link in
+  every email. It works signed in or out: it calls `POST /api/v1/notifications/unsubscribe` with
+  the same query (no cookies) and shows "You're unsubscribed", naming the email type, with a
+  **Manage all notifications** link. A 404/422, or a link with a part missing, shows "This link
+  doesn't work" (with the same link); a network error shows Try again. In mock mode there are no
+  emails, so `unsubscribeTokenFor(email)` in `src/api/mockNotificationsApi.js` gives the token.
+- The weekly summary (#187) comes next.
 
 ## SIN guide (#24)
 

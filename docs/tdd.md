@@ -50,11 +50,81 @@ that hash but pass at the green hash.
 | #177  | Refactor only, no behaviour change (!90): magic numbers named (httpx.codes, MS_PER_SECOND, _SHORT_WORD_LENGTH) and _require_real_secret_outside_dev shortened; DPy implementation smells 145 -> 137. Behaviour pinned first by characterisation tests (aa53c24, passing when written, so not a red step); all tests pass unchanged                                                                                          | —             | —                    | `3aba7e5` | Kabilan Chinnaiyan Pichai Pillai |
 | #177  | Refactor only, no behaviour change (!90): _check_answers, _check_task_rows, google_callback and _place_text split into helpers, read_id_token's condition named; DPy 137 -> 132. Behaviour pinned first by characterisation tests (aa53c24, passing when written, so not a red step); all tests pass unchanged                                                                                                              | —             | —                    | `e124930` | Kabilan Chinnaiyan Pichai Pillai |
 | #177  | Refactor only, no behaviour change (!90): google_callback and create_invite take one Mailer and a GoogleCallback dependency (OpenAPI unchanged); DPy 132 -> 130. Behaviour pinned first by characterisation tests (aa53c24, passing when written, so not a red step); all tests pass unchanged                                                                                                                              | —             | —                    | `8ea2dcc` | Kabilan Chinnaiyan Pichai Pillai |
+| #113 | cover the schools admin mock API | `f99bfac` | `51e46b9`, `c415f70` |  | Iphie |
+| #155 | specify saving the display name | `6c65853` | `1017f69` |  | Daryl Bubune Atito Narh |
+| #155 | specify saving the display name in the app | `e0ee294` | `b410a91` | `a2ad1bd` | Daryl Bubune Atito Narh |
+| #04 | expect sign-up to send confirmPassword | `f81cb25` | `8e586ad` |  | Kabilan Chinnaiyan Pichai Pillai |
+| #64 | consulates admin API and reseed rules | `2971884` | `673be7f` |  | heharsabrina |
+| #64 | admin consulates pages, fresh Emergency | `ad5e7b2` | `e9abafe` |  | heharsabrina |
+| #175 | specify the DPy smell report | `66afdfa` | `b97345e` |  | Kabilan Chinnaiyan Pichai Pillai |
+| #175 | read DPy 0.0.7 smell reports too | `085bcaa` | `40794cc`, `4dea064` |  | Kabilan Chinnaiyan Pichai Pillai |
+| #149 | Not allowed page for students (tests and code in one commit) | n/a | `b00ffeb` | | Iphie |
+| #158 | Admin login route (tests and code in one commit) | n/a | `e7d7eee` | | Iphie |
+| #160 | Admin Schools endpoints (tests and code in one commit) | n/a | `a05ffdf` | | Iphie |
+| #160 | Real Schools admin client (tests and code in one commit) | n/a | `5a860c1` | | Iphie |
+| #114 | Organisations endpoints (tests and code in one commit) | n/a | `1c4d55d` | | Iphie |
+| #114 | Organisations admin screens and mock/real clients (tests and code in one commit) | n/a | `dd7377a` | | Iphie |
+| #114 | Invite sign-up and Org badge (tests and code in one commit) | n/a | `9853296` | | Iphie |
+| #145 | expose is_admin in the login response (tests and code in one commit) | n/a | `dbf9b9a` |  | Iphie |
+| #147 | add create-admin script (tests and code in one commit) | n/a | `d74bb49` |  | Iphie |
+| #04 | add signup flow and CI pipeline (tests and code in one commit) | n/a | `01f1235` |  | Kabilan |
+| #05 | add email sign-in with auth context and guards (tests and code in one commit) | n/a | `297d64c` |  | Kabilan |
+| #05 | updated the UI based on latest wireframe (tests and code in one commit) | n/a | `483940d` |  | Kabilan |
+| #06 | made changes for latest wireframe (tests and code in one commit) | n/a | `69ae319` |  | Kabilan |
+| #09 | add forgot/reset password flow (tests and code in one commit) | n/a | `762ee4d` |  | Kabilan |
+| #10 | add Google sign-in to sign up and email login page (tests and code in one commit) | n/a | `5e980a0` |  | Kabilan |
+| #10 | pick a Google account before signing in (tests and code in one commit) | n/a | `7e58391` |  | Kabilan |
+| #127 | add sign-up and email verification API (tests and code in one commit) | n/a | `3a67f64` |  | Kabilan |
+| #136 | add email login API (tests and code in one commit) | n/a | `0c842af` |  | Kabilan |
+| #173 | office hours reach the assistant | `e5ce367` | `40a7f37`, `9ab181e` |  | Kabilan |
+| #? | require email activation before using the app (tests and code in one commit) | n/a | `5d6a8e8` |  | Kabilan |
+| #130 | add emergency contacts API and seed (tests and code in one commit) | n/a | `1fc7ce2` |  | Daryl |
+| #131 | add consulate lookup to emergency API (tests and code in one commit) | n/a | `35f4ba7` |  | Daryl |
+| #132 | add onboarding and schools API (tests and code in one commit) | n/a | `c3e7f53` |  | Daryl |
+| #138 | specify the checklist API | `1e205e5` | `4c745a9`, `802a242` |  | Daryl |
+| #117 | add emergency page with offline support (tests and code in one commit) | n/a | `fa7cf6b` |  | Sabrina |
+| #117 | show name and number only on emergency rows (tests and code in one commit) | n/a | `122fadf` |  | Sabrina |
+| #119 | add consulate section to emergency page (tests and code in one commit) | n/a | `50e673f` |  | Sabrina |
+| #139 | add a task form on the checklist (tests and code in one commit) | n/a | `3e73266` |  | Sabrina |
+| #140 | add personal task details page (tests and code in one commit) | n/a | `e39337e` |  | Sabrina |
+| #141 | add task details page (tests and code in one commit) | n/a | `016f247` |  | Sabrina |
+| #141 | add status selector to the task page (tests and code in one commit) | n/a | `4c0561a` |  | Sabrina |
+| #141 | add Start guided application button for SIN (tests and code in one commit) | n/a | `d2a7f13` |  | Sabrina |
+| #141 | add Mark done with Undo to the task page (tests and code in one commit) | n/a | `38a2936` |  | Sabrina |
+| #141 | add status selector to personal tasks (tests and code in one commit) | n/a | `fe6e8f5` |  | Sabrina |
+| #141 | add edit and delete to personal tasks (tests and code in one commit) | n/a | `f951629` |  | Sabrina |
+| #17 | add checklist home screen (tests and code in one commit) | n/a | `e5a9f25` |  | Sabrina |
+| #17 | open Explore and Later groups by default (tests and code in one commit) | n/a | `33ff1bd` |  | Sabrina |
+| #20 | ask before opening a locked task (tests and code in one commit) | n/a | `811f6af` |  | Sabrina |
+| #129 | connect onboarding pages to the backend API (tests and code in one commit) | n/a | `abe8b50` |  | Kanika |
+| #13 | add student onboarding UI (tests and code in one commit) | n/a | `7775a58` |  | Kanika |
+| #14 | add edit my answers page (tests and code in one commit) | n/a | `76f9315` |  | Kanika |
+| #14 | save profile answers through the API (tests and code in one commit) | n/a | `e2f8a9a` |  | Kanika |
+| #143 | add the HfxStart loader to loading screens (tests and code in one commit) | n/a | `f1bc3f0` |  | Kanika |
+| #143 | move the main links into the header (tests and code in one commit) | n/a | `c88ff07` |  | Kanika |
+| #23 | specify the guide engine and endpoints | `f2c4249` | `bb227ba`, `728efd8` |  | Kanika |
+| #24 | follow the wireframe steps for the SIN guide | `320646d` | `4ba01ed`, `831a154` |  | Kanika |
 | #161 | ESLint GitLab Code Quality formatter: empty report, repository-relative paths, severities, parse errors, stable fingerprints (!69) | `f6b5746` | `b947cd5` |  | Daryl Narh |
 | #168 | Checklist urgency from the server: Do now within 7 days or overdue, deadline colours at 3 days, progress counts, on the checklist and task page (!67) | `ce0f9c7`, `d35d77b` | `fdb05c5` |  | Daryl Narh |
 | #55 | Place page and visit pack: opening hours on one Halifax day with holidays applied, `GET /places/{id}` (404 inactive/unknown, 401), visit pack with shared ticks, today/tomorrow, official link fallback, campus directions (none for Other), 404 without an office (!71) | `51f4dfe` | `bc64ce1` |  | Daryl Narh |
 | #118 | Emergency contacts admin (A10): admin-only list/add/edit/turn off, verified dates, validation, student page follows, reseed keeps admin edits (!68) | `9262034` | `9258e05` |  | Daryl Narh |
 | #184 | Admin Places API (!96): list, add, edit, turn off, schools, hours, holidays | `08df5fe` | `3039a44` | n/a | Iphie |
+| #59 | Was this helpful?: one answer per student per task, shown on return, changing it replaces it, trimmed comment up to 500 characters (499/500/501), SIN refused and not stored, thumb required and boolean, 404 for tasks that don't apply and personal tasks, 409/401 | `6ec6bcf` | `2678853` |  | Daryl Narh |
+| #48 | Report a problem and the A5 queue: four reasons need no comment, Other needs one, 1000/1001 characters, SIN refused, reporting again updates the open report, a handled one starts a new report; Open/Resolved/Dismissed tabs without the reporter, Resolve/Dismiss record who and when, Hide deactivates the task, 409 twice, 403/404/422 | `1bf3160` | `f12457f` |  | Daryl Narh |
+| #60 | Deadline reminder step rule: 7, 3 or 1 day at 8/7/6/4/3/2/1/0/−1 days left, nothing without a due date or once done/applied (!94) | `af7f002` | `795c2a0` |  | Kabilan Chinnaiyan Pichai Pillai |
+| #60 | Reminder job: one 7-, 3- and 1-day email each, never twice on a day, one catch-up after a missed day, none for done/applied, unverified, muted, not onboarded or hidden tasks, a new due date gets its own, personal tasks, a failed send is not retried (!94) | `f569fbb` | `c0759af` |  | Kabilan Chinnaiyan Pichai Pillai |
+| #60 | Reminder email: subject "1 day" vs "N days", task and settings links, plain text + HTML for Gmail/Outlook, title escaped, failure logged without content (!94) | `3072959` | `5bda2cd` |  | Kabilan Chinnaiyan Pichai Pillai |
+| #60 | Daily schedule at REMINDER_HOUR, Halifax time: later today, just ran, new year, 25-hour day when the clocks go back (!94) | `0b0df87` | `e2ed4c6` |  | Kabilan Chinnaiyan Pichai Pillai |
+| #60 | Refactor only, no behaviour change (!94): one reminder type and smaller methods, then email markup moved to template files and long statements split; DPy implementation smells back to develop's count; all tests pass unchanged | — | — | `27f460c`, `4734379` | Kabilan Chinnaiyan Pichai Pillai |
+| #185 | Notification settings API: 401/403, all on with no row, one switch at a time, several at once, only true/false (null, strings, 0, unknown fields 422), unsubscribe token kept, students don't affect each other, deadline reminders stop when off (!95) | `7f9c4e8` | `3fafc17` |  | Kabilan Chinnaiyan Pichai Pillai |
+| #185 | Notifications page: three switches all on, saves on change with "Saved", kept for the next visit, a failed save puts the switch back with an error, reached from Profile (!95) | `af166c4` | `150a207` | `b9a21c0` | Kabilan Chinnaiyan Pichai Pillai |
+| #186 | One-click unsubscribe without sign-in (RFC 8058): turns off that type only, with or without the form body, twice is fine, wrong token 404 naming no account, broken link 422, GET changes nothing; reminder footer link and List-Unsubscribe headers; token made once and reused; unsubscribing from a reminder stops the next ones (!97) | `0b2ebf7` | `7ab46b8` |  | Kabilan Chinnaiyan Pichai Pillai |
+| #186 | Unsubscribe page: names each email type, Manage all notifications link, a link that doesn't work, no call for a link with a part missing, Try again when the server can't be reached (!97) | `798ef5d` | `049a00a` |  | Kabilan Chinnaiyan Pichai Pillai |
+| #187 | Weekly summary: tasks left and progress like the checklist (rounded down, applied still left), next three unfinished deadlines, none when all done; joined under 2 days at 2 days − 1 s / 2 days; Mondays only; once a week, a new one next Monday; unverified, not onboarded, switch off; personal tasks without notes; email text/HTML, escaping, unsubscribe link and headers; migration (!98) | `15373c2` | `fa7640c` |  | Kabilan Chinnaiyan Pichai Pillai |
+| #14 | Profile menu has no Account placeholder: Edit my answers, Notifications, Emergency contacts; `/account` opens the checklist like any unknown page | `7c71839` | `8edd49e` |  | Kabilan Chinnaiyan Pichai Pillai |
+
+n/a in the Red column: the tests were committed together with the code in the Green commit.
+
 An MR number after the behaviour means that cycle was still in review when it was recorded; its
 hashes don't change when the MR merges, because we merge with merge commits (no squash or rebase).
 
