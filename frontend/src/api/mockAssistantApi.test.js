@@ -9,6 +9,7 @@ import {
   startNewConversation,
 } from './mockAssistantApi';
 import { logIn, logOut, SEEDED_EMAIL, SEEDED_PASSWORD, signUp } from './mockAuthApi';
+import { saveOnboardingAnswers } from './mockOnboardingApi';
 import { MOCK_PLACES } from './mockPlaces';
 import { MOCK_TASK_LIBRARY } from './mockTaskLibrary';
 
@@ -95,6 +96,19 @@ describe('mock assistant API (#57)', () => {
     const { answer } = await askQuestion('How do I file my taxes?');
 
     expect(answer.text).not.toBe(ADVICE_ANSWER);
+  });
+
+  // #191: like the backend, the bus pass answer follows the student's school.
+  it('answers the bus pass question differently for Dal and SMU students', async () => {
+    await signIn();
+    await saveOnboardingAnswers({ school_id: 'DAL' }, 'program');
+    const dal = (await askQuestion('Do I need a bus pass?')).answer;
+    await saveOnboardingAnswers({ school_id: 'SMU' }, 'program');
+    const smu = (await askQuestion('Do I need a bus pass?')).answer;
+
+    expect(dal.text).toMatch(/included in your student fees/);
+    expect(smu.text).not.toBe(dal.text);
+    expect(smu.sources.length).toBeGreaterThan(0);
   });
 
   it('matches a starter question regardless of case and surrounding spaces', async () => {

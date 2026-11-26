@@ -33,10 +33,15 @@ def test_other_numbers_are_not_mistaken_for_a_sin(text: str) -> None:
 
 
 def test_a_starter_question_matches_ignoring_case_and_spaces() -> None:
-    assert canned_answer_for("  do i   need a BUS PASS? ") is canned_answer_for(
-        "Do I need a bus pass?"
+    assert canned_answer_for("  how do i   activate my GIC? ") is canned_answer_for(
+        "How do I activate my GIC?"
     )
-    assert canned_answer_for("Do I need a bus pass?") is not None
+    assert canned_answer_for("How do I activate my GIC?") is not None
+
+
+def test_the_bus_pass_starter_is_answered_from_the_students_own_tasks() -> None:
+    # #191: Dal includes the U-Pass in fees, other schools don't, so no one fixed text fits.
+    assert canned_answer_for("Do I need a bus pass?") is None
 
 
 def test_any_other_question_has_no_canned_answer() -> None:
