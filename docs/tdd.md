@@ -54,6 +54,7 @@ that hash but pass at the green hash.
 | #168 | Checklist urgency from the server: Do now within 7 days or overdue, deadline colours at 3 days, progress counts, on the checklist and task page (!67) | `ce0f9c7`, `d35d77b` | `fdb05c5` |  | Daryl Narh |
 | #55 | Place page and visit pack: opening hours on one Halifax day with holidays applied, `GET /places/{id}` (404 inactive/unknown, 401), visit pack with shared ticks, today/tomorrow, official link fallback, campus directions (none for Other), 404 without an office (!71) | `51f4dfe` | `bc64ce1` |  | Daryl Narh |
 | #118 | Emergency contacts admin (A10): admin-only list/add/edit/turn off, verified dates, validation, student page follows, reseed keeps admin edits (!68) | `9262034` | `9258e05` |  | Daryl Narh |
+| #184 | Admin Places API: list, add, edit, turn off, schools, hours, holidays | `08df5fe` | `3039a44` | n/a | Iphie |
 An MR number after the behaviour means that cycle was still in review when it was recorded; its
 hashes don't change when the MR merges, because we merge with merge commits (no squash or rebase).
 
