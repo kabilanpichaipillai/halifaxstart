@@ -1,3 +1,4 @@
+from app.models.app_setting import AppSetting
 from app.models.assistant import AssistantDailyUsage, Conversation, Message
 from app.models.base import Base
 from app.models.consulate import Consulate
@@ -19,6 +20,7 @@ from app.models.user import User
 from app.models.user_document_tick import UserDocumentTick
 
 __all__ = [
+    "AppSetting",
     "AssistantDailyUsage",
     "Base",
     "Consulate",

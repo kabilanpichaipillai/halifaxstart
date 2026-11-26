@@ -6,7 +6,11 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import get_settings
-from app.models import AssistantDailyUsage
+from app.models import AssistantDailyUsage, User
+from app.services.app_settings import get_positive_int, save_setting
+
+# The app_settings row an admin changes; without it, ASSISTANT_DAILY_LIMIT (default 30) applies.
+DAILY_LIMIT_KEY = "assistant_daily_limit"
 
 
 class DailyLimitReached(Exception):
@@ -35,10 +39,19 @@ async def _usage(db: AsyncSession, user_id: int, day: date) -> AssistantDailyUsa
     return await db.scalar(query)
 
 
+async def daily_question_limit(db: AsyncSession) -> int:
+    """The admin's limit, or the configured default if none is saved or it isn't valid."""
+    return await get_positive_int(db, DAILY_LIMIT_KEY, get_settings().assistant_daily_limit)
+
+
+async def set_daily_question_limit(db: AsyncSession, limit: int, admin: User) -> None:
+    await save_setting(db, DAILY_LIMIT_KEY, str(limit), admin)
+
+
 async def check_daily_limit(db: AsyncSession, user_id: int, now: datetime) -> None:
     """Raises DailyLimitReached once today's questions reach the limit."""
     usage = await _usage(db, user_id, halifax_day(now))
-    if usage is not None and usage.question_count >= get_settings().assistant_daily_limit:
+    if usage is not None and usage.question_count >= await daily_question_limit(db):
         raise DailyLimitReached(seconds_until_midnight(now))
 
 
