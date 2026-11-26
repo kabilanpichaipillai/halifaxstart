@@ -54,7 +54,8 @@ Each student can ask 30 questions a day (#52, `ASSISTANT_DAILY_LIMIT`). The 31st
 `assistant_daily_usage` row per student per day, so nothing has to reset it). Only answered
 questions count: one refused for a SIN or a blank, or one the model couldn't answer (503), doesn't
 use up the limit. To try it, set `ASSISTANT_DAILY_LIMIT=2` in `backend/.env`, ask three
-questions, and the third is refused.
+questions, and the third is refused. The Ask page then says "You’ve reached today’s limit — try
+the checklist or come back tomorrow." with a link to the checklist.
 
 An admin can change the limit without a deploy: it is saved in `app_settings` under
 `assistant_daily_limit` (with who changed it and when) and applies to the very next question.

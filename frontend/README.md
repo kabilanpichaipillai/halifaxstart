@@ -327,7 +327,8 @@ Not on the pages yet; the backend is built.
 - The box (500 characters, Enter sends, Shift+Enter adds a line) and **Send** are pinned to the
   bottom and disabled while an answer loads ("Finding an answer…"). A failed answer shows
   "Something went wrong" with **Retry**, which resends the same question. At the daily limit (429)
-  it says so, with no Retry.
+  it says "You’ve reached today’s limit — try the checklist or come back tomorrow.", with a link
+  to the checklist and no Retry (#52).
 - **New conversation** clears the screen; the server keeps the conversation, so the latest one
   reopens next time. On a phone the bottom bar hides while the box has focus, so the chat keeps the
   room the keyboard leaves.
@@ -352,7 +353,9 @@ Not on the pages yet; the backend is built.
 - A question holding a SIN (nine digits, e.g. `123 456 789`) is refused with a short message, no
   Retry, and the question isn't shown or saved. A phone number is not mistaken for one.
 - The mock (`src/api/mockAssistantApi.js`) keeps the conversation in this browser and gives the same
-  starter answers; anything else gets the "I don't have verified information" fallback.
+  starter answers; anything else gets the "I don't have verified information" fallback. Like the
+  backend it allows 30 questions per student per Halifax day (refused questions don't count, New
+  conversation doesn't reset it), then answers `429`.
 - Place chips: `placesApi` follows the mock flag (#55 added the backend's places endpoint). The
   backend only cites places that exist in the database, and the seed has none yet (Q13), so with
   the backend answers have task chips only.
