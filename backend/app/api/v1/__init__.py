@@ -5,6 +5,7 @@ from app.api.v1 import (
     admin_consulates,
     admin_emergency,
     admin_organisations,
+    admin_places,
     admin_schools,
     admin_tasks,
     assistant,
@@ -27,6 +28,7 @@ api_router = APIRouter(prefix="/api/v1")
 api_router.include_router(admin.router)
 api_router.include_router(admin_schools.router)
 api_router.include_router(admin_organisations.router)
+api_router.include_router(admin_places.router)
 api_router.include_router(admin_tasks.router)
 api_router.include_router(admin_consulates.router)
 api_router.include_router(admin_emergency.router)
