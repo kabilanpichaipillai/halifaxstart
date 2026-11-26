@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Your week on HfxStart</title>
+</head>
+<!--
+  Weekly summary (#187). Built like the deadline reminder (deadline_reminder.html): tables,
+  inline styles, a "bulletproof" button and no images, so Gmail and Outlook show it as designed.
+  Each deadline is one weekly_summary_row.html row.
+-->
+<body style="margin:0;padding:0;background:#f7f8f6;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"
+ style="background:#f7f8f6;">
+<tr><td align="center" style="padding:24px 16px;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"
+ style="max-width:560px;background:#ffffff;border-radius:8px;">
+<tr><td style="padding:24px;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+<tr><td style="padding:0 0 8px;font:bold 14px/20px Arial, Helvetica, sans-serif;color:#1b6a7a;">HfxStart</td></tr>
+<tr><td style="padding:0 0 4px;font:bold 22px/28px Arial, Helvetica, sans-serif;color:#1f2a30;">Your week</td></tr>
+<tr><td style="padding:0 0 4px;font:bold 16px/24px Arial, Helvetica, sans-serif;color:#1f2a30;">$percent% done: $done of $total tasks</td></tr>
+<tr><td style="padding:0 0 20px;font:16px/24px Arial, Helvetica, sans-serif;color:#56636b;">$tasks_left left to go.</td></tr>
+<tr><td style="padding:0 0 8px;font:bold 13px/20px Arial, Helvetica, sans-serif;color:#56636b;text-transform:uppercase;letter-spacing:1px;">Next deadlines</td></tr>
+<tr><td style="padding:0 0 12px;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+$deadline_rows
+</table>
+</td></tr>
+<tr><td style="padding:0 0 24px;">
+<table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr>
+<td align="center" bgcolor="#1b6a7a" style="border-radius:6px;background:#1b6a7a;">
+<a href="$checklist_link" target="_blank"
+ style="display:inline-block;padding:12px 24px;font:bold 16px/20px Arial, Helvetica, sans-serif;color:#ffffff;text-decoration:none;border-radius:6px;">Open my checklist</a>
+</td></tr></table>
+</td></tr>
+<tr><td style="font:13px/20px Arial, Helvetica, sans-serif;color:#56636b;">
+You're getting this because the weekly summary is on.
+<a href="$unsubscribe_link" style="color:#1b6a7a;">Turn off the weekly summary</a> &middot;
+<a href="$settings_link" style="color:#1b6a7a;">Manage notifications</a>
+</td></tr>
+</table>
+</td></tr>
+</table>
+</td></tr>
+</table>
+</body>
+</html>

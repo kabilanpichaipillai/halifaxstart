@@ -92,6 +92,19 @@ describe('Verify your email banner', () => {
   });
 });
 
+describe('Profile menu (#14)', () => {
+  it('has no Account placeholder: /account opens the checklist like any unknown page', async () => {
+    // No story covers account settings (deletion and data export are Q19, a later edition).
+    await logIn({ email: SEEDED_EMAIL, password: SEEDED_PASSWORD, rememberMe: false });
+    renderApp('/account');
+
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'My checklist' }),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/coming soon/i)).toBeNull();
+  });
+});
+
 describe('Log out', () => {
   it('sits in the Profile menu and the next visit asks for login', async () => {
     const user = userEvent.setup();
@@ -102,9 +115,8 @@ describe('Log out', () => {
     const menu = screen.getByRole('list', { name: 'Profile menu' });
     expect(within(menu).getAllByRole('link').map((link) => link.textContent)).toEqual([
       'Edit my answers',
-      'Reminders',
+      'Notifications',
       'Emergency contacts',
-      'Account',
     ]);
     await user.click(screen.getByRole('button', { name: 'Log out' }));
 

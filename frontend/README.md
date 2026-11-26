@@ -370,6 +370,27 @@ Not on the pages yet; the backend is built.
   `GET /api/v1/checklist/tasks/{id}/visit-pack`, contract in `src/api/httpChecklistApi.js`; the
   backend is built, the page isn't yet.
 
+## Notifications (#185, part of #62)
+
+Profile → **Notifications** (`/settings/notifications`) has three switches: Deadline reminders,
+Next-step notifications and Weekly summary, each with a one-line hint. They start on. A switch
+saves as soon as it changes and "Saved" appears under the list; if the save fails the switch goes
+back and an error says so, so the page never shows a setting that wasn't saved.
+
+- Contract (`src/api/httpNotificationsApi.js`): `GET /api/v1/notifications/settings` → `200`
+  `{deadline_reminders, next_step_emails, weekly_summary}`; `PATCH` the same path with only the
+  switch that changed (e.g. `{"weekly_summary": false}`) → `200` all three as saved, `422` for
+  `null`, a non-boolean or an unknown field. Both are `401` signed out and `403` until the email
+  is verified.
+- The mock keeps each student's switches in `localStorage`.
+- **Unsubscribe page (#186).** `/unsubscribe?token=...&type=<switch name>` is the footer link in
+  every email. It works signed in or out: it calls `POST /api/v1/notifications/unsubscribe` with
+  the same query (no cookies) and shows "You're unsubscribed", naming the email type, with a
+  **Manage all notifications** link. A 404/422, or a link with a part missing, shows "This link
+  doesn't work" (with the same link); a network error shows Try again. In mock mode there are no
+  emails, so `unsubscribeTokenFor(email)` in `src/api/mockNotificationsApi.js` gives the token.
+- The weekly summary (#187) comes next.
+
 ## SIN guide (#24)
 
 **Start guided application** on the SIN task opens `/tasks/<id>/guide`: six steps, one per screen,

@@ -246,6 +246,7 @@ erDiagram
     users ||--o{ reminder_log : "emailed"
     tasks ||--o{ reminder_log : "reminded about"
     student_task_states ||--o{ reminder_log : "personal task reminded about"
+    users ||--o{ weekly_summary_log : "summarised"
     schools ||--o{ organisations : "has"
     organisations ||--o{ organisation_invites : "invites"
     users ||--o{ task_feedback : "rates"
@@ -282,6 +283,12 @@ erDiagram
         int personal_task_id FK "personal task, or null"
         int days_before "7, 3 or 1"
         date due_date
+        datetime sent_at
+    }
+    weekly_summary_log {
+        int id PK
+        int user_id FK "UK with week_of"
+        date week_of "the Monday, Halifax time"
         datetime sent_at
     }
     organisations {

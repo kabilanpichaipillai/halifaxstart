@@ -1,0 +1,13 @@
+Your week on HfxStart
+
+$percent% done: $done of $total tasks
+$tasks_left left to go.
+
+Next deadlines:
+$deadlines
+
+Open my checklist: $checklist_link
+
+You're getting this because the weekly summary is on.
+Turn off the weekly summary: $unsubscribe_link
+Manage notifications: $settings_link

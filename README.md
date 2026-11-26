@@ -61,8 +61,41 @@ waiting:
    within 7 days). Running it again sends nothing.
 
 Reminders go out 7, 3 and 1 day before each unfinished task, never twice, and not for finished
-(done or applied) tasks, unverified accounts, or students who muted reminders (the switch
-arrives with the notification settings page, #62).
+(done or applied) tasks, unverified accounts, or students who muted reminders.
+
+Notification settings (#185) are on Profile → **Notifications**: three switches (Deadline
+reminders, Next-step notifications, Weekly summary), all on until the student changes one. To try
+it:
+
+1. Sign in and open Profile → Notifications.
+2. Turn off **Deadline reminders**: "Saved" appears, and the switch is still off after a reload.
+3. Run the reminder job again (step 3 above): no reminder arrives for that student. The other two
+   switches are unchanged.
+
+Every email can be unsubscribed from in one click, without signing in (#186):
+
+- **Footer link.** A deadline reminder ends with "Turn off deadline reminders". It opens
+  `/unsubscribe?token=...&type=deadline_reminders`, which turns that type off and shows "You're
+  unsubscribed" with a **Manage all notifications** link. A broken or unknown link says so.
+- **Mail app button.** Each reminder also carries `List-Unsubscribe` and
+  `List-Unsubscribe-Post: List-Unsubscribe=One-Click` headers (RFC 8058). Gmail and Outlook show
+  their own Unsubscribe button and `POST` to
+  `{FRONTEND_URL}/api/v1/notifications/unsubscribe?token=...&type=...`. Only a `POST` unsubscribes,
+  so link scanners opening the address change nothing.
+
+To try it locally, open a reminder in Mailpit, click "Turn off deadline reminders" in a private
+window (signed out), then run the reminder job again: nothing arrives. Mailpit's "Headers" tab
+shows the two `List-Unsubscribe` headers.
+
+The weekly summary (#187) goes out on Mondays at 08:00 Halifax time, in the same `scheduler` run
+as the reminders. "Your week: N tasks left" shows progress the way the checklist counts it
+("40% done: 6 of 15 tasks"), the next three deadlines (unfinished, due today or later) and an
+**Open my checklist** button, with the same one-click unsubscribe footer and headers. It is not
+sent if every task is done, the student joined under 2 days ago, the email isn't verified,
+onboarding isn't finished, or the Weekly summary switch is off. It is logged before it is sent
+(`weekly_summary_log`, one row per student per week), so running the job twice on a Monday sends
+nothing the second time. To see one, run the reminder command above on a Monday (it sends nothing
+on other days) with an account at least 2 days old.
 
 ## Run without Docker
 

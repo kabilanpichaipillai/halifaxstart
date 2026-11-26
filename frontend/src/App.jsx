@@ -13,7 +13,8 @@ import ForgotPasswordPage from './pages/ForgotPasswordPage';
 import ResetPasswordPage from './pages/ResetPasswordPage';
 import ProfilePage from './pages/ProfilePage';
 import EditAnswersPage from './pages/EditAnswersPage';
-import ComingSoonPage from './pages/ComingSoonPage';
+import NotificationsPage from './pages/NotificationsPage';
+import UnsubscribePage from './pages/UnsubscribePage';
 import EmergencyPage from './pages/EmergencyPage';
 import OnboardingPage from './pages/onboarding/OnboardingPage';
 import ChecklistPage from './pages/ChecklistPage';
@@ -55,6 +56,8 @@ export default function App() {
       {/* #9: not guest-only, so a reset link still works in a browser that is signed in. */}
       <Route path="/forgot-password" element={<ForgotPasswordPage />} />
       <Route path="/reset-password" element={<ResetPasswordPage />} />
+      {/* #186: an email's unsubscribe link works signed in or out. */}
+      <Route path="/unsubscribe" element={<UnsubscribePage />} />
       {/* #63: no sign-in needed, so the page still opens offline when the session can't be checked. */}
       <Route element={<AppLayout />}>
         <Route path="/emergency" element={<EmergencyPage />} />
@@ -75,21 +78,7 @@ export default function App() {
           <Route path="/places/:placeId" element={<PlacePage />} />
           <Route path="/profile" element={<ProfilePage />} />
           <Route path="/profile/answers" element={<EditAnswersPage />} />
-          <Route
-            path="/settings/notifications"
-            element={
-              <ComingSoonPage
-                title="Reminders"
-                description="Reminder settings are coming soon (#62)."
-              />
-            }
-          />
-          <Route
-            path="/account"
-            element={
-              <ComingSoonPage title="Account" description="Account settings are coming soon (#14)." />
-            }
-          />
+          <Route path="/settings/notifications" element={<NotificationsPage />} />
         </Route>
                 {/* #113: the is_admin check is not enforced yet, so any signed-in user can open this. */}
               </Route>

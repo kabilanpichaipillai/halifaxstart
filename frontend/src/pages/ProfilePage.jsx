@@ -4,9 +4,8 @@ import { useAuth } from '../auth/AuthContext';
 
 const MENU_ITEMS = [
   { to: '/profile/answers', label: 'Edit my answers' },
-  { to: '/settings/notifications', label: 'Reminders' },
+  { to: '/settings/notifications', label: 'Notifications' },
   { to: '/emergency', label: 'Emergency contacts' },
-  { to: '/account', label: 'Account' },
 ];
 
 // #5 (wireframe G): Log out lives in the Profile menu and ends the session on this device.
