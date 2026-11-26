@@ -85,7 +85,10 @@ describe('Ask page (#57)', () => {
     await signIn();
     renderApp('/ask');
 
-    await user.type(await screen.findByRole('textbox', { name: 'Your question' }), 'Do I need a bus pass?');
+    await user.type(
+      await screen.findByRole('textbox', { name: 'Your question' }),
+      'Do I need a bus pass?',
+    );
     await user.click(sendButton());
 
     expect(within(await conversation()).getByText('Do I need a bus pass?')).toBeInTheDocument();
@@ -225,8 +228,33 @@ describe('Ask page (#57)', () => {
 
     await user.click(await screen.findByRole('button', { name: SIN_QUESTION }));
 
-    expect(await screen.findByText(/reached today’s question limit/i)).toBeInTheDocument();
+    const message = await screen.findByRole('alert');
+    expect(message).toHaveTextContent(
+      'You’ve reached today’s limit — try the checklist or come back tomorrow.',
+    );
+    expect(within(message).getByRole('link', { name: 'checklist' })).toHaveAttribute(
+      'href',
+      '/checklist',
+    );
     expect(screen.queryByRole('button', { name: 'Retry' })).toBeNull();
+  });
+
+  it('opens the checklist from the daily-limit message', async () => {
+    const user = userEvent.setup();
+    await signInOnboarded();
+    renderApp('/ask');
+    vi.spyOn(assistantApi, 'askQuestion').mockRejectedValueOnce(
+      new ApiError(429, 'Daily limit reached', 3600),
+    );
+    await user.click(await screen.findByRole('button', { name: SIN_QUESTION }));
+
+    await user.click(
+      within(await screen.findByRole('alert')).getByRole('link', { name: 'checklist' }),
+    );
+
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'My checklist' }),
+    ).toBeInTheDocument();
   });
 
   it('shows why a question was refused, without Retry and without repeating the SIN', async () => {
