@@ -31,6 +31,8 @@ import AdminConsulatesPage from './pages/AdminConsulatesPage';
 import AdminConsulateFormPage from './pages/AdminConsulateFormPage';
 import AdminPlacesPage from './pages/AdminPlacesPage';
 import AdminPlaceFormPage from './pages/AdminPlaceFormPage';
+import AdminFeedbackPage from './pages/AdminFeedbackPage';
+import AdminFeedbackTaskPage from './pages/AdminFeedbackTaskPage';
 import PersonalTaskPage from './pages/PersonalTaskPage';
 import TaskPage from './pages/TaskPage';
 import GuidePage from './pages/guide/GuidePage';
@@ -105,6 +107,8 @@ export default function App() {
           <Route path="/admin/places" element={<AdminPlacesPage />} />
           <Route path="/admin/places/new" element={<AdminPlaceFormPage />} />
           <Route path="/admin/places/:id" element={<AdminPlaceFormPage />} />
+          <Route path="/admin/feedback" element={<AdminFeedbackPage />} />
+          <Route path="/admin/feedback/:taskId" element={<AdminFeedbackTaskPage />} />
         </Route>
       </Route>
 

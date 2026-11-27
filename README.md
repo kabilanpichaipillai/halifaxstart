@@ -145,7 +145,23 @@ because it unlocks nothing.
 5. Open a personal task: it has no feedback section.
 
 A comment with a SIN in it is refused and never sent. Feedback is stored in `task_feedback`
-(`GET`/`PUT /api/v1/checklist/tasks/{id}/feedback`); the admin ranking (A6, #49) is not built yet.
+(`GET`/`PUT /api/v1/checklist/tasks/{id}/feedback`).
+
+**Admin → Feedback** (A6, #49) ranks tasks by how unhelpful students found them. To try it:
+
+1. As three or more students, answer **Was this helpful?** on the same task (for example two
+   **No** and one **Yes**, with a comment or two).
+2. Sign in to the admin console (`/admin/login`) and open **Feedback** in the menu. The **Ranking**
+   table lists task · thumbs up · thumbs down · % helpful · comment count, least helpful first
+   (ties: more thumbs down first, then by title). Tasks with fewer than 3 responses are in **Not
+   enough data yet** below it.
+3. Click a task: its totals and every comment, newest first, marked Helpful or Not helpful. No
+   comment says who wrote it.
+4. **Open in editor** opens that task in Admin → Tasks.
+
+The pages read `GET /api/v1/admin/feedback` and `GET /api/v1/admin/feedback/tasks/{id}`
+(admins only; 403 for students). With the in-browser mock (`VITE_USE_MOCK_API=true`) the page
+shows sample answers on the admin mock's tasks instead.
 
 Every email can be unsubscribed from in one click, without signing in (#186):
 

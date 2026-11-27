@@ -542,3 +542,28 @@ overlap), `holiday_closures` (`[{"date": "2026-12-25", "name": "Christmas Day"}]
 Errors: 401 not signed in, 403 not an admin, 404 `Place not found`, 409 `A place with that name
 and address already exists`, 422 a rule is broken. A turned off place cannot be newly linked to
 a task (422 `The place is turned off`); tasks already linked keep it.
+
+## Admin: Feedback (#49, A6)
+
+`/admin/feedback` ranks library tasks by how unhelpful students found them, from their **Was
+this helpful?** answers (#59).
+
+- **Ranking** table: Task · Thumbs up · Thumbs down · % helpful · Comments, least helpful first.
+  Ties go to the task with more thumbs down, then by title. % helpful is a whole number rounded
+  half up (1 of 8 is 13%). A turned-off task that still has feedback is marked **Turned off**.
+- **Not enough data yet**: tasks with fewer than 3 responses, most responses first, then by title
+  (every active task is listed, so 0 responses shows as —).
+- Clicking a task opens `/admin/feedback/<id>`: its % helpful, the thumbs and response counts,
+  and every comment newest first, marked **Helpful** / **Not helpful** with its date. Comments are
+  anonymous: the API sends no student id, email or name. **Open in editor** goes to
+  `/admin/tasks/<id>`; **All feedback** goes back.
+- Personal tasks never appear (they have no feedback).
+- Ranking rules: `src/admin/feedback.js`, the same as `backend/app/services/admin_feedback.py`.
+- Backend contract (`src/api/httpFeedbackAdminApi.js`): `GET /api/v1/admin/feedback` →
+  `{min_responses, ranked: [row], not_enough_data: [row]}`, `GET /api/v1/admin/feedback/tasks/{id}`
+  → row plus `comments: [{is_helpful, comment, updated_at}]`, where row is `{task: {id, title},
+  is_active, helpful, not_helpful, responses, percent_helpful, comment_count}`. 401 signed out, 403
+  for a student, 404 for an unknown task.
+- The mock (`src/api/mockFeedbackAdminApi.js`) shows sample answers on the admin mock's tasks,
+  because the student and admin mocks number tasks differently; that keeps Open in editor on the
+  right task.

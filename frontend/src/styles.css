@@ -3472,3 +3472,23 @@ body::before {
     grid-column: 1 / -1;
   }
 }
+
+/* #49 (A6) Admin → Feedback: ranking tables, one task's totals and its anonymous comments. */
+.admin-feedback__intro { margin: 0.5rem 0 1.25rem; }
+.admin-feedback__table .admin-feedback__num { text-align: right; white-space: nowrap; }
+.admin-feedback__task { color: var(--color-primary); text-decoration: none; }
+.admin-feedback__task:hover { text-decoration: underline; }
+.admin-feedback__off { margin-left: 0.5rem; }
+.admin-feedback__waiting { margin-top: 2rem; }
+.admin-feedback__waiting h2 { margin: 0 0 0.25rem; font-size: 1.2rem; }
+.admin-feedback__waiting > p { margin: 0 0 0.75rem; }
+.admin-feedback__heading { justify-content: space-between; margin: 0.75rem 0 1rem; }
+.admin-feedback__totals { padding: 1rem 1.25rem; }
+.admin-feedback__totals p { margin: 0; }
+.admin-feedback__percent { font-size: 1.5rem; font-weight: 700; }
+.admin-feedback__totals + h2 { margin: 1.75rem 0 0.75rem; font-size: 1.2rem; }
+.admin-feedback__comments { display: flex; flex-direction: column; gap: 0.75rem; margin: 0; padding: 0; list-style: none; }
+.admin-feedback__comment { padding: 0.9rem 1.1rem; }
+.admin-feedback__comment p { margin: 0.5rem 0 0; overflow-wrap: anywhere; white-space: pre-line; }
+.admin-feedback__meta { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; font-size: 0.875rem; }
+.admin-feedback__pill--down { background: var(--color-error-bg); color: var(--color-error); }

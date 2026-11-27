@@ -25,6 +25,8 @@ import * as httpPlacesApi from './httpPlacesApi';
 import * as mockPlacesApi from './mockPlacesApi';
 import * as httpNotificationsApi from './httpNotificationsApi';
 import * as mockNotificationsApi from './mockNotificationsApi';
+import * as httpFeedbackAdminApi from './httpFeedbackAdminApi';
+import * as mockFeedbackAdminApi from './mockFeedbackAdminApi';
 
 // The in-browser mocks are the default; set VITE_USE_MOCK_API=false to use the FastAPI backend.
 export const USE_MOCK_API = import.meta.env.VITE_USE_MOCK_API !== 'false';
@@ -56,5 +58,7 @@ export const assistantApi = useMock ? mockAssistantApi : httpAssistantApi;
 export const placesApi = useMock ? mockPlacesApi : httpPlacesApi;
 // #185: the backend serves the contract in httpNotificationsApi.js.
 export const notificationsApi = useMock ? mockNotificationsApi : httpNotificationsApi;
+// #49 (A6): the backend serves the contract in httpFeedbackAdminApi.js.
+export const feedbackAdminApi = useMock ? mockFeedbackAdminApi : httpFeedbackAdminApi;
 export { ApiError } from './ApiError';
 export { RESEND_COOLDOWN_SECONDS } from './constants';
