@@ -108,6 +108,21 @@ async def test_steps_keep_the_names_the_guide_page_reads(
     assert apply["variants"]["online"]["link"]["url"].startswith("https://")
 
 
+async def test_a_checklist_step_lets_the_student_continue_unless_it_requires_every_tick(
+    student: AsyncClient, db: AsyncSession
+) -> None:
+    # #23: "tick all to continue" is per guide; the SIN guide keeps its documents as a reminder.
+    assert step(await get_guide(student, db), "documents")["requireAll"] is False
+
+    rows = copy.deepcopy(read_seed("guides.json"))
+    sin = next(row for row in rows if row["slug"] == "sin")
+    next(s for s in sin["steps"] if s["id"] == "documents")["requireAll"] = True
+    await load_guides(db, rows)
+    await db.commit()
+
+    assert step(await get_guide(student, db), "documents")["requireAll"] is True
+
+
 async def test_the_documents_step_is_the_tasks_own_list_with_wording_per_method(
     student: AsyncClient, db: AsyncSession
 ) -> None:
@@ -259,6 +274,26 @@ async def test_finishing_marks_sin_applied_and_unlocks_what_waits_on_it(
     task_page = (await student.get(f"{TASKS}/{await task_id(db, 'sin')}")).json()
     assert task_page["status"] == "applied"
     assert (await get_guide(student, db))["progress"]["status"] == "completed"
+
+
+async def test_a_guide_on_a_task_that_is_not_an_application_finishes_it_as_done(
+    student: AsyncClient, db: AsyncSession
+) -> None:
+    # #23: "Finishing marks the task Applied (or Done, per guide)". Only applications can be
+    # Applied (#22), so a guide on any other task finishes it as Done.
+    rows = copy.deepcopy(read_seed("guides.json"))
+    next(row for row in rows if row["slug"] == "sin")["task"] = "phone-plan"
+    await load_guides(db, rows)
+    await db.commit()
+    url = await guide_url(db, "phone-plan")
+    await student.put(url, json={"step": "confirm", "answers": ONLINE})
+
+    response = await student.post(f"{url}/finish")
+
+    assert response.status_code == 200, response.text
+    assert response.json()["status"] == "done"
+    task_page = (await student.get(f"{TASKS}/{await task_id(db, 'phone-plan')}")).json()
+    assert task_page["status"] == "done"
 
 
 @pytest.mark.parametrize(

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  canContinue,
   canFinish,
   canReach,
   FINISH,
@@ -133,5 +134,42 @@ describe('stepFor: content that depends on an earlier answer (#24 online / in pe
   it('keeps its own content when the question is unanswered or the step has no variants', () => {
     expect(stepFor(step, HAS_PERMIT).title).toBe('Apply');
     expect(stepFor({ id: 'about', type: 'info', title: 'About' }, ONLINE).title).toBe('About');
+  });
+});
+
+describe('canContinue (#23: what Next waits for on each step)', () => {
+  const question = SIN_GUIDE.steps[1];
+  const documents = { id: 'documents', type: 'checklist' };
+  const requireAll = { ...documents, requireAll: true };
+  const task = (ticked, required = ['Passport', 'Study permit']) => ({
+    required_documents: required,
+    ticked_documents: ticked,
+  });
+
+  it('waits for a question to be answered', () => {
+    expect(canContinue(question, {}, task([]))).toBe(false);
+    expect(canContinue(question, HAS_PERMIT, task([]))).toBe(true);
+  });
+
+  it('lets info and link-out steps through (opening the link counts as done)', () => {
+    expect(canContinue({ id: 'about', type: 'info' }, {}, task([]))).toBe(true);
+    expect(canContinue({ id: 'apply', type: 'link_out' }, {}, task([]))).toBe(true);
+  });
+
+  it('treats a checklist as a reminder unless the guide asks for every tick', () => {
+    expect(canContinue(documents, {}, task([]))).toBe(true);
+  });
+
+  it.each([
+    [[], false],
+    [['Passport'], false],
+    [['Passport', 'Study permit'], true],
+    [['Study permit', 'Passport'], true],
+  ])('with requireAll, ticked %j can continue: %s', (ticked, expected) => {
+    expect(canContinue(requireAll, {}, task(ticked))).toBe(expected);
+  });
+
+  it('with requireAll and no documents to tick, can continue', () => {
+    expect(canContinue(requireAll, {}, task([], []))).toBe(true);
   });
 });
