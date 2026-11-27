@@ -173,3 +173,54 @@ describe('canContinue (#23: what Next waits for on each step)', () => {
     expect(canContinue(requireAll, {}, task([], []))).toBe(true);
   });
 });
+
+// #23a AC2: an answer can send the student to a different step (goTo), skipping the ones between.
+describe('branching with goTo', () => {
+  const BRANCHING = {
+    steps: [
+      {
+        id: 'kind',
+        type: 'question',
+        options: [{ value: 'new', goTo: 'apply' }, { value: 'renew' }],
+      },
+      { id: 'old-card', type: 'question', options: [{ value: 'yes' }, { value: 'no' }] },
+      { id: 'apply', type: 'info', finish: true },
+    ],
+  };
+  const NEW = { kind: 'new' };
+  const RENEW = { kind: 'renew' };
+
+  it('jumps to the step the answer names', () => {
+    expect(nextStep(BRANCHING, 'kind', NEW)).toBe('apply');
+  });
+
+  it('reaches and finishes on the jumped-to step without the skipped question', () => {
+    expect(canReach(BRANCHING, 'apply', NEW)).toBe(true);
+    expect(canFinish(BRANCHING, NEW)).toBe(true);
+  });
+
+  it('does not reach the question the answer jumped over', () => {
+    expect(canReach(BRANCHING, 'old-card', NEW)).toBe(false);
+  });
+
+  it('the other answer still needs every step', () => {
+    expect(canReach(BRANCHING, 'apply', RENEW)).toBe(false);
+    expect(canFinish(BRANCHING, { ...RENEW, 'old-card': 'yes' })).toBe(true);
+  });
+
+  it('Back returns to the step the student came from, not the one above in the list', () => {
+    expect(previousStep(BRANCHING, 'apply', NEW)).toBe('kind');
+    expect(previousStep(BRANCHING, 'apply', { ...RENEW, 'old-card': 'no' })).toBe('old-card');
+    expect(previousStep(BRANCHING, 'kind', NEW)).toBeNull();
+  });
+
+  it('an answer that loops back never hangs', () => {
+    const looping = {
+      steps: [
+        { id: 'a', type: 'question', options: [{ value: 'again', goTo: 'a' }] },
+        { id: 'b', type: 'info', finish: true },
+      ],
+    };
+    expect(canReach(looping, 'b', { a: 'again' })).toBe(false);
+  });
+});
