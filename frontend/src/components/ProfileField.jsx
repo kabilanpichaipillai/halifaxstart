@@ -3,13 +3,15 @@ import { useEffect, useRef } from 'react';
 /**
  * One Profile row (#14, wireframe p. 16): label, current value, and Edit (or Add while empty).
  * While editing, the `children` controls replace the row, with Save and Cancel below them.
- * Read-only rows have no action and show `note` in its place.
+ * Read-only rows have no action and show `note` in its place. `icon` (optional, #165) is drawn
+ * before the label in the read view; it is decorative.
  */
 export default function ProfileField({
   label,
   value,
   readOnly = false,
   note,
+  icon,
   editing = false,
   saving = false,
   saved = false,
@@ -82,6 +84,11 @@ export default function ProfileField({
   const action = value ? 'Edit' : 'Add';
   return (
     <li className={readOnly ? 'profile-field profile-field--read-only' : 'profile-field'}>
+      {icon && (
+        <span className="profile-field__icon" aria-hidden="true">
+          {icon}
+        </span>
+      )}
       <span className="profile-field__label">{label}</span>
       <span className="profile-field__value">
         {value || <span className="profile-field__empty">Not set</span>}

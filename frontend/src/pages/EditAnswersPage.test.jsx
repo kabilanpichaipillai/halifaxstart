@@ -26,8 +26,13 @@ function row(label) {
 
 async function openAnswers() {
   renderApp('/profile/answers');
-  await screen.findByRole('list', { name: 'Your details' });
+  await screen.findByRole('list', { name: 'Your Halifax start' });
 }
+
+const labelsIn = (listName) =>
+  within(screen.getByRole('list', { name: listName }))
+    .getAllByRole('listitem')
+    .map((item) => item.querySelector('.profile-field__label').textContent);
 
 beforeEach(async () => {
   await logIn({ email: SEEDED_EMAIL, password: SEEDED_PASSWORD, rememberMe: false });
@@ -51,7 +56,7 @@ describe('Edit my answers page (#14)', () => {
 
     const menu = await screen.findByRole('list', { name: 'Profile menu' });
     await user.click(within(menu).getByRole('link', { name: 'Edit my answers' }));
-    expect(await screen.findByRole('heading', { name: 'Your profile' })).toBeVisible();
+    expect(await screen.findByRole('heading', { level: 1, name: 'Edit my answers' })).toBeVisible();
 
     await user.click(screen.getByRole('link', { name: '← Profile' }));
     expect(await screen.findByRole('list', { name: 'Profile menu' })).toBeVisible();
@@ -60,12 +65,9 @@ describe('Edit my answers page (#14)', () => {
   it('shows the saved onboarding answers in the wireframe order, with the email read only', async () => {
     await openAnswers();
 
-    const labels = within(screen.getByRole('list', { name: 'Your details' }))
-      .getAllByRole('listitem')
-      .map((item) => item.querySelector('.profile-field__label').textContent);
-    expect(labels).toEqual([
-      'Display name',
-      'Email',
+    // #165: account details and the answers that drive the checklist sit in two cards.
+    expect(labelsIn('Account')).toEqual(['Display name', 'Email']);
+    expect(labelsIn('Your Halifax start')).toEqual([
       'School',
       'Program',
       'Arrival date',
@@ -227,22 +229,23 @@ describe('Edit my answers page (#14)', () => {
     expect(screen.getByRole('button', { name: 'Edit program' })).toHaveFocus();
   });
 
-  it('has Redo onboarding, Log out and the two links from the wireframe', async () => {
+  it('puts Redo onboarding on the answers card and warns that edits update the checklist', async () => {
     await openAnswers();
 
-    expect(screen.getByRole('link', { name: 'Redo onboarding' })).toHaveAttribute(
+    const answers = screen.getByRole('region', { name: 'Your Halifax start' });
+    expect(within(answers).getByRole('link', { name: 'Redo onboarding' })).toHaveAttribute(
       'href',
       '/onboarding',
     );
-    expect(screen.getByRole('button', { name: 'Log out' })).toBeVisible();
-    const links = screen.getByRole('list', { name: 'More settings' });
-    expect(within(links).getByRole('link', { name: 'Notification settings' })).toHaveAttribute(
-      'href',
-      '/settings/notifications',
-    );
-    expect(within(links).getByRole('link', { name: 'Emergency numbers' })).toHaveAttribute(
-      'href',
-      '/emergency',
-    );
+    expect(within(answers).getByText(/updates your checklist and deadlines/)).toBeVisible();
+  });
+
+  it('leaves Log out and the settings links to the Profile page (#165)', async () => {
+    await openAnswers();
+
+    // Profile already has Log out, Notifications and Emergency contacts one click back.
+    expect(screen.queryByRole('button', { name: 'Log out' })).toBeNull();
+    expect(screen.queryByRole('link', { name: 'Notification settings' })).toBeNull();
+    expect(screen.queryByRole('link', { name: 'Emergency numbers' })).toBeNull();
   });
 });
