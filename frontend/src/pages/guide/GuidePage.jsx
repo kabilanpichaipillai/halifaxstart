@@ -5,7 +5,14 @@ import Loader from '../../components/Loader';
 import { formatShortDate } from '../../checklist/rules';
 import { canContinue, FINISH, nextStep, PAUSED, previousStep, stepFor } from '../../guides/flow';
 import { todayInHalifax } from '../../utils/dates';
-import { GuideProgress, Paragraphs, SourceLine, STEP_TITLE_ID, StepControls } from './GuideParts';
+import {
+  GuideActions,
+  GuideProgress,
+  Paragraphs,
+  SourceLine,
+  STEP_TITLE_ID,
+  StepControls,
+} from './GuideParts';
 
 const SAVE_ERROR = 'Something went wrong. Please try again.';
 const TICK_ERROR = "We couldn't save that tick. Please try again.";
@@ -291,32 +298,15 @@ export default function GuidePage() {
           {error}
         </p>
       )}
-      <div className="guide__actions">
-        <button
-          type="button"
-          className="button button--secondary"
-          onClick={handleBack}
-          disabled={index === 0 || busy}
-        >
-          Back
-        </button>
-        <button
-          type="button"
-          className="link-button guide__later"
-          onClick={handleSaveLater}
-          disabled={busy}
-        >
-          Save and finish later
-        </button>
-        <button
-          type="button"
-          className="button button--primary"
-          onClick={handleNext}
-          disabled={!ready || busy}
-        >
-          {step.finish ? 'Finish guide' : 'Next'}
-        </button>
-      </div>
+      <GuideActions
+        canGoBack={index > 0}
+        canGoNext={ready}
+        finishing={Boolean(step.finish)}
+        busy={busy}
+        onBack={handleBack}
+        onSaveLater={handleSaveLater}
+        onNext={handleNext}
+      />
     </div>
   );
 }
