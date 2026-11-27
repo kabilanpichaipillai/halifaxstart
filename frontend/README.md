@@ -181,6 +181,12 @@ onboarding, Log out, Notification settings and Emergency numbers sit under the r
   group, struck through.
 - Ticking a row updates the bar at once, saves, then reloads the list so unlocks show. Unticking
   puts back the previous status. Ticking a locked task is allowed, with a warning.
+- Next-step toast (#61, `src/components/NextStepToast.jsx`): when a tick unlocks tasks (the
+  `unlocked` list in the status response), a green toast floats above the bottom bar: "You finished
+  Get a SIN. You can now:" with each unlocked task as a link to `/tasks/<id>`. It stays until
+  **Dismiss**, a later tick that unlocks more replaces it, and an untick removes it. The backend
+  sends the same list as one email when the Next-step notifications switch is on; the toast shows
+  either way.
 - Tapping a locked, unfinished task asks first (#20, p. 24): "Open a bank account is locked",
   "Finish this task first:" with a list of the prerequisites, each a link to its task, and "It
   unlocks once it is Done or Applied. You can still open it now and change its status." **Open anyway**

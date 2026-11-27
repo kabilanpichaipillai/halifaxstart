@@ -116,6 +116,24 @@ it:
 3. Run the reminder job again (step 3 above): no reminder arrives for that student. The other two
    switches are unchanged.
 
+Next-step notifications (#61) tell a student what they can do now. When finishing a task (Done or
+Applied, from the checklist, the task page or the end of the SIN guide) unlocks others:
+
+- **Email:** one email, "You finished Apply for a Social Insurance Number (SIN): here's what's
+  next", whose first line reads "You can now: Open a bank account, File your taxes", with a link to
+  each unlocked task and an **Open checklist** button. There is one email per completion however
+  many tasks it unlocks. Nothing is sent when nothing was unlocked, on undo, for personal tasks, or
+  when the **Next-step notifications** switch is off. The footer and mail-app button unsubscribe
+  from next-step emails only (#186).
+- **Toast:** ticking the task on the checklist shows a green toast with the same list as links. It
+  stays until **Dismiss** is pressed and disappears if the task is unticked. The toast shows even
+  with the switch off, because the switch only controls email.
+
+To try it locally: as an international student, tick **Apply for a Social Insurance Number** on
+the checklist. The toast names Open a bank account and File your taxes, and the email arrives in
+Mailpit (<http://localhost:8025>). Tick **Get a Canadian phone plan**: no toast and no email,
+because it unlocks nothing.
+
 Every email can be unsubscribed from in one click, without signing in (#186):
 
 - **Footer link.** A deadline reminder ends with "Turn off deadline reminders". It opens
