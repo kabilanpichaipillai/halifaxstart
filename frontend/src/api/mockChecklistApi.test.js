@@ -10,6 +10,7 @@ import {
   getTask,
   getTaskFeedback,
   mockPersonalTaskNotes,
+  reportProblem,
   resetMockChecklist,
   saveTaskFeedback,
   setDocumentTick,
@@ -720,5 +721,77 @@ describe('mock task feedback (#59)', () => {
     await completeOnboarding();
 
     expect(await getTaskFeedback(1)).toEqual({ is_helpful: null, comment: null });
+  });
+});
+
+describe('mock report a problem (#111)', () => {
+  const TASK = libraryTask({ id: 1, slug: 'phone', title: 'Get a phone plan' });
+
+  it('opens a report with the reason and trimmed comment', async () => {
+    setMockTaskLibrary([TASK]);
+    await signInOnboarded();
+
+    expect(await reportProblem(1, { reason: 'wrong_information', comment: '  Closed now  ' })).toEqual(
+      { id: 1, reason: 'wrong_information', comment: 'Closed now', status: 'open' },
+    );
+  });
+
+  it('a second report on the same task updates the first', async () => {
+    setMockTaskLibrary([TASK]);
+    await signInOnboarded();
+    const first = await reportProblem(1, { reason: 'spam' });
+
+    const second = await reportProblem(1, { reason: 'scam', comment: 'Asks for money' });
+
+    expect(second).toEqual({ id: first.id, reason: 'scam', comment: 'Asks for money', status: 'open' });
+  });
+
+  it.each(['wrong_information', 'scam', 'spam', 'harassment'])(
+    'needs no comment for %s',
+    async (reason) => {
+      setMockTaskLibrary([TASK]);
+      await signInOnboarded();
+
+      expect(await reportProblem(1, { reason })).toMatchObject({ reason, comment: null });
+    },
+  );
+
+  it.each([null, '', '   '])('refuses Other with the comment %j', async (comment) => {
+    setMockTaskLibrary([TASK]);
+    await signInOnboarded();
+
+    await expect(reportProblem(1, { reason: 'other', comment })).rejects.toMatchObject({
+      status: 422,
+    });
+  });
+
+  it.each([
+    [1000, true],
+    [1001, false],
+  ])('a %i-character comment is accepted: %s', async (length, accepted) => {
+    setMockTaskLibrary([TASK]);
+    await signInOnboarded();
+    const sending = reportProblem(1, { reason: 'other', comment: 'a'.repeat(length) });
+
+    if (accepted) await expect(sending).resolves.toMatchObject({ status: 'open' });
+    else await expect(sending).rejects.toMatchObject({ status: 422 });
+  });
+
+  it('refuses an unknown reason and a comment holding a SIN', async () => {
+    setMockTaskLibrary([TASK]);
+    await signInOnboarded();
+
+    await expect(reportProblem(1, { reason: 'boring' })).rejects.toMatchObject({ status: 422 });
+    await expect(
+      reportProblem(1, { reason: 'other', comment: 'My SIN is 123 456 789' }),
+    ).rejects.toMatchObject({ status: 422 });
+  });
+
+  it("answers 404 for a task that doesn't apply and 401 when signed out", async () => {
+    setMockTaskLibrary([{ ...TASK, school_ids: ['SMU'] }]);
+    await expect(reportProblem(1, { reason: 'spam' })).rejects.toMatchObject({ status: 401 });
+    await signInOnboarded({ school_id: 'DAL' });
+
+    await expect(reportProblem(1, { reason: 'spam' })).rejects.toMatchObject({ status: 404 });
   });
 });
