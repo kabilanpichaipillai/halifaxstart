@@ -3540,3 +3540,71 @@ body::before {
     grid-column: 1 / -1;
   }
 }
+
+/* #112 (A5) report queue: Open / Resolved / Dismissed tabs and the row actions. */
+.admin-tabs {
+  display: flex;
+  gap: 4px;
+  margin-bottom: 12px;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.admin-tab {
+  min-height: 44px;
+  padding: 0 16px;
+  border: 0;
+  border-bottom: 3px solid transparent;
+  background: none;
+  color: var(--color-muted);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.admin-tab[aria-selected='true'] {
+  border-bottom-color: var(--color-primary);
+  color: var(--color-primary);
+}
+
+.admin-tab:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: -2px;
+}
+
+button.admin-btn {
+  border: 1px solid transparent;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+button.admin-btn:disabled {
+  cursor: default;
+  opacity: 0.6;
+}
+
+.admin-btn--small {
+  padding: 0.35rem 0.8rem;
+  font-size: 0.875rem;
+  box-shadow: none;
+}
+
+.admin-btn--danger {
+  background: var(--color-error);
+}
+
+.admin-btn.admin-btn--danger:hover:not(:disabled) {
+  background: var(--color-error);
+  filter: brightness(0.9);
+}
+
+.admin-report__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.admin-report__comment {
+  max-width: 28rem;
+  white-space: pre-wrap;
+}
