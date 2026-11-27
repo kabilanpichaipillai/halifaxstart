@@ -3035,13 +3035,25 @@ body {
   align-items: flex-start;
   max-width: 480px;
   margin: 0 auto;
-  padding: 12px 8px 12px 14px;
-  border: 1px solid var(--color-success);
-  border-left-width: 4px;
-  border-radius: var(--radius-input);
-  background: var(--color-success-bg);
+  padding: 14px 8px 8px 14px;
+  border: 1px solid var(--color-divider);
+  border-radius: var(--radius-card);
+  background: var(--color-surface);
   color: var(--color-text);
-  box-shadow: var(--shadow-card);
+  /* Stronger than --shadow-card: it floats over the list, so it needs to lift off it. */
+  box-shadow: 0 2px 4px rgb(16 42 67 / 0.08), 0 8px 24px rgb(16 42 67 / 0.16);
+}
+
+.toast__icon {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--color-primary-tint);
+  color: var(--color-primary);
 }
 
 .toast__body {
@@ -3050,18 +3062,52 @@ body {
 }
 
 .toast__title {
-  margin: 0 0 4px;
-  color: var(--color-success);
+  margin: 3px 0 2px;
   font-weight: 700;
+  line-height: 1.35;
+}
+
+.toast__lead {
+  margin: 0 0 4px;
+  color: var(--color-muted);
+  font-size: 0.875rem;
 }
 
 .toast__list {
-  margin: 0;
-  padding-left: 1.25rem;
+  margin: 0 0 0 -8px;
+  padding: 0;
+  list-style: none;
 }
 
-.toast__list li + li {
-  margin-top: 2px;
+.toast__task {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 40px;
+  padding: 0 8px;
+  border-radius: var(--radius-button);
+  color: var(--color-primary);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.toast__task:hover {
+  background: var(--color-primary-tint);
+}
+
+.toast__task:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: -2px;
+}
+
+.toast__list li + li .toast__task {
+  border-top: 1px solid var(--color-divider);
+  border-radius: 0;
+}
+
+.toast__chevron {
+  flex: none;
 }
 
 .toast__dismiss {
@@ -3071,7 +3117,7 @@ body {
   justify-content: center;
   width: 44px;
   height: 44px;
-  margin: -10px -4px -10px 0;
+  margin: -8px 0 0;
   border: 0;
   border-radius: var(--radius-button);
   background: transparent;
@@ -3080,7 +3126,7 @@ body {
 }
 
 .toast__dismiss:hover {
-  background: rgb(46 125 79 / 0.12);
+  background: var(--color-sunken);
   color: var(--color-text);
 }
 
