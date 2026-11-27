@@ -3128,3 +3128,102 @@ body {
     bottom: 24px;
   }
 }
+
+/* #59 Was this helpful?: two joined-looking thumbs, then the optional comment. */
+.task-feedback {
+  padding-top: 16px;
+  border-top: 1px solid var(--color-divider);
+}
+
+.task-feedback__thumbs {
+  display: flex;
+  gap: 8px;
+}
+
+.task-feedback__thumb {
+  display: inline-flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: center;
+  min-width: 96px;
+  min-height: 44px;
+  padding: 0 16px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-button);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.task-feedback__thumb:hover:not(:disabled) {
+  border-color: var(--color-primary);
+  color: var(--color-primary);
+}
+
+.task-feedback__thumb[aria-pressed='true'] {
+  border-color: var(--color-primary);
+  background: var(--color-primary-tint);
+  color: var(--color-primary);
+}
+
+.task-feedback__thumb:disabled {
+  cursor: default;
+  opacity: 0.6;
+}
+
+.task-feedback__thumb:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+.task-feedback__icon--down {
+  transform: rotate(180deg);
+}
+
+.task-feedback__form {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 16px;
+}
+
+.task-feedback__optional {
+  color: var(--color-muted);
+  font-weight: 400;
+}
+
+.task-feedback__comment {
+  resize: vertical;
+}
+
+.task-feedback__actions {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  /* Counter, then Send comment, both on the right under the box. */
+  justify-content: flex-end;
+}
+
+.task-feedback__count {
+  color: var(--color-muted);
+  font-size: 0.875rem;
+}
+
+/* .button is full width everywhere; here it sits beside the counter, so only as wide as its text. */
+.task-feedback__send {
+  flex: none;
+  width: auto;
+  padding: 0 20px;
+}
+
+.task-feedback__message {
+  margin-top: 12px;
+}
+
+@media (min-width: 900px) {
+  .task-page--with-place > .task-feedback {
+    grid-column: 1 / -1;
+  }
+}

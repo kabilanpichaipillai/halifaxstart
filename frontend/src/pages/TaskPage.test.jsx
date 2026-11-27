@@ -7,7 +7,9 @@ import { completeOnboarding, saveOnboardingAnswers } from '../api/mockOnboarding
 import { MOCK_PLACES } from '../api/mockPlaces';
 import {
   getChecklist,
+  getTaskFeedback,
   resetMockChecklist,
+  saveTaskFeedback,
   setMockTaskLibrary,
   updateTaskStatus,
 } from '../api/mockChecklistApi';
@@ -801,5 +803,126 @@ describe('Task page when signed out', () => {
     renderApp('/tasks/1');
 
     expect(await screen.findByRole('heading', { name: 'Sign in' })).toBeInTheDocument();
+  });
+});
+
+describe('Was this helpful? (#59)', () => {
+  const THANKS = 'Thanks — we review feedback every week.';
+  const feedback = () => screen.getByRole('region', { name: 'Was this helpful?' });
+  const thumb = (name) => within(feedback()).getByRole('button', { name });
+  const commentBox = () => within(feedback()).queryByRole('textbox', { name: /Comment/ });
+
+  async function openPhoneTask() {
+    await signInOnboarded();
+    renderApp('/tasks/3');
+    await title('Get a phone plan');
+    // The earlier answer loads after the task.
+    await waitFor(() => expect(thumb('Yes')).toBeEnabled());
+  }
+
+  it('is the last section of the page, with neither thumb chosen and no comment box', async () => {
+    await openPhoneTask();
+
+    const sections = screen.getAllByRole('region');
+    expect(sections.at(-1)).toBe(feedback());
+    expect(thumb('Yes')).toHaveAttribute('aria-pressed', 'false');
+    expect(thumb('No')).toHaveAttribute('aria-pressed', 'false');
+    expect(commentBox()).toBeNull();
+  });
+
+  it('saves a thumb straight away and thanks the student', async () => {
+    const user = userEvent.setup();
+    await openPhoneTask();
+
+    await user.click(thumb('Yes'));
+
+    expect(thumb('Yes')).toHaveAttribute('aria-pressed', 'true');
+    expect(await within(feedback()).findByText(THANKS)).toBeVisible();
+    expect(await getTaskFeedback(3)).toEqual({ is_helpful: true, comment: null });
+  });
+
+  it('offers an optional comment only after choosing, and saves it with the thumb', async () => {
+    const user = userEvent.setup();
+    await openPhoneTask();
+
+    await user.click(thumb('No'));
+    await user.type(commentBox(), 'The store hours are wrong');
+    await user.click(within(feedback()).getByRole('button', { name: 'Send comment' }));
+
+    expect(await within(feedback()).findByText(THANKS)).toBeVisible();
+    expect(await getTaskFeedback(3)).toEqual({
+      is_helpful: false,
+      comment: 'The store hours are wrong',
+    });
+  });
+
+  it('shows the earlier choice and comment on return', async () => {
+    await signInOnboarded();
+    await saveTaskFeedback(3, { is_helpful: false, comment: 'Missing the address' });
+    renderApp('/tasks/3');
+    await title('Get a phone plan');
+
+    await waitFor(() => expect(thumb('No')).toHaveAttribute('aria-pressed', 'true'));
+    expect(thumb('Yes')).toHaveAttribute('aria-pressed', 'false');
+    expect(commentBox()).toHaveValue('Missing the address');
+    expect(within(feedback()).queryByText(THANKS)).toBeNull();
+  });
+
+  it('changing the thumb replaces the old answer and keeps the saved comment', async () => {
+    const user = userEvent.setup();
+    await signInOnboarded();
+    await saveTaskFeedback(3, { is_helpful: false, comment: 'Missing the address' });
+    renderApp('/tasks/3');
+    await title('Get a phone plan');
+    await waitFor(() => expect(thumb('No')).toHaveAttribute('aria-pressed', 'true'));
+
+    await user.click(thumb('Yes'));
+
+    expect(await within(feedback()).findByText(THANKS)).toBeVisible();
+    expect(thumb('No')).toHaveAttribute('aria-pressed', 'false');
+    expect(await getTaskFeedback(3)).toEqual({ is_helpful: true, comment: 'Missing the address' });
+  });
+
+  it('stops the comment at 500 characters and counts them', async () => {
+    const user = userEvent.setup();
+    await openPhoneTask();
+    await user.click(thumb('Yes'));
+
+    await user.click(commentBox());
+    await user.paste('a'.repeat(501));
+
+    expect(commentBox()).toHaveValue('a'.repeat(500));
+    expect(within(feedback()).getByText('500/500')).toBeInTheDocument();
+  });
+
+  it('never sends a comment holding a SIN', async () => {
+    const user = userEvent.setup();
+    const save = vi.spyOn(checklistApi, 'saveTaskFeedback');
+    await openPhoneTask();
+    await user.click(thumb('Yes'));
+    await waitFor(() => expect(save).toHaveBeenCalledTimes(1));
+
+    await user.type(commentBox(), 'My SIN is 123 456 789');
+    await user.click(within(feedback()).getByRole('button', { name: 'Send comment' }));
+
+    expect(
+      within(feedback()).getByText("Please don't include your SIN (Social Insurance Number)."),
+    ).toBeVisible();
+    expect(save).toHaveBeenCalledTimes(1);
+    expect((await getTaskFeedback(3)).comment).toBeNull();
+  });
+
+  it('puts the thumb back and says so when saving fails', async () => {
+    const user = userEvent.setup();
+    vi.spyOn(checklistApi, 'saveTaskFeedback').mockRejectedValue(new TypeError('Failed to fetch'));
+    await openPhoneTask();
+
+    await user.click(thumb('Yes'));
+
+    expect(
+      await within(feedback()).findByText("We couldn't save that. Please try again."),
+    ).toBeVisible();
+    expect(thumb('Yes')).toHaveAttribute('aria-pressed', 'false');
+    expect(within(feedback()).queryByText(THANKS)).toBeNull();
   });
 });

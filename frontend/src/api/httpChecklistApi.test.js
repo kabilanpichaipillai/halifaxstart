@@ -5,6 +5,8 @@ import {
   getChecklist,
   getPersonalTask,
   getTask,
+  getTaskFeedback,
+  saveTaskFeedback,
   setDocumentTick,
   updatePersonalTask,
   updatePersonalTaskStatus,
@@ -175,5 +177,41 @@ describe('HTTP checklist API (backend contract)', () => {
 
     expect(error).toBeInstanceOf(ApiError);
     expect(error).toMatchObject({ status: 409, message: 'Finish onboarding' });
+  });
+});
+
+describe('HTTP task feedback API (#59)', () => {
+  it('GETs the student answer with cookies', async () => {
+    const body = { is_helpful: null, comment: null };
+    const fetchMock = vi.fn().mockResolvedValue(respond(200, body));
+    vi.stubGlobal('fetch', fetchMock);
+
+    await expect(getTaskFeedback(5)).resolves.toEqual(body);
+    expect(fetchMock).toHaveBeenCalledWith('/api/v1/checklist/tasks/5/feedback', {
+      method: 'GET',
+      credentials: 'include',
+    });
+  });
+
+  it('PUTs the whole answer, with a null comment when there is none', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(respond(200, { is_helpful: true, comment: null }));
+    vi.stubGlobal('fetch', fetchMock);
+
+    await saveTaskFeedback(5, { is_helpful: true });
+
+    expect(fetchMock).toHaveBeenCalledWith('/api/v1/checklist/tasks/5/feedback', {
+      method: 'PUT',
+      credentials: 'include',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ is_helpful: true, comment: null }),
+    });
+  });
+
+  it('turns a 422 (long comment or a SIN) into an ApiError', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(respond(422, { detail: 'Too long' })));
+
+    await expect(saveTaskFeedback(5, { is_helpful: false, comment: 'x' })).rejects.toMatchObject({
+      status: 422,
+    });
   });
 });

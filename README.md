@@ -134,6 +134,19 @@ the checklist. The toast names Open a bank account and File your taxes, and the 
 Mailpit (<http://localhost:8025>). Tick **Get a Canadian phone plan**: no toast and no email,
 because it unlocks nothing.
 
+**Was this helpful?** (#59) is the last section of every library task page. To try it:
+
+1. Open any task from the checklist and scroll to the bottom. Press **Yes** or **No**: it saves at
+   once and says "Thanks — we review feedback every week."
+2. A comment box (optional, up to 500 characters) appears. Type a comment and press **Send
+   comment**.
+3. Leave the page and open the task again: your thumb and comment are still there.
+4. Press the other thumb: it replaces your answer (one per student per task) and keeps the comment.
+5. Open a personal task: it has no feedback section.
+
+A comment with a SIN in it is refused and never sent. Feedback is stored in `task_feedback`
+(`GET`/`PUT /api/v1/checklist/tasks/{id}/feedback`); the admin ranking (A6, #49) is not built yet.
+
 Every email can be unsubscribed from in one click, without signing in (#186):
 
 - **Footer link.** A deadline reminder ends with "Turn off deadline reminders". It opens
