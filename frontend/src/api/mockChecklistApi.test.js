@@ -8,8 +8,10 @@ import {
   getChecklist,
   getPersonalTask,
   getTask,
+  getTaskFeedback,
   mockPersonalTaskNotes,
   resetMockChecklist,
+  saveTaskFeedback,
   setDocumentTick,
   setMockTaskLibrary,
   updatePersonalTask,
@@ -610,5 +612,113 @@ describe('mock checklist API', () => {
 
       await expect(setDocumentTick(1, 'Passport', true)).rejects.toMatchObject({ status: 404 });
     });
+  });
+});
+
+describe('mock task feedback (#59)', () => {
+  const TASK = libraryTask({ id: 1, slug: 'phone', title: 'Get a phone plan' });
+
+  it('has no answer until the student gives one', async () => {
+    setMockTaskLibrary([TASK]);
+    await signInOnboarded();
+
+    expect(await getTaskFeedback(1)).toEqual({ is_helpful: null, comment: null });
+  });
+
+  it('saves the thumb and comment, and gives them back next time', async () => {
+    setMockTaskLibrary([TASK]);
+    await signInOnboarded();
+
+    expect(await saveTaskFeedback(1, { is_helpful: true, comment: 'Clear steps' })).toEqual({
+      is_helpful: true,
+      comment: 'Clear steps',
+    });
+    expect(await getTaskFeedback(1)).toEqual({ is_helpful: true, comment: 'Clear steps' });
+  });
+
+  it('replaces the earlier answer (one per student per task)', async () => {
+    setMockTaskLibrary([TASK]);
+    await signInOnboarded();
+    await saveTaskFeedback(1, { is_helpful: true, comment: 'Clear steps' });
+
+    await saveTaskFeedback(1, { is_helpful: false });
+
+    expect(await getTaskFeedback(1)).toEqual({ is_helpful: false, comment: null });
+  });
+
+  it('trims the comment, and a blank one is no comment', async () => {
+    setMockTaskLibrary([TASK]);
+    await signInOnboarded();
+
+    expect((await saveTaskFeedback(1, { is_helpful: true, comment: '  ok  ' })).comment).toBe('ok');
+    expect((await saveTaskFeedback(1, { is_helpful: true, comment: '   ' })).comment).toBeNull();
+  });
+
+  it.each([
+    [499, true],
+    [500, true],
+    [501, false],
+  ])('a %i-character comment is accepted: %s', async (length, accepted) => {
+    setMockTaskLibrary([TASK]);
+    await signInOnboarded();
+    const saving = saveTaskFeedback(1, { is_helpful: true, comment: 'a'.repeat(length) });
+
+    if (accepted) await expect(saving).resolves.toMatchObject({ is_helpful: true });
+    else await expect(saving).rejects.toMatchObject({ status: 422 });
+  });
+
+  it('refuses a comment holding a SIN and stores nothing', async () => {
+    setMockTaskLibrary([TASK]);
+    await signInOnboarded();
+
+    await expect(
+      saveTaskFeedback(1, { is_helpful: false, comment: 'My SIN is 123 456 789' }),
+    ).rejects.toMatchObject({ status: 422 });
+    expect(await getTaskFeedback(1)).toEqual({ is_helpful: null, comment: null });
+  });
+
+  it('needs a true/false thumb', async () => {
+    setMockTaskLibrary([TASK]);
+    await signInOnboarded();
+
+    await expect(saveTaskFeedback(1, { is_helpful: 'yes' })).rejects.toMatchObject({
+      status: 422,
+    });
+    await expect(saveTaskFeedback(1, { comment: 'No thumb' })).rejects.toMatchObject({
+      status: 422,
+    });
+  });
+
+  it("answers 404 for a task that doesn't apply and 401 when signed out", async () => {
+    setMockTaskLibrary([{ ...TASK, school_ids: ['SMU'] }]);
+    await expect(getTaskFeedback(1)).rejects.toMatchObject({ status: 401 });
+    await signInOnboarded({ school_id: 'DAL' });
+
+    await expect(getTaskFeedback(1)).rejects.toMatchObject({ status: 404 });
+    await expect(saveTaskFeedback(1, { is_helpful: true })).rejects.toMatchObject({
+      status: 404,
+    });
+  });
+
+  it("keeps each student's answer to themselves", async () => {
+    setMockTaskLibrary([TASK]);
+    await signInOnboarded();
+    await saveTaskFeedback(1, { is_helpful: true, comment: 'Mine' });
+    await logOut();
+
+    await signUp({ email: OTHER_EMAIL, password: OTHER_PASSWORD });
+    await saveOnboardingAnswers(
+      {
+        school_id: 'DAL',
+        program: null,
+        arrival_date: ARRIVAL,
+        home_country: 'IN',
+        is_international: true,
+      },
+      'international',
+    );
+    await completeOnboarding();
+
+    expect(await getTaskFeedback(1)).toEqual({ is_helpful: null, comment: null });
   });
 });
