@@ -67,6 +67,13 @@ a place), a domestic student to student services at their school. The question i
 often it was asked and when last, and never who asked. Answered, advice and refused questions
 are not logged.
 
+Retrieval (#46, `backend/app/services/knowledge.py`) searches only the content that applies to
+the student: their school's tasks, international-only tasks only for international students, and
+the active places those tasks point to. A Dal student asking about a bus pass gets the U-Pass that
+is included in fees, an SMU student the student bus pass. A question matching nothing finds
+nothing, so the assistant says it has no verified information. A lookup takes about 10 ms. Tests:
+`backend/tests/test_assistant_retrieval.py` (#191).
+
 The story's acceptance criteria are tests (#190, `backend/tests/test_assistant_acceptance.py`):
 10 questions from the seeded content each get the right task as their first source, 5 off-topic
 questions get the "don't have verified information" answer, "Should I apply for PR?" gets the

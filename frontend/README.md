@@ -337,10 +337,10 @@ Not on the pages yet; the backend is built.
   active places.
 - #47: where backend answers come from is set by `LLM_PROVIDER`
   (`backend/app/services/answerers.py`):
-  - `keyword` (default): the four starter questions get fixed answers; any other question quotes
+  - `keyword` (default): three starter questions get fixed answers; any other question quotes
     the best-matching checklist task and cites the close matches. No match gives the "I don't have
     verified information" fallback.
-  - `openrouter`: the four starter questions keep their fixed answers; for any other question a
+  - `openrouter`: three starter questions keep their fixed answers; for any other question a
     free [OpenRouter](https://openrouter.ai) model (`ASSISTANT_MODEL`, an id ending in `:free`)
     writes a short answer from only the matching checklist items. Ids it
     invents are dropped, links are removed, and immigration, tax or legal advice gets a fixed
@@ -360,8 +360,12 @@ Not on the pages yet; the backend is built.
   who can help: the student's international student office (name, phone and a place chip when
   known, else the task chip and school name) or, for a domestic student, student services at
   their school. The question is logged for admins.
+- #191: "Do I need a bus pass?" has no fixed answer, because it depends on the school: it is
+  answered from the student's own tasks (Dal: the U-Pass included in fees; SMU, MSVU, NSCC: the
+  student bus pass). Retrieval only searches the student's own checklist, so a domestic student
+  never gets international-only content, and a question matching nothing finds nothing.
 - The mock (`src/api/mockAssistantApi.js`) keeps the conversation in this browser and gives the same
-  starter answers and the advice redirect; anything else gets the general fallback ("Your school's
+  starter answers (the bus pass one by school) and the advice redirect; anything else gets the general fallback ("Your school's
   international student office can help."). Like the
   backend it allows 30 questions per student per Halifax day (refused questions don't count, New
   conversation doesn't reset it), then answers `429`.

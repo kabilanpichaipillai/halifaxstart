@@ -84,6 +84,8 @@ class CannedAnswer:
 
 
 # Placeholder wording until the content owners verify it (Q13). Keyed by normalise(question).
+# "Do I need a bus pass?" is not here (#191): the answer depends on the school (Dal includes the
+# U-Pass in fees), so it comes from the student's own checklist tasks instead.
 _CANNED_ANSWERS = {
     "what do i need to bring for my sin appointment?": CannedAnswer(
         "Bring your original passport and your study permit or work permit; copies are not "
@@ -97,11 +99,6 @@ _CANNED_ANSWERS = {
         "permit and GIC certificate. The bank opens your account and pays out the first part of "
         "the money.",
         task_slugs=("activate-gic", "bank-account"),
-    ),
-    "do i need a bus pass?": CannedAnswer(
-        "Most Halifax schools include a U-Pass in your student fees, so you usually do not need "
-        "to buy a bus pass. The task on your checklist explains how to get yours.",
-        task_slugs=("bus-pass", "dal-upass"),
     ),
     "where is the nearest service canada?": CannedAnswer(
         "The Service Canada Centre in Halifax handles SIN applications. Check its hours for "

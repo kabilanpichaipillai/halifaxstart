@@ -1,5 +1,6 @@
 import { ApiError } from './ApiError';
 import { currentSessionEmail } from './mockAuthApi';
+import { currentSchoolId } from './mockOnboardingApi';
 import { MOCK_PLACES } from './mockPlaces';
 import { MOCK_TASK_LIBRARY } from './mockTaskLibrary';
 import { todayInHalifax } from '../utils/dates';
@@ -107,11 +108,6 @@ const CANNED_ANSWERS = {
     tasks: ['activate-gic', 'bank-account'],
     places: [],
   },
-  'do i need a bus pass?': {
-    text: 'Most Halifax schools include a U-Pass in your student fees, so you usually do not need to buy a bus pass. The task on your checklist explains how to get yours.',
-    tasks: ['bus-pass', 'dal-upass', 'u-pass'],
-    places: [],
-  },
   'where is the nearest service canada?': {
     text: 'The Service Canada Centre in Halifax handles SIN applications. Check its hours for today before you go.',
     tasks: [],
@@ -122,9 +118,31 @@ const CANNED_ANSWERS = {
 // [text, sources] for a question, like the backend: advice first, then the starter answers.
 function replyTo(question) {
   if (asksForAdvice(question)) return [ADVICE_ANSWER, []];
-  const canned = CANNED_ANSWERS[normalise(question)];
+  const canned = cannedAnswerFor(question);
   if (!canned) return [FALLBACK_ANSWER, []];
   return [canned.text, [...taskSources(canned.tasks), ...canned.places.map(placeSource)]];
+}
+
+// #191: like the backend (which answers this from the student's own tasks), the bus pass
+// answer follows the school: Dal includes the U-Pass in fees.
+const BUS_QUESTION = 'do i need a bus pass?';
+const BUS_ANSWERS = {
+  DAL: {
+    text: 'Your U-Pass is included in your student fees, so you do not need to buy a bus pass. Activate it to ride Halifax Transit.',
+    tasks: ['u-pass'],
+    places: [],
+  },
+  other: {
+    text: "Your school's transit pass lets you ride Halifax Transit buses and ferries. The task on your checklist explains how to get it.",
+    tasks: ['u-pass'],
+    places: [],
+  },
+};
+
+function cannedAnswerFor(question) {
+  const key = normalise(question);
+  if (key !== BUS_QUESTION) return CANNED_ANSWERS[key];
+  return BUS_ANSWERS[currentSchoolId()] ?? BUS_ANSWERS.other;
 }
 
 function normalise(question) {
