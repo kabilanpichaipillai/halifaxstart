@@ -587,9 +587,11 @@ describe('Mark done with Undo (wireframe p. 23)', () => {
     await title('Get a Social Insurance Number (SIN)');
 
     await user.click(markDone());
-    expect(
-      await screen.findByText('Marked as done. Unlocked: Open a bank account.', { exact: false }),
-    ).toBeVisible();
+    // #61: the unlocked titles are links now, so read the message as a whole.
+    const bankLink = await screen.findByRole('link', { name: 'Open a bank account' });
+    expect(bankLink.closest('.task-page__status-message')).toHaveTextContent(
+      'Marked as done. Unlocked: Open a bank account.',
+    );
     expect((await checklistApi.getTask(2)).locked).toBe(false);
 
     await user.click(await undo());
@@ -603,6 +605,20 @@ describe('Mark done with Undo (wireframe p. 23)', () => {
     await user.click(screen.getByRole('link', { name: 'Back to checklist' }));
     const bank = (await screen.findByText('Open a bank account')).closest('li');
     expect(within(bank).getByText('(locked)')).toBeInTheDocument();
+  });
+
+  it('links each task Mark done unlocked, and the link opens it (#61)', async () => {
+    const user = userEvent.setup();
+    await signInOnboarded();
+    renderApp('/tasks/1');
+    await title('Get a Social Insurance Number (SIN)');
+
+    await user.click(markDone());
+    const bankLink = await screen.findByRole('link', { name: 'Open a bank account' });
+    expect(bankLink).toHaveAttribute('href', '/tasks/2');
+
+    await user.click(bankLink);
+    expect(await title('Open a bank account')).toBeInTheDocument();
   });
 
   it("doesn't re-lock anything when the task was already Applied", async () => {
