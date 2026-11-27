@@ -4,6 +4,7 @@ import { useAuth } from '../auth/AuthContext';
 import {
   BuildingIcon,
   CapIcon,
+  FlagIcon,
   GlobeIcon,
   ListIcon,
   PhoneIcon,
@@ -66,6 +67,11 @@ export default function AdminLayout() {
           <NavLink to="/admin/feedback">
             <ThumbIcon />
             Feedback
+          </NavLink>
+          {/* #112 (A5) */}
+          <NavLink to="/admin/reports">
+            <FlagIcon />
+            Reports
           </NavLink>
         </nav>
         <main className="admin__main">

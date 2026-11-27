@@ -285,7 +285,7 @@ PRD, Q14):
 - Each document has a **tick box** (tap the box or the name). A tick shows at once and is saved
   for that student, so it is still there after leaving the page or logging out; other students
   don't see it. Ticking doesn't change the task's status. If saving fails, the box goes back and
-  says "We couldn't save that tick. Please try again." The visit pack (#55) will share these ticks.
+  says "We couldn't save that tick. Please try again." The visit pack (#55) shows the same ticks.
 - **Where to go**, only when the task is linked to a Place (Q10): office, address, phone (tap to
   call), today's hours in Halifax time ("Closed today (Remembrance Day)" on a holiday) and the
   next three holiday closures. Beside the main column on screens 900 px and wider.
@@ -298,6 +298,17 @@ PRD, Q14):
   the saved comment. A comment holding a SIN is refused on the page and never sent. If saving
   fails, the thumb goes back with "We couldn't save that. Please try again." It is the last
   section, after the office, and full width on wide screens.
+- **Prepare my visit** (#55, `src/pages/VisitPackPage.jsx`): a button under Where to go, only
+  when the task has an office. It opens `/tasks/<id>/visit`, one printable page: **What to bring**
+  (the task's documents, ticked or not; the same ticks as the task page, saved the same way),
+  **Where to go** (office, address, tap-to-dial phone, typical wait when known, and **Get
+  directions**, which opens the maps app by bus, from the student's campus with "Directions start
+  from Dalhousie University, Halifax." or from where they are for school Other), **Opening hours**
+  today and tomorrow in Halifax time ("Closed (Christmas Day)" on a holiday), the **Official
+  page** link and **Print or save as PDF** (the browser's print dialog; printing hides the header,
+  the buttons and the back link, and writes the official link out). A task with no office says
+  "No visit to prepare". Contract `GET /api/v1/checklist/tasks/{id}/visit-pack` in
+  `src/api/httpChecklistApi.js`; the hours and directions helpers are in `src/checklist/visit.js`.
 - A locked task starts with a dark banner, "You need to finish this first:", linking to each
   unfinished prerequisite (#20, p. 24).
 - A task that doesn't apply to the student (another school or student type), a link that isn't a
@@ -318,11 +329,27 @@ PRD, Q14):
 
 ## Report a problem and the report queue (#48)
 
-Not on the pages yet; the backend is built.
-
-- Student (#111): a **Report a problem** link on library task pages (not personal tasks). Reason
-  (Wrong information, Scam, Spam, Harassment, Other) and a comment of up to 1000 characters,
-  required for Other. Contract in `src/api/httpChecklistApi.js`.
+- Student (#111, `src/components/ReportProblem.jsx`): a **Report a problem** link, the very last
+  thing on library task pages, under Was this helpful? (never on personal tasks). It opens a form:
+  **What's wrong?** with Wrong information, Scam, Spam, Harassment and Other (none chosen), and a
+  comment of up to 1000 characters with a count, **(required)** for Other and optional otherwise.
+  **Send report** with no reason says "Choose a reason."; Other with a blank comment says "Tell
+  us what's wrong when the reason is Other."; a comment holding a SIN is refused on the page and
+  never sent. Sent, the form closes and the page says "Thanks, we'll look into it." Reporting the
+  same task again updates the student's open report rather than adding one. If sending fails, the
+  form stays with "We couldn't send that. Please try again." **Cancel** closes it unsent. Rules are
+  in `src/validation/problemReport.js`, used by the page and the mock. Contract in
+  `src/api/httpChecklistApi.js` (`POST /api/v1/checklist/tasks/{id}/report`).
+- Admin, A5 (#112, `src/pages/AdminReportsPage.jsx`): **Reports** in the admin menu opens
+  `/admin/reports`, the **Report queue**, with **Open**, **Resolved** and **Dismissed** tabs (Open
+  first). Each row shows the reported task with **Open in editor**, the reason, the comment and the
+  age ("Today", "2 days ago"); never the student who reported it. Open rows have **Resolve**,
+  **Dismiss** and **Hide item**: the row leaves Open at once ("Report resolved.", "Report
+  dismissed.", "Item hidden: students no longer see this task.") and shows in its tab with the
+  outcome (Resolved, Dismissed or Hidden), the admin's email and the date. If another admin
+  handled it first (409) the page says "Someone already handled this report." and reloads the tab.
+  Hide turns the task off for students (backend); the mock (`src/api/mockReportsAdminApi.js`, three
+  seeded reports) only files the report. Contract in `src/api/httpReportsAdminApi.js`.
 - Admin, A5 (#112): `GET /api/v1/admin/reports?status=open|resolved|dismissed` (default `open`)
   → `200 [{id, task: {id, title}, reason, comment, status, created_at, updated_at, action_taken,
   handled_by_email, resolved_at}]`, newest first. It never names the reporter.
@@ -519,6 +546,37 @@ verify. To call the real backend (proxied from `/api` to `localhost:8000`), set
 Server-side rules the backend must enforce: lowercase email, Argon2id/bcrypt password hash, generic
 401 for any bad credentials, 15-minute lockout after 10 failures in 15 minutes, 24 h single-use
 verification link, 60 s resend limit, no reminder emails until verified.
+
+## Admin: Guides (A9, #110)
+
+No admin screens yet; the backend is built. Admins edit a guided application (the SIN guide, or a
+new one for any task) as content, and the student guide player shows it on the next load without
+a code change. All routes need an admin (`401` signed out, `403` for a student).
+
+| Endpoint | Success | Errors |
+|---|---|---|
+| `GET /api/v1/admin/guides` | `200 [row]` by title, turned-off guides included | |
+| `GET /api/v1/admin/guides/{id}` | `200 guide` | `404` |
+| `POST /api/v1/admin/guides` `{task_id, ...guide body}` | `201 guide`, slug = the task's slug | `404` unknown task, `409` the task already has a guide, `422` as below |
+| `PUT /api/v1/admin/guides/{id}` guide body | `200 guide`, `version` + 1 | `404`, `422` as below |
+| `PATCH /api/v1/admin/guides/{id}/active` `{is_active}` | `200 guide`; off = no guide for students (404, no button) | `404` |
+
+`row` is `{id, slug, task: {id, title}, title, step_count, is_active, version, updated_at}`; a
+`guide` adds `{back_label, finished_message, finished_title, finished_body, steps}`. The guide
+body is `{title, back_label, finished_message, finished_title, finished_body: [string], steps}`,
+and `steps` (1 to 30, in order) have the shape `backend/app/seed/data/guides.json` uses:
+`{id, type: info | question | checklist | link_out, title, body: [string], source: {label, url,
+last_verified_at}}`, plus `options: [{value, label, pause?: {title, body, link?, task?: task slug},
+goTo?: step id, finish?}]` for a question (2 to 6 fixed choices; no step type takes typed input,
+so a SIN can never be entered), `items: "task_documents"` for a checklist, `link` for a link-out,
+and optionally `showsPlace`, `variesBy` (an earlier question) with `variants` (one per choice that
+carries on) and `finish` (last step only). Step ids and option values are lower case letters,
+digits, `-` and `_`, up to 50 characters.
+
+Saving checks the same rules as the seed, and a `422` names the step and the problem, e.g.
+"guide sin step study-permit goes to unknown step not-a-step". Students whose saved progress no
+longer fits the new steps start the guide again. The seed (`SEED_ON_START`) overwrites a guide
+with the same slug, so turn seeding off once admins edit guides (CLAUDE.md §4a).
 
 ## Admin: Places (#56, A2)
 

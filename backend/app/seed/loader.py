@@ -14,20 +14,17 @@ from app.models import (
     Consulate,
     EmergencyContact,
     GuidedApplication,
-    GuideStep,
     Place,
     School,
     Task,
 )
+from app.services.guide_content import GuideContentError, check_guide, guide_steps
 from app.services.task_graph import find_cycle
 
 DATA_DIR = Path(__file__).parent / "data"
 
 # Seed-row keys that name other rows instead of being Task columns.
 TASK_LINK_FIELDS = ("schools", "depends_on", "place")
-
-# #23 guide step types (TechSpec: info | question | checklist | link_out).
-GUIDE_STEP_TYPES = {"info", "question", "checklist", "link_out"}
 
 
 class SeedError(ValueError):
@@ -225,7 +222,7 @@ async def load_guides(db: AsyncSession, rows: list[dict[str, Any]] | None = None
             setattr(guide, field, row[field])
         guide.finished_body = row.get("finished_body", [])
         guide.task_id = tasks[row["task"]].id
-        guide.steps = _guide_steps(guide, row["steps"])
+        guide.steps = guide_steps(guide, row["steps"])
     await db.flush()
     return len(rows)
 
@@ -234,66 +231,10 @@ def _check_guide_row(row: dict[str, Any], tasks: dict[str, Task]) -> None:
     slug = row["slug"]
     if row["task"] not in tasks:
         raise SeedError(f"guide {slug} names unknown task {row['task']}")
-    steps = row["steps"]
-    ids = [step["id"] for step in steps]
-    if not ids or len(ids) != len(set(ids)):
-        raise SeedError(f"guide {slug} needs steps with different ids")
-    # The questions before each step, the only ones its content may depend on.
-    earlier: dict[str, dict[str, Any]] = {}
-    for index, step in enumerate(steps):
-        where = f"guide {slug} step {step['id']}"
-        _check_step(where, step, ids, tasks)
-        if step.get("finish") and index != len(steps) - 1:
-            raise SeedError(f"{where} finishes the guide but is not the last step")
-        _check_variants(where, step, earlier)
-        if step["type"] == "question":
-            earlier[step["id"]] = step
-
-
-def _check_step(where: str, step: dict[str, Any], ids: list[str], tasks: dict[str, Task]) -> None:
-    if step["type"] not in GUIDE_STEP_TYPES:
-        raise SeedError(f"{where} has unknown type {step['type']}")
-    if "requireAll" in step and (
-        step["type"] != "checklist" or not isinstance(step["requireAll"], bool)
-    ):
-        # #23: only a checklist can ask for every tick before Next.
-        raise SeedError(f"{where} has requireAll, which needs a checklist and true or false")
-    options = step.get("options") or []
-    if step["type"] == "question" and len(options) < 2:
-        # Fixed choices only, never a text box (CLAUDE.md §8).
-        raise SeedError(f"{where} needs at least two choices")
-    for option in options:
-        if option.get("goTo") and option["goTo"] not in ids:
-            raise SeedError(f"{where} goes to unknown step {option['goTo']}")
-        pause_task = (option.get("pause") or {}).get("task")
-        if pause_task and pause_task not in tasks:
-            raise SeedError(f"{where} links unknown task {pause_task}")
-
-
-def _check_variants(where: str, step: dict[str, Any], earlier: dict[str, dict[str, Any]]) -> None:
-    """#24: a step that changes with an earlier answer (online or in person) needs one variant
-    for each choice that carries on, so every student sees content meant for them."""
-    if "variesBy" not in step:
-        return
-    question = earlier.get(step["variesBy"])
-    if question is None:
-        raise SeedError(f"{where} varies by {step['variesBy']}, not an earlier question")
-    choices = {o["value"] for o in question["options"] if not o.get("pause")}
-    if set(step.get("variants") or {}) != choices:
-        raise SeedError(f"{where} needs one variant for each of {sorted(choices)}")
-
-
-def _guide_steps(guide: GuidedApplication, rows: list[dict[str, Any]]) -> list[GuideStep]:
-    """The guide's steps in file order, reusing the rows it already has by step id."""
-    existing = {step.step_key: step for step in guide.steps}
-    steps = []
-    for number, row in enumerate(rows, start=1):
-        step = existing.get(row["id"]) or GuideStep(step_key=row["id"])
-        step.step_number = number
-        step.step_type = row["type"]
-        step.content_payload = {k: v for k, v in row.items() if k not in ("id", "type")}
-        steps.append(step)
-    return steps
+    try:
+        check_guide(slug, row["steps"], set(tasks))
+    except GuideContentError as error:
+        raise SeedError(str(error)) from error
 
 
 async def load_all(db: AsyncSession) -> dict[str, int]:

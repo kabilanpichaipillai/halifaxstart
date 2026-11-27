@@ -33,6 +33,8 @@ import AdminPlacesPage from './pages/AdminPlacesPage';
 import AdminPlaceFormPage from './pages/AdminPlaceFormPage';
 import AdminFeedbackPage from './pages/AdminFeedbackPage';
 import AdminFeedbackTaskPage from './pages/AdminFeedbackTaskPage';
+import AdminReportsPage from './pages/AdminReportsPage';
+import VisitPackPage from './pages/VisitPackPage';
 import PersonalTaskPage from './pages/PersonalTaskPage';
 import TaskPage from './pages/TaskPage';
 import GuidePage from './pages/guide/GuidePage';
@@ -77,6 +79,7 @@ export default function App() {
           <Route path="/admin/not-allowed" element={<NotAllowedPage />} />
           <Route path="/checklist" element={<ChecklistPage />} />
           <Route path="/tasks/personal/:taskId" element={<PersonalTaskPage />} />
+          <Route path="/tasks/:taskId/visit" element={<VisitPackPage />} />
           <Route path="/tasks/:taskId" element={<TaskPage />} />
           <Route path="/ask" element={<AskPage />} />
           <Route path="/places/:placeId" element={<PlacePage />} />
@@ -109,6 +112,7 @@ export default function App() {
           <Route path="/admin/places/:id" element={<AdminPlaceFormPage />} />
           <Route path="/admin/feedback" element={<AdminFeedbackPage />} />
           <Route path="/admin/feedback/:taskId" element={<AdminFeedbackTaskPage />} />
+          <Route path="/admin/reports" element={<AdminReportsPage />} />
         </Route>
       </Route>
 

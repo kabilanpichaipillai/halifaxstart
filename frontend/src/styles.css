@@ -3492,3 +3492,160 @@ body::before {
 .admin-feedback__comment p { margin: 0.5rem 0 0; overflow-wrap: anywhere; white-space: pre-line; }
 .admin-feedback__meta { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; font-size: 0.875rem; }
 .admin-feedback__pill--down { background: var(--color-error-bg); color: var(--color-error); }
+
+/* #111 Report a problem: a quiet link under Was this helpful?, opening a short form. */
+.report-problem {
+  margin-top: 8px;
+}
+
+.report-problem__form {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 16px;
+  border-top: 1px solid var(--color-divider);
+}
+
+.report-problem__reasons {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.report-problem__reason {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  min-height: 44px;
+}
+
+.report-problem__count {
+  align-self: flex-end;
+}
+
+.report-problem__message {
+  margin-top: 12px;
+}
+
+.report-problem__actions {
+  display: flex;
+  gap: 12px;
+}
+
+@media (min-width: 900px) {
+  .task-page--with-place > .report-problem {
+    grid-column: 1 / -1;
+  }
+}
+
+/* #112 (A5) report queue: Open / Resolved / Dismissed tabs and the row actions. */
+.admin-tabs {
+  display: flex;
+  gap: 4px;
+  margin-bottom: 12px;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.admin-tab {
+  min-height: 44px;
+  padding: 0 16px;
+  border: 0;
+  border-bottom: 3px solid transparent;
+  background: none;
+  color: var(--color-muted);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.admin-tab[aria-selected='true'] {
+  border-bottom-color: var(--color-primary);
+  color: var(--color-primary);
+}
+
+.admin-tab:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: -2px;
+}
+
+button.admin-btn {
+  border: 1px solid transparent;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+button.admin-btn:disabled {
+  cursor: default;
+  opacity: 0.6;
+}
+
+.admin-btn--small {
+  padding: 0.35rem 0.8rem;
+  font-size: 0.875rem;
+  box-shadow: none;
+}
+
+.admin-btn--danger {
+  background: var(--color-error);
+}
+
+.admin-btn.admin-btn--danger:hover:not(:disabled) {
+  background: var(--color-error);
+  filter: brightness(0.9);
+}
+
+.admin-report__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.admin-report__comment {
+  max-width: 28rem;
+  white-space: pre-wrap;
+}
+
+/* #55 Prepare my visit: on screen like the task page; printed (or saved as PDF) without the app
+   chrome, the buttons or the tick boxes' focus styles, and with the official link written out. */
+.visit-pack__section {
+  padding-top: 16px;
+  border-top: 1px solid var(--color-divider);
+}
+
+.visit-pack__hint {
+  margin-top: 8px;
+  color: var(--color-muted);
+}
+
+.visit-pack__official {
+  margin: 0;
+}
+
+.visit-pack__print-only {
+  display: none;
+}
+
+@media print {
+  .app__header,
+  .banner,
+  .visit-pack__screen-only {
+    display: none !important;
+  }
+
+  .visit-pack__print-only {
+    display: inline;
+  }
+
+  .visit-pack {
+    max-width: none;
+    padding: 0;
+  }
+
+  .visit-pack__section {
+    break-inside: avoid;
+  }
+}
