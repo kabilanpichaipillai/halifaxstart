@@ -125,7 +125,7 @@ Applied, from the checklist, the task page or the end of the SIN guide) unlocks 
   many tasks it unlocks. Nothing is sent when nothing was unlocked, on undo, for personal tasks, or
   when the **Next-step notifications** switch is off. The footer and mail-app button unsubscribe
   from next-step emails only (#186).
-- **Toast:** ticking the task on the checklist shows a green toast with the same list as links. It
+- **Toast:** ticking the task on the checklist shows a toast card with the same list as links. It
   stays until **Dismiss** is pressed and disappears if the task is unticked. The toast shows even
   with the switch off, because the switch only controls email.
 
