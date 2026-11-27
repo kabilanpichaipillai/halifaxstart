@@ -18,10 +18,22 @@ import {
   validateSchool,
 } from '../validation/profile';
 
-const LINKS = [
-  { to: '/settings/notifications', label: 'Notification settings' },
-  { to: '/emergency', label: 'Emergency numbers' },
-];
+// #165: one small line icon per answer tile (24px grid, drawn with the stroke styles in CSS).
+const ICON_PATHS = {
+  display_name: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4.5 20c1.2-3.4 4-5 7.5-5s6.3 1.6 7.5 5',
+  email: 'M4 6h16v12H4zM4 7l8 6 8-6',
+  school_id: 'M12 5l10 4.5-10 4.5L2 9.5zM6.5 12v4.2c0 1.3 2.5 2.8 5.5 2.8s5.5-1.5 5.5-2.8V12',
+  program: 'M5 4h11l3 3v13H5zM9 10h6M9 14h6',
+  arrival_date: 'M4 7h16v13H4zM4 11h16M8 4v5M16 4v5',
+  home_country: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM3 12h18M12 3c2.5 2.6 3.7 5.6 3.7 9s-1.2 6.4-3.7 9c-2.5-2.6-3.7-5.6-3.7-9S9.5 5.6 12 3',
+  is_international: 'M3 14l18-6-6 13-3-6zM12 15l9-7',
+};
+
+const iconFor = (key) => (
+  <svg viewBox="0 0 24 24" width="20" height="20">
+    <path d={ICON_PATHS[key]} />
+  </svg>
+);
 
 const YES_NO = [
   { value: 'yes', label: 'Yes' },
@@ -90,13 +102,13 @@ const FIELDS = [
 ];
 
 /*
- * #14 (wireframe p. 16), opened from Profile → Edit my answers: the seven answers edited in place,
- * Redo onboarding, Log out (#5) and two links. Answers load from and save to the onboarding API
- * (#132, via onboardingApi from #129), one field per PATCH.
+ * #14 (wireframe p. 16), opened from Profile → Edit my answers: the seven answers edited in place
+ * and Redo onboarding. Answers load from and save to the onboarding API (#132, via onboardingApi
+ * from #129), one field per PATCH. #165: an Account card above a "Your Halifax start" card of
+ * answer tiles; Log out and the settings links live on the Profile page one click back.
  */
 export default function EditAnswersPage() {
-  const { user, logOut, updateDisplayName } = useAuth();
-  const [loggingOut, setLoggingOut] = useState(false);
+  const { user, updateDisplayName } = useAuth();
   const [today] = useState(todayInHalifax);
   const [saved, setSaved] = useState(null);
   const [schools, setSchools] = useState([]);
@@ -121,12 +133,6 @@ export default function EditAnswersPage() {
       active = false;
     };
   }, [attempt]);
-
-  async function handleLogOut() {
-    setLoggingOut(true);
-    // Once signed out, the route guard sends the student to the log in screen.
-    await logOut().catch(() => {});
-  }
 
   const valueOf = (field) => (field.account ? user?.displayName : saved.answers[field.key]);
 
@@ -275,6 +281,7 @@ export default function EditAnswersPage() {
       <ProfileField
         key={field.key}
         label={field.label}
+        icon={iconFor(field.key)}
         value={field.format(valueOf(field), { schools })}
         editing={editing === field.key}
         saving={saving}
@@ -288,6 +295,12 @@ export default function EditAnswersPage() {
     );
   }
 
+  const redoLink = (
+    <Link className="button button--secondary button--link answers-card__redo" to="/onboarding">
+      Redo onboarding
+    </Link>
+  );
+
   function renderDetails() {
     if (loadFailed) {
       return (
@@ -296,6 +309,7 @@ export default function EditAnswersPage() {
             We couldn&apos;t load your answers.
           </p>
           <div className="profile__actions">
+            {redoLink}
             <button
               type="button"
               className="button button--secondary"
@@ -317,13 +331,39 @@ export default function EditAnswersPage() {
     }
     const [displayNameField, ...answers] = FIELDS;
     return (
-      <>
-        <ul className="profile__fields" aria-label="Your details">
-          {renderField(displayNameField)}
-          <ProfileField label="Email" value={user?.email} readOnly note=" " />
-          {answers.map(renderField)}
-        </ul>
-      </>
+      <div className="answers-layout">
+        <section className="answers-card" aria-labelledby="answers-account">
+          <h2 id="answers-account" className="answers-card__title">
+            Account
+          </h2>
+          <ul className="profile-tiles" aria-label="Account">
+            {renderField(displayNameField)}
+            <ProfileField
+              label="Email"
+              icon={iconFor('email')}
+              value={user?.email}
+              readOnly
+              note=" "
+            />
+          </ul>
+        </section>
+
+        <section className="answers-card" aria-labelledby="answers-start">
+          <div className="answers-card__head">
+            <h2 id="answers-start" className="answers-card__title">
+              Your Halifax start
+            </h2>
+            {redoLink}
+          </div>
+          {/* F2: school, arrival date and student type recalculate tasks, deadlines and locks. */}
+          <p className="answers-card__hint">
+            Changing these updates your checklist and deadlines.
+          </p>
+          <ul className="profile-tiles" aria-label="Your Halifax start">
+            {answers.map(renderField)}
+          </ul>
+        </section>
+      </div>
     );
   }
 
@@ -332,33 +372,9 @@ export default function EditAnswersPage() {
       <Link className="back-link profile__back" to="/profile">
         ← Profile
       </Link>
-      <h1 className="screen__title profile__title">Your profile</h1>
+      <h1 className="screen__title profile__title">Edit my answers</h1>
 
       {renderDetails()}
-
-      <div className="profile__actions">
-        <Link className="button button--secondary button--link" to="/onboarding">
-          Redo onboarding
-        </Link>
-        <button
-          type="button"
-          className="button button--secondary"
-          onClick={handleLogOut}
-          disabled={loggingOut}
-        >
-          {loggingOut ? 'Logging out…' : 'Log out'}
-        </button>
-      </div>
-
-      <ul className="profile__links" aria-label="More settings">
-        {LINKS.map(({ to, label }) => (
-          <li key={to}>
-            <Link className="link" to={to}>
-              {label}
-            </Link>
-          </li>
-        ))}
-      </ul>
     </div>
   );
 }
