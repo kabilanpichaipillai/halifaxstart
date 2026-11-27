@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { checklistApi } from '../api';
 import BackLink from '../components/BackToChecklist';
+import DocumentList from '../components/DocumentList';
 import StatusSelector from '../components/StatusSelector';
 import Loader from '../components/Loader';
 import PlaceDetails from '../components/PlaceDetails';
@@ -81,35 +82,6 @@ function UnlockedLinks({ tasks }) {
         </span>
       ))}
       .
-    </>
-  );
-}
-
-// #18: the student ticks off each document as they get it ready; ticks are saved for them.
-function DocumentList({ documents, ticked, onToggle, error }) {
-  return (
-    <>
-      <ul className="task-page__documents">
-        {documents.map((document) => (
-          <li key={document}>
-            <label className="checkbox">
-              <input
-                type="checkbox"
-                className="checkbox__input"
-                checked={ticked.includes(document)}
-                onChange={(event) => onToggle(document, event.target.checked)}
-              />
-              {document}
-            </label>
-          </li>
-        ))}
-      </ul>
-      <p
-        className={error ? 'alert alert--error task-page__status-message' : 'checklist__notice'}
-        role="status"
-      >
-        {error && "We couldn't save that tick. Please try again."}
-      </p>
     </>
   );
 }
@@ -386,6 +358,15 @@ export default function TaskPage() {
         <div className="task-page__side">
           {task.place && <WhereToGo place={task.place} today={today} />}
           {/* Only tasks with a guide (for now just SIN); "Continue guide" once started (p. 30). */}
+          {/* #55: only when the task has an office. */}
+          {task.place && (
+            <Link
+              className="button button--secondary button--link"
+              to={`/tasks/${task.id}/visit`}
+            >
+              Prepare my visit
+            </Link>
+          )}
           {task.has_guide && (
             <Link
               className="button button--primary button--link"
