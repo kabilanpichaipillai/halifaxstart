@@ -1,9 +1,11 @@
 """#47: where Ask answers come from (F5.2), chosen by LLM_PROVIDER.
 
-- `openrouter`: a language model (a free OpenRouter model by default) writes the answer from the
-  verified items the question matches. If the model can't give a usable answer (rate limited,
-  down, too slow, a reply we can't read), the student gets a 503 with a friendly message and the
-  Ask page offers Retry. Nothing is saved for that question.
+- `openrouter`: a language model (a free OpenRouter model by default) writes the answer from
+  every verified item the student can see, so it matches the question by meaning, not only by
+  shared words (#45). It must cite the items it used, or the student gets the fallback.
+  If the model can't give a usable answer (rate limited, down, too slow, a reply we can't read),
+  the student gets a 503 with a friendly message and the Ask page offers Retry. Nothing is saved
+  for that question.
 - `keyword` (default): fixed answers to the starter questions, otherwise the best-matching
   checklist item quoted as it is. Needs no model, so CI and the demo always work.
 - `canned`: only the starter answers (the #169/#170 stand-in).
@@ -90,7 +92,7 @@ class KeywordAnswerer:
 
 
 class ModelAnswerer:
-    """Answers with a language model, from the verified items the question matches only.
+    """Answers with a language model, from the verified items the student can see.
 
     A model slower than `budget_seconds` gets `backup`'s answer instead (#190: about 6 s per
     answer); any other failure means try again (503).
@@ -107,10 +109,11 @@ class ModelAnswerer:
         self._budget = budget_seconds
 
     async def answer(self, db: AsyncSession, user: User, question: str) -> Answer:
-        matches = rank(await load_knowledge(db, user), question)
-        if not matches:
+        items = await load_knowledge(db, user)
+        if not items:
             # Nothing verified to ground an answer in, so a model answer would be a guess.
             return Answer(FALLBACK_ANSWER)
+        matches = _best_first(items, question)
         try:
             reply = await self._reply(question, matches)
         except (TimeoutError, ModelUnavailable, ValidationError) as error:
@@ -155,7 +158,17 @@ def _to_answer(reply: _Reply, matches: list[KnowledgeItem]) -> Answer | None:
     given = {_key(item): item.source for item in matches}
     # Only ids we sent count: a made-up or mistyped id never becomes a chip.
     cited = list(dict.fromkeys(key for key in reply.sources if key in given))
+    if not cited:
+        # An answer based on none of the verified items is a guess (#45).
+        return Answer(FALLBACK_ANSWER)
     return Answer(text, [given[key] for key in cited])
+
+
+def _best_first(items: list[KnowledgeItem], question: str) -> list[KnowledgeItem]:
+    """Every item, keyword matches first (#45)."""
+    # The model reads them all, so a question sharing no words with its task still gets answered.
+    matches = rank(items, question)
+    return matches + [item for item in items if item not in matches]
 
 
 def _prompt(question: str, matches: list[KnowledgeItem]) -> str:

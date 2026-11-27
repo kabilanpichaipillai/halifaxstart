@@ -1,20 +1,24 @@
-"""#47 / #46: the verified content the assistant may answer from, and which of it a question is
-about.
+"""#47 / #46 / #45: the verified content the assistant may answer from, and which of it a
+question is about.
 
-Only library tasks on the student's checklist and the active places they point to: never
-personal tasks, notes, addresses or profile answers (CLAUDE.md §7, §8). Retrieval is plain
-keyword ranking for now; embeddings (F5.3, `knowledge_chunks`) can replace `rank` later without
-changing the answerers.
+Only admin-written content: library tasks on the student's checklist (with their active guide's
+steps) and the active places they point to. Never personal tasks, notes, addresses or profile
+answers (CLAUDE.md §7, §8). It is read when the question is asked rather than copied into an
+index, so an admin's edit or deactivation counts from the next question (#45 asks for 5 minutes)
+and there is nothing to refresh overnight. `rank` is keyword matching; the model answerer gets
+every item and matches by meaning itself.
 """
 
 import re
 from dataclasses import dataclass
 from datetime import date, timedelta
+from typing import Any
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import selectinload
 
-from app.models import Place, Task, User
+from app.models import GuidedApplication, GuideStep, Place, Task, User
 from app.schemas.assistant import SourceRef
 from app.services.checklist import OnboardingIncomplete, load_student_checklist
 from app.services.checklist_rules import due_date
@@ -110,7 +114,25 @@ def best_sentences(text: str, question: str, count: int = BRIEF_SENTENCES) -> st
     return " ".join(sentences[i] for i in sorted(ranked[:count]))
 
 
-def _task_text(task: Task, arrival: date) -> str:
+def _screen_lines(screen: dict[str, Any]) -> list[str]:
+    return [screen.get("title") or "", *(screen.get("body") or [])]
+
+
+def _step_lines(step: GuideStep) -> list[str]:
+    """A guide screen's wording, plus what a "pause" answer says (e.g. no study permit)."""
+    # Lines with a {placeholder} are filled in per student on the guide page, so not here.
+    payload = step.content_payload
+    pauses = [option["pause"] for option in payload.get("options") or [] if option.get("pause")]
+    lines = _screen_lines(payload) + [line for pause in pauses for line in _screen_lines(pause)]
+    return [line for line in lines if line and "{" not in line]
+
+
+def _guide_text(guide: GuidedApplication) -> str:
+    lines = [line for step in guide.steps for line in _step_lines(step)]
+    return " ".join(line if line.endswith((".", "?", "!")) else f"{line}." for line in lines)
+
+
+def _task_text(task: Task, arrival: date, guide: GuidedApplication | None = None) -> str:
     parts = [task.short_description, task.full_description or ""]
     if task.required_documents:
         parts.append("Documents to bring: " + ", ".join(task.required_documents) + ".")
@@ -120,6 +142,8 @@ def _task_text(task: Task, arrival: date) -> str:
     if task.estimated_time_minutes:
         # "Takes about 40 minutes" alone was read by the model as the office's processing time.
         parts.append(f"Doing this task yourself takes about {task.estimated_time_minutes} minutes.")
+    if guide is not None:
+        parts.append(f"Step-by-step guide: {_guide_text(guide)}")
     return " ".join(part for part in parts if part)
 
 
@@ -162,10 +186,19 @@ def _place_text(place: Place, today: date) -> str:
     return " ".join(part for part in parts if part)
 
 
+async def _active_guides(db: AsyncSession, task_ids: list[int]) -> dict[int, GuidedApplication]:
+    """Each task's active guide (steps in order), by task id."""
+    active = GuidedApplication.task_id.in_(task_ids) & GuidedApplication.is_active
+    query = select(GuidedApplication).where(active)
+    guides = await db.scalars(query.options(selectinload(GuidedApplication.steps)))
+    return {guide.task_id: guide for guide in guides}
+
+
 async def load_knowledge(
     db: AsyncSession, user: User, today: date | None = None
 ) -> list[KnowledgeItem]:
-    """The student's visible library tasks, then the active places those tasks point to.
+    """The student's visible library tasks (with their guides), then the active places those
+    tasks point to.
     `today` (Halifax time by default) decides which holiday closures are upcoming."""
     today = today or today_in_halifax()
     try:
@@ -173,8 +206,12 @@ async def load_knowledge(
     except OnboardingIncomplete:
         return []
     arrival = checklist.profile.arrival_date
+    guides = await _active_guides(db, [t.id for t in checklist.tasks])
     items = [
-        KnowledgeItem(SourceRef(type="task", id=t.id, label=t.title), _task_text(t, arrival))
+        KnowledgeItem(
+            SourceRef(type="task", id=t.id, label=t.title),
+            _task_text(t, arrival, guides.get(t.id)),
+        )
         for t in checklist.tasks
     ]
     place_ids = {t.place_id for t in checklist.tasks if t.place_id is not None}
