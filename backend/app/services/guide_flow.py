@@ -23,6 +23,15 @@ def _chosen_option(step: Step, answers: dict[str, Any]) -> Step | None:
     return next((o for o in step.get("options") or [] if o["value"] == answer), None)
 
 
+def _where_the_answer_leads(option: Step) -> str | None:
+    """PAUSED, FINISH or the step an answer jumps to; None when it just carries on in order."""
+    if option.get("pause"):
+        return PAUSED
+    if option.get("finish"):
+        return FINISH
+    return option.get("goTo")
+
+
 def next_step(steps: list[Step], step_id: str, answers: dict[str, Any]) -> str | None:
     """The step after `step_id`: the next in order, the one an answer sends the student to
     (`goTo`), PAUSED, or FINISH (an answer with `finish`, or a `finish` screen such as the SIN
@@ -35,26 +44,31 @@ def next_step(steps: list[Step], step_id: str, answers: dict[str, Any]) -> str |
         option = _chosen_option(step, answers)
         if option is None:
             return None
-        if option.get("pause"):
-            return PAUSED
-        if option.get("finish"):
-            return FINISH
-        if option.get("goTo"):
-            return option["goTo"]
+        leads_to = _where_the_answer_leads(option)
+        if leads_to:
+            return leads_to
     elif step.get("finish"):
         return FINISH
     return steps[index + 1]["id"] if index + 1 < len(steps) else None
 
 
+def path(steps: list[Step], answers: dict[str, Any]) -> list[str]:
+    """The step ids these answers lead through, from the first step: it follows each answer's
+    jump (`goTo`, #23a AC2) and stops at an unanswered question, a pause, the finish or the last
+    step. A jump back to a step already on the path ends it, so a looping answer can't hang."""
+    visited: list[str] = []
+    step_id = steps[0]["id"] if steps else None
+    while step_id is not None and step_id not in visited and _index(steps, step_id) != -1:
+        visited.append(step_id)
+        following = next_step(steps, step_id, answers)
+        step_id = None if following in (PAUSED, FINISH) else following
+    return visited
+
+
 def can_reach(steps: list[Step], step_id: str, answers: dict[str, Any]) -> bool:
-    """Whether every question before `step_id` is answered with a choice that moves on. This is
-    what keeps "no study permit" away from the application step (#24)."""
-    target = _index(steps, step_id)
-    if target == -1:
-        return False
-    return all(
-        next_step(steps, step["id"], answers) not in (None, PAUSED) for step in steps[:target]
-    )
+    """Whether the answers lead to `step_id`. This keeps "no study permit" away from the
+    application step (#24), and lets a jump skip the questions it passes over (#23a)."""
+    return step_id in path(steps, answers)
 
 
 def can_finish(steps: list[Step], answers: dict[str, Any]) -> bool:

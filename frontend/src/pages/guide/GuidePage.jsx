@@ -244,7 +244,7 @@ export default function GuidePage() {
   }
 
   function handleBack() {
-    run(async () => setProgress(await saveStep(previousStep(guide, step.id))));
+    run(async () => setProgress(await saveStep(previousStep(guide, step.id, progress.answers))));
   }
 
   function handleSaveLater() {
