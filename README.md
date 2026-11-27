@@ -163,6 +163,18 @@ The pages read `GET /api/v1/admin/feedback` and `GET /api/v1/admin/feedback/task
 (admins only; 403 for students). With the in-browser mock (`VITE_USE_MOCK_API=true`) the page
 shows sample answers on the admin mock's tasks instead.
 
+**Prepare my visit** (#55) gets a student ready for an office visit. To try it:
+
+1. Open **Get a Social Insurance Number (SIN)** from the checklist and press **Prepare my visit**
+   under Where to go.
+2. Tick the documents you already have. The same ticks show on the task page.
+3. Check today's and tomorrow's hours (a holiday says "Closed" with its name) and the typical wait.
+4. Press **Get directions**: the maps app opens with bus directions from your campus to the office.
+5. Press **Print or save as PDF** and choose "Save as PDF" in the print dialog to keep a copy.
+
+A task with no office has no **Prepare my visit** button. The page reads
+`GET /api/v1/checklist/tasks/{id}/visit-pack`.
+
 **Report a problem** (#111) is under Was this helpful? on every library task page. To try it:
 
 1. Open a task and press **Report a problem** at the very bottom.

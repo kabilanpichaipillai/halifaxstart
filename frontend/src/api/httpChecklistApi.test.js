@@ -6,6 +6,7 @@ import {
   getPersonalTask,
   getTask,
   getTaskFeedback,
+  getVisitPack,
   reportProblem,
   saveTaskFeedback,
   setDocumentTick,
@@ -247,5 +248,25 @@ describe('HTTP report a problem API (#111)', () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(respond(422, { detail: 'Comment needed' })));
 
     await expect(reportProblem(5, { reason: 'other' })).rejects.toMatchObject({ status: 422 });
+  });
+});
+
+describe('HTTP visit pack API (#55)', () => {
+  it('GETs the visit pack with cookies', async () => {
+    const body = { task_id: 1, title: 'SIN' };
+    const fetchMock = vi.fn().mockResolvedValue(respond(200, body));
+    vi.stubGlobal('fetch', fetchMock);
+
+    await expect(getVisitPack(1)).resolves.toEqual(body);
+    expect(fetchMock).toHaveBeenCalledWith('/api/v1/checklist/tasks/1/visit-pack', {
+      method: 'GET',
+      credentials: 'include',
+    });
+  });
+
+  it('turns a 404 (no office to visit) into an ApiError', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(respond(404, { detail: 'No office' })));
+
+    await expect(getVisitPack(3)).rejects.toMatchObject({ status: 404 });
   });
 });

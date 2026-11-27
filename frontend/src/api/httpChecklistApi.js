@@ -154,6 +154,11 @@ export function addPersonalTask({ title, due_date = null, notes = '' }) {
   });
 }
 
+// #55 Visit pack (contract above).
+export function getVisitPack(taskId) {
+  return request(`/api/v1/checklist/tasks/${taskId}/visit-pack`, { method: 'GET' });
+}
+
 // #59 Was this helpful? (contract above).
 export function getTaskFeedback(taskId) {
   return request(`/api/v1/checklist/tasks/${taskId}/feedback`, { method: 'GET' });

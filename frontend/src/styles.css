@@ -3608,3 +3608,44 @@ button.admin-btn:disabled {
   max-width: 28rem;
   white-space: pre-wrap;
 }
+
+/* #55 Prepare my visit: on screen like the task page; printed (or saved as PDF) without the app
+   chrome, the buttons or the tick boxes' focus styles, and with the official link written out. */
+.visit-pack__section {
+  padding-top: 16px;
+  border-top: 1px solid var(--color-divider);
+}
+
+.visit-pack__hint {
+  margin-top: 8px;
+  color: var(--color-muted);
+}
+
+.visit-pack__official {
+  margin: 0;
+}
+
+.visit-pack__print-only {
+  display: none;
+}
+
+@media print {
+  .app__header,
+  .banner,
+  .visit-pack__screen-only {
+    display: none !important;
+  }
+
+  .visit-pack__print-only {
+    display: inline;
+  }
+
+  .visit-pack {
+    max-width: none;
+    padding: 0;
+  }
+
+  .visit-pack__section {
+    break-inside: avoid;
+  }
+}

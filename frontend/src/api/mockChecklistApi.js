@@ -1,8 +1,10 @@
 import { ApiError } from './ApiError';
 import { currentSessionEmail } from './mockAuthApi';
-import { getOnboarding } from './mockOnboardingApi';
+import { getOnboarding, SEEDED_SCHOOLS } from './mockOnboardingApi';
 import { MOCK_TASK_DETAILS, MOCK_TASK_LIBRARY } from './mockTaskLibrary';
 import { MOCK_PLACES } from './mockPlaces';
+import { dayHours } from '../checklist/visit';
+import { todayInHalifax } from '../utils/dates';
 import { readStorage, removeStorage, writeStorage } from '../utils/storage';
 import { addDays, isFinished, STATUSES } from '../checklist/rules';
 import { NOTES_MAX_LENGTH, TITLE_MAX_LENGTH } from '../validation/personalTask';
@@ -183,6 +185,51 @@ export async function getTask(taskId) {
     is_application: details.is_application ?? false,
     has_guide: details.has_guide ?? false,
     place: MOCK_PLACES[details.place] ?? null,
+  };
+}
+
+// The onboarding choice for a school we don't list: no campus to start directions from.
+const NO_CAMPUS_SCHOOL = 'OTHER';
+
+function campus(schoolId) {
+  if (schoolId === NO_CAMPUS_SCHOOL) return null;
+  const school = SEEDED_SCHOOLS.find((item) => item.id === schoolId);
+  return school ? `${school.name}, Halifax` : null;
+}
+
+/**
+ * #55 Prepare my visit: the task's office (GET /places/{id} shape), its documents with this
+ * student's ticks (shared with the task page), today's and tomorrow's hours in Halifax time with
+ * holidays applied, the official link and directions from the student's campus. 404 when the
+ * task doesn't apply or has no office. `today` is only for tests.
+ */
+export async function getVisitPack(taskId, today = todayInHalifax()) {
+  await simulateLatency();
+  const email = signedInEmail();
+  const answers = await profileAnswers();
+  const task = visibleTasks(answers).find((item) => item.id === taskId);
+  if (!task) throw new ApiError(404, 'Task not found');
+  const details = taskDetails(task);
+  const office = MOCK_PLACES[details.place];
+  if (!office) throw new ApiError(404, 'This task has no office to visit');
+
+  const place = {
+    id: details.place,
+    website: null,
+    typical_wait_minutes: null,
+    ...office,
+  };
+  const origin = campus(answers.school_id);
+  return {
+    task_id: task.id,
+    title: task.title,
+    place,
+    required_documents: details.required_documents ?? [],
+    ticked_documents: tickedDocuments(loadState(email), task),
+    today: dayHours(place, today),
+    tomorrow: dayHours(place, addDays(today, 1)),
+    official_url: details.source_url ?? place.website,
+    directions: { origin, from_campus: origin !== null, destination: place.address },
   };
 }
 
