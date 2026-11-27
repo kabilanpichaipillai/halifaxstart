@@ -3256,3 +3256,14 @@ body::before {
   .profile-tiles .profile-field { transition: none; }
   .profile-tiles .profile-field:not(.profile-field--read-only):hover { transform: none; }
 }
+
+/* #165 session check (RequireAuth / RequireAdmin): the loader centred on the shared backdrop at
+ * every width, instead of inside the white 440px `.screen` column. */
+.page-loading {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 100vh;
+  min-height: 100dvh;
+  padding: var(--space);
+}
