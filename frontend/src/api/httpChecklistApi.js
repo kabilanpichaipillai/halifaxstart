@@ -166,3 +166,12 @@ export function saveTaskFeedback(taskId, { is_helpful, comment = null }) {
     body: JSON.stringify({ is_helpful, comment }),
   });
 }
+
+// #111 Report a problem (contract above).
+export function reportProblem(taskId, { reason, comment = null }) {
+  return request(`/api/v1/checklist/tasks/${taskId}/report`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ reason, comment }),
+  });
+}

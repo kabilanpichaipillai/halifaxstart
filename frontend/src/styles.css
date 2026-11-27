@@ -3492,3 +3492,51 @@ body::before {
 .admin-feedback__comment p { margin: 0.5rem 0 0; overflow-wrap: anywhere; white-space: pre-line; }
 .admin-feedback__meta { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; font-size: 0.875rem; }
 .admin-feedback__pill--down { background: var(--color-error-bg); color: var(--color-error); }
+
+/* #111 Report a problem: a quiet link under Was this helpful?, opening a short form. */
+.report-problem {
+  margin-top: 8px;
+}
+
+.report-problem__form {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 16px;
+  border-top: 1px solid var(--color-divider);
+}
+
+.report-problem__reasons {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.report-problem__reason {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  min-height: 44px;
+}
+
+.report-problem__count {
+  align-self: flex-end;
+}
+
+.report-problem__message {
+  margin-top: 12px;
+}
+
+.report-problem__actions {
+  display: flex;
+  gap: 12px;
+}
+
+@media (min-width: 900px) {
+  .task-page--with-place > .report-problem {
+    grid-column: 1 / -1;
+  }
+}

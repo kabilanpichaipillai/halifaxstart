@@ -5,6 +5,7 @@ import BackLink from '../components/BackToChecklist';
 import StatusSelector from '../components/StatusSelector';
 import Loader from '../components/Loader';
 import PlaceDetails from '../components/PlaceDetails';
+import ReportProblem from '../components/ReportProblem';
 import TaskFeedback from '../components/TaskFeedback';
 import { useTask } from '../hooks/usePersonalTask';
 import { useGuideStarted } from '../hooks/useGuideStarted';
@@ -398,6 +399,8 @@ export default function TaskPage() {
 
       {/* #59: last on the page, after the office too. Keyed so another task starts fresh. */}
       <TaskFeedback key={task.id} taskId={task.id} />
+      {/* #111: the very last thing on the page (task-page anatomy, PRD Q14). */}
+      <ReportProblem key={`report-${task.id}`} taskId={task.id} />
     </article>
   );
 }
