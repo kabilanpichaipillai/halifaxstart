@@ -595,7 +595,8 @@ describe('Next-step toast (#61)', () => {
     await user.click(tick('Get a SIN'));
 
     const shown = await screen.findByRole('status', { name: 'Next steps' });
-    expect(within(shown).getByText('You finished Get a SIN. You can now:')).toBeVisible();
+    expect(within(shown).getByText('You finished Get a SIN')).toBeVisible();
+    expect(within(shown).getByText('You can now start:')).toBeVisible();
     expect(within(shown).getByRole('link', { name: 'Open a bank account' })).toHaveAttribute(
       'href',
       '/tasks/3',
