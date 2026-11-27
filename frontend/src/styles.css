@@ -26,6 +26,7 @@
   --radius-button: 6px;
   --radius-card: 14px;
   --shadow-card: 0 1px 2px rgb(16 42 67 / 0.06), 0 4px 16px rgb(16 42 67 / 0.06);
+  --shadow-card-hover: 0 2px 4px rgb(16 42 67 / 0.08), 0 10px 24px rgb(16 42 67 / 0.1);
   --color-navy-deep: #152b49; /* darker end of the admin header */
   --space: 16px;
   --font-heading: 'Montserrat Variable', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
@@ -2007,23 +2008,11 @@ body {
   align-self: flex-start;
   margin-bottom: 16px;
   text-decoration: underline;
+  display: flex;
 }
 
 .profile__title {
   margin-bottom: 8px;
-}
-
-.profile__fields {
-  margin: 0;
-  padding: 0 var(--space);
-  list-style: none;
-  border: 1px solid var(--color-divider);
-  border-radius: 12px;
-  background: var(--color-surface);
-}
-
-.profile__fields > li:last-child {
-  border-bottom: 0;
 }
 
 /* Phones: label above value, action on the right. Wider screens: three columns (wireframe). */
@@ -2222,26 +2211,7 @@ body {
   padding: 12px 24px;
 }
 
-.profile__links {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px 32px;
-  margin: 24px 0 0;
-  padding: 0;
-  list-style: none;
-}
-
-.profile__links .link {
-  display: inline-flex;
-  align-items: center;
-  min-height: 44px;
-}
-
 @media (min-width: 768px) {
-  .app:has(.profile) .app__content {
-    padding-top: 48px;
-  }
-
   .profile__title {
     font-size: 2rem;
   }
@@ -2712,7 +2682,6 @@ body {
 
 /* #165 student screens restyle: same tokens and look as the admin pages (cards, soft shadow, pills).
  * Styling only; no wording or behaviour changes. */
-.app { background: linear-gradient(160deg, var(--color-page) 0%, var(--color-primary-tint) 100%); }
 .app__header { box-shadow: 0 1px 0 var(--color-divider), 0 4px 14px rgb(16 42 67 / 0.06); }
 .app__emergency { border-radius: 10px; box-shadow: var(--shadow-card); }
 
@@ -2823,28 +2792,44 @@ body {
 
 /* Same card look for the other signed-in pages, so the whole app matches. */
 .dialog,
-.profile__fields,
 .task-page__place,
 .guest__content,
 .emergency-section { border-radius: var(--radius-card); box-shadow: var(--shadow-card); }
-.profile__fields,
 .task-page__place { background: var(--color-surface); }
 
-/* #165 onboarding: quiet teal backdrop and two matching fact cards beside the question (wide screens).
- * CSS only, so there is nothing to wire up; the card wording is the two `content:` lines below. */
-.app--focused {
-  position: relative;
+/* #165 one backdrop for every page (sign-in, student modules, admin): the teal wave on the page
+ * gradient. It sits on a fixed layer behind `body` rather than `background-attachment: fixed`,
+ * which iOS Safari ignores, so the wave stays at the bottom of the screen while content scrolls. */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
   background:
     url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1440 200' preserveAspectRatio='none'%3E%3Cpath fill='%231b6a7a' fill-opacity='0.07' d='M0 90c240-60 480-60 720-10s480 50 720-20v140H0z'/%3E%3Cpath fill='%231b6a7a' fill-opacity='0.07' d='M0 130c280-50 520-30 760 5s460 30 680-15v80H0z'/%3E%3C/svg%3E")
       bottom / 100% 180px no-repeat,
-    var(--color-page);
+    linear-gradient(160deg, var(--color-page) 0%, var(--color-primary-tint) 100%);
 }
-.app--focused::before,
-.app--focused::after { display: none; }
+
+/* Page wrappers used to paint their own opaque background; they now let the backdrop show. */
+.app,
+.guest,
+.admin,
+.admin__main { background: transparent; }
+
+/* #165 focused shell (onboarding, guide): `position: relative` is what the onboarding fact cards
+ * below are placed against. */
+.app--focused { position: relative; }
+
+/* #165 onboarding: two matching fact cards beside the question (wide screens only). They live in
+ * OnboardingStep's markup, not on the shell, so other focused pages (the guide) don't get them. */
+.onboarding-facts { display: none; }
 @media (min-width: 1280px) {
-  .app--focused::before,
-  .app--focused::after {
+  .onboarding-facts { display: block; }
+  .onboarding-fact {
     position: absolute;
+    margin: 0;
     top: 108px;
     display: block;
     box-sizing: border-box;
@@ -2862,14 +2847,12 @@ body {
     line-height: 1.55;
     white-space: pre-line;
   }
-  .app--focused::before {
+  .onboarding-fact--start {
     left: calc(50% - 600px);
-    content: 'Founded June 21, 1749. Halifax is now the largest urban area in Atlantic Canada.';
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='44' height='44' viewBox='0 0 44 44'%3E%3Crect width='44' height='44' rx='12' fill='%23fdf3e1'/%3E%3Cg fill='none' stroke='%239a5b00' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='11' y='13' width='22' height='19' rx='3'/%3E%3Cpath d='M11 19h22M17 10v6M27 10v6'/%3E%3C/g%3E%3C/svg%3E");
   }
-  .app--focused::after {
+  .onboarding-fact--end {
     right: calc(50% - 600px);
-    content: 'The stone Citadel on the hill above downtown was built between 1828 and 1856.';
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='44' height='44' viewBox='0 0 44 44'%3E%3Crect width='44' height='44' rx='12' fill='%23e9f1fa'/%3E%3Cg fill='none' stroke='%232b6cb0' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M11 33V17l4 2 3-4 4 3 4-3 3 4 4-2v16zM19 33v-6h6v6'/%3E%3C/g%3E%3C/svg%3E");
   }
 }
@@ -3021,6 +3004,268 @@ body {
   color: var(--color-success);
   font-size: 0.875rem;
   font-weight: 600;
+}
+
+/* #165 Profile home: a web layout instead of the phone menu. An account card (avatar, name,
+ * email, Log out) above a grid of setting cards; one column on phones, three on wide screens. */
+.profile-home { gap: 20px; }
+.profile-home__title { margin-bottom: 0; }
+.profile-home__section {
+  margin: 8px 0 0;
+  color: var(--color-muted);
+  font-size: 0.8125rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.profile-hero {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px;
+  padding: 20px;
+  border: 1px solid var(--color-divider);
+  border-radius: var(--radius-card);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-card);
+}
+.profile-hero__avatar {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, var(--color-primary) 0%, var(--color-navy) 100%);
+  color: #fff;
+  font-size: 1.5rem;
+  font-weight: 700;
+}
+.profile-hero__text { flex: 1; min-width: 0; }
+.profile-hero__name { margin: 0; font-size: 1.25rem; font-weight: 700; }
+.profile-hero__email {
+  margin: 2px 0 0;
+  overflow: hidden;
+  color: var(--color-muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* Inside the account card the Org line is a plain row, not a card of its own. */
+.profile-hero .profile__org { margin: 8px 0 0; padding: 0; border: 0; background: none; box-shadow: none; }
+.profile-hero__logout { width: 100%; }
+
+.profile-cards {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.profile-card {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  grid-template-areas: 'icon link arrow' 'icon hint arrow';
+  column-gap: 14px;
+  align-items: center;
+  padding: 16px;
+  border: 1px solid var(--color-divider);
+  border-radius: var(--radius-card);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-card);
+  transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
+}
+.profile-card:hover,
+.profile-card:focus-within {
+  border-color: var(--color-primary);
+  box-shadow: var(--shadow-card-hover);
+  transform: translateY(-2px);
+}
+.profile-card__icon {
+  display: grid;
+  grid-area: icon;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+}
+.profile-card__icon svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.profile-card__link {
+  grid-area: link;
+  color: var(--color-text);
+  font-weight: 700;
+  text-decoration: none;
+}
+/* The whole card is the link's click target; the hint stays outside the link's name. */
+.profile-card__link::after { content: ''; position: absolute; inset: 0; border-radius: inherit; }
+.profile-card__link:focus-visible { outline: none; }
+.profile-card:has(.profile-card__link:focus-visible) { outline: 2px solid var(--color-primary); outline-offset: 2px; }
+.profile-card__hint { grid-area: hint; margin: 2px 0 0; color: var(--color-muted); font-size: 0.875rem; }
+.profile-card__arrow { grid-area: arrow; color: var(--color-primary); font-size: 1.25rem; }
+
+@media (min-width: 768px) {
+  .profile-home__title { font-size: 2rem; }
+  .profile-hero { padding: 28px; gap: 24px; }
+  .profile-hero__avatar { width: 72px; height: 72px; font-size: 1.875rem; }
+  .profile-hero__name { font-size: 1.5rem; }
+  .profile-hero__logout { width: auto; min-width: 140px; }
+  .profile-cards { grid-template-columns: repeat(3, 1fr); gap: 16px; }
+  .profile-card {
+    grid-template-columns: 1fr auto;
+    grid-template-areas: 'icon arrow' 'link link' 'hint hint';
+    row-gap: 6px;
+    align-items: start;
+    /* Cards in a row share a height; keep the spare space below the hint, not between rows. */
+    align-content: start;
+    padding: 22px;
+  }
+  .profile-card__icon { margin-bottom: 8px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .profile-card { transition: none; }
+  .profile-card:hover,
+  .profile-card:focus-within { transform: none; }
+}
+
+/* #165 onboarding answers: the same hover as the Profile cards (lift + deeper shadow). Scoped to
+ * .onboarding so the guide's and Edit my answers' radio groups keep their flat look. The selected
+ * card keeps its inset teal ring alongside the hover shadow. */
+.onboarding .option-card {
+  transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
+}
+.onboarding .option-card:hover {
+  border-color: var(--color-primary);
+  box-shadow: var(--shadow-card-hover);
+  transform: translateY(-2px);
+}
+.onboarding .option-card--selected:hover {
+  box-shadow: inset 0 0 0 1px var(--color-primary), var(--shadow-card-hover);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .onboarding .option-card { transition: none; }
+  .onboarding .option-card:hover { transform: none; }
+}
+
+/* #165 Edit my answers: an Account card above a "Your Halifax start" card, each answer a
+ * full-width tile with an icon, one per line. A tile being edited opens in place. */
+.answers-layout { display: grid; gap: 20px; align-items: start; }
+.answers-card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+  padding: 20px;
+  border: 1px solid var(--color-divider);
+  border-radius: var(--radius-card);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-card);
+}
+.answers-card__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.answers-card__title { margin: 0; font-size: 1.125rem; }
+.answers-card__hint { margin: -4px 0 4px; color: var(--color-muted); font-size: 0.875rem; }
+.answers-card .answers-card__redo { width: auto; min-height: 40px; padding: 8px 16px; }
+
+.profile-tiles { display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; }
+.profile-tiles .profile-field {
+  position: relative;
+  grid-template-areas:
+    'icon label action'
+    'icon value action';
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  /* A taller neighbour in the same grid row would otherwise pull label and value apart. */
+  align-content: center;
+  column-gap: 12px;
+  min-height: 0;
+  padding: 12px 12px 12px 14px;
+  border: 1px solid var(--color-divider);
+  border-radius: 12px;
+  background: var(--color-surface);
+  transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+}
+.profile-tiles .profile-field--read-only { background: var(--color-page); }
+.profile-field__icon {
+  display: grid;
+  grid-area: icon;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  background: var(--color-primary-tint);
+  color: var(--color-primary);
+}
+.profile-field__icon svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.profile-tiles .profile-field__label { color: var(--color-muted); font-size: 0.8125rem; }
+.profile-tiles .profile-field__value { font-weight: 600; }
+.profile-tiles .profile-field__empty { font-weight: 400; }
+/* The whole tile opens the editor (the Edit button's ::after covers it), like the Profile cards.
+ * Only the read view's Edit (a direct child of the row): Save and Cancel share the class, and
+ * stretching them would cover the input while editing. */
+.profile-tiles .profile-field > .profile-field__edit::after { content: ''; position: absolute; inset: 0; border-radius: inherit; }
+.profile-tiles .profile-field:not(.profile-field--read-only):hover {
+  border-color: var(--color-primary);
+  box-shadow: var(--shadow-card-hover);
+  transform: translateY(-2px);
+}
+.profile-tiles .profile-field--editing {
+  padding: 14px 16px;
+  border-color: var(--color-primary);
+  box-shadow: inset 0 0 0 1px var(--color-primary);
+}
+.profile-tiles .profile-field--editing:hover { transform: none; }
+
+@media (min-width: 768px) {
+  .answers-card { padding: 24px; }
+  /* Tiles keep the stacked label-over-value look; the old three-column row is for wide rows. */
+  .profile-tiles .profile-field {
+    grid-template-areas:
+      'icon label action'
+      'icon value action';
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    padding: 12px 12px 12px 14px;
+  }
+  .profile-tiles .profile-field__form {
+    grid-template-areas:
+      'label actions'
+      'control control';
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .profile-tiles .profile-field { transition: none; }
+  .profile-tiles .profile-field:not(.profile-field--read-only):hover { transform: none; }
+}
+
+/* #165 session check (RequireAuth / RequireAdmin): the loader centred on the shared backdrop at
+ * every width, instead of inside the white 440px `.screen` column. */
+.page-loading {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 100vh;
+  min-height: 100dvh;
+  padding: var(--space);
 }
 
 /* #61 next-step toast: floats above the bottom bar on phones, bottom-centre on wider screens. */
