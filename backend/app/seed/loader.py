@@ -14,19 +14,17 @@ from app.models import (
     Consulate,
     EmergencyContact,
     GuidedApplication,
-    GuideStep,
     Place,
     School,
     Task,
 )
-from app.services.guide_content import GuideContentError, check_guide
+from app.services.guide_content import GuideContentError, check_guide, guide_steps
 from app.services.task_graph import find_cycle
 
 DATA_DIR = Path(__file__).parent / "data"
 
 # Seed-row keys that name other rows instead of being Task columns.
 TASK_LINK_FIELDS = ("schools", "depends_on", "place")
-
 
 
 class SeedError(ValueError):
@@ -224,7 +222,7 @@ async def load_guides(db: AsyncSession, rows: list[dict[str, Any]] | None = None
             setattr(guide, field, row[field])
         guide.finished_body = row.get("finished_body", [])
         guide.task_id = tasks[row["task"]].id
-        guide.steps = _guide_steps(guide, row["steps"])
+        guide.steps = guide_steps(guide, row["steps"])
     await db.flush()
     return len(rows)
 
@@ -237,19 +235,6 @@ def _check_guide_row(row: dict[str, Any], tasks: dict[str, Task]) -> None:
         check_guide(slug, row["steps"], set(tasks))
     except GuideContentError as error:
         raise SeedError(str(error)) from error
-
-
-def _guide_steps(guide: GuidedApplication, rows: list[dict[str, Any]]) -> list[GuideStep]:
-    """The guide's steps in file order, reusing the rows it already has by step id."""
-    existing = {step.step_key: step for step in guide.steps}
-    steps = []
-    for number, row in enumerate(rows, start=1):
-        step = existing.get(row["id"]) or GuideStep(step_key=row["id"])
-        step.step_number = number
-        step.step_type = row["type"]
-        step.content_payload = {k: v for k, v in row.items() if k not in ("id", "type")}
-        steps.append(step)
-    return steps
 
 
 async def load_all(db: AsyncSession) -> dict[str, int]:

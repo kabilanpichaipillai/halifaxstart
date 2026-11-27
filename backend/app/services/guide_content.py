@@ -2,10 +2,12 @@
 (guides.json) and the admin step editor (A9). One copy, so an admin can never save a guide the
 seed would refuse, and the guide engine (guide_flow.py) can rely on them.
 
-Steps are the guide page's own dicts ({"id", "type", "options", "goTo", "variesBy", ...}). Free of
-the database and FastAPI, so it can be unit tested on its own."""
+Steps are the guide page's own dicts ({"id", "type", "options", "goTo", "variesBy", ...}). No
+queries and no FastAPI, so the checks can be unit tested on their own."""
 
 from typing import Any
+
+from app.models import GuidedApplication, GuideStep
 
 # TechSpec step types. None of them takes typed input: questions are fixed choices (CLAUDE.md §8).
 GUIDE_STEP_TYPES = {"info", "question", "checklist", "link_out"}
@@ -55,9 +57,21 @@ def _check_variants(where: str, step: dict[str, Any], earlier: dict[str, dict[st
         return
     question = earlier.get(step["variesBy"])
     if question is None:
-        raise GuideContentError(
-            f"{where} varies by {step['variesBy']}, not an earlier question"
-        )
+        raise GuideContentError(f"{where} varies by {step['variesBy']}, not an earlier question")
     choices = {o["value"] for o in question["options"] if not o.get("pause")}
     if set(step.get("variants") or {}) != choices:
         raise GuideContentError(f"{where} needs one variant for each of {sorted(choices)}")
+
+
+def guide_steps(guide: GuidedApplication, rows: list[dict[str, Any]]) -> list[GuideStep]:
+    """The guide's steps in the given order, reusing the rows it already has by step id (so a
+    step keeps its database row when only its content or position changes)."""
+    existing = {step.step_key: step for step in guide.steps}
+    steps = []
+    for number, row in enumerate(rows, start=1):
+        step = existing.get(row["id"]) or GuideStep(step_key=row["id"])
+        step.step_number = number
+        step.step_type = row["type"]
+        step.content_payload = {k: v for k, v in row.items() if k not in ("id", "type")}
+        steps.append(step)
+    return steps
