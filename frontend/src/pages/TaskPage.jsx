@@ -5,6 +5,7 @@ import BackLink from '../components/BackToChecklist';
 import StatusSelector from '../components/StatusSelector';
 import Loader from '../components/Loader';
 import PlaceDetails from '../components/PlaceDetails';
+import TaskFeedback from '../components/TaskFeedback';
 import { useTask } from '../hooks/usePersonalTask';
 import { useGuideStarted } from '../hooks/useGuideStarted';
 import {
@@ -64,6 +65,24 @@ function LockedBanner({ blockers }) {
 }
 
 const titles = (tasks) => tasks.map((item) => item.title).join(', ');
+
+// #61: " Unlocked: Open a bank account, File your taxes." with each title a link to its task.
+function UnlockedLinks({ tasks }) {
+  return (
+    <>
+      {' Unlocked: '}
+      {tasks.map((item, index) => (
+        <span key={item.id}>
+          {index > 0 && ', '}
+          <Link className="link" to={`/tasks/${item.id}`}>
+            {item.title}
+          </Link>
+        </span>
+      ))}
+      .
+    </>
+  );
+}
 
 // #18: the student ticks off each document as they get it ready; ticks are saved for them.
 function DocumentList({ documents, ticked, onToggle, error }) {
@@ -185,10 +204,11 @@ export default function TaskPage() {
     const unlocked = result.unlocked ?? [];
     const parts = ['Marked as done.'];
     if (task.locked) parts.push(`You haven't finished ${unfinishedNames()} yet.`);
-    if (unlocked.length) parts.push(`Unlocked: ${titles(unlocked)}.`);
     setStatusMessage({
       kind: task.locked ? 'warning' : 'success',
       text: parts.join(' '),
+      // #61: shown after the text as "Unlocked: <links>." so each task opens from here.
+      unlocked,
       undo: { previous, unlocked },
     });
   }
@@ -291,6 +311,9 @@ export default function TaskPage() {
             role="status"
           >
             {statusMessage?.text}
+            {statusMessage?.unlocked?.length > 0 && (
+              <UnlockedLinks tasks={statusMessage.unlocked} />
+            )}
             {statusMessage?.undo && (
               <>
                 {' '}
@@ -372,6 +395,9 @@ export default function TaskPage() {
           )}
         </div>
       )}
+
+      {/* #59: last on the page, after the office too. Keyed so another task starts fresh. */}
+      <TaskFeedback key={task.id} taskId={task.id} />
     </article>
   );
 }

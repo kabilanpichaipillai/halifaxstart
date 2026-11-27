@@ -19,6 +19,8 @@ export function useChecklist() {
   const [state, setState] = useState({ status: 'loading', tasks: [], displayName: null });
   // { kind: 'info' | 'error', text } shown under the header, or null.
   const [notice, setNotice] = useState(null);
+  // #61: { finished, unlocked: [{ id, title }] } after a tick that unlocked tasks, or null.
+  const [nextStep, setNextStep] = useState(null);
   const mounted = useRef(true);
   // Changes still being saved: a reload that finishes meanwhile would show their old status.
   const pending = useRef(0);
@@ -73,10 +75,13 @@ export function useChecklist() {
           ? { kind: 'info', text: `Marked as done. You haven't finished ${names} yet.` }
           : null,
       );
+      // #61: an untick (undo) re-locks what was unlocked, so its toast would point at locked tasks.
+      if (status !== 'done') setNextStep(null);
 
+      let result;
       try {
         if (task.is_personal) await checklistApi.updatePersonalTaskStatus(task.id, status);
-        else await checklistApi.updateTaskStatus(task.id, status);
+        else result = await checklistApi.updateTaskStatus(task.id, status);
       } catch {
         pending.current -= 1;
         if (!mounted.current) return;
@@ -85,6 +90,9 @@ export function useChecklist() {
         return;
       }
       pending.current -= 1;
+      // #61: the server lists what this change unlocked (empty on undo and for personal tasks).
+      const unlocked = result?.unlocked ?? [];
+      if (mounted.current && unlocked.length) setNextStep({ finished: task.title, unlocked });
       await load();
     },
     [applyStatus, load],
@@ -121,5 +129,7 @@ export function useChecklist() {
     [load],
   );
 
-  return { ...state, notice, retry, toggleDone, addPersonalTask };
+  const dismissNextStep = useCallback(() => setNextStep(null), []);
+
+  return { ...state, notice, retry, toggleDone, addPersonalTask, nextStep, dismissNextStep };
 }

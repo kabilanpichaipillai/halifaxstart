@@ -12,6 +12,7 @@ from typing import Protocol
 from urllib.parse import urlencode
 
 from app.core.config import Settings, get_settings
+from app.services.next_step_email import NextStep, next_step_html, next_step_text
 from app.services.reminder_email import (
     DeadlineReminder,
     EmailLinks,
@@ -217,3 +218,21 @@ async def send_weekly_summary(
     except Exception as exc:
         # Logged as sent for this week, so it is not retried. Log the failure type only.
         logger.error("Weekly summary could not be sent: %s", type(exc).__name__)
+
+
+async def send_next_step_email(
+    sender: EmailSender, to: str, next_step: NextStep, unsubscribe_token: str
+) -> None:
+    """#61: one email per finished task that unlocked others, each unlocked task linked."""
+    unsubscribe = unsubscribe_page_link(unsubscribe_token, "next_step_emails")
+    links = EmailLinks(_frontend("/checklist"), notification_settings_link(), unsubscribe)
+    subject = f"You finished {next_step.finished}: here's what's next"
+    body = next_step_text(next_step, links, _frontend)
+    html = next_step_html(next_step, links, _frontend)
+    one_click = one_click_unsubscribe_url(unsubscribe_token, "next_step_emails")
+    email = OutgoingEmail(to=to, subject=subject, body=body, html=html, unsubscribe_url=one_click)
+    try:
+        await sender.send(email)
+    except Exception as exc:
+        # The toast already told the student; not retried. Log the failure type only.
+        logger.error("Next-step email could not be sent: %s", type(exc).__name__)

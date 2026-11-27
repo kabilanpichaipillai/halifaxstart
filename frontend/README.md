@@ -181,6 +181,13 @@ onboarding, Log out, Notification settings and Emergency numbers sit under the r
   group, struck through.
 - Ticking a row updates the bar at once, saves, then reloads the list so unlocks show. Unticking
   puts back the previous status. Ticking a locked task is allowed, with a warning.
+- Next-step toast (#61, `src/components/NextStepToast.jsx`): when a tick unlocks tasks (the
+  `unlocked` list in the status response), a white card with a teal check floats above the bottom
+  bar: "You finished Get a SIN", "You can now start:" and one row per unlocked task (a › link to
+  `/tasks/<id>`). It stays until
+  **Dismiss**, a later tick that unlocks more replaces it, and an untick removes it. The backend
+  sends the same list as one email when the Next-step notifications switch is on; the toast shows
+  either way.
 - Tapping a locked, unfinished task asks first (#20, p. 24): "Open a bank account is locked",
   "Finish this task first:" with a list of the prerequisites, each a link to its task, and "It
   unlocks once it is Done or Applied. You can still open it now and change its status." **Open anyway**
@@ -267,7 +274,8 @@ PRD, Q14):
   … yet." If saving fails, the old status comes back with a message.
 - **Mark done** sits beside the selector (hidden once the task is Done). It saves Done and shows a
   short message with **Undo**: "Marked as done." plus "Unlocked: …" when that freed other tasks
-  (from the `unlocked` list in the status response). Keyboard focus moves to Undo. **Undo** saves
+  (from the `unlocked` list in the status response; each title links to its task, #61). Keyboard
+  focus moves to Undo. **Undo** saves
   the status it had before (Not started, In progress or Applied) and says "Undone. Status is back
   to …", plus "Locked again: …" for the tasks it had unlocked. Locks come from the statuses, so the
   checklist shows them locked again too. Picking Done in the selector has no Undo (picking the old
@@ -281,9 +289,15 @@ PRD, Q14):
 - **Where to go**, only when the task is linked to a Place (Q10): office, address, phone (tap to
   call), today's hours in Halifax time ("Closed today (Remembrance Day)" on a holiday) and the
   next three holiday closures. Beside the main column on screens 900 px and wider.
-- **Was this helpful?** (#59, not on the page yet): thumbs up/down at the bottom of library tasks
+- **Was this helpful?** (#59, `src/components/TaskFeedback.jsx`): thumbs up/down at the bottom of library tasks
   only, comment of up to 500 characters after choosing. The backend is built
   (`GET`/`PUT /api/v1/checklist/tasks/{id}/feedback`, contract in `src/api/httpChecklistApi.js`).
+  **Yes** / **No** save straight away and say "Thanks — we review feedback every week."; the
+  comment box (with a 0/500 count) and **Send comment** appear once one is chosen. The earlier
+  choice and comment are shown on return; choosing the other thumb replaces the answer and keeps
+  the saved comment. A comment holding a SIN is refused on the page and never sent. If saving
+  fails, the thumb goes back with "We couldn't save that. Please try again." It is the last
+  section, after the office, and full width on wide screens.
 - A locked task starts with a dark banner, "You need to finish this first:", linking to each
   unfinished prerequisite (#20, p. 24).
 - A task that doesn't apply to the student (another school or student type), a link that isn't a

@@ -3,7 +3,9 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.api.background_email import Mailer
 from app.api.deps import VerifiedUser
+from app.api.next_step import email_next_step
 from app.api.v1.errors import checklist_http_errors
 from app.core.db import get_db
 from app.schemas.checklist import (
@@ -31,10 +33,12 @@ async def get_checklist(user: VerifiedUser, db: Db) -> ChecklistOut:
 
 @router.patch("/tasks/{task_id}", response_model=StatusResult)
 async def update_task_status(
-    task_id: int, body: StatusUpdate, user: VerifiedUser, db: Db
+    task_id: int, body: StatusUpdate, user: VerifiedUser, db: Db, mailer: Mailer
 ) -> StatusResult:
-    """#21: set a library task's status; `unlocked` lists tasks it just unlocked (#61)."""
-    return await _http_errors(service.update_task_status(db, user, task_id, body.status))
+    """#21: set a library task's status; `unlocked` lists tasks it just unlocked (#61), which
+    also get one next-step email when the student's switch is on."""
+    result = await _http_errors(service.update_task_status(db, user, task_id, body.status))
+    return await email_next_step(db, user, result, mailer)
 
 
 @router.post("/personal-tasks", response_model=ChecklistItem, status_code=status.HTTP_201_CREATED)

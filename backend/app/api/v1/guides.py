@@ -3,7 +3,9 @@ from typing import Annotated
 from fastapi import APIRouter, Depends
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.api.background_email import Mailer
 from app.api.deps import VerifiedUser
+from app.api.next_step import email_next_step
 from app.api.v1.errors import checklist_http_errors
 from app.core.db import get_db
 from app.schemas.checklist import StatusResult
@@ -34,6 +36,8 @@ async def save_progress(
 
 
 @router.post("/finish", response_model=StatusResult)
-async def finish_guide(task_id: int, user: VerifiedUser, db: Db) -> StatusResult:
-    """#24: marks the task Applied and lists what unlocked; 409 until the guide can finish."""
-    return await checklist_http_errors(service.finish_guide(db, user, task_id))
+async def finish_guide(task_id: int, user: VerifiedUser, db: Db, mailer: Mailer) -> StatusResult:
+    """#24: marks the task Applied and lists what unlocked; 409 until the guide can finish.
+    What unlocked also gets the next-step email (#61)."""
+    result = await checklist_http_errors(service.finish_guide(db, user, task_id))
+    return await email_next_step(db, user, result, mailer)

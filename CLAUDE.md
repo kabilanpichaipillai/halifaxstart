@@ -452,6 +452,10 @@ its own ERD box.
   ticks and Start guided application (#141), personal task page with edit/delete, admin Schools
   pages (#113, mock). `src/api/index.js`: auth, emergency, onboarding follow the mock flag; the
   checklist does too once !31 merges; `schoolsAdminApi` is always the mock.
+- **Next-step notification (#61, Sabrina):** `PATCH /checklist/tasks/{id}` and the guide `finish`
+  route queue one email via `app/api/next_step.py` when `unlocked` is non-empty and the
+  `next_step_emails` switch is on (`app/services/next_step.py`, templates `next_step*.{txt,html}`).
+  The checklist shows `NextStepToast` from the same list. No new table: one email per status change.
 - **TDD evidence:** `docs/tdd.md` lists every red/green cycle; add yours when your MR merges.
 - **Incident 21 Oct:** `feature/task-127/signup_backend` was merged into `main` by mistake and
   reverted (`0cf2d46`). Features target `develop` only; `main` still has no release tag.

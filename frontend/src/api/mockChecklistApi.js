@@ -6,6 +6,11 @@ import { MOCK_PLACES } from './mockPlaces';
 import { readStorage, removeStorage, writeStorage } from '../utils/storage';
 import { addDays, isFinished, STATUSES } from '../checklist/rules';
 import { NOTES_MAX_LENGTH, TITLE_MAX_LENGTH } from '../validation/personalTask';
+import {
+  cleanComment,
+  containsSin,
+  FEEDBACK_COMMENT_MAX_LENGTH,
+} from '../validation/taskFeedback';
 
 /*
  * In-browser stand-in for the checklist endpoints (#17) until the backend has the task library
@@ -357,6 +362,51 @@ export function addMockPersonalTask(
   const task = { id: state.nextPersonalId, title, due_date, notes, status };
   saveState(email, { ...state, personal: [...state.personal, task], nextPersonalId: task.id + 1 });
   return task;
+}
+
+const NO_FEEDBACK = { is_helpful: null, comment: null };
+
+/** #59: the library task this student can see, or 404 (personal tasks have no feedback). */
+async function feedbackTask(taskId) {
+  const answers = await profileAnswers();
+  const task = visibleTasks(answers).find((item) => item.id === taskId);
+  if (!task) throw new ApiError(404, 'Task not found');
+  return task;
+}
+
+/**
+ * #59 Was this helpful?: the student's answer on a library task, `{ is_helpful, comment }`, both
+ * null before they have answered. 404 like the other task calls.
+ */
+export async function getTaskFeedback(taskId) {
+  await simulateLatency();
+  const email = signedInEmail();
+  await feedbackTask(taskId);
+  return loadState(email).feedback?.[taskId] ?? NO_FEEDBACK;
+}
+
+/**
+ * #59: saves or replaces the answer (one per student per task), so send the comment again when
+ * only the thumb changes. The comment is trimmed (blank = null). 422 for a thumb that isn't
+ * true/false, a comment over 500 characters or one holding a SIN (never stored, CLAUDE.md §8).
+ */
+export async function saveTaskFeedback(taskId, { is_helpful, comment = null } = {}) {
+  await simulateLatency();
+  const email = signedInEmail();
+  if (typeof is_helpful !== 'boolean') throw new ApiError(422, 'Choose helpful or not helpful');
+  const cleaned = cleanComment(comment);
+  if (cleaned && cleaned.length > FEEDBACK_COMMENT_MAX_LENGTH) {
+    throw new ApiError(422, 'Comment is too long');
+  }
+  if (cleaned && containsSin(cleaned)) {
+    throw new ApiError(422, "Please don't include a Social Insurance Number");
+  }
+  await feedbackTask(taskId);
+
+  const state = loadState(email);
+  const answer = { is_helpful, comment: cleaned };
+  saveState(email, { ...state, feedback: { ...state.feedback, [taskId]: answer } });
+  return answer;
 }
 
 /** Test helper: use a different task library (call resetMockChecklist() afterwards). */
