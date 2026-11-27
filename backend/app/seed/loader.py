@@ -253,6 +253,11 @@ def _check_guide_row(row: dict[str, Any], tasks: dict[str, Task]) -> None:
 def _check_step(where: str, step: dict[str, Any], ids: list[str], tasks: dict[str, Task]) -> None:
     if step["type"] not in GUIDE_STEP_TYPES:
         raise SeedError(f"{where} has unknown type {step['type']}")
+    if "requireAll" in step and (
+        step["type"] != "checklist" or not isinstance(step["requireAll"], bool)
+    ):
+        # #23: only a checklist can ask for every tick before Next.
+        raise SeedError(f"{where} has requireAll, which needs a checklist and true or false")
     options = step.get("options") or []
     if step["type"] == "question" and len(options) < 2:
         # Fixed choices only, never a text box (CLAUDE.md §8).

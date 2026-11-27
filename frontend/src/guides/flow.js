@@ -47,6 +47,19 @@ export function stepFor(step, answers) {
   return { ...own, ...Object.fromEntries(set) };
 }
 
+/**
+ * #23: whether Next is open on this step. A question needs an answer. A checklist is a reminder
+ * unless its content sets `requireAll`, then every document must be ticked (the SIN guide keeps
+ * it a reminder, #24). Info and link-out steps always continue: opening the link counts as done.
+ */
+export function canContinue(step, answers, task) {
+  if (step.type === 'question') return Boolean(answers[step.id]);
+  if (step.type === 'checklist' && step.requireAll) {
+    return task.required_documents.every((document) => task.ticked_documents.includes(document));
+  }
+  return true;
+}
+
 export function previousStep(guide, stepId) {
   return guide.steps[indexOf(guide, stepId) - 1]?.id ?? null;
 }

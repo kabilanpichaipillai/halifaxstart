@@ -3,7 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import { ApiError, checklistApi, guideApi } from '../../api';
 import Loader from '../../components/Loader';
 import { formatShortDate } from '../../checklist/rules';
-import { FINISH, nextStep, PAUSED, previousStep, stepFor } from '../../guides/flow';
+import { canContinue, FINISH, nextStep, PAUSED, previousStep, stepFor } from '../../guides/flow';
 import { todayInHalifax } from '../../utils/dates';
 import { GuideProgress, Paragraphs, SourceLine, STEP_TITLE_ID, StepControls } from './GuideParts';
 
@@ -263,7 +263,7 @@ export default function GuidePage() {
     }, TICK_ERROR);
   }
 
-  const answered = step.type !== 'question' || Boolean(progress.answers[step.id]);
+  const ready = canContinue(step, progress.answers, task);
 
   return (
     <div className="guide">
@@ -312,7 +312,7 @@ export default function GuidePage() {
           type="button"
           className="button button--primary"
           onClick={handleNext}
-          disabled={!answered || busy}
+          disabled={!ready || busy}
         >
           {step.finish ? 'Finish guide' : 'Next'}
         </button>
