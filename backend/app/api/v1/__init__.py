@@ -4,6 +4,7 @@ from app.api.v1 import (
     admin,
     admin_consulates,
     admin_emergency,
+    admin_feedback,
     admin_organisations,
     admin_places,
     admin_schools,
@@ -32,6 +33,7 @@ api_router.include_router(admin_places.router)
 api_router.include_router(admin_tasks.router)
 api_router.include_router(admin_consulates.router)
 api_router.include_router(admin_emergency.router)
+api_router.include_router(admin_feedback.router)
 api_router.include_router(health.router)
 api_router.include_router(auth.router)
 api_router.include_router(emergency.router)
