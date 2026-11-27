@@ -583,3 +583,90 @@ describe('Opening a locked task (#20, wireframe p. 24)', () => {
     expect(screen.queryByRole('alertdialog')).toBeNull();
   });
 });
+
+describe('Next-step toast (#61)', () => {
+  const toast = () => screen.queryByRole('status', { name: 'Next steps' });
+
+  it('names the finished task and links every task it unlocked', async () => {
+    const user = userEvent.setup();
+    await signInOnboarded();
+    await openChecklist();
+
+    await user.click(tick('Get a SIN'));
+
+    const shown = await screen.findByRole('status', { name: 'Next steps' });
+    expect(within(shown).getByText('You finished Get a SIN. You can now:')).toBeVisible();
+    expect(within(shown).getByRole('link', { name: 'Open a bank account' })).toHaveAttribute(
+      'href',
+      '/tasks/3',
+    );
+  });
+
+  it('lists every unlocked task in one toast', async () => {
+    const user = userEvent.setup();
+    const library = LIBRARY.map((task) =>
+      task.id === 7 ? { ...task, depends_on: ['task-1'] } : task,
+    );
+    await signInOnboarded(library);
+    await openChecklist();
+
+    await user.click(tick('Get a SIN'));
+
+    const shown = await screen.findByRole('status', { name: 'Next steps' });
+    const links = within(shown).getAllByRole('link').map((link) => link.textContent);
+    expect(links).toEqual(['Open a bank account', 'File your taxes']);
+    expect(screen.getAllByRole('status', { name: 'Next steps' })).toHaveLength(1);
+  });
+
+  it('can be dismissed', async () => {
+    const user = userEvent.setup();
+    await signInOnboarded();
+    await openChecklist();
+    await user.click(tick('Get a SIN'));
+    const shown = await screen.findByRole('status', { name: 'Next steps' });
+
+    await user.click(within(shown).getByRole('button', { name: 'Dismiss' }));
+
+    expect(toast()).toBeNull();
+  });
+
+  it('does not appear when the task unlocked nothing', async () => {
+    const user = userEvent.setup();
+    await signInOnboarded();
+    await openChecklist();
+
+    await user.click(tick('Get a phone plan'));
+
+    await vi.waitFor(async () => {
+      const { tasks } = await getChecklist();
+      expect(tasks.find((task) => task.id === 2).status).toBe('done');
+    });
+    expect(toast()).toBeNull();
+  });
+
+  it('goes away when the task is unticked (undo)', async () => {
+    const user = userEvent.setup();
+    await signInOnboarded();
+    await openChecklist();
+    await user.click(tick('Get a SIN'));
+    await screen.findByRole('status', { name: 'Next steps' });
+
+    await user.click(tick('Get a SIN'));
+
+    expect(toast()).toBeNull();
+  });
+
+  it('opens an unlocked task from its link', async () => {
+    const user = userEvent.setup();
+    await signInOnboarded();
+    await openChecklist();
+    await user.click(tick('Get a SIN'));
+    const shown = await screen.findByRole('status', { name: 'Next steps' });
+
+    await user.click(within(shown).getByRole('link', { name: 'Open a bank account' }));
+
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Open a bank account' }),
+    ).toBeInTheDocument();
+  });
+});
