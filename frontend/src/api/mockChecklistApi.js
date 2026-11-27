@@ -11,6 +11,7 @@ import {
   containsSin,
   FEEDBACK_COMMENT_MAX_LENGTH,
 } from '../validation/taskFeedback';
+import { reportProblemError } from '../validation/problemReport';
 
 /*
  * In-browser stand-in for the checklist endpoints (#17) until the backend has the task library
@@ -407,6 +408,30 @@ export async function saveTaskFeedback(taskId, { is_helpful, comment = null } = 
   const answer = { is_helpful, comment: cleaned };
   saveState(email, { ...state, feedback: { ...state.feedback, [taskId]: answer } });
   return answer;
+}
+
+/**
+ * #111 Report a problem on a library task: `{ id, reason, comment, status: 'open' }`. The student
+ * has one open report per task, so reporting again updates it (same id). 422 for an unknown
+ * reason, Other without a comment, a comment over 1000 characters or one holding a SIN.
+ */
+export async function reportProblem(taskId, { reason, comment = null } = {}) {
+  await simulateLatency();
+  const email = signedInEmail();
+  const problem = reportProblemError({ reason, comment });
+  if (problem) throw new ApiError(422, problem);
+  await feedbackTask(taskId);
+
+  const state = loadState(email);
+  const reports = state.reports ?? {};
+  const id = reports[taskId]?.id ?? (state.nextReportId ?? 1);
+  const report = { id, reason, comment: cleanComment(comment), status: 'open' };
+  saveState(email, {
+    ...state,
+    reports: { ...reports, [taskId]: report },
+    nextReportId: Math.max(state.nextReportId ?? 1, id + 1),
+  });
+  return report;
 }
 
 /** Test helper: use a different task library (call resetMockChecklist() afterwards). */

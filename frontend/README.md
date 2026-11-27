@@ -318,11 +318,18 @@ PRD, Q14):
 
 ## Report a problem and the report queue (#48)
 
-Not on the pages yet; the backend is built.
-
-- Student (#111): a **Report a problem** link on library task pages (not personal tasks). Reason
-  (Wrong information, Scam, Spam, Harassment, Other) and a comment of up to 1000 characters,
-  required for Other. Contract in `src/api/httpChecklistApi.js`.
+- Student (#111, `src/components/ReportProblem.jsx`): a **Report a problem** link, the very last
+  thing on library task pages, under Was this helpful? (never on personal tasks). It opens a form:
+  **What's wrong?** with Wrong information, Scam, Spam, Harassment and Other (none chosen), and a
+  comment of up to 1000 characters with a count, **(required)** for Other and optional otherwise.
+  **Send report** with no reason says "Choose a reason."; Other with a blank comment says "Tell
+  us what's wrong when the reason is Other."; a comment holding a SIN is refused on the page and
+  never sent. Sent, the form closes and the page says "Thanks, we'll look into it." Reporting the
+  same task again updates the student's open report rather than adding one. If sending fails, the
+  form stays with "We couldn't send that. Please try again." **Cancel** closes it unsent. Rules are
+  in `src/validation/problemReport.js`, used by the page and the mock. Contract in
+  `src/api/httpChecklistApi.js` (`POST /api/v1/checklist/tasks/{id}/report`).
+- Admin, A5 (#112): no screens yet; the backend is built.
 - Admin, A5 (#112): `GET /api/v1/admin/reports?status=open|resolved|dismissed` (default `open`)
   → `200 [{id, task: {id, title}, reason, comment, status, created_at, updated_at, action_taken,
   handled_by_email, resolved_at}]`, newest first. It never names the reporter.

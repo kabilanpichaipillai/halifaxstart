@@ -163,6 +163,17 @@ The pages read `GET /api/v1/admin/feedback` and `GET /api/v1/admin/feedback/task
 (admins only; 403 for students). With the in-browser mock (`VITE_USE_MOCK_API=true`) the page
 shows sample answers on the admin mock's tasks instead.
 
+**Report a problem** (#111) is under Was this helpful? on every library task page. To try it:
+
+1. Open a task and press **Report a problem** at the very bottom.
+2. Choose a reason (Wrong information, Scam, Spam, Harassment or Other) and, if you like, add a
+   comment of up to 1000 characters. Other needs a comment.
+3. Press **Send report**: the form closes and the page says "Thanks, we'll look into it."
+4. Report the same task again: it updates your first report instead of adding a second one.
+
+A comment with a SIN in it is refused and never sent. Reports are stored in `problem_reports`
+(`POST /api/v1/checklist/tasks/{id}/report`) and wait in the admin report queue (A5, #112).
+
 Every email can be unsubscribed from in one click, without signing in (#186):
 
 - **Footer link.** A deadline reminder ends with "Turn off deadline reminders". It opens
