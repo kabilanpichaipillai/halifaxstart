@@ -274,7 +274,8 @@ PRD, Q14):
   … yet." If saving fails, the old status comes back with a message.
 - **Mark done** sits beside the selector (hidden once the task is Done). It saves Done and shows a
   short message with **Undo**: "Marked as done." plus "Unlocked: …" when that freed other tasks
-  (from the `unlocked` list in the status response). Keyboard focus moves to Undo. **Undo** saves
+  (from the `unlocked` list in the status response; each title links to its task, #61). Keyboard
+  focus moves to Undo. **Undo** saves
   the status it had before (Not started, In progress or Applied) and says "Undone. Status is back
   to …", plus "Locked again: …" for the tasks it had unlocked. Locks come from the statuses, so the
   checklist shows them locked again too. Picking Done in the selector has no Undo (picking the old
