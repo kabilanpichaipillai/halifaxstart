@@ -5,6 +5,7 @@ import BackLink from '../components/BackToChecklist';
 import StatusSelector from '../components/StatusSelector';
 import Loader from '../components/Loader';
 import PlaceDetails from '../components/PlaceDetails';
+import TaskFeedback from '../components/TaskFeedback';
 import { useTask } from '../hooks/usePersonalTask';
 import { useGuideStarted } from '../hooks/useGuideStarted';
 import {
@@ -394,6 +395,9 @@ export default function TaskPage() {
           )}
         </div>
       )}
+
+      {/* #59: last on the page, after the office too. Keyed so another task starts fresh. */}
+      <TaskFeedback key={task.id} taskId={task.id} />
     </article>
   );
 }

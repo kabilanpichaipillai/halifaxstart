@@ -153,3 +153,16 @@ export function addPersonalTask({ title, due_date = null, notes = '' }) {
     body: JSON.stringify({ title, due_date, notes }),
   });
 }
+
+// #59 Was this helpful? (contract above).
+export function getTaskFeedback(taskId) {
+  return request(`/api/v1/checklist/tasks/${taskId}/feedback`, { method: 'GET' });
+}
+
+export function saveTaskFeedback(taskId, { is_helpful, comment = null }) {
+  return request(`/api/v1/checklist/tasks/${taskId}/feedback`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ is_helpful, comment }),
+  });
+}
