@@ -144,6 +144,15 @@ export function ListIcon() {
   );
 }
 
+// #49 (A6): the Feedback menu item.
+export function ThumbIcon() {
+  return (
+    <svg {...svgProps}>
+      <path d="M7 10.5v9.5H4.5a1 1 0 0 1-1-1v-7.5a1 1 0 0 1 1-1H7zm0 0 3.8-6.6a1.9 1.9 0 0 1 3.5 1.3L13.6 9.5h5a2 2 0 0 1 2 2.3l-1.1 6.5a2 2 0 0 1-2 1.7H7" />
+    </svg>
+  );
+}
+
 export function PhoneIcon() {
   return (
     <svg {...svgProps}>
