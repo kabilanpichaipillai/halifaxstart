@@ -10,18 +10,6 @@ import { taskPath } from './TaskRow';
 export default function NextStepToast({ nextStep, onDismiss }) {
   return (
     <div className="toast" role="status" aria-label="Next steps">
-      <span className="toast__icon" aria-hidden="true">
-        <svg viewBox="0 0 16 16" width="16" height="16" focusable="false">
-          <path
-            d="M3.5 8.5l3 3 6-7"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          />
-        </svg>
-      </span>
       <div className="toast__body">
         <p className="toast__title">You finished {nextStep.finished}</p>
         <p className="toast__lead">You can now start:</p>

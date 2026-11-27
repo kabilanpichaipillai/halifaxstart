@@ -3035,7 +3035,7 @@ body {
   align-items: flex-start;
   max-width: 480px;
   margin: 0 auto;
-  padding: 14px 8px 8px 14px;
+  padding: 14px 8px 8px 16px;
   border: 1px solid var(--color-divider);
   border-radius: var(--radius-card);
   background: var(--color-surface);
@@ -3044,25 +3044,13 @@ body {
   box-shadow: 0 2px 4px rgb(16 42 67 / 0.08), 0 8px 24px rgb(16 42 67 / 0.16);
 }
 
-.toast__icon {
-  display: inline-flex;
-  flex: none;
-  align-items: center;
-  justify-content: center;
-  width: 28px;
-  height: 28px;
-  border-radius: 50%;
-  background: var(--color-primary-tint);
-  color: var(--color-primary);
-}
-
 .toast__body {
   flex: 1;
   min-width: 0;
 }
 
 .toast__title {
-  margin: 3px 0 2px;
+  margin: 0 0 2px;
   font-weight: 700;
   line-height: 1.35;
 }

@@ -8,14 +8,15 @@
 <!--
   Next-step email (#61): one per finished task that unlocked others, each unlocked task linked.
   Built for email clients like the deadline reminder (see deadline_reminder.html): tables, inline
-  styles, a bulletproof button and the web app's design tokens.
+  styles, a bulletproof button and the web app's design tokens. The card has align="center" as
+  well as margin:0 auto, because some mail apps (Outlook) ignore one and some ignore the other.
 -->
 <body style="margin:0;padding:0;background:#f7f8f6;">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"
  style="background:#f7f8f6;">
 <tr><td align="center" style="padding:24px 16px;">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"
- style="max-width:560px;background:#ffffff;border-radius:8px;">
+<table role="presentation" align="center" width="100%" cellpadding="0" cellspacing="0" border="0"
+ style="max-width:560px;margin:0 auto;background:#ffffff;border-radius:8px;">
 <tr><td style="padding:24px;">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
 <tr><td style="padding:0 0 8px;font:bold 14px/20px Arial, Helvetica, sans-serif;color:#1b6a7a;">HfxStart</td></tr>
@@ -30,7 +31,7 @@ $task_rows
 </td></tr></table>
 </td></tr>
 <tr><td style="font:13px/20px Arial, Helvetica, sans-serif;color:#56636b;">
-You're getting this because next-step emails are on.
+You're getting this because next-step emails are on.<br>
 <a href="$unsubscribe_link" style="color:#1b6a7a;">Turn off next-step emails</a> &middot;
 <a href="$settings_link" style="color:#1b6a7a;">Manage notifications</a>
 </td></tr>
