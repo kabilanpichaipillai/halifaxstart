@@ -172,7 +172,13 @@ shows sample answers on the admin mock's tasks instead.
 4. Report the same task again: it updates your first report instead of adding a second one.
 
 A comment with a SIN in it is refused and never sent. Reports are stored in `problem_reports`
-(`POST /api/v1/checklist/tasks/{id}/report`) and wait in the admin report queue (A5, #112).
+(`POST /api/v1/checklist/tasks/{id}/report`) and wait in the admin report queue (A5, #112):
+
+1. Sign in at `/admin/login` and choose **Reports** in the menu. The **Open** tab lists each report
+   with the task, reason, comment and how old it is. It never says who reported it.
+2. Press **Resolve** or **Dismiss**: the report moves to that tab with your email and the date.
+3. Press **Hide item** when the task itself is wrong: students stop seeing the task at once, and the
+   report is filed under Resolved as Hidden. Turn the task back on from **Tasks** when it is fixed.
 
 Every email can be unsubscribed from in one click, without signing in (#186):
 
