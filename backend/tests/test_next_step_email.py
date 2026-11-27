@@ -103,6 +103,22 @@ async def test_footer_turns_off_next_step_emails_only() -> None:
     assert f'href="{page.replace("&", "&amp;")}"' in email.html
 
 
+async def test_html_card_is_centred_in_every_mail_app() -> None:
+    html = (await next_step_email()).html
+
+    # Outlook ignores CSS margins on tables, so the card needs the align attribute as well.
+    assert html is not None
+    assert '<table role="presentation" align="center"' in html
+    assert "margin:0 auto;" in html
+
+
+async def test_html_footer_puts_the_links_on_their_own_line() -> None:
+    html = (await next_step_email()).html
+
+    assert html is not None
+    assert "next-step emails are on.<br>" in html
+
+
 async def test_mail_apps_get_a_one_click_unsubscribe_for_next_step_emails() -> None:
     email = await next_step_email()
 
