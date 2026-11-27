@@ -547,6 +547,37 @@ Server-side rules the backend must enforce: lowercase email, Argon2id/bcrypt pas
 401 for any bad credentials, 15-minute lockout after 10 failures in 15 minutes, 24 h single-use
 verification link, 60 s resend limit, no reminder emails until verified.
 
+## Admin: Guides (A9, #110)
+
+No admin screens yet; the backend is built. Admins edit a guided application (the SIN guide, or a
+new one for any task) as content, and the student guide player shows it on the next load without
+a code change. All routes need an admin (`401` signed out, `403` for a student).
+
+| Endpoint | Success | Errors |
+|---|---|---|
+| `GET /api/v1/admin/guides` | `200 [row]` by title, turned-off guides included | |
+| `GET /api/v1/admin/guides/{id}` | `200 guide` | `404` |
+| `POST /api/v1/admin/guides` `{task_id, ...guide body}` | `201 guide`, slug = the task's slug | `404` unknown task, `409` the task already has a guide, `422` as below |
+| `PUT /api/v1/admin/guides/{id}` guide body | `200 guide`, `version` + 1 | `404`, `422` as below |
+| `PATCH /api/v1/admin/guides/{id}/active` `{is_active}` | `200 guide`; off = no guide for students (404, no button) | `404` |
+
+`row` is `{id, slug, task: {id, title}, title, step_count, is_active, version, updated_at}`; a
+`guide` adds `{back_label, finished_message, finished_title, finished_body, steps}`. The guide
+body is `{title, back_label, finished_message, finished_title, finished_body: [string], steps}`,
+and `steps` (1 to 30, in order) have the shape `backend/app/seed/data/guides.json` uses:
+`{id, type: info | question | checklist | link_out, title, body: [string], source: {label, url,
+last_verified_at}}`, plus `options: [{value, label, pause?: {title, body, link?, task?: task slug},
+goTo?: step id, finish?}]` for a question (2 to 6 fixed choices; no step type takes typed input,
+so a SIN can never be entered), `items: "task_documents"` for a checklist, `link` for a link-out,
+and optionally `showsPlace`, `variesBy` (an earlier question) with `variants` (one per choice that
+carries on) and `finish` (last step only). Step ids and option values are lower case letters,
+digits, `-` and `_`, up to 50 characters.
+
+Saving checks the same rules as the seed, and a `422` names the step and the problem, e.g.
+"guide sin step study-permit goes to unknown step not-a-step". Students whose saved progress no
+longer fits the new steps start the guide again. The seed (`SEED_ON_START`) overwrites a guide
+with the same slug, so turn seeding off once admins edit guides (CLAUDE.md §4a).
+
 ## Admin: Places (#56, A2)
 
 All routes need an admin. Base path `/api/v1/admin/places`.
