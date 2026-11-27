@@ -4,6 +4,7 @@ import AddTaskDialog from '../components/AddTaskDialog';
 import ChecklistGroup from '../components/ChecklistGroup';
 import Loader from '../components/Loader';
 import LockedTaskDialog from '../components/LockedTaskDialog';
+import NextStepToast from '../components/NextStepToast';
 import { taskPath } from '../components/TaskRow';
 import { useChecklist } from '../hooks/useChecklist';
 import { groupTasks, progress } from '../checklist/rules';
@@ -20,8 +21,17 @@ const NOTICE_CLASSES = { info: 'alert--warning', error: 'alert--error', success:
  * "X of Y done" with a progress bar, Hide completed, Add a task, then the four groups.
  */
 export default function ChecklistPage() {
-  const { status, tasks, displayName, notice, retry, toggleDone, addPersonalTask } =
-    useChecklist();
+  const {
+    status,
+    tasks,
+    displayName,
+    notice,
+    retry,
+    toggleDone,
+    addPersonalTask,
+    nextStep,
+    dismissNextStep,
+  } = useChecklist();
   // #21: the personal task page sends the title of a task it just deleted.
   const location = useLocation();
   const navigate = useNavigate();
@@ -82,6 +92,7 @@ export default function ChecklistPage() {
         onAddTask={() => setAdding(true)}
         onOpenLocked={askBeforeOpening}
       />
+      {nextStep && <NextStepToast nextStep={nextStep} onDismiss={dismissNextStep} />}
       {adding && <AddTaskDialog onSave={addPersonalTask} onClose={closeAddTask} />}
       {lockedTask && (
         <LockedTaskDialog

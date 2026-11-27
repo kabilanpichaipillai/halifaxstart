@@ -1,0 +1,9 @@
+You finished $finished. You can now: $unlocked_titles
+
+$task_lines
+
+Open your checklist: $checklist_link
+
+You're getting this because next-step emails are on.
+Turn off next-step emails: $unsubscribe_link
+Manage notifications: $settings_link

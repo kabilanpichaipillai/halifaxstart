@@ -3022,3 +3022,75 @@ body {
   font-size: 0.875rem;
   font-weight: 600;
 }
+
+/* #61 next-step toast: floats above the bottom bar on phones, bottom-centre on wider screens. */
+.toast {
+  position: fixed;
+  right: var(--space);
+  bottom: calc(12px + 57px + env(safe-area-inset-bottom, 0px));
+  left: var(--space);
+  z-index: 4;
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  max-width: 480px;
+  margin: 0 auto;
+  padding: 12px 8px 12px 14px;
+  border: 1px solid var(--color-success);
+  border-left-width: 4px;
+  border-radius: var(--radius-input);
+  background: var(--color-success-bg);
+  color: var(--color-text);
+  box-shadow: var(--shadow-card);
+}
+
+.toast__body {
+  flex: 1;
+  min-width: 0;
+}
+
+.toast__title {
+  margin: 0 0 4px;
+  color: var(--color-success);
+  font-weight: 700;
+}
+
+.toast__list {
+  margin: 0;
+  padding-left: 1.25rem;
+}
+
+.toast__list li + li {
+  margin-top: 2px;
+}
+
+.toast__dismiss {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  margin: -10px -4px -10px 0;
+  border: 0;
+  border-radius: var(--radius-button);
+  background: transparent;
+  color: var(--color-muted);
+  cursor: pointer;
+}
+
+.toast__dismiss:hover {
+  background: rgb(46 125 79 / 0.12);
+  color: var(--color-text);
+}
+
+.toast__dismiss:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+@media (min-width: 768px) {
+  .toast {
+    bottom: 24px;
+  }
+}
