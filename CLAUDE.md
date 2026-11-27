@@ -456,6 +456,10 @@ its own ERD box.
   route queue one email via `app/api/next_step.py` when `unlocked` is non-empty and the
   `next_step_emails` switch is on (`app/services/next_step.py`, templates `next_step*.{txt,html}`).
   The checklist shows `NextStepToast` from the same list. No new table: one email per status change.
+- **Was this helpful? UI (#59) and feedback ranking (#49, A6, Sabrina):** `TaskFeedback` at the end
+  of the task page; `GET /admin/feedback` (worst first, under 3 responses in `not_enough_data`) and
+  `GET /admin/feedback/tasks/{id}` (anonymous comments, newest first) in
+  `app/services/admin_feedback.py`; Admin → Feedback pages. No new table (reads `task_feedback`).
 - **TDD evidence:** `docs/tdd.md` lists every red/green cycle; add yours when your MR merges.
 - **Incident 21 Oct:** `feature/task-127/signup_backend` was merged into `main` by mistake and
   reverted (`0cf2d46`). Features target `develop` only; `main` still has no release tag.
