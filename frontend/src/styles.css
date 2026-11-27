@@ -3202,12 +3202,20 @@ body {
   display: flex;
   gap: 12px;
   align-items: center;
-  justify-content: space-between;
+  /* Counter, then Send comment, both on the right under the box. */
+  justify-content: flex-end;
 }
 
 .task-feedback__count {
   color: var(--color-muted);
   font-size: 0.875rem;
+}
+
+/* .button is full width everywhere; here it sits beside the counter, so only as wide as its text. */
+.task-feedback__send {
+  flex: none;
+  width: auto;
+  padding: 0 20px;
 }
 
 .task-feedback__message {
