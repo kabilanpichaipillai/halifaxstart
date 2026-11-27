@@ -329,7 +329,16 @@ PRD, Q14):
   form stays with "We couldn't send that. Please try again." **Cancel** closes it unsent. Rules are
   in `src/validation/problemReport.js`, used by the page and the mock. Contract in
   `src/api/httpChecklistApi.js` (`POST /api/v1/checklist/tasks/{id}/report`).
-- Admin, A5 (#112): no screens yet; the backend is built.
+- Admin, A5 (#112, `src/pages/AdminReportsPage.jsx`): **Reports** in the admin menu opens
+  `/admin/reports`, the **Report queue**, with **Open**, **Resolved** and **Dismissed** tabs (Open
+  first). Each row shows the reported task with **Open in editor**, the reason, the comment and the
+  age ("Today", "2 days ago"); never the student who reported it. Open rows have **Resolve**,
+  **Dismiss** and **Hide item**: the row leaves Open at once ("Report resolved.", "Report
+  dismissed.", "Item hidden: students no longer see this task.") and shows in its tab with the
+  outcome (Resolved, Dismissed or Hidden), the admin's email and the date. If another admin
+  handled it first (409) the page says "Someone already handled this report." and reloads the tab.
+  Hide turns the task off for students (backend); the mock (`src/api/mockReportsAdminApi.js`, three
+  seeded reports) only files the report. Contract in `src/api/httpReportsAdminApi.js`.
 - Admin, A5 (#112): `GET /api/v1/admin/reports?status=open|resolved|dismissed` (default `open`)
   → `200 [{id, task: {id, title}, reason, comment, status, created_at, updated_at, action_taken,
   handled_by_email, resolved_at}]`, newest first. It never names the reporter.

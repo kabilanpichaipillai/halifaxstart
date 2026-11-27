@@ -160,3 +160,13 @@ export function PhoneIcon() {
     </svg>
   );
 }
+
+// #112: the report queue's menu item.
+export function FlagIcon() {
+  return (
+    <svg {...svgProps}>
+      <path d="M5 21V4" />
+      <path d="M5 4h11l-2 4 2 4H5" />
+    </svg>
+  );
+}
