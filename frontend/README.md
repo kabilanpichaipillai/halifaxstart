@@ -285,7 +285,7 @@ PRD, Q14):
 - Each document has a **tick box** (tap the box or the name). A tick shows at once and is saved
   for that student, so it is still there after leaving the page or logging out; other students
   don't see it. Ticking doesn't change the task's status. If saving fails, the box goes back and
-  says "We couldn't save that tick. Please try again." The visit pack (#55) will share these ticks.
+  says "We couldn't save that tick. Please try again." The visit pack (#55) shows the same ticks.
 - **Where to go**, only when the task is linked to a Place (Q10): office, address, phone (tap to
   call), today's hours in Halifax time ("Closed today (Remembrance Day)" on a holiday) and the
   next three holiday closures. Beside the main column on screens 900 px and wider.
@@ -298,6 +298,17 @@ PRD, Q14):
   the saved comment. A comment holding a SIN is refused on the page and never sent. If saving
   fails, the thumb goes back with "We couldn't save that. Please try again." It is the last
   section, after the office, and full width on wide screens.
+- **Prepare my visit** (#55, `src/pages/VisitPackPage.jsx`): a button under Where to go, only
+  when the task has an office. It opens `/tasks/<id>/visit`, one printable page: **What to bring**
+  (the task's documents, ticked or not; the same ticks as the task page, saved the same way),
+  **Where to go** (office, address, tap-to-dial phone, typical wait when known, and **Get
+  directions**, which opens the maps app by bus, from the student's campus with "Directions start
+  from Dalhousie University, Halifax." or from where they are for school Other), **Opening hours**
+  today and tomorrow in Halifax time ("Closed (Christmas Day)" on a holiday), the **Official
+  page** link and **Print or save as PDF** (the browser's print dialog; printing hides the header,
+  the buttons and the back link, and writes the official link out). A task with no office says
+  "No visit to prepare". Contract `GET /api/v1/checklist/tasks/{id}/visit-pack` in
+  `src/api/httpChecklistApi.js`; the hours and directions helpers are in `src/checklist/visit.js`.
 - A locked task starts with a dark banner, "You need to finish this first:", linking to each
   unfinished prerequisite (#20, p. 24).
 - A task that doesn't apply to the student (another school or student type), a link that isn't a
