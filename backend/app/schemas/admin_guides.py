@@ -76,6 +76,8 @@ class GuideStepAdmin(_Strict):
     source: GuideSourceIn
     options: list[GuideOptionIn] | None = Field(default=None, max_length=6)
     items: str | None = Field(default=None, pattern=r"^task_documents$")
+    # #23: a checklist can keep Next off until every document is ticked (default: a reminder).
+    require_all: StrictBool = Field(default=False, alias="requireAll")
     link: GuideLinkIn | None = None
     shows_place: bool = Field(default=False, alias="showsPlace")
     varies_by: StepId | None = Field(default=None, alias="variesBy")
