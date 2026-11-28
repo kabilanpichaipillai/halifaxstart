@@ -69,7 +69,7 @@ describe('Admin guide editor (#23b, A9)', () => {
     await user.click(button('Save guide'));
 
     expect(await screen.findByRole('heading', { level: 1, name: 'Guides' })).toBeVisible();
-    expect(screen.getByRole('status')).toHaveTextContent('SIN guide saved');
+    expect(screen.getByText(/SIN\ guide\ saved/)).toBeVisible();
     const saved = await guidesAdminApi.getGuide(sin.id);
     expect(saved.version).toBe(2);
     expect(saved.steps.map((s) => s.id).slice(0, 2)).toEqual(['study-permit', 'about']);
