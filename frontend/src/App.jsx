@@ -36,6 +36,7 @@ import AdminGuideFormPage from './pages/AdminGuideFormPage';
 import AdminFeedbackPage from './pages/AdminFeedbackPage';
 import AdminFeedbackTaskPage from './pages/AdminFeedbackTaskPage';
 import AdminReportsPage from './pages/AdminReportsPage';
+import AdminAssistantPage from './pages/AdminAssistantPage';
 import VisitPackPage from './pages/VisitPackPage';
 import PersonalTaskPage from './pages/PersonalTaskPage';
 import TaskPage from './pages/TaskPage';
@@ -119,6 +120,7 @@ export default function App() {
           <Route path="/admin/feedback" element={<AdminFeedbackPage />} />
           <Route path="/admin/feedback/:taskId" element={<AdminFeedbackTaskPage />} />
           <Route path="/admin/reports" element={<AdminReportsPage />} />
+          <Route path="/admin/assistant" element={<AdminAssistantPage />} />
         </Route>
       </Route>
 

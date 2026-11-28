@@ -17,6 +17,8 @@ import * as mockEmergencyAdminApi from './mockEmergencyAdminApi';
 import * as httpEmergencyAdminApi from './httpEmergencyAdminApi';
 import * as httpReportsAdminApi from './httpReportsAdminApi';
 import * as mockReportsAdminApi from './mockReportsAdminApi';
+import * as httpAssistantAdminApi from './httpAssistantAdminApi';
+import * as mockAssistantAdminApi from './mockAssistantAdminApi';
 import * as mockConsulatesAdminApi from './mockConsulatesAdminApi';
 import * as httpConsulatesAdminApi from './httpConsulatesAdminApi';
 import * as mockPlacesAdminApi from './mockPlacesAdminApi';
@@ -70,3 +72,5 @@ export { ApiError } from './ApiError';
 export { RESEND_COOLDOWN_SECONDS } from './constants';
 // #112 (A5): the backend serves the contract in httpReportsAdminApi.js.
 export const reportsAdminApi = useMock ? mockReportsAdminApi : httpReportsAdminApi;
+// #52b (A7): the backend serves the contract in httpAssistantAdminApi.js.
+export const assistantAdminApi = useMock ? mockAssistantAdminApi : httpAssistantAdminApi;
