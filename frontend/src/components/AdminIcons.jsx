@@ -170,3 +170,12 @@ export function FlagIcon() {
     </svg>
   );
 }
+
+// #110/#23b (A9): the Guides menu item (a signpost).
+export function SignpostIcon() {
+  return (
+    <svg {...svgProps}>
+      <path d="M12 3v18M12 5h6l2.5 2.5L18 10h-6M12 12H6l-2.5 2.5L6 17h6" />
+    </svg>
+  );
+}

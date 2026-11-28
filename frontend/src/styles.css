@@ -3649,3 +3649,27 @@ button.admin-btn:disabled {
     break-inside: avoid;
   }
 }
+
+/* #110/#23b (A9) guide step editor: each step is a card; answers and the source sit in rows that
+ * wrap on narrow screens. */
+.admin-guide-form { max-width: 760px; }
+/* Fieldsets don't shrink below their content by default, which pushed answers off a phone screen. */
+.admin-guide-form fieldset { min-width: 0; }
+.admin-guide-form :is(input, select, textarea) { max-width: 100%; }
+.admin-guide-step { display: flex; flex-direction: column; gap: 0.75rem; margin: 0 0 1rem; }
+.admin-guide-step > legend { float: left; width: 100%; margin-bottom: 0.25rem; }
+.admin-guide-step__actions,
+.admin-guide-source,
+.admin-guide-answer { display: flex; flex-wrap: wrap; gap: 0.5rem 1rem; align-items: flex-end; }
+.admin-guide-source > .admin-field { flex: 1 1 12rem; }
+.admin-guide-answer {
+  padding: 0.75rem;
+  border: 1px solid var(--color-divider);
+  border-radius: var(--radius-input);
+  background: var(--color-page);
+}
+.admin-guide-answer > .admin-field { flex: 1 1 14rem; min-width: 0; }
+/* A "leads to" list is as wide as its longest step title; let it shrink to its box instead. */
+.admin-guide-answer select { width: 100%; }
+/* An answer's wording and where it leads share a row; a pause's heading and text get their own. */
+.admin-guide-answer > .admin-field:nth-child(n + 3) { flex-basis: 100%; }

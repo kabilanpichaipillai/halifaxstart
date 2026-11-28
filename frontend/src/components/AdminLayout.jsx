@@ -9,6 +9,7 @@ import {
   ListIcon,
   PhoneIcon,
   PinIcon,
+  SignpostIcon,
   ThumbIcon,
 } from './AdminIcons';
 // #113: admin shell from the wireframes (dark top bar + left menu).
@@ -62,6 +63,11 @@ export default function AdminLayout() {
           <NavLink to="/admin/places">
             <PinIcon />
             Places
+          </NavLink>
+          {/* #110/#23b (A9) */}
+          <NavLink to="/admin/guides">
+            <SignpostIcon />
+            Guides
           </NavLink>
           {/* #49 (A6) */}
           <NavLink to="/admin/feedback">
