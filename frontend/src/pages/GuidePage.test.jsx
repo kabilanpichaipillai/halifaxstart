@@ -255,6 +255,21 @@ describe('SIN guide (#24, wireframes pp. 30–35)', () => {
     expect(screen.queryByRole('textbox')).toBeNull();
   });
 
+  it('a checklist step that requires every tick keeps Next off until all are ticked (#23)', async () => {
+    installFakeGuideBackend({ documents: { requireAll: true } });
+    const user = userEvent.setup();
+    await openGuide();
+    await walkToDocuments(user);
+
+    for (const name of SIN_DOCUMENTS.slice(0, -1)) {
+      await user.click(screen.getByRole('checkbox', { name }));
+      expect(button('Next')).toBeDisabled();
+    }
+    await user.click(screen.getByRole('checkbox', { name: SIN_DOCUMENTS.at(-1) }));
+
+    expect(button('Next')).toBeEnabled();
+  });
+
   it('says so when the task has no guide', async () => {
     renderApp('/tasks/3/guide');
 

@@ -118,3 +118,59 @@ def test_can_finish_only_with_a_permit_and_a_method(
 )
 def test_answers_are_only_the_guides_own_choices(answers: dict[str, str], expected: bool) -> None:
     assert valid_answers(STEPS, answers) is expected
+
+
+# #23a AC2: an answer can send the student to a different step (`goTo`), skipping the ones between.
+BRANCHING: list[dict[str, Any]] = [
+    {
+        "id": "kind",
+        "type": "question",
+        "options": [{"value": "new", "goTo": "apply"}, {"value": "renew"}],
+    },
+    {"id": "old-card", "type": "question", "options": [{"value": "yes"}, {"value": "no"}]},
+    {"id": "apply", "type": "info", "finish": True},
+]
+NEW = {"kind": "new"}
+RENEW = {"kind": "renew"}
+
+
+def test_an_answer_can_jump_to_a_later_step() -> None:
+    assert next_step(BRANCHING, "kind", NEW) == "apply"
+
+
+def test_the_step_an_answer_jumps_to_is_reachable_without_the_skipped_question() -> None:
+    assert can_reach(BRANCHING, "apply", NEW)
+
+
+def test_a_step_the_answers_jump_over_is_not_reachable() -> None:
+    assert not can_reach(BRANCHING, "old-card", NEW)
+
+
+@pytest.mark.parametrize(
+    ("answers", "expected"),
+    [(RENEW, False), ({**RENEW, "old-card": "yes"}, True)],
+    ids=["renew, old card unanswered", "renew, old card answered"],
+)
+def test_the_other_answer_still_goes_through_every_step(
+    answers: dict[str, str], expected: bool
+) -> None:
+    assert can_reach(BRANCHING, "old-card", answers)
+    assert can_reach(BRANCHING, "apply", answers) is expected
+
+
+@pytest.mark.parametrize(
+    ("answers", "expected"),
+    [(NEW, True), (RENEW, False), ({**RENEW, "old-card": "no"}, True), ({}, False)],
+)
+def test_can_finish_along_either_branch(answers: dict[str, str], expected: bool) -> None:
+    assert can_finish(BRANCHING, answers) is expected
+
+
+def test_an_answer_that_loops_back_never_hangs() -> None:
+    looping = [
+        {"id": "a", "type": "question", "options": [{"value": "again", "goTo": "a"}]},
+        {"id": "b", "type": "info", "finish": True},
+    ]
+
+    assert not can_reach(looping, "b", {"a": "again"})
+    assert not can_finish(looping, {"a": "again"})

@@ -38,6 +38,13 @@ def check_guide(name: str, steps: list[dict[str, Any]], task_slugs: set[str]) ->
 def _check_step(where: str, step: dict[str, Any], ids: list[str], task_slugs: set[str]) -> None:
     if step["type"] not in GUIDE_STEP_TYPES:
         raise GuideContentError(f"{where} has unknown type {step['type']}")
+    if "requireAll" in step and (
+        step["type"] != "checklist" or not isinstance(step["requireAll"], bool)
+    ):
+        # #23: only a checklist can ask for every tick before Next.
+        raise GuideContentError(
+            f"{where} has requireAll, which needs a checklist and true or false"
+        )
     options = step.get("options") or []
     if step["type"] == "question" and len(options) < 2:
         # Fixed choices only, never a text box (CLAUDE.md §8).

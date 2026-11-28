@@ -31,6 +31,8 @@ import AdminConsulatesPage from './pages/AdminConsulatesPage';
 import AdminConsulateFormPage from './pages/AdminConsulateFormPage';
 import AdminPlacesPage from './pages/AdminPlacesPage';
 import AdminPlaceFormPage from './pages/AdminPlaceFormPage';
+import AdminGuidesPage from './pages/AdminGuidesPage';
+import AdminGuideFormPage from './pages/AdminGuideFormPage';
 import AdminFeedbackPage from './pages/AdminFeedbackPage';
 import AdminFeedbackTaskPage from './pages/AdminFeedbackTaskPage';
 import AdminReportsPage from './pages/AdminReportsPage';
@@ -110,6 +112,10 @@ export default function App() {
           <Route path="/admin/places" element={<AdminPlacesPage />} />
           <Route path="/admin/places/new" element={<AdminPlaceFormPage />} />
           <Route path="/admin/places/:id" element={<AdminPlaceFormPage />} />
+          {/* #110/#23b (A9) */}
+          <Route path="/admin/guides" element={<AdminGuidesPage />} />
+          <Route path="/admin/guides/new" element={<AdminGuideFormPage />} />
+          <Route path="/admin/guides/:id" element={<AdminGuideFormPage />} />
           <Route path="/admin/feedback" element={<AdminFeedbackPage />} />
           <Route path="/admin/feedback/:taskId" element={<AdminFeedbackTaskPage />} />
           <Route path="/admin/reports" element={<AdminReportsPage />} />

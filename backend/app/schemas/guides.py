@@ -72,6 +72,8 @@ class GuideStepOut(BaseModel):
     options: list[GuideOption] | None = None
     # checklist: "task_documents" = the task's own document list and ticks.
     items: str | None = None
+    # checklist: Next waits until every document is ticked (#23); otherwise it's a reminder.
+    require_all: bool = Field(default=False, alias="requireAll")
     # link_out
     link: GuideLink | None = None
     # Show the task's office (until the visit pack, #55).

@@ -1607,6 +1607,16 @@ body {
 .admin-edit:hover { border-color: var(--color-primary); background: var(--color-primary-tint); }
 .admin-edit:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
 .admin-empty { padding: 2.5rem 1rem; color: var(--color-muted); text-align: center; }
+/* Wider screens: the admin shell fills the window, the top bar and left menu stay put and only the
+ * content scrolls (a long menu scrolls on its own). Phones keep the page scrolling, since their
+ * menu is a strip across the top and pinning it would take too much of the screen. */
+@media (min-width: 701px) {
+  .admin { display: flex; flex-direction: column; height: 100vh; height: 100dvh; overflow: hidden; }
+  .admin__bar { flex: none; }
+  .admin__body { flex: 1; min-height: 0; }
+  .admin__nav { overflow-y: auto; }
+  .admin__main { overflow-y: auto; }
+}
 @media (max-width: 700px) {
   .admin__bar { padding: 0.9rem 1rem; }
   .admin__body { flex-direction: column; }
@@ -3659,4 +3669,77 @@ button.admin-btn:disabled {
   .visit-pack__section {
     break-inside: avoid;
   }
+}
+
+/* #110/#23b (A9) guide step editor: a full-width form of cards with even spacing. The guide's
+ * wording sits in two columns; each step is a card with its type next to its title, its fields
+ * evenly spaced and its Move / Remove buttons grouped in a footer. */
+.admin-form.admin-guide-form { max-width: none; gap: 1.25rem; }
+/* Fieldsets don't shrink below their content by default, which pushed answers off a phone screen. */
+.admin-guide-form fieldset { min-width: 0; }
+.admin-guide-form :is(input, select, textarea) { max-width: 100%; }
+.admin-guide-form textarea { padding: 0.6rem 0.8rem; border: 1px solid var(--color-border); border-radius: var(--radius-input); font: inherit; }
+/* Buttons keep their own size instead of stretching across the column. */
+.admin-guide-form button.admin-btn { align-self: flex-start; width: auto; }
+/* Light buttons keep their border (a shared button.admin-btn rule makes it transparent), like Cancel. */
+.admin-guide-form button.admin-btn--light { border-color: var(--color-border); }
+/* Labels stay their own height, so a field without a hint lines up with the one beside it. */
+.admin-guide-form .admin-field label { flex: none; }
+
+.admin-guide-details { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem 1.5rem; }
+.admin-guide-details > :is(h2, .admin-field:has(select), .admin-field:has(textarea)) { grid-column: 1 / -1; }
+
+.admin-guide-form > h2 { margin: 0.75rem 0 0; }
+.admin-guide-form > h2 + .admin-hint { margin: -0.75rem 0 0; }
+
+.admin-guide-step {
+  display: grid;
+  grid-template-columns: minmax(10rem, 14rem) minmax(0, 1fr);
+  gap: 1rem 1.25rem;
+  margin: 0;
+}
+.admin-guide-step > * { grid-column: 1 / -1; }
+/* The step's type and title share the first row. */
+.admin-guide-step > .admin-field:has(> select[id$='-type']),
+.admin-guide-step > .admin-field:has(> select[id$='-type']) + .admin-field { grid-column: auto; }
+.admin-guide-step > legend { float: left; width: 100%; padding: 0; margin-bottom: 0.25rem; font-size: 1.1rem; font-weight: 700; }
+.admin-guide-step > .admin-hint { margin: 0; }
+
+.admin-guide-step .admin-checks { display: flex; flex-direction: column; gap: 0.75rem; margin: 0; padding: 0; border: 0; }
+.admin-guide-step .admin-checks > legend { padding: 0; margin-bottom: 0.25rem; font-weight: 600; }
+
+.admin-guide-source,
+.admin-guide-answer { display: flex; flex-wrap: wrap; gap: 0.75rem 1rem; align-items: flex-start; }
+.admin-guide-source > .admin-field { flex: 1 1 12rem; }
+.admin-guide-answer {
+  padding: 1rem;
+  border: 1px solid var(--color-divider);
+  border-radius: var(--radius-input);
+  background: var(--color-page);
+}
+.admin-guide-answer > .admin-field { flex: 1 1 14rem; min-width: 0; }
+/* A "leads to" list is as wide as its longest step title; let it shrink to its box instead. */
+.admin-guide-answer select { width: 100%; }
+/* An answer's wording and where it leads share a row; a pause's heading and text get their own. */
+.admin-guide-answer > .admin-field:nth-child(n + 3) { flex-basis: 100%; }
+/* Remove sits at the end of its answer, level with the inputs. */
+.admin-guide-answer > button.admin-btn { align-self: flex-end; margin-left: auto; }
+
+/* Move up / Move down / Remove step as one group under a divider. */
+.admin-guide-step__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--color-divider);
+}
+.admin-guide-step__actions .admin-btn { padding: 0.45rem 0.9rem; font-size: 0.9rem; box-shadow: none; }
+
+@media (max-width: 767px) {
+  .admin-guide-details,
+  .admin-guide-step { grid-template-columns: minmax(0, 1fr); }
+  .admin-guide-step > .admin-field:has(> select[id$='-type']),
+  .admin-guide-step > .admin-field:has(> select[id$='-type']) + .admin-field { grid-column: 1 / -1; }
+  .admin-guide-step__actions { justify-content: flex-start; }
 }

@@ -129,6 +129,17 @@ async def test_reloading_updates_steps_and_drops_the_ones_removed_from_the_file(
     assert len(guide.steps) == 5
 
 
+async def test_a_checklist_step_can_require_every_document_ticked(db: AsyncSession) -> None:
+    rows = seed_rows()
+    _step(sin_row(rows), "documents")["requireAll"] = True
+
+    await load_guides(db, rows)
+    await db.commit()
+
+    documents = next(s for s in (await sin_guide(db)).steps if s.step_key == "documents")
+    assert documents.content_payload["requireAll"] is True
+
+
 def _step(row: dict[str, Any], step_id: str) -> dict[str, Any]:
     return next(s for s in row["steps"] if s["id"] == step_id)
 
@@ -156,6 +167,14 @@ def _no_variant_for_one_of_the_choices(row: dict[str, Any]) -> None:
 
 def _finish_before_the_last_step(row: dict[str, Any]) -> None:
     _step(row, "about")["finish"] = True
+
+
+def _require_all_on_a_step_that_is_not_a_checklist(row: dict[str, Any]) -> None:
+    _step(row, "about")["requireAll"] = True
+
+
+def _require_all_that_is_not_true_or_false(row: dict[str, Any]) -> None:
+    _step(row, "documents")["requireAll"] = "yes"
 
 
 def _bad_pause_task(row: dict[str, Any]) -> None:
@@ -188,6 +207,8 @@ def _question_without_choices(row: dict[str, Any]) -> None:
         _variant_for_a_choice_the_question_does_not_offer,
         _no_variant_for_one_of_the_choices,
         _finish_before_the_last_step,
+        _require_all_on_a_step_that_is_not_a_checklist,
+        _require_all_that_is_not_true_or_false,
     ],
 )
 async def test_bad_guide_content_is_refused_and_nothing_changes(db: AsyncSession, spoil) -> None:

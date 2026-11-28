@@ -341,3 +341,38 @@ async def test_the_student_guide_follows_an_edit(
     response = await admin_client.get(f"{TASKS}/{await task_id(db, 'sin')}/guide")
 
     assert response.json()["steps"][0]["title"] == "What a SIN is"
+
+
+async def test_a_checklist_can_require_every_tick(
+    admin_client: AsyncClient, db: AsyncSession
+) -> None:
+    # #23: "Checklist (tick all to continue)" is per guide; the editor offers it as a checkbox.
+    guide = seeded_sin()
+    next(step for step in guide["steps"] if step["id"] == "documents")["requireAll"] = True
+    guide_id = await sin_guide_id(db)
+
+    response = await admin_client.put(f"{URL}/{guide_id}", json=guide)
+
+    assert response.status_code == 200, response.text
+    saved = (await admin_client.get(f"{URL}/{guide_id}")).json()
+    flags = {step["id"]: step["requireAll"] for step in saved["steps"]}
+    assert flags["documents"] is True
+    assert flags["about"] is False
+
+
+@pytest.mark.parametrize(
+    ("step_id", "value"),
+    [("about", True), ("documents", "yes")],
+    ids=["not a checklist", "not true or false"],
+)
+async def test_require_all_needs_a_checklist_and_true_or_false(
+    admin_client: AsyncClient, db: AsyncSession, step_id: str, value: Any
+) -> None:
+    guide = seeded_sin()
+    next(step for step in guide["steps"] if step["id"] == step_id)["requireAll"] = value
+    guide_id = await sin_guide_id(db)
+
+    response = await admin_client.put(f"{URL}/{guide_id}", json=guide)
+
+    assert response.status_code == 422
+    assert (await admin_client.get(f"{URL}/{guide_id}")).json()["version"] == 1

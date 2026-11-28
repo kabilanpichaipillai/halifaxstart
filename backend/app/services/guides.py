@@ -136,9 +136,11 @@ async def save_progress(
 
 
 async def finish_guide(db: AsyncSession, user: User, task_id: int) -> StatusResult:
-    """#24: marks the task Applied and reports what that unlocked. 409 unless the student is on
-    the last screen and the saved answers finish the guide (a study permit and a method): the
-    client wants the status to change only at the end, never on opening or half-way through."""
+    """#24: marks the task Applied, or Done when it isn't an application (#23: "Applied, or Done,
+    per guide"; only applications can be Applied, #22), and reports what that unlocked. 409
+    unless the student is on the last screen and the saved answers finish the guide (a study
+    permit and a method): the client wants the status to change only at the end, never on
+    opening or half-way through."""
     loaded = await _load(db, user, task_id)
     row = loaded.row
     on_last_step = row is not None and row.current_step == loaded.steps[-1]["id"]
@@ -146,4 +148,6 @@ async def finish_guide(db: AsyncSession, user: User, task_id: int) -> StatusResu
         raise StepNotOpen("Finish the earlier steps first")
     row.status = "completed"
     # The normal status update commits the progress with it, and unlocks Bank account (#20).
-    return await update_task_status(db, user, task_id, "applied")
+    task = visible_task(loaded.checklist, task_id)
+    status = "applied" if task.is_application else "done"
+    return await update_task_status(db, user, task_id, status)

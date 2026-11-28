@@ -135,3 +135,46 @@ export function StepControls({ step, task, answers, today, onChoose, onTick }) {
   if (step.showsPlace && task.place) return <PlaceCard place={task.place} today={today} />;
   return null;
 }
+
+/**
+ * Back, "Save and finish later" and Next (Finish guide on the last screen), all off while a save
+ * is running. Its own component so the guide page stays simple (#23 code quality).
+ */
+export function GuideActions({
+  canGoBack,
+  canGoNext,
+  finishing,
+  busy,
+  onBack,
+  onSaveLater,
+  onNext,
+}) {
+  return (
+    <div className="guide__actions">
+      <button
+        type="button"
+        className="button button--secondary"
+        onClick={onBack}
+        disabled={!canGoBack || busy}
+      >
+        Back
+      </button>
+      <button
+        type="button"
+        className="link-button guide__later"
+        onClick={onSaveLater}
+        disabled={busy}
+      >
+        Save and finish later
+      </button>
+      <button
+        type="button"
+        className="button button--primary"
+        onClick={onNext}
+        disabled={!canGoNext || busy}
+      >
+        {finishing ? 'Finish guide' : 'Next'}
+      </button>
+    </div>
+  );
+}
