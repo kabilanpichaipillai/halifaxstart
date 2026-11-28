@@ -150,6 +150,7 @@ that hash but pass at the green hash.
 | #23 | Admin guides accept tick-all checklists: `requireAll` saves and reads back on a checklist; refused on other step types or when not true or false (!119) | `d248eb1` | `d0a2856` | | Kanika Gogna |
 | #116 | admin sees unanswered questions and changes the daily limit | `1801072` | `baeb4bd` | n/a | Iphie |
 | #45   | Assistant knowledge (#45, !110): the model sees every task the student can see (not only keyword matches) and must cite one, else the fallback; a task's active guide steps are part of its knowledge (no {placeholders}); an admin's new office hours, a deactivated task or office count from the next question; every seeded task is found by its title; a personal task, its notes and the email never reach the model                                            | `f14e0f3`            | `a54a7fb`            |                      | Kabilan Chinnaiyan Pichai Pillai |
+| #193 | visit pack hours test passes on any weekday | n/a | `bc71594` | n/a | Iphie |
 
 n/a in the Red column: the tests were committed together with the code in the Green commit.
 
