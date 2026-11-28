@@ -1607,6 +1607,16 @@ body {
 .admin-edit:hover { border-color: var(--color-primary); background: var(--color-primary-tint); }
 .admin-edit:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
 .admin-empty { padding: 2.5rem 1rem; color: var(--color-muted); text-align: center; }
+/* Wider screens: the admin shell fills the window, the top bar and left menu stay put and only the
+ * content scrolls (a long menu scrolls on its own). Phones keep the page scrolling, since their
+ * menu is a strip across the top and pinning it would take too much of the screen. */
+@media (min-width: 701px) {
+  .admin { display: flex; flex-direction: column; height: 100vh; height: 100dvh; overflow: hidden; }
+  .admin__bar { flex: none; }
+  .admin__body { flex: 1; min-height: 0; }
+  .admin__nav { overflow-y: auto; }
+  .admin__main { overflow-y: auto; }
+}
 @media (max-width: 700px) {
   .admin__bar { padding: 0.9rem 1rem; }
   .admin__body { flex-direction: column; }
