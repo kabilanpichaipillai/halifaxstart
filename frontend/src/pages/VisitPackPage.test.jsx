@@ -154,7 +154,8 @@ describe('Prepare my visit (#55)', () => {
     const today = todayInHalifax();
 
     const hours = within(region('Opening hours'));
-    expect(hours.getByText(dayHoursText(dayHours(OFFICE, today)))).toBeVisible();
+    // At the weekend today and tomorrow are both closed, so the same text can appear twice.
+    expect(hours.getAllByText(dayHoursText(dayHours(OFFICE, today))).length).toBeGreaterThan(0);
     expect(hours.getByText('Today')).toBeVisible();
     expect(hours.getByText('Tomorrow')).toBeVisible();
     expect(
