@@ -47,21 +47,52 @@ export function stepFor(step, answers) {
   return { ...own, ...Object.fromEntries(set) };
 }
 
-export function previousStep(guide, stepId) {
+/**
+ * #23: whether Next is open on this step. A question needs an answer. A checklist is a reminder
+ * unless its content sets `requireAll`, then every document must be ticked (the SIN guide keeps
+ * it a reminder, #24). Info and link-out steps always continue: opening the link counts as done.
+ */
+export function canContinue(step, answers, task) {
+  if (step.type === 'question') return Boolean(answers[step.id]);
+  if (step.type === 'checklist' && step.requireAll) {
+    return task.required_documents.every((document) => task.ticked_documents.includes(document));
+  }
+  return true;
+}
+
+/**
+ * The step ids these answers lead through, from the first step: it follows each answer's jump
+ * (goTo, #23a AC2) and stops at an unanswered question, a pause, the finish or the last step. A
+ * jump back to a step already on the path ends it, so a looping answer can't hang.
+ */
+export function path(guide, answers) {
+  const visited = [];
+  let stepId = guide.steps[0]?.id ?? null;
+  while (stepId !== null && !visited.includes(stepId) && indexOf(guide, stepId) !== -1) {
+    visited.push(stepId);
+    const following = nextStep(guide, stepId, answers);
+    stepId = following === PAUSED || following === FINISH ? null : following;
+  }
+  return visited;
+}
+
+/**
+ * Back: the step the student came from on their path, so a jump goes back to the question that
+ * made it (#23a). A step off the path (answers changed since) falls back to the one above it.
+ */
+export function previousStep(guide, stepId, answers = {}) {
+  const route = path(guide, answers);
+  const position = route.indexOf(stepId);
+  if (position !== -1) return route[position - 1] ?? null;
   return guide.steps[indexOf(guide, stepId) - 1]?.id ?? null;
 }
 
 /**
- * Whether these answers lead to `stepId`: every question before it is answered, and with a choice
- * that moves on. This is what keeps "no study permit" away from the application step.
+ * Whether these answers lead to `stepId`. This keeps "no study permit" away from the application
+ * step (#24), and lets a jump skip the questions it passes over (#23a).
  */
 export function canReach(guide, stepId, answers) {
-  const target = indexOf(guide, stepId);
-  if (target === -1) return false;
-  return guide.steps.slice(0, target).every((step) => {
-    const next = nextStep(guide, step.id, answers);
-    return next !== null && next !== PAUSED;
-  });
+  return path(guide, answers).includes(stepId);
 }
 
 /** Whether the answers reach the last step and finish there. */

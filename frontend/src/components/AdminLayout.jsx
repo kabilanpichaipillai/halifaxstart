@@ -4,10 +4,13 @@ import { useAuth } from '../auth/AuthContext';
 import {
   BuildingIcon,
   CapIcon,
+  FlagIcon,
   GlobeIcon,
   ListIcon,
   PhoneIcon,
   PinIcon,
+  SignpostIcon,
+  ThumbIcon,
 } from './AdminIcons';
 // #113: admin shell from the wireframes (dark top bar + left menu).
 // Schools and Organisations links; the other admin areas arrive with part 2.
@@ -60,6 +63,21 @@ export default function AdminLayout() {
           <NavLink to="/admin/places">
             <PinIcon />
             Places
+          </NavLink>
+          {/* #110/#23b (A9) */}
+          <NavLink to="/admin/guides">
+            <SignpostIcon />
+            Guides
+          </NavLink>
+          {/* #49 (A6) */}
+          <NavLink to="/admin/feedback">
+            <ThumbIcon />
+            Feedback
+          </NavLink>
+          {/* #112 (A5) */}
+          <NavLink to="/admin/reports">
+            <FlagIcon />
+            Reports
           </NavLink>
         </nav>
         <main className="admin__main">

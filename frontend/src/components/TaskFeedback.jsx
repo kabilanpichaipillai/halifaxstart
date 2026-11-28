@@ -145,7 +145,7 @@ export default function TaskFeedback({ taskId }) {
             <span id="task-feedback-count" className="task-feedback__count">
               {comment.length}/{FEEDBACK_COMMENT_MAX_LENGTH}
             </span>
-            <button type="submit" className="button button--secondary">
+            <button type="submit" className="button button--secondary task-feedback__send">
               Send comment
             </button>
           </div>

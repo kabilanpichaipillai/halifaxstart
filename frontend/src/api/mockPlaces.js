@@ -13,6 +13,8 @@ export const MOCK_PLACES = {
     name: 'Service Canada Centre',
     address: '1800 Example Street, Halifax, NS',
     phone: '902-555-0170',
+    // #55: shown on the visit pack.
+    typical_wait_minutes: 30,
     operating_hours: {
       mon: WEEKDAY_HOURS,
       tue: WEEKDAY_HOURS,

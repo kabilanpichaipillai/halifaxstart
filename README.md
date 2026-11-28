@@ -156,7 +156,52 @@ because it unlocks nothing.
 5. Open a personal task: it has no feedback section.
 
 A comment with a SIN in it is refused and never sent. Feedback is stored in `task_feedback`
-(`GET`/`PUT /api/v1/checklist/tasks/{id}/feedback`); the admin ranking (A6, #49) is not built yet.
+(`GET`/`PUT /api/v1/checklist/tasks/{id}/feedback`).
+
+**Admin → Feedback** (A6, #49) ranks tasks by how unhelpful students found them. To try it:
+
+1. As three or more students, answer **Was this helpful?** on the same task (for example two
+   **No** and one **Yes**, with a comment or two).
+2. Sign in to the admin console (`/admin/login`) and open **Feedback** in the menu. The **Ranking**
+   table lists task · thumbs up · thumbs down · % helpful · comment count, least helpful first
+   (ties: more thumbs down first, then by title). Tasks with fewer than 3 responses are in **Not
+   enough data yet** below it.
+3. Click a task: its totals and every comment, newest first, marked Helpful or Not helpful. No
+   comment says who wrote it.
+4. **Open in editor** opens that task in Admin → Tasks.
+
+The pages read `GET /api/v1/admin/feedback` and `GET /api/v1/admin/feedback/tasks/{id}`
+(admins only; 403 for students). With the in-browser mock (`VITE_USE_MOCK_API=true`) the page
+shows sample answers on the admin mock's tasks instead.
+
+**Prepare my visit** (#55) gets a student ready for an office visit. To try it:
+
+1. Open **Get a Social Insurance Number (SIN)** from the checklist and press **Prepare my visit**
+   under Where to go.
+2. Tick the documents you already have. The same ticks show on the task page.
+3. Check today's and tomorrow's hours (a holiday says "Closed" with its name) and the typical wait.
+4. Press **Get directions**: the maps app opens with bus directions from your campus to the office.
+5. Press **Print or save as PDF** and choose "Save as PDF" in the print dialog to keep a copy.
+
+A task with no office has no **Prepare my visit** button. The page reads
+`GET /api/v1/checklist/tasks/{id}/visit-pack`.
+
+**Report a problem** (#111) is under Was this helpful? on every library task page. To try it:
+
+1. Open a task and press **Report a problem** at the very bottom.
+2. Choose a reason (Wrong information, Scam, Spam, Harassment or Other) and, if you like, add a
+   comment of up to 1000 characters. Other needs a comment.
+3. Press **Send report**: the form closes and the page says "Thanks, we'll look into it."
+4. Report the same task again: it updates your first report instead of adding a second one.
+
+A comment with a SIN in it is refused and never sent. Reports are stored in `problem_reports`
+(`POST /api/v1/checklist/tasks/{id}/report`) and wait in the admin report queue (A5, #112):
+
+1. Sign in at `/admin/login` and choose **Reports** in the menu. The **Open** tab lists each report
+   with the task, reason, comment and how old it is. It never says who reported it.
+2. Press **Resolve** or **Dismiss**: the report moves to that tab with your email and the date.
+3. Press **Hide item** when the task itself is wrong: students stop seeing the task at once, and the
+   report is filed under Resolved as Hidden. Turn the task back on from **Tasks** when it is fixed.
 
 Every email can be unsubscribed from in one click, without signing in (#186):
 

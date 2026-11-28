@@ -144,10 +144,38 @@ export function ListIcon() {
   );
 }
 
+// #49 (A6): the Feedback menu item.
+export function ThumbIcon() {
+  return (
+    <svg {...svgProps}>
+      <path d="M7 10.5v9.5H4.5a1 1 0 0 1-1-1v-7.5a1 1 0 0 1 1-1H7zm0 0 3.8-6.6a1.9 1.9 0 0 1 3.5 1.3L13.6 9.5h5a2 2 0 0 1 2 2.3l-1.1 6.5a2 2 0 0 1-2 1.7H7" />
+    </svg>
+  );
+}
+
 export function PhoneIcon() {
   return (
     <svg {...svgProps}>
       <path d="M6.6 3.5h2.7l1.4 3.6-1.8 1.2a11 11 0 0 0 5.8 5.8l1.2-1.8 3.6 1.4v2.7a2 2 0 0 1-2.2 2A15.5 15.5 0 0 1 4.6 5.7a2 2 0 0 1 2-2.2z" />
+    </svg>
+  );
+}
+
+// #112: the report queue's menu item.
+export function FlagIcon() {
+  return (
+    <svg {...svgProps}>
+      <path d="M5 21V4" />
+      <path d="M5 4h11l-2 4 2 4H5" />
+    </svg>
+  );
+}
+
+// #110/#23b (A9): the Guides menu item (a signpost).
+export function SignpostIcon() {
+  return (
+    <svg {...svgProps}>
+      <path d="M12 3v18M12 5h6l2.5 2.5L18 10h-6M12 12H6l-2.5 2.5L6 17h6" />
     </svg>
   );
 }

@@ -9,7 +9,9 @@ import {
   getPersonalTask,
   getTask,
   getTaskFeedback,
+  getVisitPack,
   mockPersonalTaskNotes,
+  reportProblem,
   resetMockChecklist,
   saveTaskFeedback,
   setDocumentTick,
@@ -720,5 +722,144 @@ describe('mock task feedback (#59)', () => {
     await completeOnboarding();
 
     expect(await getTaskFeedback(1)).toEqual({ is_helpful: null, comment: null });
+  });
+});
+
+describe('mock report a problem (#111)', () => {
+  const TASK = libraryTask({ id: 1, slug: 'phone', title: 'Get a phone plan' });
+
+  it('opens a report with the reason and trimmed comment', async () => {
+    setMockTaskLibrary([TASK]);
+    await signInOnboarded();
+
+    expect(await reportProblem(1, { reason: 'wrong_information', comment: '  Closed now  ' })).toEqual(
+      { id: 1, reason: 'wrong_information', comment: 'Closed now', status: 'open' },
+    );
+  });
+
+  it('a second report on the same task updates the first', async () => {
+    setMockTaskLibrary([TASK]);
+    await signInOnboarded();
+    const first = await reportProblem(1, { reason: 'spam' });
+
+    const second = await reportProblem(1, { reason: 'scam', comment: 'Asks for money' });
+
+    expect(second).toEqual({ id: first.id, reason: 'scam', comment: 'Asks for money', status: 'open' });
+  });
+
+  it.each(['wrong_information', 'scam', 'spam', 'harassment'])(
+    'needs no comment for %s',
+    async (reason) => {
+      setMockTaskLibrary([TASK]);
+      await signInOnboarded();
+
+      expect(await reportProblem(1, { reason })).toMatchObject({ reason, comment: null });
+    },
+  );
+
+  it.each([null, '', '   '])('refuses Other with the comment %j', async (comment) => {
+    setMockTaskLibrary([TASK]);
+    await signInOnboarded();
+
+    await expect(reportProblem(1, { reason: 'other', comment })).rejects.toMatchObject({
+      status: 422,
+    });
+  });
+
+  it.each([
+    [1000, true],
+    [1001, false],
+  ])('a %i-character comment is accepted: %s', async (length, accepted) => {
+    setMockTaskLibrary([TASK]);
+    await signInOnboarded();
+    const sending = reportProblem(1, { reason: 'other', comment: 'a'.repeat(length) });
+
+    if (accepted) await expect(sending).resolves.toMatchObject({ status: 'open' });
+    else await expect(sending).rejects.toMatchObject({ status: 422 });
+  });
+
+  it('refuses an unknown reason and a comment holding a SIN', async () => {
+    setMockTaskLibrary([TASK]);
+    await signInOnboarded();
+
+    await expect(reportProblem(1, { reason: 'boring' })).rejects.toMatchObject({ status: 422 });
+    await expect(
+      reportProblem(1, { reason: 'other', comment: 'My SIN is 123 456 789' }),
+    ).rejects.toMatchObject({ status: 422 });
+  });
+
+  it("answers 404 for a task that doesn't apply and 401 when signed out", async () => {
+    setMockTaskLibrary([{ ...TASK, school_ids: ['SMU'] }]);
+    await expect(reportProblem(1, { reason: 'spam' })).rejects.toMatchObject({ status: 401 });
+    await signInOnboarded({ school_id: 'DAL' });
+
+    await expect(reportProblem(1, { reason: 'spam' })).rejects.toMatchObject({ status: 404 });
+  });
+});
+
+describe('mock visit pack (#55)', () => {
+  const SIN = libraryTask({
+    id: 1,
+    slug: 'sin',
+    title: 'Get a SIN',
+    details: {
+      required_documents: ['Passport', 'Study permit'],
+      source_url: 'https://example.org/sin-source',
+      place: 'service-canada-halifax',
+    },
+  });
+  const PHONE = libraryTask({ id: 2, slug: 'phone', title: 'Get a phone plan' });
+  const TODAY = '2026-12-24';
+
+  it("gives the office, documents with this student's ticks, today and tomorrow", async () => {
+    setMockTaskLibrary([SIN, PHONE]);
+    await signInOnboarded();
+    await setDocumentTick(1, 'Passport', true);
+
+    const pack = await getVisitPack(1, TODAY);
+
+    expect(pack).toMatchObject({
+      task_id: 1,
+      title: 'Get a SIN',
+      required_documents: ['Passport', 'Study permit'],
+      ticked_documents: ['Passport'],
+      official_url: 'https://example.org/sin-source',
+      today: { date: '2026-12-24', periods: [{ opens: '08:30', closes: '16:00' }], holiday: null },
+      tomorrow: { date: '2026-12-25', periods: [], holiday: 'Christmas Day' },
+    });
+    expect(pack.place).toMatchObject({
+      id: 'service-canada-halifax',
+      name: MOCK_PLACES['service-canada-halifax'].name,
+      address: MOCK_PLACES['service-canada-halifax'].address,
+    });
+  });
+
+  it("starts directions from the student's campus", async () => {
+    setMockTaskLibrary([SIN]);
+    await signInOnboarded({ school_id: 'SMU' });
+
+    expect((await getVisitPack(1, TODAY)).directions).toEqual({
+      origin: "Saint Mary's University, Halifax",
+      from_campus: true,
+      destination: MOCK_PLACES['service-canada-halifax'].address,
+    });
+  });
+
+  it('has no starting point for a school we do not list (Other)', async () => {
+    setMockTaskLibrary([SIN]);
+    await signInOnboarded({ school_id: 'OTHER' });
+
+    expect((await getVisitPack(1, TODAY)).directions).toMatchObject({
+      origin: null,
+      from_campus: false,
+    });
+  });
+
+  it("answers 404 for a task with no office or one that doesn't apply", async () => {
+    setMockTaskLibrary([SIN, PHONE, { ...SIN, id: 3, slug: 'smu-sin', school_ids: ['SMU'] }]);
+    await signInOnboarded({ school_id: 'DAL' });
+
+    await expect(getVisitPack(2, TODAY)).rejects.toMatchObject({ status: 404 });
+    await expect(getVisitPack(3, TODAY)).rejects.toMatchObject({ status: 404 });
   });
 });

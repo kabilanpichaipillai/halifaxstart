@@ -154,6 +154,11 @@ export function addPersonalTask({ title, due_date = null, notes = '' }) {
   });
 }
 
+// #55 Visit pack (contract above).
+export function getVisitPack(taskId) {
+  return request(`/api/v1/checklist/tasks/${taskId}/visit-pack`, { method: 'GET' });
+}
+
 // #59 Was this helpful? (contract above).
 export function getTaskFeedback(taskId) {
   return request(`/api/v1/checklist/tasks/${taskId}/feedback`, { method: 'GET' });
@@ -164,5 +169,14 @@ export function saveTaskFeedback(taskId, { is_helpful, comment = null }) {
     method: 'PUT',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ is_helpful, comment }),
+  });
+}
+
+// #111 Report a problem (contract above).
+export function reportProblem(taskId, { reason, comment = null }) {
+  return request(`/api/v1/checklist/tasks/${taskId}/report`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ reason, comment }),
   });
 }

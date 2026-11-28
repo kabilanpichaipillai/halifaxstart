@@ -29,7 +29,7 @@ function linkedTask(slug) {
 
 // The step as GET .../guide sends it: defaults filled in, a pause's task as {id, title}.
 function stepOut(step) {
-  const out = { showsPlace: false, finish: false, ...step };
+  const out = { showsPlace: false, finish: false, requireAll: false, ...step };
   if (step.options) {
     out.options = step.options.map((option) =>
       option.pause
@@ -48,9 +48,14 @@ function stepOut(step) {
 const json = (body, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
 
-/** Answers the guide endpoints for the SIN task until the test ends; anything else is a 404. */
-export function installFakeGuideBackend() {
-  const guide = { ...sinGuide, steps: sinGuide.steps.map(stepOut) };
+/**
+ * Answers the guide endpoints for the SIN task until the test ends; anything else is a 404.
+ * `stepChanges` overrides fields of seeded steps by id, e.g. `{ documents: { requireAll: true } }`,
+ * so a test can try content the SIN guide doesn't use.
+ */
+export function installFakeGuideBackend(stepChanges = {}) {
+  const steps = sinGuide.steps.map((step) => ({ ...step, ...stepChanges[step.id] }));
+  const guide = { ...sinGuide, steps: steps.map(stepOut) };
   let progress = { step: guide.steps[0].id, answers: {}, status: 'not_started' };
 
   vi.spyOn(globalThis, 'fetch').mockImplementation(async (path, { method, body } = {}) => {

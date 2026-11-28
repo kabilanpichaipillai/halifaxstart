@@ -8,6 +8,7 @@ import { MOCK_PLACES } from '../api/mockPlaces';
 import {
   getChecklist,
   getTaskFeedback,
+  reportProblem,
   resetMockChecklist,
   saveTaskFeedback,
   setMockTaskLibrary,
@@ -924,5 +925,158 @@ describe('Was this helpful? (#59)', () => {
     ).toBeVisible();
     expect(thumb('Yes')).toHaveAttribute('aria-pressed', 'false');
     expect(within(feedback()).queryByText(THANKS)).toBeNull();
+  });
+});
+
+describe('Report a problem (#111)', () => {
+  const THANKS = "Thanks, we'll look into it.";
+  const form = () => screen.getByRole('form', { name: 'Report a problem' });
+  const openButton = () => screen.queryByRole('button', { name: 'Report a problem' });
+  const send = () => within(form()).getByRole('button', { name: 'Send report' });
+  const commentBox = () => within(form()).getByRole('textbox', { name: /Comment/ });
+
+  async function openReport(user) {
+    await signInOnboarded();
+    renderApp('/tasks/3');
+    await title('Get a phone plan');
+    await user.click(openButton());
+  }
+
+  it('is a closed link after Was this helpful?, at the very end of the page', async () => {
+    await signInOnboarded();
+    renderApp('/tasks/3');
+    await title('Get a phone plan');
+
+    // The feedback thumbs come before it, and nothing on the page comes after it.
+    const feedback = screen.getByRole('region', { name: 'Was this helpful?' });
+    const buttons = screen.getAllByRole('button');
+    expect(buttons.at(-1)).toBe(openButton());
+    expect(buttons.indexOf(within(feedback).getByRole('button', { name: 'No' }))).toBe(
+      buttons.length - 2,
+    );
+    expect(screen.queryByRole('form', { name: 'Report a problem' })).toBeNull();
+  });
+
+  it('offers the five reasons, none chosen', async () => {
+    const user = userEvent.setup();
+    await openReport(user);
+
+    const reasons = within(form()).getAllByRole('radio');
+    expect(reasons.map((radio) => radio.labels[0].textContent)).toEqual([
+      'Wrong information',
+      'Scam',
+      'Spam',
+      'Harassment',
+      'Other',
+    ]);
+    expect(reasons.every((radio) => !radio.checked)).toBe(true);
+  });
+
+  it('sends the report and confirms it', async () => {
+    const user = userEvent.setup();
+    const report = vi.spyOn(checklistApi, 'reportProblem');
+    await openReport(user);
+
+    await user.click(within(form()).getByRole('radio', { name: 'Wrong information' }));
+    await user.type(commentBox(), 'The store closed');
+    await user.click(send());
+
+    expect(await screen.findByText(THANKS)).toBeVisible();
+    expect(report).toHaveBeenCalledWith(3, {
+      reason: 'wrong_information',
+      comment: 'The store closed',
+    });
+    expect(screen.queryByRole('form', { name: 'Report a problem' })).toBeNull();
+  });
+
+  it('needs a reason before sending', async () => {
+    const user = userEvent.setup();
+    const report = vi.spyOn(checklistApi, 'reportProblem');
+    await openReport(user);
+
+    await user.click(send());
+
+    expect(within(form()).getByText('Choose a reason.')).toBeVisible();
+    expect(report).not.toHaveBeenCalled();
+  });
+
+  it('needs a comment when the reason is Other', async () => {
+    const user = userEvent.setup();
+    const report = vi.spyOn(checklistApi, 'reportProblem');
+    await openReport(user);
+
+    await user.click(within(form()).getByRole('radio', { name: 'Other' }));
+    await user.type(commentBox(), '   ');
+    await user.click(send());
+
+    expect(within(form()).getByText("Tell us what's wrong when the reason is Other.")).toBeVisible();
+    expect(report).not.toHaveBeenCalled();
+  });
+
+  it('stops the comment at 1000 characters and counts them', async () => {
+    const user = userEvent.setup();
+    await openReport(user);
+
+    await user.click(commentBox());
+    await user.paste('a'.repeat(1001));
+
+    expect(commentBox()).toHaveValue('a'.repeat(1000));
+    expect(within(form()).getByText('1000/1000')).toBeInTheDocument();
+  });
+
+  it('never sends a comment holding a SIN', async () => {
+    const user = userEvent.setup();
+    const report = vi.spyOn(checklistApi, 'reportProblem');
+    await openReport(user);
+
+    await user.click(within(form()).getByRole('radio', { name: 'Other' }));
+    await user.type(commentBox(), 'My SIN is 123 456 789');
+    await user.click(send());
+
+    expect(
+      within(form()).getByText("Please don't include your SIN (Social Insurance Number)."),
+    ).toBeVisible();
+    expect(report).not.toHaveBeenCalled();
+  });
+
+  it('reporting again updates the first report', async () => {
+    const user = userEvent.setup();
+    await signInOnboarded();
+    const first = await reportProblem(3, { reason: 'spam' });
+    renderApp('/tasks/3');
+    await title('Get a phone plan');
+    await user.click(openButton());
+
+    await user.click(within(form()).getByRole('radio', { name: 'Scam' }));
+    await user.click(send());
+
+    await screen.findByText(THANKS);
+    expect(await reportProblem(3, { reason: 'scam' })).toMatchObject({ id: first.id });
+  });
+
+  it('keeps the form and says so when sending fails', async () => {
+    const user = userEvent.setup();
+    vi.spyOn(checklistApi, 'reportProblem').mockRejectedValue(new TypeError('Failed to fetch'));
+    await openReport(user);
+
+    await user.click(within(form()).getByRole('radio', { name: 'Spam' }));
+    await user.click(send());
+
+    expect(
+      await within(form()).findByText("We couldn't send that. Please try again."),
+    ).toBeVisible();
+    expect(screen.queryByText(THANKS)).toBeNull();
+  });
+
+  it('Cancel closes the form without sending', async () => {
+    const user = userEvent.setup();
+    const report = vi.spyOn(checklistApi, 'reportProblem');
+    await openReport(user);
+
+    await user.click(within(form()).getByRole('button', { name: 'Cancel' }));
+
+    expect(screen.queryByRole('form', { name: 'Report a problem' })).toBeNull();
+    expect(openButton()).toBeVisible();
+    expect(report).not.toHaveBeenCalled();
   });
 });

@@ -6,6 +6,8 @@ import {
   getPersonalTask,
   getTask,
   getTaskFeedback,
+  getVisitPack,
+  reportProblem,
   saveTaskFeedback,
   setDocumentTick,
   updatePersonalTask,
@@ -213,5 +215,58 @@ describe('HTTP task feedback API (#59)', () => {
     await expect(saveTaskFeedback(5, { is_helpful: false, comment: 'x' })).rejects.toMatchObject({
       status: 422,
     });
+  });
+});
+
+describe('HTTP report a problem API (#111)', () => {
+  it('POSTs the reason and comment with cookies', async () => {
+    const body = { id: 7, reason: 'other', comment: 'The office moved', status: 'open' };
+    const fetchMock = vi.fn().mockResolvedValue(respond(201, body));
+    vi.stubGlobal('fetch', fetchMock);
+
+    await expect(reportProblem(5, { reason: 'other', comment: 'The office moved' })).resolves.toEqual(
+      body,
+    );
+    expect(fetchMock).toHaveBeenCalledWith('/api/v1/checklist/tasks/5/report', {
+      method: 'POST',
+      credentials: 'include',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ reason: 'other', comment: 'The office moved' }),
+    });
+  });
+
+  it('sends a null comment when there is none', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(respond(200, {}));
+    vi.stubGlobal('fetch', fetchMock);
+
+    await reportProblem(5, { reason: 'scam' });
+
+    expect(fetchMock.mock.calls[0][1].body).toBe(JSON.stringify({ reason: 'scam', comment: null }));
+  });
+
+  it('turns a 422 (Other without a comment, or a SIN) into an ApiError', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(respond(422, { detail: 'Comment needed' })));
+
+    await expect(reportProblem(5, { reason: 'other' })).rejects.toMatchObject({ status: 422 });
+  });
+});
+
+describe('HTTP visit pack API (#55)', () => {
+  it('GETs the visit pack with cookies', async () => {
+    const body = { task_id: 1, title: 'SIN' };
+    const fetchMock = vi.fn().mockResolvedValue(respond(200, body));
+    vi.stubGlobal('fetch', fetchMock);
+
+    await expect(getVisitPack(1)).resolves.toEqual(body);
+    expect(fetchMock).toHaveBeenCalledWith('/api/v1/checklist/tasks/1/visit-pack', {
+      method: 'GET',
+      credentials: 'include',
+    });
+  });
+
+  it('turns a 404 (no office to visit) into an ApiError', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(respond(404, { detail: 'No office' })));
+
+    await expect(getVisitPack(3)).rejects.toMatchObject({ status: 404 });
   });
 });
