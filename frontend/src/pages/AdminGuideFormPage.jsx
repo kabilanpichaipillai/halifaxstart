@@ -71,7 +71,7 @@ function Field({ id, label, value, onChange, error, hint, kind = 'text' }) {
 
 function GuideDetails({ form, errors, tasks, isNew, onChange }) {
   return (
-    <section className="admin-panel" aria-labelledby="guide-details">
+    <section className="admin-panel admin-guide-details" aria-labelledby="guide-details">
       <h2 id="guide-details" className="admin-panel__title">
         Guide
       </h2>
