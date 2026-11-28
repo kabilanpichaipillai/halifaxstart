@@ -2323,8 +2323,7 @@ body {
 }
 
 .ask-starters__button:focus-visible,
-.ask-sources__chip:focus-visible,
-.ask-composer__input:focus-visible {
+.ask-sources__chip:focus-visible {
   outline: 2px solid var(--color-primary);
   outline-offset: 2px;
 }
@@ -2455,17 +2454,30 @@ body {
   scroll-margin-bottom: 96px;
 }
 
+/* #165: the question box is a white card like the rest of the app (not a grey strip across the
+ * backdrop), floating just above the bottom bar. Focus rings the whole card. */
 .ask-composer {
   position: sticky;
-  bottom: calc(57px + env(safe-area-inset-bottom, 0px));
+  bottom: calc(57px + 8px + env(safe-area-inset-bottom, 0px));
   z-index: 1;
   display: flex;
   align-items: flex-end;
   gap: 8px;
-  margin: auto calc(-1 * var(--space)) 0;
-  padding: 10px var(--space);
-  border-top: 1px solid var(--color-divider);
-  background: var(--color-page);
+  margin: auto 0 8px;
+  padding: 6px;
+  border: 1px solid var(--color-divider);
+  border-radius: var(--radius-card);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-card);
+}
+
+.ask-composer:focus-within {
+  border-color: var(--color-primary);
+  box-shadow: 0 0 0 3px var(--color-primary-tint), var(--shadow-card);
+}
+
+.ask-composer:has(.ask-composer__input:disabled) {
+  background: var(--color-disabled-bg);
 }
 
 .ask-composer__input {
@@ -2473,10 +2485,9 @@ body {
   min-width: 0;
   min-height: 48px;
   max-height: 120px;
-  padding: 12px;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-input);
-  background: var(--color-surface);
+  padding: 12px 10px;
+  border: 0;
+  background: transparent;
   color: var(--color-text);
   font: inherit;
   /* 16px or more, so iOS doesn't zoom in when the box is tapped. */
@@ -2485,8 +2496,12 @@ body {
   field-sizing: content;
 }
 
+/* The card shows focus, so the box itself needs no outline of its own. */
+.ask-composer__input:focus {
+  outline: none;
+}
+
 .ask-composer__input:disabled {
-  background: var(--color-disabled-bg);
   color: var(--color-disabled-text);
 }
 
@@ -2521,12 +2536,8 @@ body {
   }
 
   .ask-composer {
-    bottom: 0;
-    margin-right: 0;
-    margin-left: 0;
-    padding-right: 0;
-    padding-left: 0;
-    padding-bottom: 16px;
+    bottom: 16px;
+    margin-bottom: 16px;
   }
 }
 
