@@ -74,6 +74,17 @@ is included in fees, an SMU student the student bus pass. A question matching no
 nothing, so the assistant says it has no verified information. A lookup takes about 10 ms. Tests:
 `backend/tests/test_assistant_retrieval.py` (#191).
 
+The assistant always answers from the current admin content (#45): tasks with their guide steps,
+and places. It reads them when the question is asked instead of keeping a copy in a search index,
+so when an admin changes an office's hours, turns off a task or office, or edits a guide, the very
+next question uses the new version (the story allows 5 minutes) and there is no nightly refresh
+to run. With the model (`LLM_PROVIDER=openrouter`), it is shown every item the student can see,
+keyword matches first, so it can match a question by meaning ("health insurance" finds MSI); an
+answer that cites none of those items gets the "no verified information" reply. Personal tasks,
+notes and anything else about the student are never part of it. To try it: as an admin, change
+the Service Canada hours in Admin → Places, then ask "When is Service Canada open?". Tests:
+`backend/tests/test_assistant_freshness.py`.
+
 The story's acceptance criteria are tests (#190, `backend/tests/test_assistant_acceptance.py`):
 10 questions from the seeded content each get the right task as their first source, 5 off-topic
 questions get the "don't have verified information" answer, "Should I apply for PR?" gets the
