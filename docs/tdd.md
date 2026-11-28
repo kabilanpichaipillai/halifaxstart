@@ -148,6 +148,7 @@ that hash but pass at the green hash.
 | #23 | Guide branching: an answer's `goTo` reaches its step without the questions it jumps over, can finish there, Back returns to the question that jumped, and a looping `goTo` never reaches later steps (backend and frontend rules) (!119) | `e9c7b9c` | `136e9e9` | | Kanika Gogna |
 | #110 | Admin guide step editor screens (A9): Guides in the admin menu; new guide for a task without one; step types and wording; answers that go on, jump to a step or pause; reorder and remove steps (jumps to a removed step carry on); field errors before saving, the server's reason after (schema 422 as step, field and reason); mock and HTTP clients (!119) | `90e20da` | `ad4cc04` | | Kanika Gogna |
 | #23 | Admin guides accept tick-all checklists: `requireAll` saves and reads back on a checklist; refused on other step types or when not true or false (!119) | `d248eb1` | `d0a2856` | | Kanika Gogna |
+| #116 | admin sees unanswered questions and changes the daily limit | `1801072` | `baeb4bd` | n/a | Iphie |
 
 n/a in the Red column: the tests were committed together with the code in the Green commit.
 
