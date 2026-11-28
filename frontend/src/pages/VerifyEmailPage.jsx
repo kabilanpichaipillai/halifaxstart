@@ -1,9 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
+import GuestLayout from '../components/GuestLayout';
 import Loader from '../components/Loader';
 import { useAuth } from '../auth/AuthContext';
 
-/** Target of the link in the verification email: /verify-email?token=... (24 h, single use). */
+/**
+ * Target of the link in the verification email: /verify-email?token=... (24 h, single use).
+ * #165: the signed-out web layout (logo bar, centred card) like Sign in and Check your email.
+ */
 export default function VerifyEmailPage() {
   const [searchParams] = useSearchParams();
   const token = searchParams.get('token');
@@ -34,49 +38,45 @@ export default function VerifyEmailPage() {
     continueLabel = 'Go to my checklist';
   }
 
+  const action = (
+    <div className="guest__actions">
+      <Link className="button button--primary button--link" to={continueTo}>
+        {continueLabel}
+      </Link>
+    </div>
+  );
+
   return (
-    <main className="screen">
+    <GuestLayout>
       {state === 'verifying' && (
         <>
-          <h1 className="screen__title">Verifying your email…</h1>
+          <h1 className="guest__title">Verifying your email…</h1>
           <Loader label="This only takes a moment." />
         </>
       )}
 
       {state === 'verified' && (
         <>
-          <h1 className="screen__title">Email verified</h1>
-          <div className="screen__body">
-            <p className="screen__text">
-              Thanks! Your account is active, so you can now use HfxStart and get reminder emails
-              before your deadlines.
-            </p>
-            <div className="screen__actions">
-              <Link className="button button--primary button--link" to={continueTo}>
-                {continueLabel}
-              </Link>
-            </div>
-          </div>
+          <h1 className="guest__title">Email verified</h1>
+          <p className="guest__subtitle">
+            Thanks! Your account is active, so you can now use HfxStart and get reminder emails
+            before your deadlines.
+          </p>
+          {action}
         </>
       )}
 
       {state === 'failed' && (
         <>
-          <h1 className="screen__title">This link doesn&apos;t work</h1>
-          <div className="screen__body">
-            <p className="screen__text">
-              Verification links work once and expire after 24 hours. Sign in and use{' '}
-              <strong>Resend email</strong> on the &ldquo;Check your email&rdquo; screen to get a
-              new one.
-            </p>
-            <div className="screen__actions">
-              <Link className="button button--primary button--link" to={continueTo}>
-                {continueLabel}
-              </Link>
-            </div>
-          </div>
+          <h1 className="guest__title">This link doesn&apos;t work</h1>
+          <p className="guest__subtitle">
+            Verification links work once and expire after 24 hours. Sign in and use{' '}
+            <strong>Resend email</strong> on the &ldquo;Check your email&rdquo; screen to get a new
+            one.
+          </p>
+          {action}
         </>
       )}
-    </main>
+    </GuestLayout>
   );
 }

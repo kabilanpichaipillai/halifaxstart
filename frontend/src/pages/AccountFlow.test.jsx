@@ -71,6 +71,17 @@ describe('Verify your email banner', () => {
     expect(screen.queryByRole('region', { name: 'Verify your email' })).toBeNull();
   });
 
+  it('shows "Email verified" in the signed-out web layout, with the HfxStart top bar (#165)', async () => {
+    await signUp({ email: EMAIL, password: 'abcd1234' });
+    renderApp(lastVerificationLink());
+
+    const heading = await screen.findByRole('heading', { name: 'Email verified' });
+    // Same shell as Sign in and Check your email: the logo bar, then one centred card.
+    expect(within(screen.getByRole('banner')).getByRole('img', { name: 'HfxStart' })).toBeVisible();
+    expect(screen.getByRole('main')).toContainElement(heading);
+    expect(screen.getByRole('main')).toHaveClass('guest__content');
+  });
+
   it('explains when a link was already used', async () => {
     await signUp({ email: EMAIL, password: 'abcd1234' });
     const link = lastVerificationLink();
