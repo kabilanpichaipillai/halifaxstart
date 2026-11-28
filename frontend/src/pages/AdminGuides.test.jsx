@@ -11,9 +11,11 @@ import { renderApp } from '../test/renderApp';
 const field = (name) => screen.getByLabelText(name);
 const button = (name) => screen.getByRole('button', { name });
 
+// Clears the field and pastes the value: one input event instead of one per letter, so the long
+// "create a guide" test stays well inside the 5 s limit on the slower CI runner.
 async function type(user, label, value) {
   await user.clear(field(label));
-  await user.type(field(label), value);
+  await user.paste(value);
 }
 
 async function fillSource(user, n) {
