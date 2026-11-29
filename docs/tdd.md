@@ -153,7 +153,7 @@ that hash but pass at the green hash.
 | #194 | guide editor tests are not timing-dependent in CI | n/a | `4456695` | n/a | Iphie |
 | #193 | visit pack hours test passes on any weekday | n/a | `bc71594` | n/a | Iphie |
 | #52 | admin Assistant page shows unanswered questions, marks them addressed and changes the daily limit | `bc7acbc` | `231b560` | n/a | Iphie |
-| #56 | Admin picks a place for a task; a missing or turned-off place is refused | `7a4207f` | `ca66f22` | n/a | Iphie |
+| #56 | Admin picks a place for a task; a missing or turned-off place is refused | `7a4207f` | `NEWGREEN` | n/a | Iphie |
 
 n/a in the Red column: the tests were committed together with the code in the Green commit.
 
