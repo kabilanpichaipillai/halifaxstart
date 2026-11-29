@@ -156,6 +156,7 @@ that hash but pass at the green hash.
 | #15 | Address API: none by default, save/show on return/replace/trim, Clear (also with none), 2/3/255/256 characters, blank and SIN refused, 409 before onboarding, redo onboarding keeps it, 401/403; stored only as Fernet ciphertext (new each time, an old key reads as none), never in another student's, /me, onboarding, checklist or admin responses; suggestions at 2/3 characters and 100/101, a SIN never reaches the search, none while it is down; Photon labels, Canada only, five without repeats, Halifax box, generic client name, errors and no URL; visit pack directions from the address, back to campus after Clear, also for school Other (!124) | `96cc89d` | `78afaad` |  | Daryl Narh |
 | #15 | Profile address section: empty state and helper, suggestions only from the 3rd character (fake timers), search-pick-save shows the card, arrow keys and Enter, save as typed, "No suggestions", saved address on return, Clear, length and SIN checked before sending, server reason or try again on failure, on the Profile page; validation rules and the http/mock address clients (!124) | `126296c` | `915a045` |  | Daryl Narh |
 | #15 | Visit pack directions start from the saved address (mock and page), saying "Directions start from your saved address." (!124) | `2d3fdb5` | `a1866b4` |  | Daryl Narh |
+| #56 | Admin picks a place for a task; a missing or turned-off place is refused | `7a4207f` | `e2f8a53` | n/a | Iphie |
 
 n/a in the Red column: the tests were committed together with the code in the Green commit.
 
