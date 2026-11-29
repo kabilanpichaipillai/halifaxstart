@@ -80,7 +80,7 @@ erDiagram
         boolean is_international
         string onboarding_step "screen to resume on"
         datetime onboarding_completed_at
-        text address "encrypted, optional (#15, not built yet)"
+        text address_encrypted "Fernet ciphertext, optional (#15)"
         datetime created_at
         datetime updated_at
     }

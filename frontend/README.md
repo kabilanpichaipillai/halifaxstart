@@ -152,6 +152,27 @@ the same browser only. Both follow this contract:
 Not done yet: sending a new student to onboarding straight after their first log in, and keeping
 `/onboarding` reachable only from Profile once finished.
 
+## Profile address (#15)
+
+Profile has an optional **Address** section (`src/components/ProfileAddress.jsx`). With no
+address it says "I don't have an address yet", with the helper "Used to find the nearest office
+and directions. Never shown to anyone else." The field is a combobox: from the 3rd character (after
+a 250 ms pause in typing) it asks for up to five suggestions near Halifax. Pick one with the mouse,
+or with the arrow keys and Enter, or keep what you typed, then press **Save address**. The saved
+address shows as a card with **Clear**. The length (3–255 characters after trimming) and SIN
+checks run before anything is sent (`src/validation/address.js`), and a SIN is never sent to the
+search either. The visit pack then starts directions from the address and says "Directions start
+from your saved address." without printing the address.
+
+- Contract (`src/api/httpAddressApi.js`): `GET /api/v1/profile/address` → `200 {address}` (null
+  when none); `PUT` `{address}` → `200 {address}` trimmed, `422` for under 3 or over 255
+  characters or a SIN, `409` before onboarding has started; `DELETE` → `200 {address: null}`;
+  `GET /api/v1/profile/address/suggestions?q=` → `200 {suggestions: [string]}` (empty when the
+  search is down), `422` for under 3 or over 100 characters or a SIN. All: `401` signed out, `403`
+  unverified.
+- The mock (`src/api/mockAddressApi.js`) keeps the address per student in this browser and
+  suggests from a few Halifax addresses.
+
 ## Edit my answers (#14)
 
 Profile → **Edit my answers** opens `/profile/answers` (wireframe p. 16): display name, email
@@ -302,8 +323,9 @@ PRD, Q14):
   when the task has an office. It opens `/tasks/<id>/visit`, one printable page: **What to bring**
   (the task's documents, ticked or not; the same ticks as the task page, saved the same way),
   **Where to go** (office, address, tap-to-dial phone, typical wait when known, and **Get
-  directions**, which opens the maps app by bus, from the student's campus with "Directions start
-  from Dalhousie University, Halifax." or from where they are for school Other), **Opening hours**
+  directions**, which opens the maps app by bus, from the student's saved address (#15) with
+  "Directions start from your saved address.", else from their campus with "Directions start
+  from Dalhousie University, Halifax.", or from where they are for school Other), **Opening hours**
   today and tomorrow in Halifax time ("Closed (Christmas Day)" on a holiday), the **Official
   page** link and **Print or save as PDF** (the browser's print dialog; printing hides the header,
   the buttons and the back link, and writes the official link out). A task with no office says
