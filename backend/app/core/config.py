@@ -85,6 +85,11 @@ class Settings(BaseSettings):
     # Past it the student gets the keyword answer instead.
     assistant_timeout_seconds: float = 5
 
+    # #15 address suggestions: a Photon (OpenStreetMap) instance. Empty turns suggestions off;
+    # students can still save the address they type.
+    address_search_url: str | None = "https://photon.komoot.io"
+    address_search_timeout_seconds: float = 3
+
     @property
     def openrouter_configured(self) -> bool:
         key = self.openrouter_api_key.get_secret_value() if self.openrouter_api_key else ""

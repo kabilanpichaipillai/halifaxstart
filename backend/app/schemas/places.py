@@ -31,8 +31,8 @@ class DayHours(BaseModel):
 
 class Directions(BaseModel):
     """Start and end for the phone's maps app (Q15); the client builds the bus-directions link.
-    `origin` is the student's campus until #15 adds an address, or null when there is none
-    (school "Other"), in which case the maps app starts from where the student is."""
+    `origin` is the student's saved address (#15), else their campus (`from_campus`), else null
+    (school "Other", no address), in which case the maps app starts from where the student is."""
 
     origin: str | None
     from_campus: bool

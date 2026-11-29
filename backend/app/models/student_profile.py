@@ -1,6 +1,6 @@
 from datetime import date, datetime
 
-from sqlalchemy import Date, DateTime, ForeignKey, String, func
+from sqlalchemy import Date, DateTime, ForeignKey, String, Text, func
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.models.base import Base
@@ -20,6 +20,8 @@ class StudentProfile(Base):
     # ISO 3166-1 alpha-2.
     home_country: Mapped[str | None] = mapped_column(String(2))
     is_international: Mapped[bool | None]
+    # #15: optional, Fernet ciphertext only (services/student_address.py); never a prerequisite.
+    address_encrypted: Mapped[str | None] = mapped_column(Text)
     # The screen to resume on, e.g. "arrival".
     onboarding_step: Mapped[str] = mapped_column(String(20), default="school")
     onboarding_completed_at: Mapped[datetime | None] = mapped_column(DateTime)

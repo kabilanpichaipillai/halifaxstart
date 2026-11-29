@@ -21,6 +21,7 @@ from app.api.v1 import (
     onboarding,
     places,
     problem_reports,
+    profile_address,
     schools,
     task_feedback,
     task_page,
@@ -53,3 +54,4 @@ api_router.include_router(problem_reports.admin_router)
 api_router.include_router(assistant.router)
 api_router.include_router(notifications.router)
 api_router.include_router(unsubscribe.router)
+api_router.include_router(profile_address.router)
