@@ -10,6 +10,7 @@ from app.api.v1.assistant import get_answerer
 from app.core.db import get_db
 from app.main import app
 from app.models import Base, User
+from app.services.address_search import NoAddressSearch, get_address_search
 from app.services.answerers import KeywordAnswerer
 from app.services.assistant import CannedAnswerer
 from app.services.email import OutgoingEmail, get_email_sender
@@ -66,6 +67,8 @@ async def client(
     # The keyword answerer whatever backend/.env says, so a real OPENROUTER_API_KEY there never
     # makes a test call the network (#47).
     app.dependency_overrides[get_answerer] = lambda: CannedAnswerer(otherwise=KeywordAnswerer())
+    # #15: never the real geocoder; address tests swap in their own fake.
+    app.dependency_overrides[get_address_search] = NoAddressSearch
     async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as ac:
         yield ac
     app.dependency_overrides.clear()

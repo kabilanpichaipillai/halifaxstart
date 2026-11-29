@@ -3743,3 +3743,56 @@ button.admin-btn:disabled {
   .admin-guide-step > .admin-field:has(> select[id$='-type']) + .admin-field { grid-column: 1 / -1; }
   .admin-guide-step__actions { justify-content: flex-start; }
 }
+
+/* #15 Profile → Address: one optional field with suggestions, or the saved address with Clear. */
+.profile-address {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.profile-address > .field__hint {
+  margin: 0;
+}
+
+.profile-address__form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.profile-address__empty,
+.profile-address__loading {
+  margin: 0;
+  color: var(--color-muted);
+}
+
+.profile-address__card {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 16px;
+  border: 1px solid var(--color-divider);
+  border-radius: var(--radius-card);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-card);
+}
+
+.profile-address__text {
+  flex: 1 1 200px;
+  margin: 0;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.profile-address__error {
+  margin: 0;
+  color: var(--color-error);
+}
+
+.profile-address__notice {
+  margin: 0;
+  color: var(--color-success);
+}
