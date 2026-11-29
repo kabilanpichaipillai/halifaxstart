@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import Loader from '../components/Loader';
 import { PlusIcon } from '../components/AdminIcons';
-import { schoolsAdminApi, tasksAdminApi } from '../api';
+import { placesAdminApi, schoolsAdminApi, tasksAdminApi } from '../api';
 import {
   CATEGORIES,
   DEADLINE_TYPES,
@@ -121,7 +121,6 @@ function toPayload(form) {
     estimated_time_minutes: form.estimated_time_minutes === '' ? null : Number(form.estimated_time_minutes),
     is_international_only: form.is_international_only,
     is_application: form.is_application,
-    // Kept as it is: this form doesn't edit the place yet, and saving must not clear it.
     place_id: form.place_id,
     deadline_type: form.deadline_type,
     deadline_days_offset: arrival ? Number(form.deadline_days_offset) : null,
@@ -154,6 +153,7 @@ export default function AdminTaskFormPage() {
   const [task, setTask] = useState(null);
   const [allTasks, setAllTasks] = useState([]);
   const [schools, setSchools] = useState([]);
+  const [places, setPlaces] = useState([]);
   const [form, setForm] = useState(EMPTY);
   const [loading, setLoading] = useState(true);
   const [notFound, setNotFound] = useState(false);
@@ -190,6 +190,20 @@ export default function AdminTaskFormPage() {
       cancelled = true;
     };
   }, [isNew, id]);
+
+  // Places load on their own, so a failure here never blocks the rest of the form.
+  useEffect(() => {
+    let cancelled = false;
+    placesAdminApi
+      .listPlaces()
+      .then((loaded) => {
+        if (!cancelled) setPlaces(loaded);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   function setField(name, value) {
     setForm((f) => ({ ...f, [name]: value }));
@@ -247,12 +261,23 @@ export default function AdminTaskFormPage() {
     );
   }
 
+  if (!isNew && !task) {
+    return (
+      <div>
+        <Link className="admin-back" to="/admin/tasks">‹ All tasks</Link>
+        <p role="alert">{formError || 'Could not load the task.'}</p>
+      </div>
+    );
+  }
+
   // A category that isn't in the usual list still shows on a task that already uses it.
   const categoryChoices = CATEGORIES.some((c) => c.value === form.category) || !form.category
     ? CATEGORIES
     : [...CATEGORIES, { value: form.category, label: categoryLabel(form.category) }];
   // A school that was switched off still shows on a task that already uses it.
   const schoolChoices = schools.filter((s) => s.is_active || form.school_ids.includes(s.id));
+  // A place that was turned off still shows on a task that already uses it.
+  const placeChoices = places.filter((p) => p.is_active || p.id === task?.place_id);
   const otherTasks = allTasks.filter((t) => t.id !== task?.id);
 
   return (
@@ -361,6 +386,27 @@ export default function AdminTaskFormPage() {
           />
           Application task (students can mark it Applied)
         </label>
+
+        <div className="admin-field">
+          <label htmlFor="task-place">Place</label>
+          <select
+            id="task-place"
+            value={form.place_id ?? ''}
+            onChange={(e) =>
+              setField('place_id', e.target.value === '' ? null : Number(e.target.value))
+            }
+          >
+            <option value="">No place</option>
+            {placeChoices.map((p) => (
+              <option key={p.id} value={p.id}>
+                {p.is_active ? p.name : `${p.name} (turned off)`}
+              </option>
+            ))}
+          </select>
+          <span className="admin-hint">
+            Where students go for this task. The address and hours come from the place.
+          </span>
+        </div>
 
         <h2 className="admin-panel__title">Who sees it</h2>
         <fieldset className="admin-checks">

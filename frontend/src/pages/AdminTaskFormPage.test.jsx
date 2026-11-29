@@ -2,6 +2,7 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { beforeEach, describe, expect, it } from 'vitest';
+import { adminLogIn } from '../api/mockAuthApi';
 import { listTasks, resetMockTasks, updateTask } from '../api/mockTasksAdminApi';
 import AdminTaskFormPage from './AdminTaskFormPage';
 import AdminTasksPage from './AdminTasksPage';
@@ -184,15 +185,18 @@ describe('Admin task form: edit', () => {
 
   it('does not clear the place the task points to', async () => {
     const user = userEvent.setup();
+    await adminLogIn({ email: 'admin@dal.ca', password: 'Admin-demo-pass1!', rememberMe: false });
     const bank = (await listTasks()).find((t) => t.id === 2);
-    await updateTask(2, { ...bank, place_id: 7 });
+    const { listPlaces } = await import('../api/mockPlacesAdminApi');
+    const [place] = await listPlaces();
+    await updateTask(2, { ...bank, place_id: place.id });
     renderAt('/admin/tasks/2');
     await screen.findByRole('heading', { name: 'Open a bank account' });
 
     await user.click(screen.getByRole('button', { name: 'Save' }));
 
     await screen.findByRole('heading', { name: 'Tasks' });
-    expect((await listTasks()).find((t) => t.id === 2).place_id).toBe(7);
+    expect((await listTasks()).find((t) => t.id === 2).place_id).toBe(place.id);
   });
 
   it('refuses a dependency loop and names it', async () => {

@@ -1,5 +1,6 @@
 import { ApiError } from './ApiError';
 import { readStorage, removeStorage, writeStorage } from '../utils/storage';
+import { listPlaces } from './mockPlacesAdminApi';
 import { listSchools } from './mockSchoolsAdminApi';
 import { MAX_DOCUMENTS, MAX_LINKS, PRIORITY_GROUPS } from './httpTasksAdminApi';
 
@@ -176,6 +177,15 @@ async function validate(data, tasks, own) {
   if (links.length > MAX_LINKS) throw new ApiError(422, `At most ${MAX_LINKS} links`);
   if (links.some((l) => !l.label || !/^https?:\/\/\S+$/.test(l.url ?? ''))) {
     throw new ApiError(422, 'Each link needs a label and an http or https address');
+  }
+
+  if (data.place_id != null) {
+    const place = (await listPlaces()).find((p) => p.id === data.place_id);
+    if (!place) throw new ApiError(422, 'The place does not exist');
+    // A turned off place keeps the tasks already linked to it, but gets no new links.
+    if (!place.is_active && data.place_id !== own.place_id) {
+      throw new ApiError(422, 'The place is turned off');
+    }
   }
 
   const schoolIds = [...new Set(data.school_ids ?? [])];
