@@ -12,6 +12,7 @@ import {
   SignpostIcon,
   ThumbIcon,
 } from './AdminIcons';
+import AdminChatIcon from './AdminChatIcon';
 // #113: admin shell from the wireframes (dark top bar + left menu).
 // Schools and Organisations links; the other admin areas arrive with part 2.
 // #150: Sign out in the top bar. #165: restyle (icons in the menu, ADMIN badge).
@@ -78,6 +79,11 @@ export default function AdminLayout() {
           <NavLink to="/admin/reports">
             <FlagIcon />
             Reports
+          </NavLink>
+          {/* #52b (A7) */}
+          <NavLink to="/admin/assistant">
+            <AdminChatIcon />
+            Assistant
           </NavLink>
         </nav>
         <main className="admin__main">
