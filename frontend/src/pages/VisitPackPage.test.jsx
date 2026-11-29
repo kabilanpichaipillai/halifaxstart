@@ -5,6 +5,7 @@ import { checklistApi } from '../api';
 import { logIn, SEEDED_EMAIL, SEEDED_PASSWORD } from '../api/mockAuthApi';
 import { completeOnboarding, saveOnboardingAnswers } from '../api/mockOnboardingApi';
 import { MOCK_PLACES } from '../api/mockPlaces';
+import { saveAddress } from '../api/mockAddressApi';
 import { getTask, resetMockChecklist, setMockTaskLibrary } from '../api/mockChecklistApi';
 import { dayHours, dayHoursText } from '../checklist/visit';
 import { addDays } from '../checklist/rules';
@@ -138,6 +139,18 @@ describe('Prepare my visit (#55)', () => {
     expect(directions.searchParams.get('destination')).toBe(OFFICE.address);
     expect(directions.searchParams.get('travelmode')).toBe('transit');
     expect(where.getByText('Directions start from Dalhousie University, Halifax.')).toBeVisible();
+  });
+
+  it('with a saved address (#15), directions start from it', async () => {
+    await signIn('DAL');
+    await saveAddress('1234 Barrington Street, Halifax, NS B3J 1Y9');
+    renderApp('/tasks/1/visit');
+    await screen.findByRole('heading', { level: 1, name: 'Prepare my visit' });
+
+    const where = within(region('Where to go'));
+    const directions = new URL(where.getByRole('link', { name: /Get directions/ }).href);
+    expect(directions.searchParams.get('origin')).toBe('1234 Barrington Street, Halifax, NS B3J 1Y9');
+    expect(where.getByText('Directions start from your saved address.')).toBeVisible();
   });
 
   it('without a campus, directions start where the student is', async () => {
