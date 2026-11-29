@@ -249,7 +249,7 @@ async def test_the_model_answer_keeps_only_sources_it_was_given(
         {
             "kind": "answered",
             "answer": "Pick it up at the student union.",
-            "sources": [f"task:{bus.id}", "task:9999", "place:1"],
+            "sources": [f"task:{bus.id}", "task:9999", "place:9999"],
         }
     )
 
@@ -263,7 +263,7 @@ async def test_links_in_a_model_answer_are_removed(db: AsyncSession, user: User)
         {
             "kind": "answered",
             "answer": "See https://example.com/pass or www.example.com for details.",
-            "sources": [],
+            "sources": [f"task:{(await task(db, 'bus-pass')).id}"],
         }
     )
 
@@ -273,7 +273,10 @@ async def test_links_in_a_model_answer_are_removed(db: AsyncSession, user: User)
     assert "www." not in answer.text
 
 
-async def test_the_model_sees_only_the_matching_items(db: AsyncSession, user: User) -> None:
+async def test_the_model_sees_the_question_and_the_students_tasks(
+    db: AsyncSession, user: User
+) -> None:
+    # #45: every visible item, not only keyword matches, so the model can match by meaning.
     model = FakeModel({"kind": "no_info", "answer": "", "sources": []})
 
     await model_answerer(model).answer(db, user, BUS_QUESTION)
@@ -281,7 +284,7 @@ async def test_the_model_sees_only_the_matching_items(db: AsyncSession, user: Us
     (prompt,) = model.prompts
     assert BUS_QUESTION in prompt
     assert "Get your student bus pass" in prompt
-    assert "Open a bank account" not in prompt
+    assert "Open a bank account" in prompt
 
 
 async def test_no_information_from_the_model_gives_the_fallback_text(
@@ -324,12 +327,25 @@ async def test_json_wrapped_in_a_code_fence_is_still_read(db: AsyncSession, user
     )
 
 
-async def test_the_model_is_not_asked_when_nothing_verified_matches(
+async def test_a_model_answer_citing_nothing_verified_is_the_fallback(
     db: AsyncSession, user: User
 ) -> None:
+    # #45: the model now sees every item, so an answer must name the items it used; one that
+    # cites none (or only ids it wasn't given) is a guess.
+    model = FakeModel({"kind": "answered", "answer": "Ask at the desk.", "sources": ["task:9999"]})
+
+    answer = await model_answerer(model).answer(db, user, BUS_QUESTION)
+
+    assert answer == Answer(FALLBACK_ANSWER)
+
+
+async def test_the_model_is_not_asked_before_onboarding(
+    signed_in: AsyncClient, db: AsyncSession
+) -> None:
+    student = await db.scalar(select(User).where(User.email == "student@dal.ca"))
     model = FakeModel({"kind": "answered", "answer": "Pizza Corner!", "sources": []})
 
-    answer = await model_answerer(model).answer(db, user, PIZZA_QUESTION)
+    answer = await model_answerer(model).answer(db, student, PIZZA_QUESTION)
 
     assert model.prompts == []
     assert answer == Answer(FALLBACK_ANSWER)
