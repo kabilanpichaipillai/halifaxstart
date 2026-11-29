@@ -21,6 +21,7 @@ import {
   updateTaskStatus,
 } from './mockChecklistApi';
 import { MOCK_PLACES } from './mockPlaces';
+import { saveAddress } from './mockAddressApi';
 import { addDays } from '../checklist/rules';
 import { todayInHalifax } from '../utils/dates';
 
@@ -841,6 +842,18 @@ describe('mock visit pack (#55)', () => {
     expect((await getVisitPack(1, TODAY)).directions).toEqual({
       origin: "Saint Mary's University, Halifax",
       from_campus: true,
+      destination: MOCK_PLACES['service-canada-halifax'].address,
+    });
+  });
+
+  it('starts directions from the saved address instead (#15)', async () => {
+    setMockTaskLibrary([SIN]);
+    await signInOnboarded({ school_id: 'SMU' });
+    await saveAddress('1234 Barrington Street, Halifax, NS B3J 1Y9');
+
+    expect((await getVisitPack(1, TODAY)).directions).toEqual({
+      origin: '1234 Barrington Street, Halifax, NS B3J 1Y9',
+      from_campus: false,
       destination: MOCK_PLACES['service-canada-halifax'].address,
     });
   });

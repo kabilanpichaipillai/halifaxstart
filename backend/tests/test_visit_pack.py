@@ -104,7 +104,7 @@ async def test_directions_start_from_campus_without_an_address(
 
     directions = (await visit_pack(student, sin.id))["directions"]
 
-    # #15 (the optional address) isn't built, so every student starts from their campus for now.
+    # Without a saved address (#15) directions start from the student's campus.
     assert directions == {
         "origin": "Saint Mary's University, Halifax",
         "from_campus": True,

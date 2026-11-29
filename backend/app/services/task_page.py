@@ -18,6 +18,7 @@ from app.services.checklist import (
 from app.services.onboarding import today_in_halifax
 from app.services.opening_hours import day_hours
 from app.services.places import active_place, place_detail
+from app.services.student_address import decrypt_address
 
 # The onboarding choice for a school we don't list: there is no campus to start directions from.
 NO_CAMPUS_SCHOOL = "Other"
@@ -129,7 +130,9 @@ async def get_visit_pack(
     if place is None:
         raise NoOfficeToVisit
     today = today or today_in_halifax()
-    origin = await _campus(db, checklist.profile.school_id)
+    # #15: from the student's own address when they saved one, else from their campus.
+    address = decrypt_address(checklist.profile.address_encrypted)
+    origin = address or await _campus(db, checklist.profile.school_id)
     return VisitPack(
         task_id=task.id,
         title=task.title,
@@ -140,6 +143,8 @@ async def get_visit_pack(
         tomorrow=day_hours(place.operating_hours, place.holiday_closures, today + timedelta(1)),
         official_url=task.source_url or place.website,
         directions=Directions(
-            origin=origin, from_campus=origin is not None, destination=place.address
+            origin=origin,
+            from_campus=address is None and origin is not None,
+            destination=place.address,
         ),
     )

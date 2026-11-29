@@ -180,11 +180,31 @@ shows sample answers on the admin mock's tasks instead.
    under Where to go.
 2. Tick the documents you already have. The same ticks show on the task page.
 3. Check today's and tomorrow's hours (a holiday says "Closed" with its name) and the typical wait.
-4. Press **Get directions**: the maps app opens with bus directions from your campus to the office.
+4. Press **Get directions**: the maps app opens with bus directions to the office, from your saved
+   address (see **Address** below) or else from your campus.
 5. Press **Print or save as PDF** and choose "Save as PDF" in the print dialog to keep a copy.
 
 A task with no office has no **Prepare my visit** button. The page reads
 `GET /api/v1/checklist/tasks/{id}/visit-pack`.
+
+**Address** (#15) is optional: nothing in the app needs it. It only changes where the visit
+pack's bus directions start. To try it:
+
+1. Open **Profile**. The Address section says "I don't have an address yet" and "Used to find the
+   nearest office and directions. Never shown to anyone else."
+2. Type at least 3 characters of your street address. Suggestions near Halifax appear under the
+   field; pick one with the mouse, or with the arrow keys and Enter. If nothing matches, you can
+   save the address as you typed it.
+3. Press **Save address**. The address shows as a card, and it is still there when you come back.
+4. Open **Prepare my visit** on the SIN task: directions now start from your saved address.
+5. Press **Clear** on the card to remove it. Directions start from your campus again.
+
+The address is encrypted in the database (`student_profiles.address_encrypted`) and no other
+student or admin screen ever shows it. An address holding a SIN is refused. The routes are
+`GET`/`PUT`/`DELETE /api/v1/profile/address` and `GET /api/v1/profile/address/suggestions?q=`.
+Suggestions come from [Photon](https://photon.komoot.io), an OpenStreetMap geocoder, through the
+API, so the browser never contacts it. Set `ADDRESS_SEARCH_URL` to another Photon server, or leave
+it empty to turn suggestions off.
 
 **Report a problem** (#111) is under Was this helpful? on every library task page. To try it:
 

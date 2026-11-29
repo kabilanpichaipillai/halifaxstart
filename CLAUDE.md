@@ -285,8 +285,10 @@ Wave 3 notifications, feedback/report capture, admin RBAC + A1–A4, A9–A11 �
   `guided_applications`, `guide_steps`, `student_guide_progress`; `task_feedback`,
   `problem_reports`; `emergency_contacts` (+ `school_id`, audit columns), `consulates` (+ audit
   columns); `conversations`, `messages`, `assistant_daily_usage`, `assistant_unanswered_log`,
-  `app_settings`; `notification_settings`, `reminder_log`, `weekly_summary_log`. Not built yet:
-  `audit_log`, `knowledge_chunks`, the encrypted address columns (#15).
+  `app_settings`; `notification_settings`, `reminder_log`, `weekly_summary_log`;
+  `student_profiles.address_encrypted` (#15, Fernet with a key derived from `SECRET_KEY`; no
+  lat/lng, so nothing about the address is stored in plain text). Not built yet: `audit_log`,
+  `knowledge_chunks`.
 - MariaDB/InnoDB will not drop an index that a foreign key needs, so a downgrade drops the table
   rather than `drop_index` first. `test_mysql_downgrade_never_drops_an_index_a_foreign_key_needs`
   enforces this (#152, !40 fixes the two old migrations that broke it).
@@ -451,8 +453,8 @@ its own ERD box.
   (403 for students). Tests sign in with the `signed_in` fixture (sign up, verify via the fake
   `outbox`, log in); `tests.helpers.complete_onboarding` finishes onboarding. Google sign-in (#10)
   is a server-side code flow with PKCE and needs `GOOGLE_CLIENT_ID/SECRET`.
-- **Migration head on develop:** `c4e8a2f6b917` (assistant_unanswered_log). `f6b1a4c8d329` is a
-  merge migration. `tests/test_migrations.py` runs the chain up and down on SQLite, so a second
+- **Migration head:** `d6a2c8e4f173` (student address, #15), after `c4e8a2f6b917`
+  (assistant_unanswered_log). `f6b1a4c8d329` is a merge migration. `tests/test_migrations.py` runs the chain up and down on SQLite, so a second
   head fails CI: when two open MRs add a migration, the second to merge moves its `down_revision`.
 - **Frontend on develop:** auth, onboarding, Profile + Edit my answers, checklist home, task page
   (ticks, Where to go, guide button, Was this helpful?), personal tasks, SIN guide player, place
@@ -460,11 +462,10 @@ its own ERD box.
   toast, unsubscribe page; admin Tasks, Places, Schools, Organisations, Consulates, Emergency, Feedback (#49: worst
   first, fewer than 3 responses listed apart, anonymous comments; `app/services/admin_feedback.py`).
   `src/api/index.js` switches every client between mock and real with `VITE_USE_MOCK_API`.
-- **Still missing (owner):** frontend for report a problem (#111, Daryl, !112), admin report
-  queue screens (#112, Daryl, !114), visit pack page "Prepare my visit" (#55, Daryl, !115), admin
-  guide step editor A9 (#110, Daryl; API in !116, screens to do), assistant monitor A7
-  (#116, unassigned; backend log from #189), app settings A11 screen, address entry (#15,
-  Sabrina), A8 roles (no story), real task/place content (#108, Q13).
+- **Still missing (owner), 29 Nov:** every story's endpoints are built (the address, #15, last).
+  Left: frontend smell fixes (#179-#181, unassigned), frontend coverage (#182), A11 beyond the
+  daily limit and A8 roles (no stories; PRD defaults), real task/place content (#108, Q13), and
+  the guide editor recording who saved (guides keep only `version`).
 - **CI:** `backend-lint`, `backend-code-quality`, `backend-test`, `backend-smells` (DPy 0.0.7,
   report-only), frontend install/lint/code-quality/test/build, and `docs-links`, which runs on
   every pipeline so a docs-only MR still gets one (#104). Pipelines must succeed before merging.
