@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../auth/AuthContext';
+import ProfileAddress from '../components/ProfileAddress';
 
 // #165: each menu entry is a card with an icon and a one-line hint. The hint sits outside the
 // link (tied to it with aria-describedby) so the link's name stays the bare label.
@@ -80,6 +81,9 @@ export default function ProfilePage() {
           {loggingOut ? 'Logging out…' : 'Log out'}
         </button>
       </section>
+
+      {/* #15: optional, and only ever shown here and in the student's own visit pack. */}
+      <ProfileAddress />
 
       <h2 className="profile-home__section">Settings</h2>
       <ul className="profile-cards" aria-label="Profile menu">
