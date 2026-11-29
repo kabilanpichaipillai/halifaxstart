@@ -152,6 +152,7 @@ that hash but pass at the green hash.
 | #45   | Assistant knowledge (#45, !110): the model sees every task the student can see (not only keyword matches) and must cite one, else the fallback; a task's active guide steps are part of its knowledge (no {placeholders}); an admin's new office hours, a deactivated task or office count from the next question; every seeded task is found by its title; a personal task, its notes and the email never reach the model                                            | `f14e0f3`            | `a54a7fb`            |                      | Kabilan Chinnaiyan Pichai Pillai |
 | #194 | guide editor tests are not timing-dependent in CI | n/a | `4456695` | n/a | Iphie |
 | #193 | visit pack hours test passes on any weekday | n/a | `bc71594` | n/a | Iphie |
+| #52 | admin Assistant page shows unanswered questions, marks them addressed and changes the daily limit | `bc7acbc` | `231b560` | n/a | Iphie |
 
 n/a in the Red column: the tests were committed together with the code in the Green commit.
 
