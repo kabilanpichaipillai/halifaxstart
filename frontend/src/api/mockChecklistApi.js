@@ -3,6 +3,7 @@ import { currentSessionEmail } from './mockAuthApi';
 import { getOnboarding, SEEDED_SCHOOLS } from './mockOnboardingApi';
 import { MOCK_TASK_DETAILS, MOCK_TASK_LIBRARY } from './mockTaskLibrary';
 import { MOCK_PLACES } from './mockPlaces';
+import { getAddress } from './mockAddressApi';
 import { dayHours } from '../checklist/visit';
 import { todayInHalifax } from '../utils/dates';
 import { readStorage, removeStorage, writeStorage } from '../utils/storage';
@@ -219,7 +220,9 @@ export async function getVisitPack(taskId, today = todayInHalifax()) {
     typical_wait_minutes: null,
     ...office,
   };
-  const origin = campus(answers.school_id);
+  // #15: from the student's saved address, else their campus.
+  const address = await getAddress();
+  const origin = address ?? campus(answers.school_id);
   return {
     task_id: task.id,
     title: task.title,
@@ -229,7 +232,11 @@ export async function getVisitPack(taskId, today = todayInHalifax()) {
     today: dayHours(place, today),
     tomorrow: dayHours(place, addDays(today, 1)),
     official_url: details.source_url ?? place.website,
-    directions: { origin, from_campus: origin !== null, destination: place.address },
+    directions: {
+      origin,
+      from_campus: address === null && origin !== null,
+      destination: place.address,
+    },
   };
 }
 

@@ -62,6 +62,10 @@ function WhereToGo({ place, directions }) {
       {directions.from_campus && (
         <p className="screen__text visit-pack__hint">Directions start from {directions.origin}.</p>
       )}
+      {/* #15: the address itself stays out of the page text; it is only in the maps link. */}
+      {directions.origin && !directions.from_campus && (
+        <p className="screen__text visit-pack__hint">Directions start from your saved address.</p>
+      )}
     </Section>
   );
 }
