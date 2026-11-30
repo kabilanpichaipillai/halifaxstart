@@ -6,13 +6,13 @@ import {
   PencilIcon,
   PinIcon,
   PlusIcon,
-  SearchIcon,
   ShieldIcon,
 } from '../components/AdminIcons';
 import { placesAdminApi } from '../api';
 import { formatAdminDate } from '../admin/consulates';
 import { SHOW_OPTIONS, SORT_OPTIONS, typeLabel, visiblePlaces } from '../admin/places';
 import { PLACE_TYPES } from '../validation/place';
+import { AdminSearch, AdminStats, OptionsFilter } from '../admin/ListParts';
 
 function Stats({ places }) {
   const total = places.length;
@@ -24,18 +24,7 @@ function Stats({ places }) {
     { key: 'unverified', icon: <ShieldIcon />, tone: 'warn', label: 'Not yet verified', value: String(unverified), hint: 'Active places to check' },
   ];
   return (
-    <div className="admin-stats">
-      {stats.map((s) => (
-        <div className="admin-stat" key={s.key}>
-          <span className={`admin-stat__icon admin-tone--${s.tone}`}>{s.icon}</span>
-          <span className="admin-stat__body">
-            <span className="admin-stat__label">{s.label}</span>
-            <span className="admin-stat__value">{s.value}</span>
-            <span className="admin-stat__hint">{s.hint}</span>
-          </span>
-        </div>
-      ))}
-    </div>
+    <AdminStats stats={stats} />
   );
 }
 
@@ -113,47 +102,10 @@ export default function AdminPlacesPage() {
 
       <div className="admin-toolbar admin-toolbar--wrap">
         <div className="admin-filters admin-filters--labelled">
-          <div className="admin-search">
-            <SearchIcon />
-            <input
-              type="search"
-              placeholder="Search places"
-              aria-label="Search places"
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-            />
-          </div>
-          <label className="admin-filter">
-            Type
-            <select className="admin-select" value={type} onChange={(e) => setType(e.target.value)}>
-              <option value="">All types</option>
-              {PLACE_TYPES.map((o) => (
-                <option key={o.value} value={o.value}>
-                  {o.label}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className="admin-filter">
-            Show
-            <select className="admin-select" value={show} onChange={(e) => setShow(e.target.value)}>
-              {SHOW_OPTIONS.map((o) => (
-                <option key={o.value} value={o.value}>
-                  {o.label}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className="admin-filter">
-            Sort by
-            <select className="admin-select" value={sort} onChange={(e) => setSort(e.target.value)}>
-              {SORT_OPTIONS.map((o) => (
-                <option key={o.value} value={o.value}>
-                  {o.label}
-                </option>
-              ))}
-            </select>
-          </label>
+          <AdminSearch label="Search places" value={query} onChange={setQuery} />
+          <OptionsFilter label="Type" value={type} onChange={setType} options={PLACE_TYPES} allLabel="All types" />
+          <OptionsFilter label="Show" value={show} onChange={setShow} options={SHOW_OPTIONS} />
+          <OptionsFilter label="Sort by" value={sort} onChange={setSort} options={SORT_OPTIONS} />
         </div>
         <Link className="admin-btn" to="/admin/places/new">
           <PlusIcon />

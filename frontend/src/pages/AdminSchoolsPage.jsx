@@ -11,10 +11,10 @@ import {
   PencilIcon,
   PinIcon,
   PlusIcon,
-  SearchIcon,
   ShieldIcon,
 } from '../components/AdminIcons';
 import { schoolsAdminApi } from '../api';
+import { AdminSearch, AdminStats } from '../admin/ListParts';
 
 // #113: admin list of schools (wireframe #50, "Schools"). #165: restyle.
 function shortWebsite(url) {
@@ -109,31 +109,11 @@ export default function AdminSchoolsPage() {
       </div>
 
       {!loading && !error && (
-        <div className="admin-stats">
-          {stats.map((s) => (
-            <div className="admin-stat" key={s.key}>
-              <span className={`admin-stat__icon admin-tone--${s.tone}`}>{s.icon}</span>
-              <span className="admin-stat__body">
-                <span className="admin-stat__label">{s.label}</span>
-                <span className="admin-stat__value">{s.value}</span>
-                <span className="admin-stat__hint">{s.hint}</span>
-              </span>
-            </div>
-          ))}
-        </div>
+        <AdminStats stats={stats} />
       )}
 
       <div className="admin-toolbar">
-        <div className="admin-search">
-          <SearchIcon />
-          <input
-            type="search"
-            placeholder="Search schools"
-            aria-label="Search schools"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-          />
-        </div>
+        <AdminSearch label="Search schools" value={search} onChange={setSearch} />
         <Link className="admin-btn" to="/admin/schools/new">
           <PlusIcon />
           Add school

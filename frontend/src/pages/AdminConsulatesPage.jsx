@@ -7,7 +7,6 @@ import {
   PencilIcon,
   PinIcon,
   PlusIcon,
-  SearchIcon,
 } from '../components/AdminIcons';
 import { consulatesAdminApi } from '../api';
 import {
@@ -16,6 +15,7 @@ import {
   SORT_OPTIONS,
   visibleConsulates,
 } from '../admin/consulates';
+import { AdminSearch, AdminStats, OptionsFilter } from '../admin/ListParts';
 
 function Stats({ consulates }) {
   const total = consulates.length;
@@ -27,18 +27,7 @@ function Stats({ consulates }) {
     { key: 'verified', icon: <CheckCircleIcon />, tone: 'warn', label: 'Verified by an admin', value: `${verified} of ${total}`, hint: `${total - verified} never checked` },
   ];
   return (
-    <div className="admin-stats">
-      {stats.map((s) => (
-        <div className="admin-stat" key={s.key}>
-          <span className={`admin-stat__icon admin-tone--${s.tone}`}>{s.icon}</span>
-          <span className="admin-stat__body">
-            <span className="admin-stat__label">{s.label}</span>
-            <span className="admin-stat__value">{s.value}</span>
-            <span className="admin-stat__hint">{s.hint}</span>
-          </span>
-        </div>
-      ))}
-    </div>
+    <AdminStats stats={stats} />
   );
 }
 
@@ -125,36 +114,9 @@ export default function AdminConsulatesPage() {
 
       <div className="admin-toolbar admin-toolbar--wrap">
         <div className="admin-filters admin-filters--labelled">
-          <div className="admin-search">
-            <SearchIcon />
-            <input
-              type="search"
-              placeholder="Search consulates"
-              aria-label="Search consulates"
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-            />
-          </div>
-          <label className="admin-filter">
-            Show
-            <select className="admin-select" value={show} onChange={(e) => setShow(e.target.value)}>
-              {SHOW_OPTIONS.map((o) => (
-                <option key={o.value} value={o.value}>
-                  {o.label}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className="admin-filter">
-            Sort by
-            <select className="admin-select" value={sort} onChange={(e) => setSort(e.target.value)}>
-              {SORT_OPTIONS.map((o) => (
-                <option key={o.value} value={o.value}>
-                  {o.label}
-                </option>
-              ))}
-            </select>
-          </label>
+          <AdminSearch label="Search consulates" value={query} onChange={setQuery} />
+          <OptionsFilter label="Show" value={show} onChange={setShow} options={SHOW_OPTIONS} />
+          <OptionsFilter label="Sort by" value={sort} onChange={setSort} options={SORT_OPTIONS} />
         </div>
         <Link className="admin-btn" to="/admin/consulates/new">
           <PlusIcon />
