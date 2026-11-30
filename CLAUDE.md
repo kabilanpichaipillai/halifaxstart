@@ -125,7 +125,9 @@ backend/
   pyproject.toml, alembic.ini, Dockerfile, .env.example
 docs/erd.md      full ERD (mermaid, 4 sections = waves 1–4); source of truth for table/column names
 frontend/        React + Vite student web app (npm; see frontend/README.md)
-  src/api/         http*Api.js (real contract) + mock*Api.js (default); src/pages, src/auth, src/hooks
+  src/api/         http*Api.js (real contract, all via request.js) + mock*Api.js (default); src/pages, src/auth, src/hooks
+  src/admin/       admin helpers and the parts admin pages share (ListParts, FormParts, useAdminForm; #179).
+                   Must not import src/components: src/api imports src/admin, so that closes a folder cycle
   public/sw.js     Service Worker (production builds only) for the offline Emergency page
   nginx.conf, Dockerfile   production image: Vite build served by nginx, /api proxied to `api:8000`
   eslint.smells.config.js, .dependency-cruiser.cjs, .jscpd.json, scripts/smell-report.js
