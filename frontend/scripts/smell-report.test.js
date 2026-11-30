@@ -258,6 +258,21 @@ describe('jscpd findings (#182)', () => {
   });
 });
 
+describe('jscpd paths on Windows (#182)', () => {
+  it('drops the \\\\?\\ long-path prefix jscpd puts on absolute Windows paths', () => {
+    const long = (file) => `\\\\?\\${path.join(FRONTEND, file)}`;
+    const duplicate = {
+      firstFile: { name: long('src/api/httpAuthApi.js'), start: 1, end: 9 },
+      secondFile: { name: long('src/api/httpGuideApi.js'), start: 1, end: 9 },
+    };
+
+    const [found] = cloneSmells({ duplicates: [duplicate] }, ROOT);
+
+    expect(found.file).toBe('frontend/src/api/httpAuthApi.js');
+    expect(found.description).toContain('in frontend/src/api/httpGuideApi.js');
+  });
+});
+
 describe('keeping the triage (#182)', () => {
   it('keeps the status and justification of a smell that is still there, even if it moved', () => {
     const previous = [smell({ line: 90, status: 'justified', justification: 'Mock API' })];
