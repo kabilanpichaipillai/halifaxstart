@@ -318,6 +318,12 @@ describe('CSV (#182)', () => {
     ]);
   });
 
+  it('reads a report checked out with CRLF line endings the same', () => {
+    const rows = [smell(), smell({ name: 'other' })];
+
+    expect(parseCsv(toCsv(rows).replaceAll('\n', '\r\n'))).toEqual(parseCsv(toCsv(rows)));
+  });
+
   it('reads an empty report as no rows', () => {
     expect(parseCsv('')).toEqual([]);
   });
