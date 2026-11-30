@@ -8,6 +8,7 @@ import {
   SECTIONS,
   isDialable,
 } from '../api/httpEmergencyAdminApi';
+import { loadInto, useAdminForm } from '../admin/useAdminForm';
 
 // A10, #118/#162: add or edit one number on the student Emergency page. A number is turned off,
 // never deleted.
@@ -66,45 +67,44 @@ export default function AdminEmergencyFormPage() {
 
   const [contact, setContact] = useState(null);
   const [schools, setSchools] = useState([]);
-  const [form, setForm] = useState(EMPTY);
-  const [loading, setLoading] = useState(true);
-  const [notFound, setNotFound] = useState(false);
-  const [errors, setErrors] = useState({});
-  const [formError, setFormError] = useState('');
-  const [saving, setSaving] = useState(false);
+  const {
+    form,
+    setForm,
+    setField,
+    loading,
+    setLoading,
+    notFound,
+    setNotFound,
+    errors,
+    setErrors,
+    formError,
+    setFormError,
+    saving,
+    setSaving,
+  } = useAdminForm(EMPTY);
   const [statusError, setStatusError] = useState('');
   const [statusBusy, setStatusBusy] = useState(false);
 
-  useEffect(() => {
-    let cancelled = false;
-    Promise.all([schoolsAdminApi.listSchools(), emergencyAdminApi.listContacts()])
-      .then(([loadedSchools, loadedContacts]) => {
-        if (cancelled) return;
-        setSchools(loadedSchools);
-        if (!isNew) {
-          const found = loadedContacts.find((c) => String(c.id) === id);
-          if (!found) {
-            setNotFound(true);
-          } else {
-            setContact(found);
-            setForm(toForm(found));
+  useEffect(
+    () =>
+      loadInto(Promise.all([schoolsAdminApi.listSchools(), emergencyAdminApi.listContacts()]), {
+        apply: ([loadedSchools, loadedContacts]) => {
+          setSchools(loadedSchools);
+          if (!isNew) {
+            const found = loadedContacts.find((c) => String(c.id) === id);
+            if (!found) {
+              setNotFound(true);
+            } else {
+              setContact(found);
+              setForm(toForm(found));
+            }
           }
-        }
-      })
-      .catch(() => {
-        if (!cancelled) setFormError('Could not load the number.');
-      })
-      .finally(() => {
-        if (!cancelled) setLoading(false);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [isNew, id]);
-
-  function setField(name, value) {
-    setForm((f) => ({ ...f, [name]: value }));
-  }
+        },
+        fail: () => setFormError('Could not load the number.'),
+        done: () => setLoading(false),
+      }),
+    [isNew, id, setFormError, setLoading, setForm, setNotFound],
+  );
 
   async function save(markVerified) {
     const found = check(form);

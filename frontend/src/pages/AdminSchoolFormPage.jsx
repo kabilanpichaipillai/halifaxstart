@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import Loader from '../components/Loader';
 import { schoolsAdminApi } from '../api';
+import { useAdminForm } from '../admin/useAdminForm';
 
 // #113: add/edit school form (wireframe #50, "Edit school").
 const EMPTY = {
@@ -31,12 +32,21 @@ export default function AdminSchoolFormPage() {
   const navigate = useNavigate();
 
   const [school, setSchool] = useState(null);
-  const [form, setForm] = useState(EMPTY);
-  const [loading, setLoading] = useState(!isNew);
-  const [notFound, setNotFound] = useState(false);
-  const [errors, setErrors] = useState({});
-  const [formError, setFormError] = useState('');
-  const [saving, setSaving] = useState(false);
+  const {
+    form,
+    setForm,
+    setField,
+    loading,
+    setLoading,
+    notFound,
+    setNotFound,
+    errors,
+    setErrors,
+    formError,
+    setFormError,
+    saving,
+    setSaving,
+  } = useAdminForm(EMPTY, !isNew);
 
   useEffect(() => {
     if (isNew) return undefined;
@@ -62,11 +72,7 @@ export default function AdminSchoolFormPage() {
     return () => {
       cancelled = true;
     };
-  }, [isNew, shortName]);
-
-  function setField(name, value) {
-    setForm((f) => ({ ...f, [name]: value }));
-  }
+  }, [isNew, shortName, setForm, setLoading, setNotFound]);
 
   async function handleSubmit(e) {
     e.preventDefault();

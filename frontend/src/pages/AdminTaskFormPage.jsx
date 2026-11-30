@@ -12,6 +12,7 @@ import {
   categoryLabel,
 } from '../api/httpTasksAdminApi';
 import { SchoolChecks, toggle } from '../admin/FormParts';
+import { loadInto, useAdminForm } from '../admin/useAdminForm';
 
 // #58/#121: add/edit a library task. A task is turned off, never deleted.
 const EMPTY = {
@@ -151,42 +152,45 @@ export default function AdminTaskFormPage() {
   const [allTasks, setAllTasks] = useState([]);
   const [schools, setSchools] = useState([]);
   const [places, setPlaces] = useState([]);
-  const [form, setForm] = useState(EMPTY);
-  const [loading, setLoading] = useState(true);
-  const [notFound, setNotFound] = useState(false);
-  const [errors, setErrors] = useState({});
-  const [formError, setFormError] = useState('');
-  const [saving, setSaving] = useState(false);
+  const {
+    form,
+    setForm,
+    setField,
+    loading,
+    setLoading,
+    notFound,
+    setNotFound,
+    errors,
+    setErrors,
+    formError,
+    setFormError,
+    saving,
+    setSaving,
+  } = useAdminForm(EMPTY);
   const [statusError, setStatusError] = useState('');
   const [statusBusy, setStatusBusy] = useState(false);
 
-  useEffect(() => {
-    let cancelled = false;
-    Promise.all([schoolsAdminApi.listSchools(), tasksAdminApi.listTasks()])
-      .then(([loadedSchools, loadedTasks]) => {
-        if (cancelled) return;
-        setSchools(loadedSchools);
-        setAllTasks(loadedTasks);
-        if (!isNew) {
-          const found = loadedTasks.find((t) => String(t.id) === id);
-          if (!found) {
-            setNotFound(true);
-          } else {
-            setTask(found);
-            setForm(toForm(found));
+  useEffect(
+    () =>
+      loadInto(Promise.all([schoolsAdminApi.listSchools(), tasksAdminApi.listTasks()]), {
+        apply: ([loadedSchools, loadedTasks]) => {
+          setSchools(loadedSchools);
+          setAllTasks(loadedTasks);
+          if (!isNew) {
+            const found = loadedTasks.find((t) => String(t.id) === id);
+            if (!found) {
+              setNotFound(true);
+            } else {
+              setTask(found);
+              setForm(toForm(found));
+            }
           }
-        }
-      })
-      .catch(() => {
-        if (!cancelled) setFormError('Could not load the task.');
-      })
-      .finally(() => {
-        if (!cancelled) setLoading(false);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [isNew, id]);
+        },
+        fail: () => setFormError('Could not load the task.'),
+        done: () => setLoading(false),
+      }),
+    [isNew, id, setFormError, setLoading, setForm, setNotFound],
+  );
 
   // Places load on their own, so a failure here never blocks the rest of the form.
   useEffect(() => {
@@ -201,10 +205,6 @@ export default function AdminTaskFormPage() {
       cancelled = true;
     };
   }, []);
-
-  function setField(name, value) {
-    setForm((f) => ({ ...f, [name]: value }));
-  }
 
   function setLink(index, name, value) {
     setForm((f) => ({

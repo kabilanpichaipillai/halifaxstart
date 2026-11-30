@@ -4,6 +4,7 @@ import Loader from '../components/Loader';
 import { MailIcon } from '../components/AdminIcons';
 import { organisationsAdminApi, schoolsAdminApi } from '../api';
 import { ORG_TYPES } from '../api/httpOrganisationsAdminApi';
+import { loadInto, useAdminForm } from '../admin/useAdminForm';
 
 // #50: add/edit organisation form and "Invite a member" (wireframe #50, "Edit organisation").
 const EMPTY = { name: '', school_id: '', type: '', is_verified: false };
@@ -31,56 +32,55 @@ export default function AdminOrganisationFormPage() {
 
   const [org, setOrg] = useState(null);
   const [schools, setSchools] = useState([]);
-  const [form, setForm] = useState(EMPTY);
-  const [loading, setLoading] = useState(true);
-  const [notFound, setNotFound] = useState(false);
-  const [errors, setErrors] = useState({});
-  const [formError, setFormError] = useState('');
-  const [saving, setSaving] = useState(false);
+  const {
+    form,
+    setForm,
+    setField,
+    loading,
+    setLoading,
+    notFound,
+    setNotFound,
+    errors,
+    setErrors,
+    formError,
+    setFormError,
+    saving,
+    setSaving,
+  } = useAdminForm(EMPTY);
 
   const [inviteEmail, setInviteEmail] = useState('');
   const [inviteError, setInviteError] = useState('');
   const [invite, setInvite] = useState(null);
   const [inviting, setInviting] = useState(false);
 
-  useEffect(() => {
-    let cancelled = false;
-    Promise.all([
-      schoolsAdminApi.listSchools(),
-      isNew ? Promise.resolve([]) : organisationsAdminApi.listOrganisations(),
-    ])
-      .then(([allSchools, allOrgs]) => {
-        if (cancelled) return;
-        setSchools(allSchools);
-        if (!isNew) {
-          const found = allOrgs.find((o) => String(o.id) === id);
-          if (!found) {
-            setNotFound(true);
-          } else {
-            setOrg(found);
-            setForm({
-              name: found.name,
-              school_id: String(found.school_id),
-              type: found.type,
-              is_verified: found.is_verified,
-            });
+  useEffect(
+    () =>
+      loadInto(Promise.all([
+        schoolsAdminApi.listSchools(),
+        isNew ? Promise.resolve([]) : organisationsAdminApi.listOrganisations(),
+      ]), {
+        apply: ([allSchools, allOrgs]) => {
+          setSchools(allSchools);
+          if (!isNew) {
+            const found = allOrgs.find((o) => String(o.id) === id);
+            if (!found) {
+              setNotFound(true);
+            } else {
+              setOrg(found);
+              setForm({
+                name: found.name,
+                school_id: String(found.school_id),
+                type: found.type,
+                is_verified: found.is_verified,
+              });
+            }
           }
-        }
-      })
-      .catch(() => {
-        if (!cancelled) setFormError('Could not load the organisation.');
-      })
-      .finally(() => {
-        if (!cancelled) setLoading(false);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [isNew, id]);
-
-  function setField(name, value) {
-    setForm((f) => ({ ...f, [name]: value }));
-  }
+        },
+        fail: () => setFormError('Could not load the organisation.'),
+        done: () => setLoading(false),
+      }),
+    [isNew, id, setFormError, setLoading, setForm, setNotFound],
+  );
 
   async function handleSubmit(e) {
     e.preventDefault();
