@@ -7,17 +7,24 @@ import { MESSAGES, normalizeEmail } from '../validation/signup';
  */
 
 // #5: 10 failures in 15 minutes lock the email for 15 minutes (used if the server sends no Retry-After).
-const LOCKOUT_SECONDS = 15 * 60;
+const LOCKOUT_MINUTES = 15;
+const SECONDS_PER_MINUTE = 60;
+const LOCKOUT_SECONDS = LOCKOUT_MINUTES * SECONDS_PER_MINUTE;
 const MS_PER_SECOND = 1000;
 const UNAUTHORIZED = 401;
 const UNPROCESSABLE = 422;
 const TOO_MANY_REQUESTS = 429;
 
-/** #5: one generic message for any bad credentials; never say whether the email or password was wrong. */
+// #5: one generic message for any bad credentials; never say whether the email or password was wrong.
+const MESSAGE_FOR_STATUS = {
+  [UNAUTHORIZED]: MESSAGES.invalidCredentials,
+  [UNPROCESSABLE]: MESSAGES.invalidCredentials,
+  [TOO_MANY_REQUESTS]: MESSAGES.tooManyAttempts,
+};
+
+/** What a failed sign-in shows; anything else (e.g. no network) gets a retry message. */
 export function signInErrorMessage(error) {
-  if (error?.status === UNAUTHORIZED || error?.status === UNPROCESSABLE) return MESSAGES.invalidCredentials;
-  if (error?.status === TOO_MANY_REQUESTS) return MESSAGES.tooManyAttempts;
-  return 'Something went wrong. Please try again.';
+  return MESSAGE_FOR_STATUS[error?.status] ?? 'Something went wrong. Please try again.';
 }
 
 /**
