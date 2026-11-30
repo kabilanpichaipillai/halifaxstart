@@ -343,7 +343,7 @@ when `frontend/` changes (both when the CI file itself changes):
 | install | | `frontend-install`: `npm ci` |
 | lint | `backend-lint`: `ruff check .`, `ruff format --check .` | `frontend-lint`: `npm run lint` |
 | lint | `backend-code-quality` | `frontend-code-quality` |
-| lint | `backend-smells` (DPy, below) | |
+| lint | `backend-smells` (DPy, below) | `frontend-smells` (below) |
 | test | `backend-test`: `pytest` (JUnit report) | `frontend-test`: `npm test` (JUnit report) |
 | build | | `frontend-build`: `npm run build` |
 
@@ -354,13 +354,14 @@ review. They never fail the pipeline; the lint jobs stay the gate.
 
 - Backend: `ruff check . --extend-select C90,PLR09 --exit-zero --output-format=gitlab`
   (McCabe complexity over 10; too many arguments, branches, returns or statements).
-- Frontend: ESLint with `--format ./scripts/eslint-gitlab-formatter.js` and the extra warnings
-  `complexity` over 10, `max-depth` over 4 and `max-params` over 4. ESLint 9 has no GitLab
-  formatter of its own, so the formatter lives in `frontend/scripts/`.
+- Frontend: ESLint with `--format ./scripts/eslint-gitlab-formatter.js` and the smell rules of
+  `frontend/eslint.smells.config.js` as warnings (#182, see
+  [Frontend code smells](#frontend-code-smells)). ESLint 9 has no GitLab formatter of its own, so
+  the formatter lives in `frontend/scripts/`.
 
 To see the same findings locally: `python -m ruff check . --extend-select C90,PLR09` from
 `backend/`, and from `frontend/`
-`npx eslint . --rule '{"complexity": ["warn", 10], "max-depth": ["warn", 4], "max-params": ["warn", 4]}'`.
+`npx eslint . -c eslint.smells.config.js`.
 
 GitLab's `Jobs/Code-Quality.gitlab-ci.yml` template was tried first. Docker-in-Docker works on the
 course runner, but the Code Climate engine images the template pulls are no longer on Docker Hub,
@@ -411,6 +412,65 @@ justification.
 | [Architecture smells](docs/smells/architecture-smells.md) ([CSV](docs/smells/architecture-smells.csv)) | 4 | 4 | 0 | 4 |
 | [Design smells](docs/smells/design-smells.md) ([CSV](docs/smells/design-smells.csv)) | 65 | 65 | 1 (+5 refactored, still reported) | 60 |
 | [Implementation smells](docs/smells/implementation-smells.md) ([CSV](docs/smells/implementation-smells.csv)) | 145 | 130 | 15 | 130 |
+
+## Frontend code smells
+
+There is no DPy for JavaScript, so `frontend/src` is checked by three npm tools (#182). They are
+dev dependencies, so `npm ci` in `frontend/` installs them:
+
+| Tool | Config | Finds |
+|---|---|---|
+| [dependency-cruiser](https://github.com/sverweij/dependency-cruiser) 18 | `frontend/.dependency-cruiser.cjs` | Architecture: imports that break the layering, folder cycles, folder stability, oversized folders, hub modules, orphans |
+| ESLint 9 + [eslint-plugin-sonarjs](https://github.com/SonarSource/SonarJS) 4 | `frontend/eslint.smells.config.js` | Implementation smells and oversized modules |
+| [jscpd](https://github.com/kucherenko/jscpd) 5 | `frontend/.jscpd.json` | Copy-pasted code |
+
+`frontend/scripts/smell-report.js` gives each finding DPy's smell name, so the frontend and backend
+reports read the same way. Tests and test helpers (`*.test.*`, `src/test/`) are left out.
+
+| Category | Smell | Rule and threshold |
+|---|---|---|
+| Architecture | Layer violation | Screens import `src/api/index.js`, never a `mock*`/`http*` API directly; `api/` never imports `pages/`, `components/` or `hooks/`; `components/` never imports `pages/`; `utils/`, `validation/` and `data/` import no screens, API or session |
+| Architecture | Cyclic dependency | Two folders that import each other |
+| Architecture | Unstable dependency | A folder depends on a less stable one (instability = efferent / (afferent + efferent)) |
+| Architecture | God component | A folder with more than 30 modules (DPy: more than 30 classes) |
+| Design | Insufficient modularization | A file over 300 lines (not counting blanks and comments) |
+| Design | Duplicate abstraction | A copied block of 6+ lines / 70+ tokens (jscpd), or two identical functions |
+| Design | Hub-like modularization | A module used by 10+ modules that uses 10+ of ours |
+| Design | Cyclic-dependent modularization / Unutilized abstraction | A module in an import cycle / that nothing imports |
+| Implementation | Complex method | Cyclomatic complexity over 6 (as in the backend) |
+| Implementation | Long method | A function over 100 lines |
+| Implementation | Long parameter list | More than 4 parameters |
+| Implementation | Long statement | A line over 120 characters |
+| Implementation | Magic number | A number other than -1, 0, 1, 2 that isn't a named constant |
+| Implementation | Complex conditional | An expression with more than 3 `&&`/`\|\|`/`?:` |
+| Implementation | Deep nesting, Empty block, Missing default, Long identifier | `max-depth` 4, `no-empty`, `default-case`, names over 30 characters |
+
+Run it from `frontend/`:
+
+```bash
+npm run smells        # scan, print a count per smell, write the CSVs to frontend/smells-out/
+npm run smells:docs   # the same, but update docs/smells/frontend-*-smells.csv
+```
+
+`smells:docs` keeps the `status` and `justification` already in the CSVs: a smell is matched by its
+kind, file and function, so it keeps its triage when its line moves. Before committing frontend
+code, run `npm run smells` on your branch and on `develop` and compare.
+
+**CI.** `frontend-code-quality` reports the ESLint smells and `frontend-smells` (report-only,
+`allow_failure: true`, like `backend-smells`) the architecture and copy-paste ones, both in the
+merge request's Code Quality widget. `frontend-smells` also prints the counts in its log and keeps
+the scan and the CSVs as artifacts for a week.
+
+### Frontend smell reports (#182)
+
+Baseline on `develop` (30 Nov 2026). Every instance is `open` for now; the follow-up fixes or
+justifies each one, as the backend reports do.
+
+| Report | Smells | Breakdown |
+|---|---|---|
+| [Architecture](docs/smells/frontend-architecture-smells.csv) | 19 | Layer violation 9, Unstable dependency 6, God component 3, Cyclic dependency 1 |
+| [Design](docs/smells/frontend-design-smells.csv) | 35 | Duplicate abstraction 27, Insufficient modularization 7, Hub-like modularization 1 |
+| [Implementation](docs/smells/frontend-implementation-smells.csv) | 425 | Magic number 264, Complex method 96, Long statement 32, Long method 28, Complex conditional 4, Long parameter list 1 |
 
 ## Test-driven development
 
