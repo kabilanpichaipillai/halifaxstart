@@ -11,6 +11,7 @@ import {
   PRIORITY_GROUPS,
   categoryLabel,
 } from '../api/httpTasksAdminApi';
+import { SchoolChecks, toggle } from '../admin/FormParts';
 
 // #58/#121: add/edit a library task. A task is turned off, never deleted.
 const EMPTY = {
@@ -139,10 +140,6 @@ function formatDate(iso) {
     month: 'long',
     day: 'numeric',
   });
-}
-
-function toggle(list, value) {
-  return list.includes(value) ? list.filter((x) => x !== value) : [...list, value];
 }
 
 export default function AdminTaskFormPage() {
@@ -409,20 +406,12 @@ export default function AdminTaskFormPage() {
         </div>
 
         <h2 className="admin-panel__title">Who sees it</h2>
-        <fieldset className="admin-checks">
-          <legend>Schools</legend>
-          <span className="admin-hint">Leave all unticked to show the task to every school.</span>
-          {schoolChoices.map((s) => (
-            <label key={s.id} className="admin-form__check">
-              <input
-                type="checkbox"
-                checked={form.school_ids.includes(s.id)}
-                onChange={() => setField('school_ids', toggle(form.school_ids, s.id))}
-              />
-              {s.name}
-            </label>
-          ))}
-        </fieldset>
+        <SchoolChecks
+          schools={schoolChoices}
+          selected={form.school_ids}
+          onChange={(ids) => setField('school_ids', ids)}
+          hint="Leave all unticked to show the task to every school."
+        />
 
         <fieldset className="admin-checks admin-checks--scroll">
           <legend>Must be finished first</legend>
