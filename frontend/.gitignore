@@ -5,3 +5,5 @@ coverage/
 .env.local
 junit.xml
 .vite
+smells-out/
+gl-*.json
