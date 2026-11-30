@@ -1,4 +1,4 @@
-import { ApiError } from './ApiError';
+import { sendJson } from './request';
 
 /*
  * #56 (A2) contract served by the FastAPI backend. Every route needs an admin session cookie:
@@ -23,20 +23,8 @@ import { ApiError } from './ApiError';
  *   cannot be newly linked to one (422 "The place is turned off").
  */
 
-async function request(method, path, body) {
-  const response = await fetch(`/api/v1/admin/places${path}`, {
-    method,
-    headers: body === undefined ? undefined : { 'Content-Type': 'application/json' },
-    credentials: 'include',
-    body: body === undefined ? undefined : JSON.stringify(body),
-  });
-
-  const data = await response.json().catch(() => null);
-  if (response.ok) return data;
-
-  // Our own errors have a string detail; Pydantic's are a list, so they fall back to the default.
-  const message = typeof data?.detail === 'string' ? data.detail : undefined;
-  throw new ApiError(response.status, message);
+function request(method, path, body) {
+  return sendJson(method, `/api/v1/admin/places${path}`, body);
 }
 
 /** Every place, active or not, for the admin list. */

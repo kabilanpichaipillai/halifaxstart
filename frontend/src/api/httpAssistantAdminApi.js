@@ -1,4 +1,4 @@
-import { ApiError } from './ApiError';
+import { sendJson } from './request';
 
 /*
  * #52b (A7) contract served by the FastAPI backend. Every route needs an admin session cookie:
@@ -12,20 +12,8 @@ import { ApiError } from './ApiError';
  *   PUT   /api/v1/admin/assistant/limit            {limit: 1 to 1000} -> 200 {daily_limit}; 422
  */
 
-async function request(method, path, body) {
-  const response = await fetch(`/api/v1/admin/assistant${path}`, {
-    method,
-    headers: body === undefined ? undefined : { 'Content-Type': 'application/json' },
-    credentials: 'include',
-    body: body === undefined ? undefined : JSON.stringify(body),
-  });
-
-  const data = await response.json().catch(() => null);
-  if (response.ok) return data;
-
-  // Our own errors have a string detail; Pydantic's are a list, so they fall back to the default.
-  const message = typeof data?.detail === 'string' ? data.detail : undefined;
-  throw new ApiError(response.status, message);
+function request(method, path, body) {
+  return sendJson(method, `/api/v1/admin/assistant${path}`, body);
 }
 
 export function getSummary() {

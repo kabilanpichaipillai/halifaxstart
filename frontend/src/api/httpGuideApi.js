@@ -1,4 +1,4 @@
-import { ApiError } from './ApiError';
+import { fetchJson } from './request';
 
 /*
  * #23 guide endpoints on the FastAPI backend. The guide has no in-browser mock: it always uses these
@@ -25,11 +25,8 @@ import { ApiError } from './ApiError';
  *        (SIN), else "done" (#23). 409 unless the saved step is the last one (the `finish`
  *        screen) and the answers finish the guide.
  */
-async function request(path, options) {
-  const response = await fetch(path, { credentials: 'include', ...options });
-  const data = await response.json().catch(() => null);
-  if (response.ok) return data;
-  throw new ApiError(response.status, typeof data?.detail === 'string' ? data.detail : undefined);
+function request(path, options) {
+  return fetchJson(path, options);
 }
 
 const guidePath = (taskId) => `/api/v1/checklist/tasks/${taskId}/guide`;

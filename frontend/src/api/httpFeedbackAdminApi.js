@@ -1,4 +1,4 @@
-import { ApiError } from './ApiError';
+import { fetchJson } from './request';
 
 /*
  * #49 (A6) contract served by the FastAPI backend. Admins only: 401 signed out, 403 for a student.
@@ -14,14 +14,8 @@ import { ApiError } from './ApiError';
  *   Comments are anonymous: nothing says who wrote them. Personal tasks never appear.
  */
 
-async function request(path) {
-  const response = await fetch(`/api/v1/admin/feedback${path}`, {
-    method: 'GET',
-    credentials: 'include',
-  });
-  const data = await response.json().catch(() => null);
-  if (response.ok) return data;
-  throw new ApiError(response.status, typeof data?.detail === 'string' ? data.detail : undefined);
+function request(path) {
+  return fetchJson(`/api/v1/admin/feedback${path}`, { method: 'GET' });
 }
 
 export function getFeedbackRanking() {

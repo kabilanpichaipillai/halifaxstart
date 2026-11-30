@@ -1,4 +1,5 @@
 import { ApiError } from './ApiError';
+import { sendJson } from './request';
 
 /*
  * #110/#23b (A9) admin guide step editor, served by the FastAPI backend
@@ -39,18 +40,10 @@ function errorMessage(detail) {
   return detail.map((problem) => `${where(problem.loc ?? [])}: ${problem.msg}.`).join(' ');
 }
 
-async function request(method, path, body) {
-  const response = await fetch(`/api/v1/admin/guides${path}`, {
-    method,
-    headers: body === undefined ? undefined : { 'Content-Type': 'application/json' },
-    credentials: 'include',
-    body: body === undefined ? undefined : JSON.stringify(body),
-  });
-
-  const data = await response.json().catch(() => null);
-  if (response.ok) return data;
-
-  throw new ApiError(response.status, errorMessage(data?.detail));
+function request(method, path, body) {
+  return sendJson(method, `/api/v1/admin/guides${path}`, body, (response, data) =>
+    new ApiError(response.status, errorMessage(data?.detail)),
+  );
 }
 
 export function listGuides() {

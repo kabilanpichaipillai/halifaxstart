@@ -1,4 +1,4 @@
-import { ApiError } from './ApiError';
+import { sendJson } from './request';
 
 /*
  * Contract the FastAPI backend serves for the admin Tasks library (#58, #121). Every route needs
@@ -54,20 +54,8 @@ export function groupLabel(value) {
   return PRIORITY_GROUPS.find((g) => g.value === value)?.label ?? value;
 }
 
-async function request(method, path, body) {
-  const response = await fetch(`/api/v1/admin/tasks${path}`, {
-    method,
-    headers: body === undefined ? undefined : { 'Content-Type': 'application/json' },
-    credentials: 'include',
-    body: body === undefined ? undefined : JSON.stringify(body),
-  });
-
-  const data = await response.json().catch(() => null);
-  if (response.ok) return data;
-
-  // Our own errors have a string detail; Pydantic's are a list, so they fall back to the default.
-  const message = typeof data?.detail === 'string' ? data.detail : undefined;
-  throw new ApiError(response.status, message);
+function request(method, path, body) {
+  return sendJson(method, `/api/v1/admin/tasks${path}`, body);
 }
 
 /** Every library task, for the admin list. */
