@@ -120,8 +120,7 @@ Magic number,frontend/src/api/mockEmergencyAdminApi.js,mockEmergencyAdminApi,123
 Magic number,frontend/src/api/mockEmergencyAdminApi.js,mockEmergencyAdminApi,124,No magic number: 422.,open,
 Magic number,frontend/src/api/mockEmergencyAdminApi.js,mockEmergencyAdminApi,127,No magic number: 422.,open,
 Magic number,frontend/src/api/mockEmergencyAdminApi.js,mockEmergencyAdminApi,131,No magic number: 422.,open,
-Complex conditional,frontend/src/api/mockEmergencyAdminApi.js,mockEmergencyAdminApi,141,Reduce the number of conditional operators (5) used in the expression (maximum allowed 3).,open,
-Magic number,frontend/src/api/mockEmergencyAdminApi.js,mockEmergencyAdminApi,161,No magic number: 404.,open,
+Magic number,frontend/src/api/mockEmergencyAdminApi.js,mockEmergencyAdminApi,169,No magic number: 404.,open,
 Complex method,frontend/src/api/mockEmergencyApi.js,getEmergencyContacts,68,Async function 'getEmergencyContacts' has a complexity of 8. Maximum allowed is 6.,open,
 Magic number,frontend/src/api/mockFeedbackAdminApi.js,mockFeedbackAdminApi,22,No magic number: 3.,open,
 Magic number,frontend/src/api/mockFeedbackAdminApi.js,mockFeedbackAdminApi,23,No magic number: 3.,open,
@@ -301,10 +300,8 @@ Long method,frontend/src/pages/AdminConsulatesPage.jsx,AdminConsulatesPage,80,Fu
 Complex method,frontend/src/pages/AdminEmergencyFormPage.jsx,check,26,Function 'check' has a complexity of 9. Maximum allowed is 6.,open,
 Complex method,frontend/src/pages/AdminEmergencyFormPage.jsx,AdminEmergencyFormPage,62,Function 'AdminEmergencyFormPage' has a complexity of 20. Maximum allowed is 6.,open,
 Long method,frontend/src/pages/AdminEmergencyFormPage.jsx,AdminEmergencyFormPage,62,Function 'AdminEmergencyFormPage' has too many lines (204). Maximum allowed is 100.,open,
-Complex method,frontend/src/pages/AdminEmergencyPage.jsx,AdminEmergencyPage,33,Function 'AdminEmergencyPage' has a complexity of 11. Maximum allowed is 6.,open,
-Long method,frontend/src/pages/AdminEmergencyPage.jsx,AdminEmergencyPage,33,Function 'AdminEmergencyPage' has too many lines (209). Maximum allowed is 100.,open,
-Complex method,frontend/src/pages/AdminEmergencyPage.jsx,(anonymous),64,Arrow function has a complexity of 10. Maximum allowed is 6.,open,
-Complex conditional,frontend/src/pages/AdminEmergencyPage.jsx,AdminEmergencyPage,65,Reduce the number of conditional operators (9) used in the expression (maximum allowed 3).,open,
+Complex method,frontend/src/pages/AdminEmergencyPage.jsx,AdminEmergencyPage,34,Function 'AdminEmergencyPage' has a complexity of 11. Maximum allowed is 6.,open,
+Long method,frontend/src/pages/AdminEmergencyPage.jsx,AdminEmergencyPage,34,Function 'AdminEmergencyPage' has too many lines (208). Maximum allowed is 100.,open,
 Complex method,frontend/src/pages/AdminEmergencyPage.jsx,(anonymous),198,Arrow function has a complexity of 7. Maximum allowed is 6.,open,
 Complex method,frontend/src/pages/AdminFeedbackTaskPage.jsx,AdminFeedbackTaskPage,12,Function 'AdminFeedbackTaskPage' has a complexity of 7. Maximum allowed is 6.,open,
 Magic number,frontend/src/pages/AdminFeedbackTaskPage.jsx,AdminFeedbackTaskPage,29,No magic number: 404.,open,
@@ -350,10 +347,8 @@ Magic number,frontend/src/pages/AdminSignInPage.jsx,AdminSignInPage,48,No magic 
 Complex method,frontend/src/pages/AdminTaskFormPage.jsx,check,78,Function 'check' has a complexity of 21. Maximum allowed is 6.,open,
 Complex method,frontend/src/pages/AdminTaskFormPage.jsx,AdminTaskFormPage,148,Function 'AdminTaskFormPage' has a complexity of 31. Maximum allowed is 6.,open,
 Long method,frontend/src/pages/AdminTaskFormPage.jsx,AdminTaskFormPage,148,Function 'AdminTaskFormPage' has too many lines (399). Maximum allowed is 100.,open,
-Complex method,frontend/src/pages/AdminTasksPage.jsx,AdminTasksPage,44,Function 'AdminTasksPage' has a complexity of 11. Maximum allowed is 6.,open,
-Long method,frontend/src/pages/AdminTasksPage.jsx,AdminTasksPage,44,Function 'AdminTasksPage' has too many lines (196). Maximum allowed is 100.,open,
-Complex method,frontend/src/pages/AdminTasksPage.jsx,(anonymous),72,Arrow function has a complexity of 8. Maximum allowed is 6.,open,
-Complex conditional,frontend/src/pages/AdminTasksPage.jsx,AdminTasksPage,73,Reduce the number of conditional operators (7) used in the expression (maximum allowed 3).,open,
+Complex method,frontend/src/pages/AdminTasksPage.jsx,AdminTasksPage,45,Function 'AdminTasksPage' has a complexity of 11. Maximum allowed is 6.,open,
+Long method,frontend/src/pages/AdminTasksPage.jsx,AdminTasksPage,45,Function 'AdminTasksPage' has too many lines (193). Maximum allowed is 100.,open,
 Complex method,frontend/src/pages/AskPage.jsx,AskPage,14,Function 'AskPage' has a complexity of 8. Maximum allowed is 6.,open,
 Magic number,frontend/src/pages/CheckEmailPage.jsx,CheckEmailPage,10,No magic number: 60.,open,
 Magic number,frontend/src/pages/CheckEmailPage.jsx,CheckEmailPage,10,No magic number: 60.,open,
@@ -415,8 +410,7 @@ Complex method,frontend/src/validation/guide.js,stepPayload,162,Function 'stepPa
 Complex method,frontend/src/validation/guide.js,hasLink,226,Function 'hasLink' has a complexity of 7. Maximum allowed is 6.,open,
 Complex method,frontend/src/validation/guide.js,stepErrors,240,Function 'stepErrors' has a complexity of 8. Maximum allowed is 6.,open,
 Complex method,frontend/src/validation/guide.js,validateGuide,265,Function 'validateGuide' has a complexity of 7. Maximum allowed is 6.,open,
-Complex method,frontend/src/validation/guide.js,checkGuidePayload,307,Function 'checkGuidePayload' has a complexity of 10. Maximum allowed is 6.,open,
-Complex conditional,frontend/src/validation/guide.js,guide,314,Reduce the number of conditional operators (4) used in the expression (maximum allowed 3).,open,
+Complex method,frontend/src/validation/guide.js,checkGuidePayload,312,Function 'checkGuidePayload' has a complexity of 8. Maximum allowed is 6.,open,
 Magic number,frontend/src/validation/place.js,place,43,No magic number: 10.,open,
 Complex method,frontend/src/validation/place.js,toPlacePayload,129,Function 'toPlacePayload' has a complexity of 8. Maximum allowed is 6.,open,
 Complex method,frontend/src/validation/problemReport.js,reportProblemError,27,Function 'reportProblemError' has a complexity of 8. Maximum allowed is 6.,open,
@@ -424,3 +418,9 @@ Long parameter list,frontend/src/api/mockReportsAdminApi.js,openReport,36,Functi
 Magic number,frontend/src/api/mockReportsAdminApi.js,mockReportsAdminApi,54,No magic number: 0.2.,fixed (2506a7a),Now the named field ageDays of a seed report (#180).
 Magic number,frontend/src/api/mockReportsAdminApi.js,mockReportsAdminApi,55,No magic number: 3.,fixed (2506a7a),Now the named field id of a seed report (#180).
 Magic number,frontend/src/api/mockReportsAdminApi.js,mockReportsAdminApi,55,No magic number: 5.,fixed (2506a7a),Now the named field ageDays of a seed report (#180).
+Complex conditional,frontend/src/pages/AdminEmergencyPage.jsx,AdminEmergencyPage,65,Reduce the number of conditional operators (9) used in the expression (maximum allowed 3).,fixed (b986fa7),"The list filter combines named checks from src/admin/filters.js (matchesText, matchesChoice, matchesAudience, matchesStatus)."
+Complex conditional,frontend/src/pages/AdminTasksPage.jsx,AdminTasksPage,73,Reduce the number of conditional operators (7) used in the expression (maximum allowed 3).,fixed (b986fa7),"The list filter combines named checks from src/admin/filters.js, shared with the Emergency list."
+Complex method,frontend/src/pages/AdminEmergencyPage.jsx,(anonymous),64,Arrow function has a complexity of 10. Maximum allowed is 6.,fixed (b986fa7),The filter callback is now a chain of named checks (src/admin/filters.js).
+Complex method,frontend/src/pages/AdminTasksPage.jsx,(anonymous),72,Arrow function has a complexity of 8. Maximum allowed is 6.,fixed (b986fa7),The filter callback is now a chain of named checks (src/admin/filters.js).
+Complex conditional,frontend/src/api/mockEmergencyAdminApi.js,mockEmergencyAdminApi,141,Reduce the number of conditional operators (5) used in the expression (maximum allowed 3).,fixed (f40caef),The sort tries a list of keys in turn instead of one a - b || ... chain; same order.
+Complex conditional,frontend/src/validation/guide.js,guide,314,Reduce the number of conditional operators (4) used in the expression (maximum allowed 3).,fixed (29d453a),The early-finish test moved out of checkGuidePayload's ?? chain into finishProblem.
