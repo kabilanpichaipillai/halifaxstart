@@ -9,6 +9,7 @@ import {
   SearchIcon,
   ShieldIcon,
 } from '../components/AdminIcons';
+import { matchesChoice, matchesStatus, matchesText } from '../admin/filters';
 import { tasksAdminApi } from '../api';
 import { CATEGORIES, categoryLabel, groupLabel } from '../api/httpTasksAdminApi';
 
@@ -70,12 +71,9 @@ export default function AdminTasksPage() {
   const q = search.trim().toLowerCase();
   const visible = tasks.filter(
     (t) =>
-      (!q ||
-        t.title.toLowerCase().includes(q) ||
-        t.slug.toLowerCase().includes(q) ||
-        t.short_description.toLowerCase().includes(q)) &&
-      (!category || t.category === category) &&
-      (status === 'all' || (status === 'active') === t.is_active),
+      matchesText(q, t.title, t.slug, t.short_description) &&
+      matchesChoice(category, t.category) &&
+      matchesStatus(t, status),
   );
 
   // The categories in use, plus the usual ones, so the filter always offers something to pick.
