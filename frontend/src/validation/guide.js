@@ -289,6 +289,11 @@ function payloadStepProblem(step, ids) {
   return jump ? `${where} goes to unknown step ${jump.goTo}` : null;
 }
 
+// #180: only the last step may finish the guide (moved out of checkGuidePayload's ?? chain).
+function finishProblem(step, index, count) {
+  return step.finish && index !== count - 1 ? `step ${step.id} finishes the guide but is not the last step` : null;
+}
+
 function variantsProblem(step, earlier) {
   if (!step.variesBy) return null;
   const question = earlier[step.variesBy];
@@ -311,11 +316,7 @@ export function checkGuidePayload(body) {
   const earlier = {};
   for (const [index, step] of body.steps.entries()) {
     const problem =
-      payloadStepProblem(step, ids) ??
-      (step.finish && index !== ids.length - 1
-        ? `step ${step.id} finishes the guide but is not the last step`
-        : null) ??
-      variantsProblem(step, earlier);
+      payloadStepProblem(step, ids) ?? finishProblem(step, index, ids.length) ?? variantsProblem(step, earlier);
     if (problem) return problem;
     if (step.type === 'question') earlier[step.id] = step;
   }
