@@ -178,15 +178,11 @@ Magic number,frontend/src/api/mockReportsAdminApi.js,mockReportsAdminApi,15,No m
 Magic number,frontend/src/api/mockReportsAdminApi.js,mockReportsAdminApi,15,No magic number: 60.,open,
 Magic number,frontend/src/api/mockReportsAdminApi.js,mockReportsAdminApi,15,No magic number: 1000.,open,
 Magic number,frontend/src/api/mockReportsAdminApi.js,mockReportsAdminApi,34,No magic number: 19.,open,
-Long parameter list,frontend/src/api/mockReportsAdminApi.js,openReport,36,Function 'openReport' has too many parameters (5). Maximum allowed is 4.,open,
-Magic number,frontend/src/api/mockReportsAdminApi.js,mockReportsAdminApi,54,No magic number: 0.2.,open,
-Magic number,frontend/src/api/mockReportsAdminApi.js,mockReportsAdminApi,55,No magic number: 3.,open,
-Magic number,frontend/src/api/mockReportsAdminApi.js,mockReportsAdminApi,55,No magic number: 5.,open,
-Magic number,frontend/src/api/mockReportsAdminApi.js,mockReportsAdminApi,73,No magic number: 422.,open,
-Magic number,frontend/src/api/mockReportsAdminApi.js,mockReportsAdminApi,81,No magic number: 422.,open,
-Magic number,frontend/src/api/mockReportsAdminApi.js,mockReportsAdminApi,85,No magic number: 404.,open,
-Magic number,frontend/src/api/mockReportsAdminApi.js,mockReportsAdminApi,86,No magic number: 409.,open,
-Magic number,frontend/src/api/mockReportsAdminApi.js,mockReportsAdminApi,88,No magic number: 19.,open,
+Magic number,frontend/src/api/mockReportsAdminApi.js,mockReportsAdminApi,92,No magic number: 422.,open,
+Magic number,frontend/src/api/mockReportsAdminApi.js,mockReportsAdminApi,100,No magic number: 422.,open,
+Magic number,frontend/src/api/mockReportsAdminApi.js,mockReportsAdminApi,104,No magic number: 404.,open,
+Magic number,frontend/src/api/mockReportsAdminApi.js,mockReportsAdminApi,105,No magic number: 409.,open,
+Magic number,frontend/src/api/mockReportsAdminApi.js,mockReportsAdminApi,107,No magic number: 19.,open,
 Magic number,frontend/src/api/mockSchoolsAdminApi.js,mockSchoolsAdminApi,10,No magic number: 300.,open,
 Long statement,frontend/src/api/mockSchoolsAdminApi.js,mockSchoolsAdminApi,17,This line has a length of 127. Maximum allowed is 120.,open,
 Complex method,frontend/src/api/mockSchoolsAdminApi.js,validate,36,Function 'validate' has a complexity of 13. Maximum allowed is 6.,open,
@@ -424,3 +420,7 @@ Complex conditional,frontend/src/validation/guide.js,guide,314,Reduce the number
 Magic number,frontend/src/validation/place.js,place,43,No magic number: 10.,open,
 Complex method,frontend/src/validation/place.js,toPlacePayload,129,Function 'toPlacePayload' has a complexity of 8. Maximum allowed is 6.,open,
 Complex method,frontend/src/validation/problemReport.js,reportProblemError,27,Function 'reportProblemError' has a complexity of 8. Maximum allowed is 6.,open,
+Long parameter list,frontend/src/api/mockReportsAdminApi.js,openReport,36,Function 'openReport' has too many parameters (5). Maximum allowed is 4.,fixed (2506a7a),openReport takes one object with named fields instead of five positional arguments; behaviour unchanged.
+Magic number,frontend/src/api/mockReportsAdminApi.js,mockReportsAdminApi,54,No magic number: 0.2.,fixed (2506a7a),Now the named field ageDays of a seed report (#180).
+Magic number,frontend/src/api/mockReportsAdminApi.js,mockReportsAdminApi,55,No magic number: 3.,fixed (2506a7a),Now the named field id of a seed report (#180).
+Magic number,frontend/src/api/mockReportsAdminApi.js,mockReportsAdminApi,55,No magic number: 5.,fixed (2506a7a),Now the named field ageDays of a seed report (#180).

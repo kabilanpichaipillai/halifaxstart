@@ -463,14 +463,15 @@ the scan and the CSVs as artifacts for a week.
 
 ### Frontend smell reports (#182)
 
-Baseline on `develop` (30 Nov 2026). Every instance is `open` for now; the follow-up fixes or
-justifies each one, as the backend reports do.
+Baseline on `develop` (30 Nov 2026), then fixed or justified one by one (#179–#181), as the backend
+reports are. A fixed smell stays in its CSV as `fixed (<commit>)` with what changed; `smells:docs`
+only writes the smells it still finds, so add those rows back by hand after running it.
 
 | Report | Smells | Breakdown |
 |---|---|---|
 | [Architecture](docs/smells/frontend-architecture-smells.csv) | 19 | Layer violation 9, Unstable dependency 6, God component 3, Cyclic dependency 1 |
 | [Design](docs/smells/frontend-design-smells.csv) | 35 | Duplicate abstraction 27, Insufficient modularization 7, Hub-like modularization 1 |
-| [Implementation](docs/smells/frontend-implementation-smells.csv) | 425 | Magic number 264, Complex method 96, Long statement 32, Long method 28, Complex conditional 4, Long parameter list 1 |
+| [Implementation](docs/smells/frontend-implementation-smells.csv) | 425 (4 fixed, 421 open) | Magic number 264 (3 fixed), Complex method 96, Long statement 32, Long method 28, Complex conditional 4, Long parameter list 1 (fixed, #180: `openReport` in the mock report queue takes one object) |
 
 ## Test-driven development
 
