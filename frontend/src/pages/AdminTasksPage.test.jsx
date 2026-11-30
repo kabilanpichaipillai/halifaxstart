@@ -59,6 +59,47 @@ describe('Admin Tasks list', () => {
     expect(screen.queryByRole('row', { name: /Apply for a SIN/ })).toBeNull();
   });
 
+  // #180: pins the search and status filter before they move into src/admin/filters.js.
+  it('searches by slug and by short description too, ignoring case', async () => {
+    const user = userEvent.setup();
+    renderList();
+    await screen.findByRole('heading', { name: 'Tasks' });
+
+    await user.type(screen.getByLabelText('Search tasks'), 'enrol-in-msi');
+    expect(screen.getByRole('row', { name: /Enrol in MSI/ })).toBeInTheDocument();
+    expect(screen.queryByRole('row', { name: /Open a bank account/ })).toBeNull();
+
+    await user.clear(screen.getByLabelText('Search tasks'));
+    await user.type(screen.getByLabelText('Search tasks'), 'RENT AND TUITION');
+    expect(screen.getByRole('row', { name: /Open a bank account/ })).toBeInTheDocument();
+    expect(screen.queryByRole('row', { name: /Enrol in MSI/ })).toBeNull();
+  });
+
+  it('shows only the active tasks when asked', async () => {
+    const user = userEvent.setup();
+    renderList();
+    await screen.findByRole('heading', { name: 'Tasks' });
+
+    await user.selectOptions(screen.getByLabelText('Status'), 'Active only');
+
+    expect(screen.getByRole('row', { name: /Apply for a SIN/ })).toBeInTheDocument();
+    expect(screen.queryByRole('row', { name: /Old orientation checklist/ })).toBeNull();
+  });
+
+  it('combines the search with the category and status filters', async () => {
+    const user = userEvent.setup();
+    renderList();
+    await screen.findByRole('heading', { name: 'Tasks' });
+
+    await user.type(screen.getByLabelText('Search tasks'), 'a');
+    await user.selectOptions(screen.getByLabelText('Category'), 'Health');
+    expect(screen.getByRole('row', { name: /Enrol in MSI/ })).toBeInTheDocument();
+    expect(screen.queryByRole('row', { name: /Open a bank account/ })).toBeNull();
+
+    await user.selectOptions(screen.getByLabelText('Status'), 'Turned off only');
+    expect(screen.getByText('No tasks match your search.')).toBeInTheDocument();
+  });
+
   it('filters by category', async () => {
     const user = userEvent.setup();
     renderList();

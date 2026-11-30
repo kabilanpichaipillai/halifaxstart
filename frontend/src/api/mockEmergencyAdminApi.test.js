@@ -28,6 +28,24 @@ describe('mock admin Emergency contacts API', () => {
     expect(rows.filter((r) => r.section === 'health').map((r) => r.school_id)).toEqual([null, null, 1]);
   });
 
+  // #180: pins the sort before it is rewritten as a list of keys.
+  it('orders rows in one section and audience by sort order, then by when they were added', async () => {
+    await createContact({ ...VALID, name: 'First at order 1', sort_order: 1 });
+    await createContact({ ...VALID, name: 'Top of the section', sort_order: 0 });
+    await createContact({ ...VALID, name: 'Second at order 1', sort_order: 1 });
+
+    const rows = await listContacts();
+
+    const halifaxHealth = rows.filter((r) => r.section === 'health' && r.school_id === null);
+    expect(halifaxHealth.map((r) => r.name)).toEqual([
+      'Top of the section',
+      '811 health line',
+      'First at order 1',
+      'Second at order 1',
+      'Old walk-in clinic',
+    ]);
+  });
+
   it('saves a new number as verified and makes its slug', async () => {
     const created = await createContact(VALID);
 

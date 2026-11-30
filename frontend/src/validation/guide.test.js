@@ -315,4 +315,15 @@ describe('checkGuidePayload (the server rules the mock applies)', () => {
   ])('refuses %s with a message naming the step', (_, steps) => {
     expect(checkGuidePayload(payload(steps))).toMatch(/step/);
   });
+
+  // #180: pins the exact message before the finish check moves into its own function.
+  it('says which step finishes the guide too early', () => {
+    const steps = [
+      { id: 'intro', type: 'info' },
+      { id: 'early', type: 'info', finish: true },
+      { id: 'last', type: 'info', finish: true },
+    ];
+
+    expect(checkGuidePayload(payload(steps))).toBe('step early finishes the guide but is not the last step');
+  });
 });
