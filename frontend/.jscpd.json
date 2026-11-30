@@ -1,0 +1,11 @@
+{
+  "path": ["src"],
+  "ignore": ["**/*.test.js", "**/*.test.jsx", "**/src/test/**"],
+  "format": ["javascript", "jsx"],
+  "minLines": 6,
+  "minTokens": 70,
+  "absolute": true,
+  "reporters": ["json"],
+  "output": "smells-out/jscpd",
+  "silent": true
+}

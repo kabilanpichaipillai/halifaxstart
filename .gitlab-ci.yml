@@ -136,8 +136,9 @@ frontend-lint:
   script:
     - npm run lint
 
-# #161: ESLint findings as a Code Quality report (formatter in frontend/scripts). Reports
-# complexity, nesting depth and parameter count as warnings too; frontend-lint stays the gate.
+# #161: ESLint findings as a Code Quality report (formatter in frontend/scripts). #182: with the
+# smell rules of eslint.smells.config.js (complexity, long methods, magic numbers, ...) as
+# warnings, at the backend's DPy thresholds; frontend-lint stays the gate.
 frontend-code-quality:
   extends: .frontend
   stage: lint
@@ -145,14 +146,34 @@ frontend-code-quality:
   script:
     # Exit 1 means problems were found (frontend-lint fails on those); 2 means ESLint itself broke.
     - >
-      npx eslint . --format ./scripts/eslint-gitlab-formatter.js
+      npx eslint . -c eslint.smells.config.js --format ./scripts/eslint-gitlab-formatter.js
       --output-file gl-code-quality-report.json
-      --rule '{"complexity": ["warn", 10], "max-depth": ["warn", 4], "max-params": ["warn", 4]}'
       || [ $? -eq 1 ]
   artifacts:
     when: always
     reports:
       codequality: frontend/gl-code-quality-report.json
+    expire_in: 1 week
+
+# #182: the frontend's architecture, design and implementation smells (npm run smells). Like
+# backend-smells it is report-only: smells never fail it, and allow_failure means even a broken
+# run can't block a merge. Log: a count per category and smell. Merge request: the architecture
+# and copy-paste findings in the Code Quality widget (frontend-code-quality has ESLint's).
+# Artifacts: the raw reports and the three CSVs.
+frontend-smells:
+  extends: .frontend
+  stage: lint
+  needs: [frontend-install]
+  allow_failure: true
+  script:
+    - npm run smells:scan
+    - node scripts/smell-report.js smells-out --codequality gl-smells-code-quality.json
+  artifacts:
+    when: always
+    paths:
+      - frontend/smells-out/
+    reports:
+      codequality: frontend/gl-smells-code-quality.json
     expire_in: 1 week
 
 frontend-test:
