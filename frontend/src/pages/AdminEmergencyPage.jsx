@@ -6,12 +6,13 @@ import {
   PencilIcon,
   PhoneIcon,
   PlusIcon,
+  SearchIcon,
   ShieldIcon,
 } from '../components/AdminIcons';
 import { matchesAudience, matchesChoice, matchesStatus, matchesText } from '../admin/filters';
 import { emergencyAdminApi, schoolsAdminApi } from '../api';
 import { SECTIONS, sectionLabel } from '../api/httpEmergencyAdminApi';
-import { AdminSearch, AdminStats, StatusFilter } from '../admin/ListParts';
+import { AdminListHeader, AdminSearch, StatusFilter } from '../admin/ListParts';
 
 // A10, #118/#162: admin list of the numbers on the student Emergency page. A number is turned
 // off, never deleted.
@@ -102,18 +103,16 @@ export default function AdminEmergencyPage() {
 
   return (
     <div>
-      <div className="admin-heading">
-        <h1>Emergency contacts</h1>
-        {!loading && !error && <span className="admin-count">{total} numbers</span>}
-      </div>
-
-      {!loading && !error && (
-        <AdminStats stats={stats} />
-      )}
+      <AdminListHeader
+        title="Emergency contacts"
+        count={`${total} numbers`}
+        ready={!loading && !error}
+        stats={stats}
+      />
 
       <div className="admin-toolbar">
         <div className="admin-filters">
-          <AdminSearch label="Search numbers" value={search} onChange={setSearch} />
+          <AdminSearch icon={<SearchIcon />} label="Search numbers" value={search} onChange={setSearch} />
           <select
             className="admin-select"
             aria-label="Section"

@@ -8,11 +8,12 @@ import {
   GlobeIcon,
   PencilIcon,
   PlusIcon,
+  SearchIcon,
   UsersIcon,
 } from '../components/AdminIcons';
 import { organisationsAdminApi } from '../api';
 import { ORG_TYPES } from '../api/httpOrganisationsAdminApi';
-import { AdminSearch, AdminStats } from '../admin/ListParts';
+import { AdminListHeader, AdminSearch } from '../admin/ListParts';
 
 // #50: admin list of organisations (wireframe #50, "Organisations"). #165: restyle.
 export function typeLabel(value) {
@@ -91,17 +92,15 @@ export default function AdminOrganisationsPage() {
 
   return (
     <div>
-      <div className="admin-heading">
-        <h1>Organisations</h1>
-        {!loading && !error && <span className="admin-count">{total} configured</span>}
-      </div>
-
-      {!loading && !error && (
-        <AdminStats stats={stats} />
-      )}
+      <AdminListHeader
+        title="Organisations"
+        count={`${total} configured`}
+        ready={!loading && !error}
+        stats={stats}
+      />
 
       <div className="admin-toolbar">
-        <AdminSearch label="Search organisations" value={search} onChange={setSearch} />
+        <AdminSearch icon={<SearchIcon />} label="Search organisations" value={search} onChange={setSearch} />
         <Link className="admin-btn" to="/admin/organisations/new">
           <PlusIcon />
           Add organisation

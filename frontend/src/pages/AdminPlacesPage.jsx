@@ -6,6 +6,7 @@ import {
   PencilIcon,
   PinIcon,
   PlusIcon,
+  SearchIcon,
   ShieldIcon,
 } from '../components/AdminIcons';
 import { placesAdminApi } from '../api';
@@ -102,7 +103,7 @@ export default function AdminPlacesPage() {
 
       <div className="admin-toolbar admin-toolbar--wrap">
         <div className="admin-filters admin-filters--labelled">
-          <AdminSearch label="Search places" value={query} onChange={setQuery} />
+          <AdminSearch icon={<SearchIcon />} label="Search places" value={query} onChange={setQuery} />
           <OptionsFilter label="Type" value={type} onChange={setType} options={PLACE_TYPES} allLabel="All types" />
           <OptionsFilter label="Show" value={show} onChange={setShow} options={SHOW_OPTIONS} />
           <OptionsFilter label="Sort by" value={sort} onChange={setSort} options={SORT_OPTIONS} />

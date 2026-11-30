@@ -7,6 +7,7 @@ import {
   PencilIcon,
   PinIcon,
   PlusIcon,
+  SearchIcon,
 } from '../components/AdminIcons';
 import { consulatesAdminApi } from '../api';
 import {
@@ -114,7 +115,7 @@ export default function AdminConsulatesPage() {
 
       <div className="admin-toolbar admin-toolbar--wrap">
         <div className="admin-filters admin-filters--labelled">
-          <AdminSearch label="Search consulates" value={query} onChange={setQuery} />
+          <AdminSearch icon={<SearchIcon />} label="Search consulates" value={query} onChange={setQuery} />
           <OptionsFilter label="Show" value={show} onChange={setShow} options={SHOW_OPTIONS} />
           <OptionsFilter label="Sort by" value={sort} onChange={setSort} options={SORT_OPTIONS} />
         </div>

@@ -11,10 +11,11 @@ import {
   PencilIcon,
   PinIcon,
   PlusIcon,
+  SearchIcon,
   ShieldIcon,
 } from '../components/AdminIcons';
 import { schoolsAdminApi } from '../api';
-import { AdminSearch, AdminStats } from '../admin/ListParts';
+import { AdminListHeader, AdminSearch } from '../admin/ListParts';
 
 // #113: admin list of schools (wireframe #50, "Schools"). #165: restyle.
 function shortWebsite(url) {
@@ -103,17 +104,15 @@ export default function AdminSchoolsPage() {
 
   return (
     <div>
-      <div className="admin-heading">
-        <h1>Schools &amp; organisations</h1>
-        {!loading && !error && <span className="admin-count">{total} configured</span>}
-      </div>
-
-      {!loading && !error && (
-        <AdminStats stats={stats} />
-      )}
+      <AdminListHeader
+        title="Schools & organisations"
+        count={`${total} configured`}
+        ready={!loading && !error}
+        stats={stats}
+      />
 
       <div className="admin-toolbar">
-        <AdminSearch label="Search schools" value={search} onChange={setSearch} />
+        <AdminSearch icon={<SearchIcon />} label="Search schools" value={search} onChange={setSearch} />
         <Link className="admin-btn" to="/admin/schools/new">
           <PlusIcon />
           Add school

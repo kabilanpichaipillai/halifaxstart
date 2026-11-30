@@ -1,9 +1,9 @@
-import { SearchIcon } from '../components/AdminIcons';
-
 /*
  * #179: the pieces every admin list page had its own copy of: the stat cards, the search box and the
  * filter drop-downs. Kept in src/admin, not src/components, so the shared components folder does
- * not grow (God component).
+ * not grow (God component). Nothing here imports src/components either: src/api uses src/admin's
+ * helpers, so that would close an admin -> components -> api -> admin loop (Cyclic dependency).
+ * The pages pass the search icon in.
  */
 
 /** The row of stat cards: each stat is {key, icon, tone, label, value, hint}. */
@@ -24,11 +24,24 @@ export function AdminStats({ stats }) {
   );
 }
 
-/** The search box; label is both its placeholder and its accessible name. */
-export function AdminSearch({ label, value, onChange }) {
+/** The page title with its count, then the stat cards; both only once the list has loaded. */
+export function AdminListHeader({ title, count, ready, stats }) {
+  return (
+    <>
+      <div className="admin-heading">
+        <h1>{title}</h1>
+        {ready && <span className="admin-count">{count}</span>}
+      </div>
+      {ready && <AdminStats stats={stats} />}
+    </>
+  );
+}
+
+/** The search box; label is both its placeholder and its accessible name. icon is <SearchIcon />. */
+export function AdminSearch({ icon, label, value, onChange }) {
   return (
     <div className="admin-search">
-      <SearchIcon />
+      {icon}
       <input
         type="search"
         placeholder={label}

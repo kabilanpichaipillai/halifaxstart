@@ -6,12 +6,13 @@ import {
   ListIcon,
   PencilIcon,
   PlusIcon,
+  SearchIcon,
   ShieldIcon,
 } from '../components/AdminIcons';
 import { matchesChoice, matchesStatus, matchesText } from '../admin/filters';
 import { tasksAdminApi } from '../api';
 import { CATEGORIES, categoryLabel, groupLabel } from '../api/httpTasksAdminApi';
-import { AdminSearch, AdminStats, StatusFilter } from '../admin/ListParts';
+import { AdminListHeader, AdminSearch, StatusFilter } from '../admin/ListParts';
 
 // #58/#121: admin list of the task library. A task is turned off, never deleted.
 const GROUP_TONES = { do_now: 'warn', do_soon: 'info', explore: 'brand', later: 'neutral' };
@@ -112,18 +113,16 @@ export default function AdminTasksPage() {
 
   return (
     <div>
-      <div className="admin-heading">
-        <h1>Tasks</h1>
-        {!loading && !error && <span className="admin-count">{total} in the library</span>}
-      </div>
-
-      {!loading && !error && (
-        <AdminStats stats={stats} />
-      )}
+      <AdminListHeader
+        title="Tasks"
+        count={`${total} in the library`}
+        ready={!loading && !error}
+        stats={stats}
+      />
 
       <div className="admin-toolbar">
         <div className="admin-filters">
-          <AdminSearch label="Search tasks" value={search} onChange={setSearch} />
+          <AdminSearch icon={<SearchIcon />} label="Search tasks" value={search} onChange={setSearch} />
           <select
             className="admin-select"
             aria-label="Category"
