@@ -71,7 +71,8 @@ describe('admin form parts', () => {
     const onChange = vi.fn();
     render(<LabelledInput label="City" value="" error="Enter a city." onChange={onChange} />);
 
-    await userEvent.type(screen.getByLabelText('City'), 'H');
+    // The error sits inside the label (as the forms had it), so it is part of the input's name.
+    await userEvent.type(screen.getByRole('textbox', { name: /^City/ }), 'H');
 
     expect(onChange).toHaveBeenCalledWith('H');
     expect(screen.getByRole('alert')).toHaveTextContent('Enter a city.');
