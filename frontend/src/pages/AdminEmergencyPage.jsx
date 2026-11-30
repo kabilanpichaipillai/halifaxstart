@@ -9,6 +9,7 @@ import {
   SearchIcon,
   ShieldIcon,
 } from '../components/AdminIcons';
+import { matchesAudience, matchesChoice, matchesStatus, matchesText } from '../admin/filters';
 import { emergencyAdminApi, schoolsAdminApi } from '../api';
 import { SECTIONS, sectionLabel } from '../api/httpEmergencyAdminApi';
 
@@ -62,11 +63,10 @@ export default function AdminEmergencyPage() {
   const q = search.trim().toLowerCase();
   const visible = contacts.filter(
     (c) =>
-      (!q || c.name.toLowerCase().includes(q) || c.phone.toLowerCase().includes(q)) &&
-      (!section || c.section === section) &&
-      (!audience ||
-        (audience === 'everyone' ? c.school_id === null : String(c.school_id) === audience)) &&
-      (status === 'all' || (status === 'active') === c.is_active),
+      matchesText(q, c.name, c.phone) &&
+      matchesChoice(section, c.section) &&
+      matchesAudience(c, audience) &&
+      matchesStatus(c, status),
   );
 
   // The three cards only count the numbers already loaded; nothing extra is stored or fetched.

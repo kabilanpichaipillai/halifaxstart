@@ -136,13 +136,21 @@ async function validate(data) {
 // The page's own order: section by section, Halifax-wide rows before each school's.
 function sorted(contacts) {
   const order = SECTIONS.map((s) => s.value);
-  return [...contacts].sort(
-    (a, b) =>
-      order.indexOf(a.section) - order.indexOf(b.section) ||
-      (a.school_id ?? 0) - (b.school_id ?? 0) ||
-      a.sort_order - b.sort_order ||
-      a.id - b.id,
-  );
+  // #180: the sort keys in turn, instead of one long a - b || ... expression.
+  const keys = [
+    (c) => order.indexOf(c.section),
+    (c) => c.school_id ?? 0,
+    (c) => c.sort_order,
+    (c) => c.id,
+  ];
+  return [...contacts].sort((a, b) => {
+    for (const key of keys) {
+      const diff = key(a) - key(b);
+      // Like the || chain it replaces: 0 and NaN both mean "same so far, try the next key".
+      if (diff) return diff;
+    }
+    return 0;
+  });
 }
 
 async function withSchoolName(contact) {

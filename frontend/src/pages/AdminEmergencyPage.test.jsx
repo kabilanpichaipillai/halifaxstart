@@ -80,6 +80,37 @@ describe('Admin Emergency contacts list', () => {
     expect(screen.queryByRole('row', { name: /811 health line/ })).toBeNull();
   });
 
+  // #180: pins the filter before it moves into src/admin/filters.js.
+  it('searches by a phone number that is not in the name, ignoring case', async () => {
+    const user = userEvent.setup();
+    renderList();
+    await screen.findByRole('heading', { name: 'Emergency contacts' });
+
+    await user.type(screen.getByLabelText('Search numbers'), '494-2171');
+    expect(screen.getByRole('row', { name: /Dal Student Health/ })).toBeInTheDocument();
+    expect(screen.queryByRole('row', { name: /Dalhousie Security/ })).toBeNull();
+
+    await user.clear(screen.getByLabelText('Search numbers'));
+    await user.type(screen.getByLabelText('Search numbers'), 'DALHOUSIE');
+    expect(screen.getByRole('row', { name: /Dalhousie Security/ })).toBeInTheDocument();
+    expect(screen.queryByRole('row', { name: /Emergency services/ })).toBeNull();
+  });
+
+  it('combines the search, section, audience and status filters', async () => {
+    const user = userEvent.setup();
+    renderList();
+    await screen.findByRole('heading', { name: 'Emergency contacts' });
+
+    await user.type(screen.getByLabelText('Search numbers'), 'health');
+    await user.selectOptions(screen.getByLabelText('Section'), 'Health');
+    await user.selectOptions(screen.getByLabelText('Shows to'), 'Dalhousie University');
+    expect(screen.getByRole('row', { name: /Dal Student Health/ })).toBeInTheDocument();
+    expect(screen.queryByRole('row', { name: /811 health line/ })).toBeNull();
+
+    await user.selectOptions(screen.getByLabelText('Status'), 'Turned off only');
+    expect(screen.getByText('No numbers match your search.')).toBeInTheDocument();
+  });
+
   it('filters by section', async () => {
     const user = userEvent.setup();
     renderList();

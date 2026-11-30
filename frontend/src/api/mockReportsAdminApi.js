@@ -33,15 +33,16 @@ function taskRef(slug) {
 // UTC without a zone, like the backend.
 const daysAgo = (days) => new Date(Date.now() - days * DAY_MS).toISOString().slice(0, 19);
 
-function openReport(id, slug, reason, comment, age) {
+// #180: one object instead of five positional arguments, so each seed report names its fields.
+function openReport({ id, slug, reason, comment, ageDays }) {
   return {
     id,
     task: taskRef(slug),
     reason,
     comment,
     status: 'open',
-    created_at: daysAgo(age),
-    updated_at: daysAgo(age),
+    created_at: daysAgo(ageDays),
+    updated_at: daysAgo(ageDays),
     action_taken: null,
     handled_by_email: null,
     resolved_at: null,
@@ -50,9 +51,27 @@ function openReport(id, slug, reason, comment, age) {
 
 function initialReports() {
   return [
-    openReport(1, 'sin', 'wrong_information', 'The office moved to Barrington Street', 2),
-    openReport(2, 'phone-plan', 'scam', 'The linked store asks for a deposit by e-transfer', 0.2),
-    openReport(3, 'tenant-rights', 'other', 'The page is missing the rent increase cap', 5),
+    openReport({
+      id: 1,
+      slug: 'sin',
+      reason: 'wrong_information',
+      comment: 'The office moved to Barrington Street',
+      ageDays: 2,
+    }),
+    openReport({
+      id: 2,
+      slug: 'phone-plan',
+      reason: 'scam',
+      comment: 'The linked store asks for a deposit by e-transfer',
+      ageDays: 0.2,
+    }),
+    openReport({
+      id: 3,
+      slug: 'tenant-rights',
+      reason: 'other',
+      comment: 'The page is missing the rent increase cap',
+      ageDays: 5,
+    }),
   ];
 }
 
