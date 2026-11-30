@@ -60,8 +60,12 @@ const CRUISE_SMELLS = {
 // Every other dependency-cruiser rule is about which folder may import which.
 const LAYER_VIOLATION = ['architecture', 'Layer violation'];
 
+// On Windows jscpd starts absolute paths with the long-path prefix \\?\, which path.relative
+// can't handle.
+const LONG_PATH_PREFIX = /^\\\\\?\\/;
+
 function repoPath(file, root) {
-  return path.relative(root, file).split(path.sep).join('/');
+  return path.relative(root, file.replace(LONG_PATH_PREFIX, '')).split(path.sep).join('/');
 }
 
 function moduleName(file) {
