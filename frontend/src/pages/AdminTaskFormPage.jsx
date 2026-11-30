@@ -12,7 +12,7 @@ import {
   categoryLabel,
 } from '../api/httpTasksAdminApi';
 import { SchoolChecks, toggle } from '../admin/FormParts';
-import { loadInto, useAdminForm } from '../admin/useAdminForm';
+import { loadInto, useAdminForm, useInstantAction } from '../admin/useAdminForm';
 
 // #58/#121: add/edit a library task. A task is turned off, never deleted.
 const EMPTY = {
@@ -167,8 +167,7 @@ export default function AdminTaskFormPage() {
     saving,
     setSaving,
   } = useAdminForm(EMPTY);
-  const [statusError, setStatusError] = useState('');
-  const [statusBusy, setStatusBusy] = useState(false);
+  const status = useInstantAction(setTask, 'Could not change the task.');
 
   useEffect(
     () =>
@@ -236,18 +235,6 @@ export default function AdminTaskFormPage() {
   }
 
   // Turning a task on or off, or marking it checked, saves straight away; the form is untouched.
-  async function changeStatus(action) {
-    setStatusError('');
-    setStatusBusy(true);
-    try {
-      setTask(await action());
-    } catch (err) {
-      setStatusError(err.message || 'Could not change the task.');
-    } finally {
-      setStatusBusy(false);
-    }
-  }
-
   if (loading) return <Loader label="Loading the task…" />;
   if (notFound) {
     return (
@@ -548,21 +535,21 @@ export default function AdminTaskFormPage() {
             <button
               type="button"
               className="admin-btn admin-btn--light"
-              disabled={statusBusy}
-              onClick={() => changeStatus(() => tasksAdminApi.setTaskActive(task.id, !task.is_active))}
+              disabled={status.busy}
+              onClick={() => status.run(() => tasksAdminApi.setTaskActive(task.id, !task.is_active))}
             >
               {task.is_active ? 'Turn off' : 'Turn on'}
             </button>
             <button
               type="button"
               className="admin-btn admin-btn--light"
-              disabled={statusBusy}
-              onClick={() => changeStatus(() => tasksAdminApi.verifyTask(task.id))}
+              disabled={status.busy}
+              onClick={() => status.run(() => tasksAdminApi.verifyTask(task.id))}
             >
               Mark as verified
             </button>
           </div>
-          {statusError && <p role="alert">{statusError}</p>}
+          {status.error && <p role="alert">{status.error}</p>}
         </section>
       )}
     </div>

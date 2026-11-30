@@ -5,6 +5,7 @@ import { MailIcon } from '../components/AdminIcons';
 import { organisationsAdminApi, schoolsAdminApi } from '../api';
 import { ORG_TYPES } from '../api/httpOrganisationsAdminApi';
 import { loadInto, useAdminForm } from '../admin/useAdminForm';
+import { LabelledInput } from '../admin/FormParts';
 
 // #50: add/edit organisation form and "Invite a member" (wireframe #50, "Edit organisation").
 const EMPTY = { name: '', school_id: '', type: '', is_verified: false };
@@ -149,14 +150,12 @@ export default function AdminOrganisationFormPage() {
       <h1>{isNew ? 'Add organisation' : org.name}</h1>
 
       <form className="admin-form admin-panel" onSubmit={handleSubmit} noValidate>
-        <label>
-          Name
-          <input
-            value={form.name}
-            onChange={(e) => setField('name', e.target.value)}
-          />
-          {errors.name && <span role="alert">{errors.name}</span>}
-        </label>
+        <LabelledInput
+          label="Name"
+          value={form.name}
+          error={errors.name}
+          onChange={(value) => setField('name', value)}
+        />
 
         <div className="admin-form__row">
           <label>

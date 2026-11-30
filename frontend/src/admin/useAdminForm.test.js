@@ -1,6 +1,6 @@
 import { act, renderHook } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import { loadInto, useAdminForm } from './useAdminForm';
+import { loadInto, useAdminForm, useInstantAction } from './useAdminForm';
 
 // #179: the state and loading the admin add/edit pages share.
 describe('useAdminForm', () => {
@@ -60,5 +60,27 @@ describe('loadInto', () => {
     await Promise.resolve();
     await new Promise((resolve) => setTimeout(resolve, 0));
     expect(calls).toEqual([]);
+  });
+});
+
+describe('useInstantAction', () => {
+  it('hands the saved record on and is not busy afterwards', async () => {
+    const apply = vi.fn();
+    const { result } = renderHook(() => useInstantAction(apply, 'Could not change it.'));
+
+    await act(() => result.current.run(async () => ({ id: 1, is_active: false })));
+
+    expect(apply).toHaveBeenCalledWith({ id: 1, is_active: false });
+    expect(result.current).toMatchObject({ busy: false, error: '' });
+  });
+
+  it("shows the server's message, or the fallback when it gives none", async () => {
+    const { result } = renderHook(() => useInstantAction(vi.fn(), 'Could not change it.'));
+
+    await act(() => result.current.run(async () => Promise.reject(new Error('Already off'))));
+    expect(result.current).toMatchObject({ busy: false, error: 'Already off' });
+
+    await act(() => result.current.run(async () => Promise.reject(new Error(''))));
+    expect(result.current.error).toBe('Could not change it.');
   });
 });

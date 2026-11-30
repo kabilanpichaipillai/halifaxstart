@@ -2,7 +2,7 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { describe, expect, it, vi } from 'vitest';
-import { AdminTextField, SaveActions, SchoolChecks, toggle } from './FormParts';
+import { AdminTextField, LabelledInput, SaveActions, SchoolChecks, toggle } from './FormParts';
 
 const ROUTER_FUTURE_FLAGS = { v7_startTransition: true, v7_relativeSplatPath: true };
 
@@ -65,5 +65,15 @@ describe('admin form parts', () => {
     expect(onChange).toHaveBeenLastCalledWith([1, 2]);
     await userEvent.click(screen.getByRole('checkbox', { name: 'Dal' }));
     expect(onChange).toHaveBeenLastCalledWith([]);
+  });
+
+  it('shows a labelled input with its error, and passes the text on', async () => {
+    const onChange = vi.fn();
+    render(<LabelledInput label="City" value="" error="Enter a city." onChange={onChange} />);
+
+    await userEvent.type(screen.getByLabelText('City'), 'H');
+
+    expect(onChange).toHaveBeenCalledWith('H');
+    expect(screen.getByRole('alert')).toHaveTextContent('Enter a city.');
   });
 });

@@ -80,3 +80,14 @@ export function SchoolChecks({ schools, selected, onChange, hint }) {
     </fieldset>
   );
 }
+
+/** A text input inside its label, with its error under it (the school and organisation forms). */
+export function LabelledInput({ label, value, error, onChange }) {
+  return (
+    <label>
+      {label}
+      <input value={value} onChange={(e) => onChange(e.target.value)} />
+      {error && <span role="alert">{error}</span>}
+    </label>
+  );
+}

@@ -53,3 +53,27 @@ export function loadInto(promise, { apply, fail, done }) {
     cancelled = true;
   };
 }
+
+/**
+ * For a button that saves straight away (turn on or off, mark verified): run(action) awaits action(),
+ * hands the saved record to apply, and keeps busy and the error message (failMessage if the server
+ * gives none) for the page to show.
+ */
+export function useInstantAction(apply, failMessage) {
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+
+  async function run(action) {
+    setError('');
+    setBusy(true);
+    try {
+      apply(await action());
+    } catch (err) {
+      setError(err.message || failMessage);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return { error, busy, run };
+}

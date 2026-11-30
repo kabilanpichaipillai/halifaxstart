@@ -8,7 +8,7 @@ import {
   SECTIONS,
   isDialable,
 } from '../api/httpEmergencyAdminApi';
-import { loadInto, useAdminForm } from '../admin/useAdminForm';
+import { loadInto, useAdminForm, useInstantAction } from '../admin/useAdminForm';
 
 // A10, #118/#162: add or edit one number on the student Emergency page. A number is turned off,
 // never deleted.
@@ -82,8 +82,7 @@ export default function AdminEmergencyFormPage() {
     saving,
     setSaving,
   } = useAdminForm(EMPTY);
-  const [statusError, setStatusError] = useState('');
-  const [statusBusy, setStatusBusy] = useState(false);
+  const status = useInstantAction(setContact, 'Could not change the number.');
 
   useEffect(
     () =>
@@ -128,16 +127,8 @@ export default function AdminEmergencyFormPage() {
   }
 
   // Turning a number on or off saves straight away; the form is untouched.
-  async function changeActive() {
-    setStatusError('');
-    setStatusBusy(true);
-    try {
-      setContact(await emergencyAdminApi.setContactActive(contact.id, !contact.is_active));
-    } catch (err) {
-      setStatusError(err.message || 'Could not change the number.');
-    } finally {
-      setStatusBusy(false);
-    }
+  function changeActive() {
+    return status.run(() => emergencyAdminApi.setContactActive(contact.id, !contact.is_active));
   }
 
   if (loading) return <Loader label="Loading the number…" />;
@@ -271,13 +262,13 @@ export default function AdminEmergencyFormPage() {
             <button
               type="button"
               className="admin-btn admin-btn--light"
-              disabled={statusBusy}
+              disabled={status.busy}
               onClick={changeActive}
             >
               {contact.is_active ? 'Turn off' : 'Turn on'}
             </button>
           </div>
-          {statusError && <p role="alert">{statusError}</p>}
+          {status.error && <p role="alert">{status.error}</p>}
         </section>
       )}
     </div>
