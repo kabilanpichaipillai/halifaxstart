@@ -19,6 +19,10 @@ import {
 } from '../validation/profile';
 import { UNPROCESSABLE } from '../api/statusCodes';
 
+// As in the backend: student_profiles.program and users.display_name.
+const MAX_PROGRAM_LENGTH = 255;
+const MAX_DISPLAY_NAME_LENGTH = 100;
+
 // #165: one small line icon per answer tile (24px grid, drawn with the stroke styles in CSS).
 const ICON_PATHS = {
   display_name: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4.5 20c1.2-3.4 4-5 7.5-5s6.3 1.6 7.5 5',
@@ -201,7 +205,7 @@ export default function EditAnswersPage() {
               field.key === 'program' ? 'Optional, e.g. Bachelor of Commerce' : 'Optional'
             }
             autoComplete="off"
-            maxLength={field.key === 'program' ? 255 : 100}
+            maxLength={field.key === 'program' ? MAX_PROGRAM_LENGTH : MAX_DISPLAY_NAME_LENGTH}
             error={error}
             value={draft}
             onChange={(event) => updateDraft(event.target.value)}

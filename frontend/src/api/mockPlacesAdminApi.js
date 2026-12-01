@@ -6,6 +6,9 @@ import { MOCK_PLACES } from './mockPlaces';
 import { listSchools } from './mockSchoolsAdminApi';
 import { CONFLICT, FORBIDDEN, NOT_FOUND, UNPROCESSABLE } from './statusCodes';
 
+// A made slug leaves room for a -2 suffix under the backend's 100 characters.
+const MAX_SLUG_LENGTH = 95;
+
 /*
  * #56 (A2): in-browser stand-in for the admin Places endpoints (contract in
  * httpPlacesAdminApi.js), with the same rules as the backend. Places are kept in this browser's
@@ -78,7 +81,7 @@ function slugify(name) {
       .toLowerCase()
       .replace(/[^a-z0-9]+/g, '-')
       .replace(/^-+|-+$/g, '')
-      .slice(0, 95)
+      .slice(0, MAX_SLUG_LENGTH)
       .replace(/-+$/, '') || 'place'
   );
 }

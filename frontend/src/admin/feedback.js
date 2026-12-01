@@ -1,3 +1,4 @@
+import { PERCENT } from '../utils/numbers';
 /*
  * #49 (A6) feedback ranking rules. The backend applies the same ones
  * (backend/app/services/admin_feedback.py); the mock uses these so both rank alike.
@@ -9,7 +10,7 @@ export const MIN_RESPONSES = 3;
 /** Whole percent, rounded half up (1 of 8 is 13); null with no responses. */
 export function percentHelpful(helpful, responses) {
   if (responses === 0) return null;
-  return Math.floor((200 * helpful + responses) / (2 * responses));
+  return Math.floor((2 * PERCENT * helpful + responses) / (2 * responses));
 }
 
 export function formatPercent(percent) {

@@ -1,6 +1,7 @@
 import RadioCardGroup from '../../components/RadioCardGroup';
 import { hoursToday } from '../../checklist/places';
 import { formatShortDate } from '../../checklist/rules';
+import { PERCENT } from '../../utils/numbers';
 
 export const STEP_TITLE_ID = 'guide-step-title';
 
@@ -22,7 +23,7 @@ export function GuideProgress({ title, label, current, total }) {
       >
         <div
           className="onboarding-progress__fill"
-          style={{ width: `${(current / total) * 100}%` }}
+          style={{ width: `${(current / total) * PERCENT}%` }}
         />
       </div>
     </div>

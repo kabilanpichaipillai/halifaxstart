@@ -3,6 +3,8 @@ import { currentSessionEmail } from './mockAuthApi';
 import { readStorage, writeStorage } from '../utils/storage';
 import { NOT_FOUND, UNAUTHORIZED, UNPROCESSABLE } from './statusCodes';
 
+const BASE36 = 36;
+
 // In-browser stand-in for the notification endpoints (see httpNotificationsApi.js), kept per
 // student in this browser. The mock sends no emails, so unsubscribeTokenFor() stands in for the
 // token a real email link carries.
@@ -60,7 +62,7 @@ export async function updateNotificationSettings(changes) {
 export function unsubscribeTokenFor(email) {
   const tokens = readJson(TOKENS_KEY);
   if (!tokens[email]) {
-    tokens[email] = `mock-${Math.random().toString(36).slice(2)}`;
+    tokens[email] = `mock-${Math.random().toString(BASE36).slice(2)}`;
     writeStorage(localStorage, TOKENS_KEY, JSON.stringify(tokens));
   }
   return tokens[email];

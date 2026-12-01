@@ -3,6 +3,10 @@ import { readStorage, removeStorage, writeStorage } from '../utils/storage';
 import { listSchools } from './mockSchoolsAdminApi';
 import { MAX_NAME_LENGTH, MAX_SORT_ORDER, SECTIONS, isDialable } from './httpEmergencyAdminApi';
 import { NOT_FOUND, UNPROCESSABLE } from './statusCodes';
+import { latency } from './mockLatency';
+
+// A made slug leaves room for a -2 suffix under the backend's limit.
+const MAX_SLUG_LENGTH = 90;
 
 /*
  * In-browser stand-in for the admin Emergency contacts endpoints (#118/#162), with the same rules
@@ -10,7 +14,7 @@ import { NOT_FOUND, UNPROCESSABLE } from './statusCodes';
  */
 
 const CONTACTS_KEY = 'hfx.mock.adminEmergency';
-const LATENCY_MS = import.meta.env.MODE === 'test' ? 0 : 300;
+const LATENCY_MS = latency();
 const ADMIN_EMAIL = 'admin@hfxstart.local';
 
 function sample(fields) {
@@ -106,7 +110,7 @@ function slugify(text) {
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-+|-+$/g, '')
-    .slice(0, 90)
+    .slice(0, MAX_SLUG_LENGTH)
     .replace(/-+$/, '');
 }
 

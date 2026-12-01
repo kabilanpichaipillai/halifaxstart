@@ -4,6 +4,11 @@ import { listPlaces } from './mockPlacesAdminApi';
 import { listSchools } from './mockSchoolsAdminApi';
 import { MAX_DOCUMENTS, MAX_LINKS, PRIORITY_GROUPS } from './httpTasksAdminApi';
 import { CONFLICT, NOT_FOUND, UNPROCESSABLE } from './statusCodes';
+import { latency } from './mockLatency';
+
+// As in the backend: tasks.title is 255 characters; a made slug leaves room for a -2 suffix.
+const MAX_TITLE_LENGTH = 255;
+const MAX_SLUG_LENGTH = 95;
 
 /*
  * In-browser stand-in for the admin Tasks endpoints (#121), with the same rules as the backend.
@@ -11,7 +16,7 @@ import { CONFLICT, NOT_FOUND, UNPROCESSABLE } from './statusCodes';
  */
 
 const TASKS_KEY = 'hfx.mock.adminTasks';
-const LATENCY_MS = import.meta.env.MODE === 'test' ? 0 : 300;
+const LATENCY_MS = latency();
 const ADMIN_EMAIL = 'admin@hfxstart.local';
 
 function sample(fields) {
@@ -122,7 +127,7 @@ function slugify(title) {
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-+|-+$/g, '')
-    .slice(0, 95)
+    .slice(0, MAX_SLUG_LENGTH)
     .replace(/-+$/, '');
 }
 
@@ -157,7 +162,9 @@ function findLoop(tasks, own, prerequisiteIds) {
 
 async function validate(data, tasks, own) {
   const text = (value) => (typeof value === 'string' ? value.trim() : '');
-  if (!text(data.title) || text(data.title).length > 255) throw new ApiError(UNPROCESSABLE, 'Enter a title');
+  if (!text(data.title) || text(data.title).length > MAX_TITLE_LENGTH) {
+    throw new ApiError(UNPROCESSABLE, 'Enter a title');
+  }
   if (!text(data.short_description)) throw new ApiError(UNPROCESSABLE, 'Enter a short description');
   if (!/^[a-z][a-z_]*$/.test(data.category ?? '') || data.category === 'personal') {
     throw new ApiError(UNPROCESSABLE, 'Choose a category');

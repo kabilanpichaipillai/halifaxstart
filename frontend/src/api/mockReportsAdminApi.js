@@ -5,6 +5,8 @@ import { MOCK_TASK_LIBRARY } from './mockTaskLibrary';
 import { REPORT_ACTIONS, REPORT_TABS } from './httpReportsAdminApi';
 import { CONFLICT, NOT_FOUND, UNPROCESSABLE } from './statusCodes';
 import { DAY_MS } from '../utils/time';
+import { ISO_DATE_TIME_LENGTH } from '../utils/dates';
+import { latency } from './mockLatency';
 
 /*
  * #112 (A5): in-browser stand-in for the admin report queue (contract in httpReportsAdminApi.js),
@@ -13,7 +15,7 @@ import { DAY_MS } from '../utils/time';
  */
 
 const REPORTS_KEY = 'hfx.mock.adminReports';
-const LATENCY_MS = import.meta.env.MODE === 'test' ? 0 : 300;
+const LATENCY_MS = latency();
 
 // What hide/resolve/dismiss do, as in app/services/problem_reports.py OUTCOMES.
 const OUTCOMES = {
@@ -32,7 +34,7 @@ function taskRef(slug) {
 }
 
 // UTC without a zone, like the backend.
-const daysAgo = (days) => new Date(Date.now() - days * DAY_MS).toISOString().slice(0, 19);
+const daysAgo = (days) => new Date(Date.now() - days * DAY_MS).toISOString().slice(0, ISO_DATE_TIME_LENGTH);
 
 // #180: one object instead of five positional arguments, so each seed report names its fields.
 function openReport({ id, slug, reason, comment, ageDays }) {
@@ -105,7 +107,7 @@ export async function handleReport(id, action) {
   if (!report) throw new ApiError(NOT_FOUND, 'Report not found');
   if (report.status !== 'open') throw new ApiError(CONFLICT, 'This report was already handled');
 
-  const now = new Date().toISOString().slice(0, 19);
+  const now = new Date().toISOString().slice(0, ISO_DATE_TIME_LENGTH);
   Object.assign(report, OUTCOMES[action], {
     handled_by_email: admin.email,
     resolved_at: now,

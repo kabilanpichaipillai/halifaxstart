@@ -7,6 +7,7 @@ import { todayInHalifax } from '../utils/dates';
 import { readStorage, writeStorage } from '../utils/storage';
 import { containsSin, MAX_QUESTION_LENGTH, SIN_REFUSAL } from '../validation/askQuestion';
 import { TOO_MANY_REQUESTS, UNAUTHORIZED, UNPROCESSABLE } from './statusCodes';
+import { latency } from './mockLatency';
 
 export { MAX_QUESTION_LENGTH };
 
@@ -19,7 +20,9 @@ export { MAX_QUESTION_LENGTH };
  */
 
 const ASSISTANT_KEY = 'hfx.mock.assistant';
-const LATENCY_MS = import.meta.env.MODE === 'test' ? 0 : 900;
+// An answer takes a moment longer than other calls, as the model would.
+const THINKING_MS = 900;
+const LATENCY_MS = latency(THINKING_MS);
 
 // #52 (task #115): questions per student per Halifax day, the backend's default
 // (ASSISTANT_DAILY_LIMIT). Refused questions (422) don't count; New conversation doesn't reset it.

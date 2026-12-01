@@ -16,6 +16,7 @@ import {
 } from '../validation/taskFeedback';
 import { reportProblemError } from '../validation/problemReport';
 import { CONFLICT, NOT_FOUND, UNAUTHORIZED, UNPROCESSABLE } from './statusCodes';
+import { latency } from './mockLatency';
 
 /*
  * In-browser stand-in for the checklist endpoints (#17) until the backend has the task library
@@ -25,7 +26,7 @@ import { CONFLICT, NOT_FOUND, UNAUTHORIZED, UNPROCESSABLE } from './statusCodes'
  */
 
 const CHECKLIST_KEY = 'hfx.mock.checklist';
-const LATENCY_MS = import.meta.env.MODE === 'test' ? 0 : 300;
+const LATENCY_MS = latency();
 
 // #21 story: personal tasks land in Do soon (like any task, they move up to Do now when due within
 // 7 days). Wireframe p. 22 had Do soon only when dated within 30 days, else Later.

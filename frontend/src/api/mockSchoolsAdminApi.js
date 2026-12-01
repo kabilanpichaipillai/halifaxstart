@@ -1,6 +1,11 @@
 import { ApiError } from './ApiError';
 import { readStorage, removeStorage, writeStorage } from '../utils/storage';
 import { CONFLICT, NOT_FOUND, UNPROCESSABLE } from './statusCodes';
+import { latency } from './mockLatency';
+
+// As in the backend (schools.name, schools.short_name).
+const MAX_NAME_LENGTH = 150;
+const MAX_SHORT_NAME_LENGTH = 20;
 
 /*
  * In-browser stand-in for the admin Schools endpoints until the backend has them (#113).
@@ -8,7 +13,7 @@ import { CONFLICT, NOT_FOUND, UNPROCESSABLE } from './statusCodes';
  */
 
 const SCHOOLS_KEY = 'hfx.mock.schools';
-const LATENCY_MS = import.meta.env.MODE === 'test' ? 0 : 300;
+const LATENCY_MS = latency();
 
 const INITIAL_SCHOOLS = [
   { id: 1, short_name: 'DAL', name: 'Dalhousie University', city: 'Halifax', website: 'https://www.dal.ca', includes_transit_pass: false, is_active: true },
@@ -37,8 +42,10 @@ function saveSchools(schools) {
 function validate(data, schools, ownId = null) {
   const name = (data.name ?? '').trim();
   const shortName = (data.short_name ?? '').trim();
-  if (!name || name.length > 150) throw new ApiError(UNPROCESSABLE, 'Name is required (150 characters max)');
-  if (!shortName || shortName.length > 20) {
+  if (!name || name.length > MAX_NAME_LENGTH) {
+    throw new ApiError(UNPROCESSABLE, 'Name is required (150 characters max)');
+  }
+  if (!shortName || shortName.length > MAX_SHORT_NAME_LENGTH) {
     throw new ApiError(UNPROCESSABLE, 'Short name is required (20 characters max)');
   }
   const taken = schools.some(

@@ -2,6 +2,9 @@ import { useCallback, useEffect, useState } from 'react';
 import { readStorage, writeStorage } from '../utils/storage';
 import { MS_PER_SECOND } from '../utils/time';
 
+// How often the countdown re-renders: often enough that each second shows on time.
+const TICK_MS = 250;
+
 /**
  * Countdown that survives page reloads by storing its end time under `storageKey`.
  * Returns the whole seconds remaining and a `start(seconds)` function.
@@ -16,7 +19,7 @@ export function useCooldown(storageKey) {
       const current = Date.now();
       setNow(current);
       if (current >= endsAt) clearInterval(id);
-    }, 250);
+    }, TICK_MS);
     return () => clearInterval(id);
   }, [endsAt]);
 

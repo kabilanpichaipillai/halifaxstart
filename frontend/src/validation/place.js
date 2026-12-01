@@ -1,3 +1,4 @@
+import { ISO_DATE_LENGTH } from '../utils/dates';
 // #56 (A2): the same rules as backend/app/schemas/admin_places.py, so most mistakes are caught
 // before saving. The limits are the database column lengths.
 
@@ -40,7 +41,7 @@ const text = (value) => (typeof value === 'string' ? value.trim() : '');
 function isRealDate(value) {
   if (!DATE_PATTERN.test(value)) return false;
   const date = new Date(`${value}T00:00:00Z`);
-  return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === value;
+  return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, ISO_DATE_LENGTH) === value;
 }
 
 function requiredError(value, limit, label) {

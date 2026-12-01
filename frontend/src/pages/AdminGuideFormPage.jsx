@@ -16,6 +16,9 @@ import {
 } from '../validation/guide';
 import { NOT_FOUND } from '../api/statusCodes';
 
+// A "leads to" choice that jumps is kept in the select as goto:<step id>.
+const GOTO_PREFIX = 'goto:';
+
 // #110/#23b (A9): create or edit a guided application as content. Admins choose each step's type
 // and wording, where each answer leads (AC3) and the order (AC4); the student guide player reads
 // the saved guide as it is (AC5).
@@ -122,11 +125,11 @@ function GuideDetails({ form, errors, tasks, isNew, onChange }) {
 }
 
 function leadsValue(option) {
-  return option.leads === 'goto' ? `goto:${option.goTo}` : option.leads;
+  return option.leads === 'goto' ? `${GOTO_PREFIX}${option.goTo}` : option.leads;
 }
 
 function leadsPatch(value) {
-  if (value.startsWith('goto:')) return { leads: 'goto', goTo: value.slice(5) };
+  if (value.startsWith(GOTO_PREFIX)) return { leads: 'goto', goTo: value.slice(GOTO_PREFIX.length) };
   return { leads: value, goTo: '' };
 }
 
@@ -148,7 +151,7 @@ function AnswerEditor({ step, stepNumber, index, steps, canRemove, onChange, onR
           <option value="pause">Pause the guide</option>
           {steps.map((other, n) =>
             other.id === step.id ? null : (
-              <option key={other.id} value={`goto:${other.id}`}>
+              <option key={other.id} value={`${GOTO_PREFIX}${other.id}`}>
                 {`Go to step ${n + 1}: ${other.title.trim() || 'Untitled step'}`}
               </option>
             ),

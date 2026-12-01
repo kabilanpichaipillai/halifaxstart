@@ -14,6 +14,11 @@ import {
 } from './constants';
 import { BAD_REQUEST, CONFLICT, FORBIDDEN, TOO_MANY_REQUESTS, UNAUTHORIZED, UNPROCESSABLE } from './statusCodes';
 import { DAY_MS, HOUR_MS, MINUTE_MS, MS_PER_SECOND, SECONDS_PER_MINUTE } from '../utils/time';
+
+const HEX = 16;
+const SALT_BYTES = 16;
+const TOKEN_BYTES = 16;
+const HASH_BITS = 256;
 // #158: a demo admin for the mock (the real backend uses users.is_admin). Demo-only credentials.
 const ADMIN_EMAIL = 'admin@dal.ca';
 const ADMIN_PASSWORD = 'Admin-demo-pass1!';
@@ -63,7 +68,7 @@ async function simulateLatency() {
 }
 
 function toHex(buffer) {
-  return [...new Uint8Array(buffer)].map((byte) => byte.toString(16).padStart(2, '0')).join('');
+  return [...new Uint8Array(buffer)].map((byte) => byte.toString(HEX).padStart(2, '0')).join('');
 }
 
 function randomHex(bytes) {
@@ -81,13 +86,13 @@ async function hashPassword(password, salt) {
   const bits = await crypto.subtle.deriveBits(
     { name: 'PBKDF2', hash: 'SHA-256', salt: new TextEncoder().encode(salt), iterations: 10_000 },
     key,
-    256,
+    HASH_BITS,
   );
   return toHex(bits);
 }
 
 async function createAccount(password, isVerified) {
-  const salt = randomHex(16);
+  const salt = randomHex(SALT_BYTES);
   return { salt, passwordHash: await hashPassword(password, salt), isVerified };
 }
 
@@ -148,7 +153,7 @@ function sendVerificationEmail(email, verb) {
   const tokens = Object.fromEntries(
     Object.entries(readJson(localStorage, TOKENS_KEY, {})).filter(([, t]) => t.email !== email),
   );
-  const token = randomHex(16);
+  const token = randomHex(TOKEN_BYTES);
   tokens[token] = { email, expiresAt: Date.now() + VERIFICATION_LINK_HOURS * HOUR_MS };
   writeJson(localStorage, TOKENS_KEY, tokens);
   console.info(
@@ -349,7 +354,7 @@ export async function requestPasswordReset(email) {
       ([, t]) => t.email !== normalized,
     ),
   );
-  const token = randomHex(16);
+  const token = randomHex(TOKEN_BYTES);
   tokens[token] = { email: normalized, expiresAt: Date.now() + RESET_LINK_HOURS * HOUR_MS };
   writeJson(localStorage, RESET_TOKENS_KEY, tokens);
   console.info(
