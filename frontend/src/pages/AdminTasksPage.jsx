@@ -10,8 +10,8 @@ import {
   ShieldIcon,
 } from '../components/AdminIcons';
 import { matchesChoice, matchesStatus, matchesText } from '../admin/filters';
-import { tasksAdminApi } from '../api';
-import { CATEGORIES, categoryLabel, groupLabel } from '../api/httpTasksAdminApi';
+import { tasksAdminApi } from '../admin-api';
+import { CATEGORIES, categoryLabel, groupLabel } from '../admin-api/httpTasksAdminApi';
 import { AdminListHeader, AdminSearch, StatusFilter } from '../admin/ListParts';
 
 // #58/#121: admin list of the task library. A task is turned off, never deleted.

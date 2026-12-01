@@ -2,7 +2,8 @@ import { useCallback, useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import Loader from '../components/Loader';
 import { PencilIcon } from '../components/AdminIcons';
-import { ApiError, feedbackAdminApi } from '../api';
+import { ApiError } from '../api';
+import { feedbackAdminApi } from '../admin-api';
 import { formatCommentDate, formatPercent } from '../admin/feedback';
 import { NOT_FOUND } from '../api/statusCodes';
 

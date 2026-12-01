@@ -1,7 +1,7 @@
 import { cleanup, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { placesAdminApi, tasksAdminApi } from '../api';
+import { placesAdminApi, tasksAdminApi } from '../admin-api';
 import { adminLogIn } from '../api/mockAuthApi';
 import { renderApp } from '../test/renderApp';
 

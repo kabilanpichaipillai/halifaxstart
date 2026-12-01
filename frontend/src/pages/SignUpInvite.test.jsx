@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 import { renderApp } from '../test/renderApp';
 import * as mockAuthApi from '../api/mockAuthApi';
-import { createInvite } from '../api/mockOrganisationsAdminApi';
+import { createInvite } from '../admin-api/mockOrganisationsAdminApi';
 
 // #114: an organisation's invite link opens sign-up with the email filled in.
 async function inviteFor(email) {

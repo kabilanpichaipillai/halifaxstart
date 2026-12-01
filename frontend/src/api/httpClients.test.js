@@ -1,19 +1,19 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ApiError } from './ApiError';
-import * as assistantAdmin from './httpAssistantAdminApi';
+import * as assistantAdmin from '../admin-api/httpAssistantAdminApi';
 import * as assistant from './httpAssistantApi';
 import * as auth from './httpAuthApi';
 import * as checklist from './httpChecklistApi';
-import * as consulatesAdmin from './httpConsulatesAdminApi';
-import * as emergencyAdmin from './httpEmergencyAdminApi';
-import * as feedbackAdmin from './httpFeedbackAdminApi';
+import * as consulatesAdmin from '../admin-api/httpConsulatesAdminApi';
+import * as emergencyAdmin from '../admin-api/httpEmergencyAdminApi';
+import * as feedbackAdmin from '../admin-api/httpFeedbackAdminApi';
 import * as guide from './httpGuideApi';
-import * as guidesAdmin from './httpGuidesAdminApi';
-import * as organisationsAdmin from './httpOrganisationsAdminApi';
-import * as placesAdmin from './httpPlacesAdminApi';
-import * as reportsAdmin from './httpReportsAdminApi';
-import * as schoolsAdmin from './httpSchoolsAdminApi';
-import * as tasksAdmin from './httpTasksAdminApi';
+import * as guidesAdmin from '../admin-api/httpGuidesAdminApi';
+import * as organisationsAdmin from '../admin-api/httpOrganisationsAdminApi';
+import * as placesAdmin from '../admin-api/httpPlacesAdminApi';
+import * as reportsAdmin from '../admin-api/httpReportsAdminApi';
+import * as schoolsAdmin from '../admin-api/httpSchoolsAdminApi';
+import * as tasksAdmin from '../admin-api/httpTasksAdminApi';
 
 /*
  * #179: what every http*Api.js client does with a request and a failed response, so their copied

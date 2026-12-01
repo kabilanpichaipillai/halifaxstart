@@ -2,7 +2,7 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { listContacts, resetMockEmergency } from '../api/mockEmergencyAdminApi';
+import { listContacts, resetMockEmergency } from '../admin-api/mockEmergencyAdminApi';
 import AdminEmergencyFormPage from './AdminEmergencyFormPage';
 import AdminEmergencyPage from './AdminEmergencyPage';
 

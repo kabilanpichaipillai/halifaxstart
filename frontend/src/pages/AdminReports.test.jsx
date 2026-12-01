@@ -1,9 +1,9 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { reportsAdminApi } from '../api';
+import { reportsAdminApi } from '../admin-api';
 import { adminLogIn } from '../api/mockAuthApi';
-import { resetMockReports } from '../api/mockReportsAdminApi';
+import { resetMockReports } from '../admin-api/mockReportsAdminApi';
 import { renderApp } from '../test/renderApp';
 
 // #112 (A5): the admin report queue, through the whole app (mock API).

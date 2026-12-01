@@ -10,8 +10,8 @@ import {
   ShieldIcon,
 } from '../components/AdminIcons';
 import { matchesAudience, matchesChoice, matchesStatus, matchesText } from '../admin/filters';
-import { emergencyAdminApi, schoolsAdminApi } from '../api';
-import { SECTIONS, sectionLabel } from '../api/httpEmergencyAdminApi';
+import { emergencyAdminApi, schoolsAdminApi } from '../admin-api';
+import { SECTIONS, sectionLabel } from '../admin-api/httpEmergencyAdminApi';
 import { AdminListHeader, AdminSearch, StatusFilter } from '../admin/ListParts';
 
 // A10, #118/#162: admin list of the numbers on the student Emergency page. A number is turned

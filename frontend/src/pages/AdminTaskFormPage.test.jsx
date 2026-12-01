@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { adminLogIn } from '../api/mockAuthApi';
-import { listTasks, resetMockTasks, updateTask } from '../api/mockTasksAdminApi';
+import { listTasks, resetMockTasks, updateTask } from '../admin-api/mockTasksAdminApi';
 import AdminTaskFormPage from './AdminTaskFormPage';
 import AdminTasksPage from './AdminTasksPage';
 
@@ -187,7 +187,7 @@ describe('Admin task form: edit', () => {
     const user = userEvent.setup();
     await adminLogIn({ email: 'admin@dal.ca', password: 'Admin-demo-pass1!', rememberMe: false });
     const bank = (await listTasks()).find((t) => t.id === 2);
-    const { listPlaces } = await import('../api/mockPlacesAdminApi');
+    const { listPlaces } = await import('../admin-api/mockPlacesAdminApi');
     const [place] = await listPlaces();
     await updateTask(2, { ...bank, place_id: place.id });
     renderAt('/admin/tasks/2');

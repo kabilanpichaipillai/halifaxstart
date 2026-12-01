@@ -9,7 +9,7 @@ import {
   PlusIcon,
   SearchIcon,
 } from '../components/AdminIcons';
-import { consulatesAdminApi } from '../api';
+import { consulatesAdminApi } from '../admin-api';
 import {
   formatAdminDate,
   SHOW_OPTIONS,

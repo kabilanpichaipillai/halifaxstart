@@ -2,8 +2,8 @@ import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import Loader from '../components/Loader';
 import { MailIcon } from '../components/AdminIcons';
-import { organisationsAdminApi, schoolsAdminApi } from '../api';
-import { ORG_TYPES } from '../api/httpOrganisationsAdminApi';
+import { organisationsAdminApi, schoolsAdminApi } from '../admin-api';
+import { ORG_TYPES } from '../admin-api/httpOrganisationsAdminApi';
 import { loadInto, useAdminForm } from '../admin/useAdminForm';
 import { LabelledInput } from '../admin/FormParts';
 

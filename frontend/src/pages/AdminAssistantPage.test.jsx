@@ -2,8 +2,8 @@ import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { assistantAdminApi } from '../api';
-import { resetMockAssistantAdmin } from '../api/mockAssistantAdminApi';
+import { assistantAdminApi } from '../admin-api';
+import { resetMockAssistantAdmin } from '../admin-api/mockAssistantAdminApi';
 import AdminAssistantPage from './AdminAssistantPage';
 
 const ROUTER_FUTURE_FLAGS = { v7_startTransition: true, v7_relativeSplatPath: true };

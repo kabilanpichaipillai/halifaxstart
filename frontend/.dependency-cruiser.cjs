@@ -28,16 +28,24 @@ module.exports = {
       name: 'api-through-index',
       comment:
         'Screens use src/api/index.js, which picks the mock or the real backend ' +
-        '(VITE_USE_MOCK_API); importing one of them directly ties the screen to it.',
+        '(VITE_USE_MOCK_API); importing one of them directly ties the screen to it. ' +
+        'The admin clients (src/admin-api) are API code too: their mocks share the mock session.',
       severity: 'warn',
-      from: { path: '^src/', pathNot: '^src/api/' },
+      from: { path: '^src/', pathNot: ['^src/api/', '^src/admin-api/'] },
       to: { path: '^src/api/(mock|http)[A-Z]' },
+    },
+    {
+      name: 'admin-api-through-index',
+      comment: 'Admin screens use src/admin-api/index.js, for the same reason (#181).',
+      severity: 'warn',
+      from: { path: '^src/', pathNot: '^src/admin-api/' },
+      to: { path: '^src/admin-api/(mock|http)[A-Z]' },
     },
     {
       name: 'api-not-ui',
       comment: 'The API layer serves the screens; it must not depend on them.',
       severity: 'warn',
-      from: { path: '^src/api/' },
+      from: { path: '^src/(api|admin-api)/' },
       to: { path: UI },
     },
     {
@@ -52,7 +60,7 @@ module.exports = {
       comment: 'utils, validation and data are plain helpers: no screens, API or session.',
       severity: 'warn',
       from: { path: '^src/(utils|validation|data)/' },
-      to: { path: '^src/(pages|components|hooks|api|auth)/' },
+      to: { path: '^src/(pages|admin-pages|components|hooks|api|admin-api|auth)/' },
     },
   ],
   options: {
