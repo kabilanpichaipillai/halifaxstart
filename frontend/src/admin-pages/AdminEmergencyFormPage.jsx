@@ -61,43 +61,23 @@ function formatDate(iso) {
   });
 }
 
-export default function AdminEmergencyFormPage() {
-  const { id } = useParams(); // undefined on /admin/emergency/new
-  const isNew = id === undefined;
-  const navigate = useNavigate();
-
+function useContactData(id, isNew, adminForm) {
+  const { setForm, setFormError, setLoading, setNotFound } = adminForm;
   const [contact, setContact] = useState(null);
   const [schools, setSchools] = useState([]);
-  const {
-    form,
-    setForm,
-    setField,
-    loading,
-    setLoading,
-    notFound,
-    setNotFound,
-    errors,
-    setErrors,
-    formError,
-    setFormError,
-    saving,
-    setSaving,
-  } = useAdminForm(EMPTY);
-  const status = useInstantAction(setContact, 'Could not change the number.');
 
   useEffect(
     () =>
       loadInto(Promise.all([schoolsAdminApi.listSchools(), emergencyAdminApi.listContacts()]), {
         apply: ([loadedSchools, loadedContacts]) => {
           setSchools(loadedSchools);
-          if (!isNew) {
-            const found = loadedContacts.find((c) => String(c.id) === id);
-            if (!found) {
-              setNotFound(true);
-            } else {
-              setContact(found);
-              setForm(toForm(found));
-            }
+          if (isNew) return;
+          const found = loadedContacts.find((c) => String(c.id) === id);
+          if (!found) {
+            setNotFound(true);
+          } else {
+            setContact(found);
+            setForm(toForm(found));
           }
         },
         fail: () => setFormError('Could not load the number.'),
@@ -105,6 +85,145 @@ export default function AdminEmergencyFormPage() {
       }),
     [isNew, id, setFormError, setLoading, setForm, setNotFound],
   );
+
+  return { contact, setContact, schools };
+}
+
+function ContactFields({ form, setField, errors, schoolChoices }) {
+  return (
+    <>
+      <label>
+        Section
+        <select value={form.section} onChange={(e) => setField('section', e.target.value)}>
+          <option value="">Choose a section</option>
+          {SECTIONS.map((s) => (
+            <option key={s.value} value={s.value}>
+              {s.label}
+            </option>
+          ))}
+        </select>
+        {errors.section && <span role="alert">{errors.section}</span>}
+      </label>
+
+      <label>
+        Name
+        <input value={form.name} onChange={(e) => setField('name', e.target.value)} />
+        {errors.name && <span role="alert">{errors.name}</span>}
+      </label>
+
+      <label>
+        Phone number
+        <input type="tel" value={form.phone} onChange={(e) => setField('phone', e.target.value)} />
+        {errors.phone && <span role="alert">{errors.phone}</span>}
+      </label>
+
+      <label>
+        Shows to
+        <select value={form.school_id} onChange={(e) => setField('school_id', e.target.value)}>
+          <option value="">Every student</option>
+          {schoolChoices.map((s) => (
+            <option key={s.id} value={String(s.id)}>
+              {s.name}
+            </option>
+          ))}
+        </select>
+      </label>
+      <span className="admin-hint">
+        Choose a school to show this as that campus number. Leave it on Every student for 911, 811 and other
+        Halifax-wide numbers.
+      </span>
+
+      <label>
+        Order on the page
+        <input
+          type="number"
+          min="0"
+          value={form.sort_order}
+          onChange={(e) => setField('sort_order', e.target.value)}
+        />
+        {errors.sort_order && <span role="alert">{errors.sort_order}</span>}
+      </label>
+      <span className="admin-hint">Lower numbers come first inside a section.</span>
+    </>
+  );
+}
+
+function ContactActions({ isNew, saving, formError, onVerify }) {
+  return (
+    <>
+      {isNew && <p className="admin-hint">A new number is saved as verified today.</p>}
+      {formError && <p role="alert">{formError}</p>}
+
+      <div className="admin-form__actions">
+        <button type="submit" className="admin-btn" disabled={saving}>
+          {saving ? 'Saving…' : isNew ? 'Add number' : 'Save'}
+        </button>
+        {!isNew && (
+          <button type="button" className="admin-btn admin-btn--light" disabled={saving} onClick={onVerify}>
+            Save &amp; Mark Verified
+          </button>
+        )}
+        <Link to="/admin/emergency" className="admin-btn admin-btn--light">
+          Cancel
+        </Link>
+      </div>
+    </>
+  );
+}
+
+function LastChanged({ contact }) {
+  if (!contact.updated_at) return null;
+  return (
+    <p className="admin-hint">
+      Last changed on {formatDate(contact.updated_at)}
+      {contact.updated_by_email ? ` by ${contact.updated_by_email}` : ''}.
+    </p>
+  );
+}
+
+// Turning a number on or off saves straight away; the form is untouched.
+function ContactStatusPanel({ contact, status, onToggle }) {
+  return (
+    <section className="admin-form admin-panel" aria-label="Status">
+      <h2 className="admin-panel__title">Status</h2>
+      <p>
+        {contact.is_active
+          ? 'This number is active: students can see it.'
+          : 'This number is turned off: students can not see it.'}
+      </p>
+      <p>
+        {contact.last_verified_at
+          ? `Last verified on ${formatDate(contact.last_verified_at)}.`
+          : 'Not verified yet. Check the number, then use Save & Mark Verified.'}
+      </p>
+      <LastChanged contact={contact} />
+      <div className="admin-form__actions">
+        <button type="button" className="admin-btn admin-btn--light" disabled={status.busy} onClick={onToggle}>
+          {contact.is_active ? 'Turn off' : 'Turn on'}
+        </button>
+      </div>
+      {status.error && <p role="alert">{status.error}</p>}
+    </section>
+  );
+}
+
+function BackLink() {
+  return (
+    <Link className="admin-back" to="/admin/emergency">
+      ‹ All numbers
+    </Link>
+  );
+}
+
+export default function AdminEmergencyFormPage() {
+  const { id } = useParams(); // undefined on /admin/emergency/new
+  const isNew = id === undefined;
+  const navigate = useNavigate();
+  const adminForm = useAdminForm(EMPTY);
+  const { form, setField, loading, notFound, errors, setErrors, formError, setFormError, saving, setSaving } =
+    adminForm;
+  const { contact, setContact, schools } = useContactData(id, isNew, adminForm);
+  const status = useInstantAction(setContact, 'Could not change the number.');
 
   async function save(markVerified) {
     const found = check(form);
@@ -127,16 +246,11 @@ export default function AdminEmergencyFormPage() {
     }
   }
 
-  // Turning a number on or off saves straight away; the form is untouched.
-  function changeActive() {
-    return status.run(() => emergencyAdminApi.setContactActive(contact.id, !contact.is_active));
-  }
-
   if (loading) return <Loader label="Loading the number…" />;
   if (notFound) {
     return (
       <div>
-        <Link className="admin-back" to="/admin/emergency">‹ All numbers</Link>
+        <BackLink />
         <p>Number not found.</p>
       </div>
     );
@@ -147,7 +261,7 @@ export default function AdminEmergencyFormPage() {
 
   return (
     <div>
-      <Link className="admin-back" to="/admin/emergency">‹ All numbers</Link>
+      <BackLink />
       <h1>{isNew ? 'Add number' : contact.name}</h1>
 
       <form
@@ -159,118 +273,16 @@ export default function AdminEmergencyFormPage() {
         noValidate
       >
         <h2 className="admin-panel__title">Number</h2>
-
-        <label>
-          Section
-          <select value={form.section} onChange={(e) => setField('section', e.target.value)}>
-            <option value="">Choose a section</option>
-            {SECTIONS.map((s) => (
-              <option key={s.value} value={s.value}>
-                {s.label}
-              </option>
-            ))}
-          </select>
-          {errors.section && <span role="alert">{errors.section}</span>}
-        </label>
-
-        <label>
-          Name
-          <input value={form.name} onChange={(e) => setField('name', e.target.value)} />
-          {errors.name && <span role="alert">{errors.name}</span>}
-        </label>
-
-        <label>
-          Phone number
-          <input
-            type="tel"
-            value={form.phone}
-            onChange={(e) => setField('phone', e.target.value)}
-          />
-          {errors.phone && <span role="alert">{errors.phone}</span>}
-        </label>
-
-        <label>
-          Shows to
-          <select value={form.school_id} onChange={(e) => setField('school_id', e.target.value)}>
-            <option value="">Every student</option>
-            {schoolChoices.map((s) => (
-              <option key={s.id} value={String(s.id)}>
-                {s.name}
-              </option>
-            ))}
-          </select>
-        </label>
-        <span className="admin-hint">
-          Choose a school to show this as that campus number. Leave it on Every student for 911, 811 and
-          other Halifax-wide numbers.
-        </span>
-
-        <label>
-          Order on the page
-          <input
-            type="number"
-            min="0"
-            value={form.sort_order}
-            onChange={(e) => setField('sort_order', e.target.value)}
-          />
-          {errors.sort_order && <span role="alert">{errors.sort_order}</span>}
-        </label>
-        <span className="admin-hint">Lower numbers come first inside a section.</span>
-
-        {isNew && <p className="admin-hint">A new number is saved as verified today.</p>}
-        {formError && <p role="alert">{formError}</p>}
-
-        <div className="admin-form__actions">
-          <button type="submit" className="admin-btn" disabled={saving}>
-            {saving ? 'Saving…' : isNew ? 'Add number' : 'Save'}
-          </button>
-          {!isNew && (
-            <button
-              type="button"
-              className="admin-btn admin-btn--light"
-              disabled={saving}
-              onClick={() => save(true)}
-            >
-              Save &amp; Mark Verified
-            </button>
-          )}
-          <Link to="/admin/emergency" className="admin-btn admin-btn--light">
-            Cancel
-          </Link>
-        </div>
+        <ContactFields form={form} setField={setField} errors={errors} schoolChoices={schoolChoices} />
+        <ContactActions isNew={isNew} saving={saving} formError={formError} onVerify={() => save(true)} />
       </form>
 
       {!isNew && (
-        <section className="admin-form admin-panel" aria-label="Status">
-          <h2 className="admin-panel__title">Status</h2>
-          <p>
-            {contact.is_active
-              ? 'This number is active: students can see it.'
-              : 'This number is turned off: students can not see it.'}
-          </p>
-          <p>
-            {contact.last_verified_at
-              ? `Last verified on ${formatDate(contact.last_verified_at)}.`
-              : 'Not verified yet. Check the number, then use Save & Mark Verified.'}
-          </p>
-          {contact.updated_at && (
-            <p className="admin-hint">
-              Last changed on {formatDate(contact.updated_at)}
-              {contact.updated_by_email ? ` by ${contact.updated_by_email}` : ''}.
-            </p>
-          )}
-          <div className="admin-form__actions">
-            <button
-              type="button"
-              className="admin-btn admin-btn--light"
-              disabled={status.busy}
-              onClick={changeActive}
-            >
-              {contact.is_active ? 'Turn off' : 'Turn on'}
-            </button>
-          </div>
-          {status.error && <p role="alert">{status.error}</p>}
-        </section>
+        <ContactStatusPanel
+          contact={contact}
+          status={status}
+          onToggle={() => status.run(() => emergencyAdminApi.setContactActive(contact.id, !contact.is_active))}
+        />
       )}
     </div>
   );
