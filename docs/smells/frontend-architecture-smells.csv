@@ -1,4 +1,5 @@
 smell,file,class_or_function,line,description,status,justification
+Unstable dependency,frontend/src/admin,admin,1,"Depends on src/validation (instability 0.13), which is less stable than this folder (0.12).",justified,"src/admin reads lists the student side owns (place types, report reasons); copying them would be duplication. The import is old: more admin pages now use src/admin (useAdminList), so it became slightly more stable (0.12) than src/validation (0.13). Justified before in #179."
 Unstable dependency,frontend/src/api,api,1,"Depends on src/checklist (instability 0.30), which is less stable than this folder (0.19).",justified,"mockChecklistApi reuses the checklist rules (due dates, statuses, hours) so the mock behaves like the backend. The import is old; #181 made src/api more stable, so it is now flagged. src/checklist only imports src/utils."
 Cyclic dependency,frontend/src/auth,auth,1,src/auth and src/components import each other.,open,
 Unstable dependency,frontend/src/components,components,1,"Depends on src/auth (instability 0.25), which is less stable than this folder (0.20).",open,

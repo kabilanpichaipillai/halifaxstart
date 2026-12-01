@@ -1,3 +1,5 @@
+import { Link } from 'react-router-dom';
+
 /*
  * #179: the pieces every admin list page had its own copy of: the stat cards, the search box and the
  * filter drop-downs. Kept in src/admin, not src/components, so the shared components folder does
@@ -83,5 +85,33 @@ export function StatusFilter({ value, onChange }) {
       <option value="active">Active only</option>
       <option value="off">Turned off only</option>
     </select>
+  );
+}
+
+/** A Yes / No pill; dot adds the status dot (Active, Verified), without it it is a plain flag. */
+export function YesNoPill({ on, dot = true }) {
+  const kind = on ? 'admin-pill--on' : 'admin-pill--off';
+  return <span className={dot ? `admin-pill admin-pill--dot ${kind}` : `admin-pill ${kind}`}>{on ? 'Yes' : 'No'}</span>;
+}
+
+/** When a row was last verified, or a "Not yet" pill. */
+export function VerifiedDate({ value, format }) {
+  return value ? format(value) : <span className="admin-pill admin-pill--dot admin-pill--off">Not yet</span>;
+}
+
+/** The row's Edit link; icon is <PencilIcon />. */
+export function EditLink({ to, icon }) {
+  return (
+    <Link className="admin-edit" to={to}>
+      {icon}
+      Edit
+    </Link>
+  );
+}
+
+/** Under an empty table: nothing at all yet, or nothing that matches the search. */
+export function EmptyNote({ total, noun }) {
+  return (
+    <p className="admin-empty">{total === 0 ? `No ${noun} yet.` : `No ${noun} match your search.`}</p>
   );
 }
