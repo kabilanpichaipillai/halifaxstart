@@ -49,6 +49,73 @@ function Outcome({ report }) {
   );
 }
 
+function ReportTabs({ tab, onChoose }) {
+  return (
+    <div className="admin-tabs" role="tablist" aria-label="Report status">
+      {REPORT_TABS.map((item) => (
+        <button
+          key={item.value}
+          type="button"
+          role="tab"
+          id={`report-tab-${item.value}`}
+          aria-selected={tab === item.value}
+          aria-controls="report-tab-panel"
+          className="admin-tab"
+          onClick={() => onChoose(item.value)}
+        >
+          {item.label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+function ReportRow({ report, tab, busy, onAction }) {
+  return (
+    <tr>
+      <td>
+        {report.task.title}
+        <Link className="admin-sub" to={`/admin/tasks/${report.task.id}`}>
+          Open in editor
+        </Link>
+      </td>
+      <td>
+        <span className="admin-pill">{reasonLabel(report.reason)}</span>
+      </td>
+      <td className="admin-report__comment">{report.comment ?? '—'}</td>
+      <td>{reportAge(report.created_at)}</td>
+      <td>
+        {tab === 'open' ? <Actions report={report} busy={busy} onAction={onAction} /> : <Outcome report={report} />}
+      </td>
+    </tr>
+  );
+}
+
+function ReportsTable({ reports, tab, busyId, onAction }) {
+  const tabLabel = REPORT_TABS.find((item) => item.value === tab).label.toLowerCase();
+  return (
+    <div className="admin-card">
+      <table className="admin-table">
+        <thead>
+          <tr>
+            <th>Reported item</th>
+            <th>Reason</th>
+            <th>Comment</th>
+            <th>Age</th>
+            <th>{tab === 'open' ? 'Actions' : 'Outcome'}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {reports.map((report) => (
+            <ReportRow key={report.id} report={report} tab={tab} busy={busyId === report.id} onAction={onAction} />
+          ))}
+        </tbody>
+      </table>
+      {reports.length === 0 && <p className="admin-empty">No {tabLabel} reports.</p>}
+    </div>
+  );
+}
+
 export default function AdminReportsPage() {
   const [tab, setTab] = useState('open');
   const [reports, setReports] = useState([]);
@@ -97,8 +164,6 @@ export default function AdminReportsPage() {
     }
   }
 
-  const tabLabel = REPORT_TABS.find((item) => item.value === tab).label.toLowerCase();
-
   return (
     <div>
       <div className="admin-heading">
@@ -106,22 +171,7 @@ export default function AdminReportsPage() {
         {!loading && !error && <span className="admin-count">{reports.length} reports</span>}
       </div>
 
-      <div className="admin-tabs" role="tablist" aria-label="Report status">
-        {REPORT_TABS.map((item) => (
-          <button
-            key={item.value}
-            type="button"
-            role="tab"
-            id={`report-tab-${item.value}`}
-            aria-selected={tab === item.value}
-            aria-controls="report-tab-panel"
-            className="admin-tab"
-            onClick={() => chooseTab(item.value)}
-          >
-            {item.label}
-          </button>
-        ))}
-      </div>
+      <ReportTabs tab={tab} onChoose={chooseTab} />
 
       <p className={message ? `alert alert--${message.kind}` : 'checklist__notice'} role="status">
         {message?.text}
@@ -130,47 +180,7 @@ export default function AdminReportsPage() {
       <div id="report-tab-panel" role="tabpanel" aria-labelledby={`report-tab-${tab}`}>
         {loading && <Loader label="Loading reports…" />}
         {error && <p role="alert">{error}</p>}
-
-        {!loading && !error && (
-          <div className="admin-card">
-            <table className="admin-table">
-              <thead>
-                <tr>
-                  <th>Reported item</th>
-                  <th>Reason</th>
-                  <th>Comment</th>
-                  <th>Age</th>
-                  <th>{tab === 'open' ? 'Actions' : 'Outcome'}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {reports.map((report) => (
-                  <tr key={report.id}>
-                    <td>
-                      {report.task.title}
-                      <Link className="admin-sub" to={`/admin/tasks/${report.task.id}`}>
-                        Open in editor
-                      </Link>
-                    </td>
-                    <td>
-                      <span className="admin-pill">{reasonLabel(report.reason)}</span>
-                    </td>
-                    <td className="admin-report__comment">{report.comment ?? '—'}</td>
-                    <td>{reportAge(report.created_at)}</td>
-                    <td>
-                      {tab === 'open' ? (
-                        <Actions report={report} busy={busyId === report.id} onAction={act} />
-                      ) : (
-                        <Outcome report={report} />
-                      )}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-            {reports.length === 0 && <p className="admin-empty">No {tabLabel} reports.</p>}
-          </div>
-        )}
+        {!loading && !error && <ReportsTable reports={reports} tab={tab} busyId={busyId} onAction={act} />}
       </div>
     </div>
   );
