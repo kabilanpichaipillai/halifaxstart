@@ -128,6 +128,60 @@ function QuestionRow({ row, onToggle, busy }) {
 }
 
 /** #52b (A7): what students asked that the assistant could not answer, and the daily limit. */
+function LoadError({ onRetry }) {
+  return (
+    <div className="admin-error">
+      <p role="alert">Could not load the assistant monitor.</p>
+      <button type="button" className="admin-btn admin-btn--light" onClick={onRetry}>
+        Retry
+      </button>
+    </div>
+  );
+}
+
+function UnansweredQuestions({ rows, showAddressed, onShowAddressed, rowError, busyId, onToggle }) {
+  return (
+    <>
+      <div className="admin-toolbar admin-toolbar--wrap">
+        <h2>Questions with no verified answer</h2>
+        <label className="admin-filter">
+          <input
+            type="checkbox"
+            checked={showAddressed}
+            onChange={(event) => onShowAddressed(event.target.checked)}
+          />
+          Show addressed
+        </label>
+      </div>
+      {rowError && <p role="alert">{rowError}</p>}
+
+      <div className="admin-card">
+        <table className="admin-table">
+          <thead>
+            <tr>
+              <th>Question</th>
+              <th>Student type</th>
+              <th>Times asked</th>
+              <th>Last asked</th>
+              <th>
+                <span className="visually-hidden">Action</span>
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((row) => (
+              <QuestionRow key={row.id} row={row} busy={busyId === row.id} onToggle={onToggle} />
+            ))}
+          </tbody>
+        </table>
+        {rows.length === 0 && (
+          <p className="admin-empty">No unanswered questions. Students are getting verified answers.</p>
+        )}
+      </div>
+    </>
+  );
+}
+
 export default function AdminAssistantPage() {
   const [summary, setSummary] = useState(null);
   const [rows, setRows] = useState([]);
@@ -190,56 +244,20 @@ export default function AdminAssistantPage() {
       </div>
 
       {status === 'loading' && <Loader label="Loading the assistant monitor…" />}
-      {status === 'error' && (
-        <div className="admin-error">
-          <p role="alert">Could not load the assistant monitor.</p>
-          <button type="button" className="admin-btn admin-btn--light" onClick={retry}>
-            Retry
-          </button>
-        </div>
-      )}
+      {status === 'error' && <LoadError onRetry={retry} />}
 
       {status === 'ready' && summary && (
         <>
           <Stats summary={summary} />
           <LimitForm limit={summary.daily_limit} onSaved={refreshSummary} />
-
-          <div className="admin-toolbar admin-toolbar--wrap">
-            <h2>Questions with no verified answer</h2>
-            <label className="admin-filter">
-              <input
-                type="checkbox"
-                checked={showAddressed}
-                onChange={(event) => setShowAddressed(event.target.checked)}
-              />
-              Show addressed
-            </label>
-          </div>
-          {rowError && <p role="alert">{rowError}</p>}
-
-          <div className="admin-card">
-            <table className="admin-table">
-              <thead>
-                <tr>
-                  <th>Question</th>
-                  <th>Student type</th>
-                  <th>Times asked</th>
-                  <th>Last asked</th>
-                  <th>
-                    <span className="visually-hidden">Action</span>
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {rows.map((row) => (
-                  <QuestionRow key={row.id} row={row} busy={busyId === row.id} onToggle={handleToggle} />
-                ))}
-              </tbody>
-            </table>
-            {rows.length === 0 && (
-              <p className="admin-empty">No unanswered questions. Students are getting verified answers.</p>
-            )}
-          </div>
+          <UnansweredQuestions
+            rows={rows}
+            showAddressed={showAddressed}
+            onShowAddressed={setShowAddressed}
+            rowError={rowError}
+            busyId={busyId}
+            onToggle={handleToggle}
+          />
         </>
       )}
     </div>
