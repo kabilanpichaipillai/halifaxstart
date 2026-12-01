@@ -36,7 +36,9 @@ export const FALLBACK_ANSWER =
 // #188: the backend's fixed reply to immigration, tax or legal advice
 // (backend/app/services/guardrails/advice.py, which this check copies in short).
 export const ADVICE_ANSWER =
-  "I can't give immigration, tax or legal advice. For advice about your situation, contact your school's international office, or the Government of Canada (IRCC for immigration, the CRA for taxes).";
+  "I can't give immigration, tax or legal advice. For advice about your situation, contact your " +
+  "school's international office, or the Government of Canada (IRCC for immigration, the CRA for " +
+  "taxes).";
 
 // A subject and a judgement about the student's own case, both needed (see advice.py).
 const ADVICE_TOPIC_WORDS = [
@@ -103,12 +105,18 @@ function placeSource(id) {
 // those in the mock task library become chips (the backend also checks the student's checklist).
 const CANNED_ANSWERS = {
   'what do i need to bring for my sin appointment?': {
-    text: 'Bring your original passport and your study permit or work permit; copies are not accepted. Apply in person at a Service Canada Centre and you usually get your SIN the same day.',
+    text:
+      'Bring your original passport and your study permit or work permit; copies are not ' +
+      'accepted. Apply in person at a Service Canada Centre and you usually get your SIN the ' +
+      'same day.',
     tasks: ['sin'],
     places: ['service-canada-halifax'],
   },
   'how do i activate my gic?': {
-    text: 'Once you are in Canada, visit the bank that holds your GIC with your passport, study permit and GIC certificate. The bank opens your account and pays out the first part of the money.',
+    text:
+      'Once you are in Canada, visit the bank that holds your GIC with your passport, study ' +
+      'permit and GIC certificate. The bank opens your account and pays out the first part of ' +
+      'the money.',
     tasks: ['activate-gic', 'bank-account'],
     places: [],
   },
@@ -132,12 +140,16 @@ function replyTo(question) {
 const BUS_QUESTION = 'do i need a bus pass?';
 const BUS_ANSWERS = {
   DAL: {
-    text: 'Your U-Pass is included in your student fees, so you do not need to buy a bus pass. Activate it to ride Halifax Transit.',
+    text:
+      'Your U-Pass is included in your student fees, so you do not need to buy a bus pass. ' +
+      'Activate it to ride Halifax Transit.',
     tasks: ['u-pass'],
     places: [],
   },
   other: {
-    text: "Your school's transit pass lets you ride Halifax Transit buses and ferries. The task on your checklist explains how to get it.",
+    text:
+      "Your school's transit pass lets you ride Halifax Transit buses and ferries. The task on " +
+      "your checklist explains how to get it.",
     tasks: ['u-pass'],
     places: [],
   },
