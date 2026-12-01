@@ -23,9 +23,30 @@ function Stats({ consulates }) {
   const shown = consulates.filter((c) => c.is_active).length;
   const verified = consulates.filter((c) => c.last_verified_at).length;
   const stats = [
-    { key: 'total', icon: <GlobeIcon />, tone: 'info', label: 'Countries', value: String(total), hint: 'Shown and turned off' },
-    { key: 'shown', icon: <CheckCircleIcon />, tone: 'good', label: 'Shown to students', value: `${shown} of ${total}`, hint: 'Others get the Government of Canada directory' },
-    { key: 'verified', icon: <CheckCircleIcon />, tone: 'warn', label: 'Verified by an admin', value: `${verified} of ${total}`, hint: `${total - verified} never checked` },
+    {
+      key: 'total',
+      icon: <GlobeIcon />,
+      tone: 'info',
+      label: 'Countries',
+      value: String(total),
+      hint: 'Shown and turned off',
+    },
+    {
+      key: 'shown',
+      icon: <CheckCircleIcon />,
+      tone: 'good',
+      label: 'Shown to students',
+      value: `${shown} of ${total}`,
+      hint: 'Others get the Government of Canada directory',
+    },
+    {
+      key: 'verified',
+      icon: <CheckCircleIcon />,
+      tone: 'warn',
+      label: 'Verified by an admin',
+      value: `${verified} of ${total}`,
+      hint: `${total - verified} never checked`,
+    },
   ];
   return (
     <AdminStats stats={stats} />

@@ -20,9 +20,30 @@ function Stats({ places }) {
   const active = places.filter((p) => p.is_active).length;
   const unverified = places.filter((p) => p.is_active && !p.last_verified_at).length;
   const stats = [
-    { key: 'total', icon: <PinIcon />, tone: 'info', label: 'Places', value: String(total), hint: 'Active and turned off' },
-    { key: 'active', icon: <CheckCircleIcon />, tone: 'good', label: 'Active places', value: `${active} of ${total}`, hint: `${total - active} turned off` },
-    { key: 'unverified', icon: <ShieldIcon />, tone: 'warn', label: 'Not yet verified', value: String(unverified), hint: 'Active places to check' },
+    {
+      key: 'total',
+      icon: <PinIcon />,
+      tone: 'info',
+      label: 'Places',
+      value: String(total),
+      hint: 'Active and turned off',
+    },
+    {
+      key: 'active',
+      icon: <CheckCircleIcon />,
+      tone: 'good',
+      label: 'Active places',
+      value: `${active} of ${total}`,
+      hint: `${total - active} turned off`,
+    },
+    {
+      key: 'unverified',
+      icon: <ShieldIcon />,
+      tone: 'warn',
+      label: 'Not yet verified',
+      value: String(unverified),
+      hint: 'Active places to check',
+    },
   ];
   return (
     <AdminStats stats={stats} />

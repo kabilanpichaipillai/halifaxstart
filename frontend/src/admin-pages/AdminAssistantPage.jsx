@@ -13,10 +13,38 @@ import { AdminStats } from '../admin/ListParts';
 
 function Stats({ summary }) {
   const stats = [
-    { key: 'asked', icon: <ListIcon />, tone: 'info', label: 'Asked today', value: String(summary.today_asked), hint: 'Questions from students' },
-    { key: 'unanswered', icon: <SearchIcon />, tone: 'warn', label: 'Unanswered today', value: String(summary.today_unanswered), hint: 'No verified answer yet' },
-    { key: 'cost', icon: <CheckCircleIcon />, tone: 'good', label: 'Estimated cost', value: formatCost(summary.estimated_cost_cad), hint: 'A rough guess, not a bill' },
-    { key: 'limit', icon: <ListIcon />, tone: 'info', label: 'Daily limit', value: String(summary.daily_limit), hint: 'Questions per student a day' },
+    {
+      key: 'asked',
+      icon: <ListIcon />,
+      tone: 'info',
+      label: 'Asked today',
+      value: String(summary.today_asked),
+      hint: 'Questions from students',
+    },
+    {
+      key: 'unanswered',
+      icon: <SearchIcon />,
+      tone: 'warn',
+      label: 'Unanswered today',
+      value: String(summary.today_unanswered),
+      hint: 'No verified answer yet',
+    },
+    {
+      key: 'cost',
+      icon: <CheckCircleIcon />,
+      tone: 'good',
+      label: 'Estimated cost',
+      value: formatCost(summary.estimated_cost_cad),
+      hint: 'A rough guess, not a bill',
+    },
+    {
+      key: 'limit',
+      icon: <ListIcon />,
+      tone: 'info',
+      label: 'Daily limit',
+      value: String(summary.daily_limit),
+      hint: 'Questions per student a day',
+    },
   ];
   return (
     <AdminStats stats={stats} />
