@@ -111,6 +111,76 @@ function useConsulate(countryCode) {
 }
 
 /** #64 (A4): /admin/consulates/new adds one; /admin/consulates/<country code> edits it. */
+// Saves the form and returns the country's name for the list's "saved" note.
+async function saveConsulate(form, consulate, markVerified) {
+  if (!consulate) {
+    const country = COUNTRIES.find((c) => c.code === form.country_code);
+    await consulatesAdminApi.createConsulate({
+      country_code: country.code,
+      country_name: country.name,
+      ...toDetails(form),
+    });
+    return country.name;
+  }
+  await consulatesAdminApi.updateConsulate(consulate.id, { ...toDetails(form), mark_verified: markVerified });
+  return consulate.country_name;
+}
+
+function BackLink() {
+  return (
+    <Link className="admin-back" to="/admin/consulates">
+      <span aria-hidden="true">‹&nbsp;</span>All consulates
+    </Link>
+  );
+}
+
+// What the page shows when the consulate is not there or could not be loaded.
+function LoadProblem({ status, retry }) {
+  return (
+    <div>
+      <BackLink />
+      {status === 'not_found' ? (
+        <p>Consulate not found.</p>
+      ) : (
+        <div className="admin-error">
+          <p role="alert">Could not load the consulate.</p>
+          <button type="button" className="admin-btn admin-btn--light" onClick={retry}>
+            Retry
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function ConsulateFields({ isNew, form, setField, errors }) {
+  return (
+    <>
+      {isNew && (
+        <div>
+          <CountryCombobox
+            id="consulate-country"
+            label="Country"
+            value={form.country_code}
+            onChange={(code) => setField('country_code', code)}
+          />
+          {errors.country_code && <span role="alert">{errors.country_code}</span>}
+        </div>
+      )}
+      {DETAIL_FIELDS.map((field) => (
+        <AdminTextField
+          idPrefix="consulate"
+          key={field.name}
+          field={field}
+          value={form[field.name]}
+          error={errors[field.name]}
+          onChange={setField}
+        />
+      ))}
+    </>
+  );
+}
+
 export default function AdminConsulateFormPage() {
   const { countryCode } = useParams(); // undefined on /admin/consulates/new
   const isNew = countryCode === undefined;
@@ -137,21 +207,8 @@ export default function AdminConsulateFormPage() {
 
     setBusy(true);
     try {
-      if (isNew) {
-        const country = COUNTRIES.find((c) => c.code === form.country_code);
-        await consulatesAdminApi.createConsulate({
-          country_code: country.code,
-          country_name: country.name,
-          ...toDetails(form),
-        });
-        navigate('/admin/consulates', { state: { saved: country.name } });
-      } else {
-        await consulatesAdminApi.updateConsulate(consulate.id, {
-          ...toDetails(form),
-          mark_verified: markVerified,
-        });
-        navigate('/admin/consulates', { state: { saved: consulate.country_name } });
-      }
+      const saved = await saveConsulate(form, isNew ? null : consulate, markVerified);
+      navigate('/admin/consulates', { state: { saved } });
     } catch (error) {
       setFormError(saveErrorMessage(error));
       setBusy(false);
@@ -170,38 +227,12 @@ export default function AdminConsulateFormPage() {
     }
   }
 
-  const back = (
-    <Link className="admin-back" to="/admin/consulates">
-      <span aria-hidden="true">‹&nbsp;</span>All consulates
-    </Link>
-  );
-
   if (status === 'loading') return <Loader label="Loading the consulate…" />;
-  if (status === 'not_found') {
-    return (
-      <div>
-        {back}
-        <p>Consulate not found.</p>
-      </div>
-    );
-  }
-  if (status === 'error') {
-    return (
-      <div>
-        {back}
-        <div className="admin-error">
-          <p role="alert">Could not load the consulate.</p>
-          <button type="button" className="admin-btn admin-btn--light" onClick={retry}>
-            Retry
-          </button>
-        </div>
-      </div>
-    );
-  }
+  if (status === 'not_found' || status === 'error') return <LoadProblem status={status} retry={retry} />;
 
   return (
     <div>
-      {back}
+      <BackLink />
       <h1>{isNew ? 'Add consulate' : consulate.country_name}</h1>
       {!isNew && <SavedBy consulate={consulate} />}
 
@@ -213,30 +244,8 @@ export default function AdminConsulateFormPage() {
           save(false);
         }}
       >
-        {isNew && (
-          <div>
-            <CountryCombobox
-              id="consulate-country"
-              label="Country"
-              value={form.country_code}
-              onChange={(code) => setField('country_code', code)}
-            />
-            {errors.country_code && <span role="alert">{errors.country_code}</span>}
-          </div>
-        )}
-        {DETAIL_FIELDS.map((field) => (
-          <AdminTextField
-            idPrefix="consulate"
-            key={field.name}
-            field={field}
-            value={form[field.name]}
-            error={errors[field.name]}
-            onChange={setField}
-          />
-        ))}
-
+        <ConsulateFields isNew={isNew} form={form} setField={setField} errors={errors} />
         {formError && <p role="alert">{formError}</p>}
-
         <SaveActions busy={busy} isNew={isNew} onVerify={() => save(true)} cancelTo="/admin/consulates" />
       </form>
 

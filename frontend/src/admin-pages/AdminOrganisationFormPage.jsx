@@ -4,7 +4,7 @@ import Loader from '../components/Loader';
 import { MailIcon } from './AdminIcons';
 import { ORG_TYPES, organisationsAdminApi, schoolsAdminApi } from '../admin-api';
 import { loadInto, useAdminForm } from '../admin/useAdminForm';
-import { LabelledInput } from '../admin/FormParts';
+import { LabelledInput, SaveCancel } from '../admin/FormParts';
 
 // #50: add/edit organisation form and "Invite a member" (wireframe #50, "Edit organisation").
 const EMPTY = { name: '', school_id: '', type: '', is_verified: false };
@@ -25,62 +25,155 @@ function formatDate(iso) {
   });
 }
 
-export default function AdminOrganisationFormPage() {
-  const { id } = useParams(); // undefined on /admin/organisations/new
-  const isNew = id === undefined;
-  const navigate = useNavigate();
+function toForm(org) {
+  return { name: org.name, school_id: String(org.school_id), type: org.type, is_verified: org.is_verified };
+}
 
+function useOrganisationData(id, isNew, adminForm) {
+  const { setForm, setFormError, setLoading, setNotFound } = adminForm;
   const [org, setOrg] = useState(null);
   const [schools, setSchools] = useState([]);
-  const {
-    form,
-    setForm,
-    setField,
-    loading,
-    setLoading,
-    notFound,
-    setNotFound,
-    errors,
-    setErrors,
-    formError,
-    setFormError,
-    saving,
-    setSaving,
-  } = useAdminForm(EMPTY);
-
-  const [inviteEmail, setInviteEmail] = useState('');
-  const [inviteError, setInviteError] = useState('');
-  const [invite, setInvite] = useState(null);
-  const [inviting, setInviting] = useState(false);
 
   useEffect(
     () =>
-      loadInto(Promise.all([
-        schoolsAdminApi.listSchools(),
-        isNew ? Promise.resolve([]) : organisationsAdminApi.listOrganisations(),
-      ]), {
-        apply: ([allSchools, allOrgs]) => {
-          setSchools(allSchools);
-          if (!isNew) {
+      loadInto(
+        Promise.all([
+          schoolsAdminApi.listSchools(),
+          isNew ? Promise.resolve([]) : organisationsAdminApi.listOrganisations(),
+        ]),
+        {
+          apply: ([allSchools, allOrgs]) => {
+            setSchools(allSchools);
+            if (isNew) return;
             const found = allOrgs.find((o) => String(o.id) === id);
             if (!found) {
               setNotFound(true);
             } else {
               setOrg(found);
-              setForm({
-                name: found.name,
-                school_id: String(found.school_id),
-                type: found.type,
-                is_verified: found.is_verified,
-              });
+              setForm(toForm(found));
             }
-          }
+          },
+          fail: () => setFormError('Could not load the organisation.'),
+          done: () => setLoading(false),
         },
-        fail: () => setFormError('Could not load the organisation.'),
-        done: () => setLoading(false),
-      }),
+      ),
     [isNew, id, setFormError, setLoading, setForm, setNotFound],
   );
+
+  return { org, schools };
+}
+
+function OrganisationFields({ form, setField, errors, schoolChoices }) {
+  return (
+    <>
+      <div className="admin-form__row">
+        <label>
+          School
+          <select value={form.school_id} onChange={(e) => setField('school_id', e.target.value)}>
+            <option value="">Choose a school</option>
+            {schoolChoices.map((s) => (
+              <option key={s.id} value={s.id}>
+                {s.name}
+              </option>
+            ))}
+          </select>
+          {errors.school_id && <span role="alert">{errors.school_id}</span>}
+        </label>
+        <label>
+          Type
+          <select value={form.type} onChange={(e) => setField('type', e.target.value)}>
+            <option value="">Choose a type</option>
+            {ORG_TYPES.map((t) => (
+              <option key={t.value} value={t.value}>
+                {t.label}
+              </option>
+            ))}
+          </select>
+          {errors.type && <span role="alert">{errors.type}</span>}
+        </label>
+      </div>
+
+      <label className="admin-form__check">
+        <input
+          type="checkbox"
+          checked={form.is_verified}
+          onChange={(e) => setField('is_verified', e.target.checked)}
+        />
+        Verified (only admins can change this)
+      </label>
+    </>
+  );
+}
+
+// "Invite a member": a sign-up link tied to the organisation.
+function InviteForm({ orgId }) {
+  const [inviteEmail, setInviteEmail] = useState('');
+  const [inviteError, setInviteError] = useState('');
+  const [invite, setInvite] = useState(null);
+  const [inviting, setInviting] = useState(false);
+
+  async function handleInvite(e) {
+    e.preventDefault();
+    setInviteError('');
+    setInvite(null);
+    if (!inviteEmail.trim()) {
+      setInviteError('Enter an email address.');
+      return;
+    }
+    setInviting(true);
+    try {
+      setInvite(await organisationsAdminApi.createInvite(orgId, inviteEmail));
+      setInviteEmail('');
+    } catch (err) {
+      setInviteError(err.message || 'Could not create the invite.');
+    } finally {
+      setInviting(false);
+    }
+  }
+
+  return (
+    <form className="admin-form admin-panel" onSubmit={handleInvite} noValidate>
+      <h2 className="admin-panel__title">
+        <MailIcon />
+        Invite a member
+      </h2>
+      <p>Creates a sign-up link tied to this organisation. It stops working after 7 days.</p>
+      <label>
+        Email
+        <input type="email" value={inviteEmail} onChange={(e) => setInviteEmail(e.target.value)} />
+        {inviteError && <span role="alert">{inviteError}</span>}
+      </label>
+      <div className="admin-form__actions">
+        <button type="submit" className="admin-btn" disabled={inviting}>
+          {inviting ? 'Creating…' : 'Create invite link'}
+        </button>
+      </div>
+      {invite && (
+        <p className="admin-note" role="status">
+          Invite for {invite.email} (valid until {formatDate(invite.expires_at)}):{' '}
+          <code>{invite.invite_url}</code>
+        </p>
+      )}
+    </form>
+  );
+}
+
+function BackLink() {
+  return (
+    <Link className="admin-back" to="/admin/organisations">
+      ‹ All organisations
+    </Link>
+  );
+}
+
+export default function AdminOrganisationFormPage() {
+  const { id } = useParams(); // undefined on /admin/organisations/new
+  const isNew = id === undefined;
+  const navigate = useNavigate();
+  const adminForm = useAdminForm(EMPTY);
+  const { form, setField, loading, notFound, errors, setErrors, formError, setFormError, saving, setSaving } =
+    adminForm;
+  const { org, schools } = useOrganisationData(id, isNew, adminForm);
 
   async function handleSubmit(e) {
     e.preventDefault();
@@ -109,43 +202,22 @@ export default function AdminOrganisationFormPage() {
     }
   }
 
-  async function handleInvite(e) {
-    e.preventDefault();
-    setInviteError('');
-    setInvite(null);
-    if (!inviteEmail.trim()) {
-      setInviteError('Enter an email address.');
-      return;
-    }
-    setInviting(true);
-    try {
-      setInvite(await organisationsAdminApi.createInvite(org.id, inviteEmail));
-      setInviteEmail('');
-    } catch (err) {
-      setInviteError(err.message || 'Could not create the invite.');
-    } finally {
-      setInviting(false);
-    }
-  }
-
   if (loading) return <Loader label="Loading the organisation…" />;
   if (notFound) {
     return (
       <div>
-        <Link className="admin-back" to="/admin/organisations">‹ All organisations</Link>
+        <BackLink />
         <p>Organisation not found.</p>
       </div>
     );
   }
 
   // A school that was switched off still shows on an organisation that already uses it.
-  const schoolChoices = schools.filter(
-    (s) => s.is_active || String(s.id) === form.school_id,
-  );
+  const schoolChoices = schools.filter((s) => s.is_active || String(s.id) === form.school_id);
 
   return (
     <div>
-      <Link className="admin-back" to="/admin/organisations">‹ All organisations</Link>
+      <BackLink />
       <h1>{isNew ? 'Add organisation' : org.name}</h1>
 
       <form className="admin-form admin-panel" onSubmit={handleSubmit} noValidate>
@@ -155,93 +227,11 @@ export default function AdminOrganisationFormPage() {
           error={errors.name}
           onChange={(value) => setField('name', value)}
         />
-
-        <div className="admin-form__row">
-          <label>
-            School
-            <select
-              value={form.school_id}
-              onChange={(e) => setField('school_id', e.target.value)}
-            >
-              <option value="">Choose a school</option>
-              {schoolChoices.map((s) => (
-                <option key={s.id} value={s.id}>
-                  {s.name}
-                </option>
-              ))}
-            </select>
-            {errors.school_id && <span role="alert">{errors.school_id}</span>}
-          </label>
-          <label>
-            Type
-            <select
-              value={form.type}
-              onChange={(e) => setField('type', e.target.value)}
-            >
-              <option value="">Choose a type</option>
-              {ORG_TYPES.map((t) => (
-                <option key={t.value} value={t.value}>
-                  {t.label}
-                </option>
-              ))}
-            </select>
-            {errors.type && <span role="alert">{errors.type}</span>}
-          </label>
-        </div>
-
-        <label className="admin-form__check">
-          <input
-            type="checkbox"
-            checked={form.is_verified}
-            onChange={(e) => setField('is_verified', e.target.checked)}
-          />
-          Verified (only admins can change this)
-        </label>
-
-        {formError && <p role="alert">{formError}</p>}
-
-        <div className="admin-form__actions">
-          <button type="submit" className="admin-btn" disabled={saving}>
-            {saving ? 'Saving…' : 'Save'}
-          </button>
-          <Link to="/admin/organisations" className="admin-btn admin-btn--light">
-            Cancel
-          </Link>
-        </div>
+        <OrganisationFields form={form} setField={setField} errors={errors} schoolChoices={schoolChoices} />
+        <SaveCancel saving={saving} error={formError} cancelTo="/admin/organisations" />
       </form>
 
-      {!isNew && (
-        <form className="admin-form admin-panel" onSubmit={handleInvite} noValidate>
-          <h2 className="admin-panel__title">
-            <MailIcon />
-            Invite a member
-          </h2>
-          <p>
-            Creates a sign-up link tied to this organisation. It stops working
-            after 7 days.
-          </p>
-          <label>
-            Email
-            <input
-              type="email"
-              value={inviteEmail}
-              onChange={(e) => setInviteEmail(e.target.value)}
-            />
-            {inviteError && <span role="alert">{inviteError}</span>}
-          </label>
-          <div className="admin-form__actions">
-            <button type="submit" className="admin-btn" disabled={inviting}>
-              {inviting ? 'Creating…' : 'Create invite link'}
-            </button>
-          </div>
-          {invite && (
-            <p className="admin-note" role="status">
-              Invite for {invite.email} (valid until {formatDate(invite.expires_at)}):{' '}
-              <code>{invite.invite_url}</code>
-            </p>
-          )}
-        </form>
-      )}
+      {!isNew && <InviteForm orgId={org.id} />}
     </div>
   );
 }

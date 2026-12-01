@@ -2,7 +2,7 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { describe, expect, it, vi } from 'vitest';
-import { AdminTextField, LabelledInput, SaveActions, SchoolChecks, toggle } from './FormParts';
+import { AdminTextField, LabelledInput, SaveActions, SaveCancel, SchoolChecks, toggle } from './FormParts';
 
 const ROUTER_FUTURE_FLAGS = { v7_startTransition: true, v7_relativeSplatPath: true };
 
@@ -76,5 +76,24 @@ describe('admin form parts', () => {
 
     expect(onChange).toHaveBeenCalledWith('H');
     expect(screen.getByRole('alert')).toHaveTextContent('Enter a city.');
+  });
+
+  it('shows Save, or Saving… and disabled while saving, with the error above it', () => {
+    const { rerender } = render(
+      <MemoryRouter future={ROUTER_FUTURE_FLAGS}>
+        <SaveCancel saving={false} error="" cancelTo="/admin/schools" />
+      </MemoryRouter>,
+    );
+    expect(screen.getByRole('button', { name: 'Save' })).toBeEnabled();
+    expect(screen.queryByRole('alert')).toBeNull();
+    expect(screen.getByRole('link', { name: 'Cancel' })).toHaveAttribute('href', '/admin/schools');
+
+    rerender(
+      <MemoryRouter future={ROUTER_FUTURE_FLAGS}>
+        <SaveCancel saving error="Could not save." cancelTo="/admin/schools" />
+      </MemoryRouter>,
+    );
+    expect(screen.getByRole('button', { name: 'Saving…' })).toBeDisabled();
+    expect(screen.getByRole('alert')).toHaveTextContent('Could not save.');
   });
 });

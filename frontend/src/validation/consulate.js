@@ -1,5 +1,5 @@
 import COUNTRIES from '../data/countries.json';
-import { DOMESTIC_COUNTRY_CODE } from '../emergency/consulate';
+import { DOMESTIC_COUNTRY_CODE } from '../utils/countries';
 
 // #64 (A4): the same rules as backend/app/schemas/admin_consulates.py, so most mistakes are
 // caught before saving. The limits are the database column lengths.
