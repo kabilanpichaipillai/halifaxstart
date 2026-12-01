@@ -12,6 +12,7 @@ import {
   RESET_LINK_HOURS,
   VERIFICATION_LINK_HOURS,
 } from './constants';
+import { BAD_REQUEST, CONFLICT, FORBIDDEN, TOO_MANY_REQUESTS, UNAUTHORIZED, UNPROCESSABLE } from './statusCodes';
 // #158: a demo admin for the mock (the real backend uses users.is_admin). Demo-only credentials.
 const ADMIN_EMAIL = 'admin@dal.ca';
 const ADMIN_PASSWORD = 'Admin-demo-pass1!';
@@ -42,7 +43,7 @@ const FAILED_LOGINS_KEY = 'hfx.mock.failedLogins';
 const SESSION_KEY = 'hfx.mock.session';
 
 const MINUTE_MS = 60 * 1000;
-const LATENCY_MS = import.meta.env.MODE === 'test' ? 0 : 400;
+const LATENCY_MS = import.meta.env.MODE === 'test' ? 0 : BAD_REQUEST;
 const lastResendAt = new Map();
 
 function readJson(storage, key, fallback) {
@@ -163,17 +164,17 @@ export async function signUp({ email, password, invite }) {
   await simulateLatency();
   const normalized = normalizeEmail(email);
   if (!isValidEmail(normalized) || !isValidPassword(password)) {
-    throw new ApiError(422, 'Invalid email or password');
+    throw new ApiError(UNPROCESSABLE, 'Invalid email or password');
   }
 
   // #114: the link must be usable and for this same email, like the real backend checks.
   const usableInvite = invite ? findUsableMockInvite(invite) : null;
   if (invite && (!usableInvite || normalizeEmail(usableInvite.email) !== normalized)) {
-    throw new ApiError(400, INVALID_INVITE);
+    throw new ApiError(BAD_REQUEST, INVALID_INVITE);
   }
 
   const accounts = await loadAccounts();
-  if (accounts[normalized]) throw new ApiError(409);
+  if (accounts[normalized]) throw new ApiError(CONFLICT);
 
   accounts[normalized] = await createAccount(password, false);
   if (usableInvite) {
@@ -191,7 +192,7 @@ export async function signUp({ email, password, invite }) {
 export async function checkInvite(token) {
   await simulateLatency();
   const invite = findUsableMockInvite(token);
-  if (!invite) throw new ApiError(400, INVALID_INVITE);
+  if (!invite) throw new ApiError(BAD_REQUEST, INVALID_INVITE);
   return { organisation_name: invite.organisationName, email: invite.email };
 }
 
@@ -203,7 +204,7 @@ export async function logIn({ email, password, rememberMe }) {
   const record = failedLogins[normalized] ?? { failures: [], lockedUntil: 0 };
 
   if (record.lockedUntil > now) {
-    throw new ApiError(429, 'Too many attempts', Math.ceil((record.lockedUntil - now) / 1000));
+    throw new ApiError(TOO_MANY_REQUESTS, 'Too many attempts', Math.ceil((record.lockedUntil - now) / 1000));
   }
 
   const accounts = await loadAccounts();
@@ -222,11 +223,11 @@ export async function logIn({ email, password, rememberMe }) {
   if (failures.length >= LOGIN_ATTEMPT_LIMIT) {
     failedLogins[normalized] = { failures: [], lockedUntil: now + LOCKOUT_MINUTES * MINUTE_MS };
     writeJson(localStorage, FAILED_LOGINS_KEY, failedLogins);
-    throw new ApiError(429, 'Too many attempts', LOCKOUT_MINUTES * 60);
+    throw new ApiError(TOO_MANY_REQUESTS, 'Too many attempts', LOCKOUT_MINUTES * 60);
   }
   failedLogins[normalized] = { failures, lockedUntil: 0 };
   writeJson(localStorage, FAILED_LOGINS_KEY, failedLogins);
-  throw new ApiError(401, 'Invalid email or password');
+  throw new ApiError(UNAUTHORIZED, 'Invalid email or password');
 }
 
 /**
@@ -248,7 +249,7 @@ export async function continueWithGoogle({ origin = 'login', rememberMe = false 
 export async function finishGoogleSignIn({ email, rememberMe = false }) {
   await simulateLatency();
   const normalized = String(email ?? '').trim().toLowerCase();
-  if (!normalized.includes('@')) throw new ApiError(400, 'Invalid Google account');
+  if (!normalized.includes('@')) throw new ApiError(BAD_REQUEST, 'Invalid Google account');
   const accounts = await loadAccounts();
   const existing = accounts[normalized];
   if (!existing || (!existing.isVerified && !existing.google)) {
@@ -265,7 +266,7 @@ export async function adminLogIn(credentials) {
   const user = await logIn(credentials);
   if (!user.is_admin) {
     await logOut();
-    throw new ApiError(401, 'Invalid credentials');
+    throw new ApiError(UNAUTHORIZED, 'Invalid credentials');
   }
   return user;
 }
@@ -281,11 +282,11 @@ export async function updateProfile({ displayName }) {
   const email = currentSessionEmail();
   const accounts = await loadAccounts();
   const account = email ? accounts[email] : null;
-  if (!account) throw new ApiError(401, 'Not signed in');
-  if (!account.isVerified) throw new ApiError(403, 'Verify your email to continue');
+  if (!account) throw new ApiError(UNAUTHORIZED, 'Not signed in');
+  if (!account.isVerified) throw new ApiError(FORBIDDEN, 'Verify your email to continue');
   const name = (displayName ?? '').trim() || null;
   if (name && name.length > DISPLAY_NAME_MAX_LENGTH) {
-    throw new ApiError(422, `Display name must be at most ${DISPLAY_NAME_MAX_LENGTH} characters.`);
+    throw new ApiError(UNPROCESSABLE, `Display name must be at most ${DISPLAY_NAME_MAX_LENGTH} characters.`);
   }
   accounts[email] = { ...account, displayName: name };
   saveAccounts(accounts);
@@ -298,7 +299,7 @@ export async function getCurrentUser() {
   const account = email ? (await loadAccounts())[email] : null;
   if (!account) {
     endSession();
-    throw new ApiError(401, 'Not signed in');
+    throw new ApiError(UNAUTHORIZED, 'Not signed in');
   }
   return toUser(email, account);
 }
@@ -308,13 +309,13 @@ export async function verifyEmail(token) {
   const tokens = readJson(localStorage, TOKENS_KEY, {});
   const entry = tokens[token];
   if (!entry || entry.expiresAt <= Date.now()) {
-    throw new ApiError(400, 'This verification link is invalid or has expired');
+    throw new ApiError(BAD_REQUEST, 'This verification link is invalid or has expired');
   }
 
   delete tokens[token];
   writeJson(localStorage, TOKENS_KEY, tokens);
   const accounts = await loadAccounts();
-  if (!accounts[entry.email]) throw new ApiError(400, 'This verification link is invalid');
+  if (!accounts[entry.email]) throw new ApiError(BAD_REQUEST, 'This verification link is invalid');
   accounts[entry.email].isVerified = true;
   saveAccounts(accounts);
   return toUser(entry.email, accounts[entry.email]);
@@ -326,7 +327,7 @@ export async function resendVerification(email) {
   const elapsedMs = Date.now() - (lastResendAt.get(normalized) ?? -Infinity);
   const cooldownMs = RESEND_COOLDOWN_SECONDS * 1000;
   if (elapsedMs < cooldownMs) {
-    throw new ApiError(429, 'Too many requests', Math.ceil((cooldownMs - elapsedMs) / 1000));
+    throw new ApiError(TOO_MANY_REQUESTS, 'Too many requests', Math.ceil((cooldownMs - elapsedMs) / 1000));
   }
 
   lastResendAt.set(normalized, Date.now());
@@ -362,7 +363,7 @@ function usableResetToken(token) {
   const tokens = readJson(localStorage, RESET_TOKENS_KEY, {});
   const entry = tokens[token];
   if (!entry || entry.expiresAt <= Date.now()) {
-    throw new ApiError(400, 'This reset link is invalid or has expired');
+    throw new ApiError(BAD_REQUEST, 'This reset link is invalid or has expired');
   }
   return { tokens, entry };
 }
@@ -376,12 +377,12 @@ export async function checkResetToken(token) {
 export async function resetPassword({ token, password }) {
   await simulateLatency();
   const { tokens, entry } = usableResetToken(token);
-  if (!isValidPassword(password)) throw new ApiError(422, 'Invalid password');
+  if (!isValidPassword(password)) throw new ApiError(UNPROCESSABLE, 'Invalid password');
 
   delete tokens[token];
   writeJson(localStorage, RESET_TOKENS_KEY, tokens);
   const accounts = await loadAccounts();
-  if (!accounts[entry.email]) throw new ApiError(400, 'This reset link is invalid');
+  if (!accounts[entry.email]) throw new ApiError(BAD_REQUEST, 'This reset link is invalid');
   const { isVerified, organisationName } = accounts[entry.email];
   accounts[entry.email] = { ...(await createAccount(password, isVerified)), organisationName };
   saveAccounts(accounts);

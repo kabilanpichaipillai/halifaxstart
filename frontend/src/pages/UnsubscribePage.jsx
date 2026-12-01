@@ -3,6 +3,7 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { ApiError, notificationsApi } from '../api';
 import GuestLayout from '../components/GuestLayout';
 import Loader from '../components/Loader';
+import { NOT_FOUND, UNPROCESSABLE } from '../api/statusCodes';
 
 // #186: the "Turn off ..." link in an email footer. No sign-in: the token says whose switch it is.
 const TURNED_OFF = {
@@ -12,7 +13,7 @@ const TURNED_OFF = {
 };
 
 function isBrokenLink(error) {
-  return error instanceof ApiError && (error.status === 404 || error.status === 422);
+  return error instanceof ApiError && (error.status === NOT_FOUND || error.status === UNPROCESSABLE);
 }
 
 function ManageLink() {

@@ -7,6 +7,7 @@ import { ApiError, consulatesAdminApi } from '../api';
 import { formatAdminDate } from '../admin/consulates';
 import { validateConsulate } from '../validation/consulate';
 import { AdminTextField, SaveActions } from '../admin/FormParts';
+import { UNPROCESSABLE } from '../api/statusCodes';
 
 // #64 (A4): add or edit one consulate. The country is picked once and never changes, because the
 // seed would otherwise add the old country back.
@@ -42,7 +43,7 @@ function toDetails(form) {
 
 function saveErrorMessage(error) {
   if (!(error instanceof ApiError)) return NETWORK_ERROR;
-  if (error.status === 422) return 'Check the details and try again.';
+  if (error.status === UNPROCESSABLE) return 'Check the details and try again.';
   return error.message === 'Request failed' ? NETWORK_ERROR : error.message;
 }
 

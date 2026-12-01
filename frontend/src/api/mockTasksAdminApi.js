@@ -3,6 +3,7 @@ import { readStorage, removeStorage, writeStorage } from '../utils/storage';
 import { listPlaces } from './mockPlacesAdminApi';
 import { listSchools } from './mockSchoolsAdminApi';
 import { MAX_DOCUMENTS, MAX_LINKS, PRIORITY_GROUPS } from './httpTasksAdminApi';
+import { CONFLICT, NOT_FOUND, UNPROCESSABLE } from './statusCodes';
 
 /*
  * In-browser stand-in for the admin Tasks endpoints (#121), with the same rules as the backend.
@@ -126,7 +127,7 @@ function slugify(title) {
 }
 
 function freeSlug(tasks, base) {
-  if (!base) throw new ApiError(422, 'The title needs letters or numbers to make a slug from');
+  if (!base) throw new ApiError(UNPROCESSABLE, 'The title needs letters or numbers to make a slug from');
   const taken = new Set(tasks.map((t) => t.slug));
   let slug = base;
   for (let n = 2; taken.has(slug); n += 1) slug = `${base}-${n}`;
@@ -156,48 +157,48 @@ function findLoop(tasks, own, prerequisiteIds) {
 
 async function validate(data, tasks, own) {
   const text = (value) => (typeof value === 'string' ? value.trim() : '');
-  if (!text(data.title) || text(data.title).length > 255) throw new ApiError(422, 'Enter a title');
-  if (!text(data.short_description)) throw new ApiError(422, 'Enter a short description');
+  if (!text(data.title) || text(data.title).length > 255) throw new ApiError(UNPROCESSABLE, 'Enter a title');
+  if (!text(data.short_description)) throw new ApiError(UNPROCESSABLE, 'Enter a short description');
   if (!/^[a-z][a-z_]*$/.test(data.category ?? '') || data.category === 'personal') {
-    throw new ApiError(422, 'Choose a category');
+    throw new ApiError(UNPROCESSABLE, 'Choose a category');
   }
   if (!PRIORITY_GROUPS.some((g) => g.value === data.priority_group)) {
-    throw new ApiError(422, 'Choose a group');
+    throw new ApiError(UNPROCESSABLE, 'Choose a group');
   }
   const type = data.deadline_type ?? 'none';
   if (type === 'arrival_relative' && !Number.isInteger(data.deadline_days_offset)) {
-    throw new ApiError(422, 'A deadline relative to arrival needs a number of days');
+    throw new ApiError(UNPROCESSABLE, 'A deadline relative to arrival needs a number of days');
   }
   if (type === 'fixed_date' && !data.fixed_deadline_date) {
-    throw new ApiError(422, 'A fixed deadline needs a date');
+    throw new ApiError(UNPROCESSABLE, 'A fixed deadline needs a date');
   }
   const documents = data.required_documents ?? [];
   const links = data.official_links ?? [];
-  if (documents.length > MAX_DOCUMENTS) throw new ApiError(422, `At most ${MAX_DOCUMENTS} documents`);
-  if (links.length > MAX_LINKS) throw new ApiError(422, `At most ${MAX_LINKS} links`);
+  if (documents.length > MAX_DOCUMENTS) throw new ApiError(UNPROCESSABLE, `At most ${MAX_DOCUMENTS} documents`);
+  if (links.length > MAX_LINKS) throw new ApiError(UNPROCESSABLE, `At most ${MAX_LINKS} links`);
   if (links.some((l) => !l.label || !/^https?:\/\/\S+$/.test(l.url ?? ''))) {
-    throw new ApiError(422, 'Each link needs a label and an http or https address');
+    throw new ApiError(UNPROCESSABLE, 'Each link needs a label and an http or https address');
   }
 
   if (data.place_id != null) {
     const place = (await listPlaces()).find((p) => p.id === data.place_id);
-    if (!place) throw new ApiError(422, 'The place does not exist');
+    if (!place) throw new ApiError(UNPROCESSABLE, 'The place does not exist');
     // A turned off place keeps the tasks already linked to it, but gets no new links.
     if (!place.is_active && data.place_id !== own.place_id) {
-      throw new ApiError(422, 'The place is turned off');
+      throw new ApiError(UNPROCESSABLE, 'The place is turned off');
     }
   }
 
   const schoolIds = [...new Set(data.school_ids ?? [])];
   const known = new Set((await listSchools()).map((s) => s.id));
-  if (schoolIds.some((id) => !known.has(id))) throw new ApiError(422, 'A school does not exist');
+  if (schoolIds.some((id) => !known.has(id))) throw new ApiError(UNPROCESSABLE, 'A school does not exist');
   const prerequisiteIds = [...new Set(data.prerequisite_ids ?? [])];
   const existing = new Set(tasks.map((t) => t.id));
   if (prerequisiteIds.some((id) => id !== own.id && !existing.has(id))) {
-    throw new ApiError(422, 'A prerequisite task does not exist');
+    throw new ApiError(UNPROCESSABLE, 'A prerequisite task does not exist');
   }
   const loop = findLoop(tasks, own, prerequisiteIds);
-  if (loop) throw new ApiError(422, `Dependency loop: ${loop.join(' → ')}`);
+  if (loop) throw new ApiError(UNPROCESSABLE, `Dependency loop: ${loop.join(' → ')}`);
 
   return {
     title: text(data.title),
@@ -226,7 +227,7 @@ function stamp() {
 
 function find(tasks, id) {
   const task = tasks.find((t) => t.id === id);
-  if (!task) throw new ApiError(404, 'Task not found');
+  if (!task) throw new ApiError(NOT_FOUND, 'Task not found');
   return task;
 }
 
@@ -241,7 +242,7 @@ export async function createTask(data) {
   const tasks = readTasks();
   let slug = data.slug;
   if (slug && tasks.some((t) => t.slug === slug)) {
-    throw new ApiError(409, 'That slug is already used');
+    throw new ApiError(CONFLICT, 'That slug is already used');
   }
   slug = slug || freeSlug(tasks, slugify(data.title ?? ''));
   const id = Math.max(0, ...tasks.map((t) => t.id)) + 1;

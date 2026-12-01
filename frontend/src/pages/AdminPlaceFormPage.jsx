@@ -12,6 +12,7 @@ import {
   validatePlace,
 } from '../validation/place';
 import { AdminTextField, SaveActions, SchoolChecks } from '../admin/FormParts';
+import { UNPROCESSABLE } from '../api/statusCodes';
 
 // #56 (A2): add or edit one place. A place is turned off, never deleted.
 const EMPTY = {
@@ -54,7 +55,7 @@ function toForm(place) {
 
 function saveErrorMessage(error) {
   if (!(error instanceof ApiError)) return NETWORK_ERROR;
-  if (error.status === 422) return error.message === 'Request failed' ? 'Check the details and try again.' : error.message;
+  if (error.status === UNPROCESSABLE) return error.message === 'Request failed' ? 'Check the details and try again.' : error.message;
   return error.message === 'Request failed' ? NETWORK_ERROR : error.message;
 }
 

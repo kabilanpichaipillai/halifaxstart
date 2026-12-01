@@ -6,6 +6,7 @@ import { MOCK_TASK_LIBRARY } from './mockTaskLibrary';
 import { todayInHalifax } from '../utils/dates';
 import { readStorage, writeStorage } from '../utils/storage';
 import { containsSin, MAX_QUESTION_LENGTH, SIN_REFUSAL } from '../validation/askQuestion';
+import { TOO_MANY_REQUESTS, UNAUTHORIZED, UNPROCESSABLE } from './statusCodes';
 
 export { MAX_QUESTION_LENGTH };
 
@@ -155,7 +156,7 @@ async function simulateLatency() {
 
 function signedInEmail() {
   const email = currentSessionEmail();
-  if (!email) throw new ApiError(401, 'Not signed in');
+  if (!email) throw new ApiError(UNAUTHORIZED, 'Not signed in');
   return email;
 }
 
@@ -191,16 +192,16 @@ export async function askQuestion(text) {
   const email = signedInEmail();
   const trimmed = text.trim();
   if (!trimmed || trimmed.length > MAX_QUESTION_LENGTH) {
-    throw new ApiError(422, `Enter a question of up to ${MAX_QUESTION_LENGTH} characters`);
+    throw new ApiError(UNPROCESSABLE, `Enter a question of up to ${MAX_QUESTION_LENGTH} characters`);
   }
   // Like the backend: a question holding a SIN is refused and never stored.
-  if (containsSin(trimmed)) throw new ApiError(422, SIN_REFUSAL);
+  if (containsSin(trimmed)) throw new ApiError(UNPROCESSABLE, SIN_REFUSAL);
 
   const state = loadState(email);
   const today = todayInHalifax();
   const askedToday = state.usage?.day === today ? state.usage.count : 0;
   // The page doesn't use Retry-After (it only says "come back tomorrow"), so the mock leaves it 0.
-  if (askedToday >= DAILY_QUESTION_LIMIT) throw new ApiError(429, 'Daily limit reached');
+  if (askedToday >= DAILY_QUESTION_LIMIT) throw new ApiError(TOO_MANY_REQUESTS, 'Daily limit reached');
 
   let { nextId } = state;
   const conversationId = state.conversation.id ?? nextId++;

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { authApi, RESEND_COOLDOWN_SECONDS } from '../api';
 import { useCooldown } from './useCooldown';
+import { TOO_MANY_REQUESTS } from '../api/statusCodes';
 
 /**
  * Resend the verification email with the 60 s cooldown (#6). The cooldown key is per email, so the
@@ -19,7 +20,7 @@ export function useResendVerification(email) {
       start(RESEND_COOLDOWN_SECONDS);
       setStatus({ type: 'success', text: 'We sent another verification email.' });
     } catch (error) {
-      if (error?.status === 429) {
+      if (error?.status === TOO_MANY_REQUESTS) {
         start(error.retryAfter || RESEND_COOLDOWN_SECONDS);
         setStatus({ type: 'error', text: 'Please wait before requesting another email.' });
       } else {

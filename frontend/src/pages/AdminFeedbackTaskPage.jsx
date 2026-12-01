@@ -4,6 +4,7 @@ import Loader from '../components/Loader';
 import { PencilIcon } from '../components/AdminIcons';
 import { ApiError, feedbackAdminApi } from '../api';
 import { formatCommentDate, formatPercent } from '../admin/feedback';
+import { NOT_FOUND } from '../api/statusCodes';
 
 /**
  * #49 (A6): one task's Was this helpful? totals and all its comments, newest first. Comments
@@ -26,7 +27,7 @@ export default function AdminFeedbackTaskPage() {
       })
       .catch((error) => {
         if (cancelled) return;
-        setStatus(error instanceof ApiError && error.status === 404 ? 'not_found' : 'error');
+        setStatus(error instanceof ApiError && error.status === NOT_FOUND ? 'not_found' : 'error');
       });
     return () => {
       cancelled = true;

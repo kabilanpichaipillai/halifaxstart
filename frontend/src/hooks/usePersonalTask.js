@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ApiError, checklistApi } from '../api';
+import { CONFLICT, NOT_FOUND } from '../api/statusCodes';
 
 // Module-level so they stay the same function between renders.
 const fetchPersonalTask = (id) => checklistApi.getPersonalTask(id);
@@ -38,7 +39,7 @@ function useTaskById(rawId, fetchById) {
       if (request === latest.current) setState({ status: 'ready', task });
     } catch (error) {
       if (request !== latest.current) return;
-      const missing = error instanceof ApiError && (error.status === 404 || error.status === 409);
+      const missing = error instanceof ApiError && (error.status === NOT_FOUND || error.status === CONFLICT);
       setState({ status: missing ? 'not_found' : 'error', task: null });
     }
   }, [id, fetchById]);

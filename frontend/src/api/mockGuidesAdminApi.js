@@ -3,6 +3,7 @@ import { checkGuidePayload } from '../validation/guide';
 import { ApiError } from './ApiError';
 import { getCurrentUser } from './mockAuthApi';
 import { listTasks } from './mockTasksAdminApi';
+import { CONFLICT, FORBIDDEN, NOT_FOUND, UNPROCESSABLE } from './statusCodes';
 
 /*
  * #110/#23b (A9): in-browser stand-in for the admin guide endpoints (contract in
@@ -67,7 +68,7 @@ function saveRecords(records) {
 
 async function requireAdmin() {
   const user = await getCurrentUser();
-  if (!user?.is_admin) throw new ApiError(403, 'Not allowed');
+  if (!user?.is_admin) throw new ApiError(FORBIDDEN, 'Not allowed');
 }
 
 function row(record, tasks) {
@@ -99,13 +100,13 @@ function out(record, tasks) {
 
 function content(body) {
   const problem = checkGuidePayload(body);
-  if (problem) throw new ApiError(422, `guide ${problem}`);
+  if (problem) throw new ApiError(UNPROCESSABLE, `guide ${problem}`);
   return Object.fromEntries(GUIDE_FIELDS.map((field) => [field, body[field]]));
 }
 
 function findRecord(records, id) {
   const record = records.find((r) => r.id === Number(id));
-  if (!record) throw new ApiError(404, 'Guide not found');
+  if (!record) throw new ApiError(NOT_FOUND, 'Guide not found');
   return record;
 }
 
@@ -127,9 +128,9 @@ export async function createGuide({ task_id: taskId, ...body }) {
   const records = await readRecords();
   const tasks = await tasksById();
   const task = tasks.get(Number(taskId));
-  if (!task) throw new ApiError(404, 'Task not found');
+  if (!task) throw new ApiError(NOT_FOUND, 'Task not found');
   if (records.some((r) => r.task_id === task.id))
-    throw new ApiError(409, 'That task already has a guide');
+    throw new ApiError(CONFLICT, 'That task already has a guide');
   const record = {
     id: Math.max(0, ...records.map((r) => r.id)) + 1,
     slug: task.slug,

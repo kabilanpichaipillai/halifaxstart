@@ -14,6 +14,7 @@ import {
   toGuidePayload,
   validateGuide,
 } from '../validation/guide';
+import { NOT_FOUND } from '../api/statusCodes';
 
 // #110/#23b (A9): create or edit a guided application as content. Admins choose each step's type
 // and wording, where each answer leads (AC3) and the order (AC4); the student guide player reads
@@ -551,7 +552,7 @@ function useGuideEditor(id) {
       .then((data) => !cancelled && setState({ status: 'ready', ...data }))
       .catch((error) => {
         if (cancelled) return;
-        const missing = error instanceof ApiError && error.status === 404;
+        const missing = error instanceof ApiError && error.status === NOT_FOUND;
         setState({ status: missing ? 'not_found' : 'error', guide: null, tasks: [] });
       });
     return () => {

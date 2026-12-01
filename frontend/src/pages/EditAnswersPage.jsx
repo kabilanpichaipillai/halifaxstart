@@ -17,6 +17,7 @@ import {
   validateProfileArrival,
   validateSchool,
 } from '../validation/profile';
+import { UNPROCESSABLE } from '../api/statusCodes';
 
 // #165: one small line icon per answer tile (24px grid, drawn with the stroke styles in CSS).
 const ICON_PATHS = {
@@ -181,7 +182,7 @@ export default function EditAnswersPage() {
       finishSaving(field);
     } catch (caught) {
       // A 422 carries the server's reason (e.g. "Unknown school"); anything else is generic.
-      const reason = caught instanceof ApiError && caught.status === 422 ? caught.message : '';
+      const reason = caught instanceof ApiError && caught.status === UNPROCESSABLE ? caught.message : '';
       setError(reason && reason !== 'Request failed' ? reason : SAVE_ERROR);
       setSaving(false);
     }

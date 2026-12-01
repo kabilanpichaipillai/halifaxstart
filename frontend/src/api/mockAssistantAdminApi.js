@@ -1,6 +1,7 @@
 import { readStorage, removeStorage, writeStorage } from '../utils/storage';
 import { MAX_DAILY_LIMIT, MIN_DAILY_LIMIT } from '../admin/assistant';
 import { ApiError } from './ApiError';
+import { NOT_FOUND, UNPROCESSABLE } from './statusCodes';
 
 /*
  * #52b (A7): in-browser stand-in for the admin Assistant endpoints (contract in
@@ -89,7 +90,7 @@ export async function listUnanswered(includeAddressed = false) {
 export async function setAddressed(id, isAddressed) {
   const state = load();
   const row = state.rows.find((item) => item.id === id);
-  if (!row) throw new ApiError(404, 'Question not found');
+  if (!row) throw new ApiError(NOT_FOUND, 'Question not found');
   row.is_addressed = Boolean(isAddressed);
   save(state);
   return { ...row };
@@ -98,7 +99,7 @@ export async function setAddressed(id, isAddressed) {
 export async function setDailyLimit(limit) {
   const valid = Number.isInteger(limit) && limit >= MIN_DAILY_LIMIT && limit <= MAX_DAILY_LIMIT;
   if (!valid) {
-    throw new ApiError(422, `The limit must be a whole number from ${MIN_DAILY_LIMIT} to ${MAX_DAILY_LIMIT}`);
+    throw new ApiError(UNPROCESSABLE, `The limit must be a whole number from ${MIN_DAILY_LIMIT} to ${MAX_DAILY_LIMIT}`);
   }
   const state = load();
   state.limit = limit;

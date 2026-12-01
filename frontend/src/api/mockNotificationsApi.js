@@ -1,6 +1,7 @@
 import { ApiError } from './ApiError';
 import { currentSessionEmail } from './mockAuthApi';
 import { readStorage, writeStorage } from '../utils/storage';
+import { NOT_FOUND, UNAUTHORIZED, UNPROCESSABLE } from './statusCodes';
 
 // In-browser stand-in for the notification endpoints (see httpNotificationsApi.js), kept per
 // student in this browser. The mock sends no emails, so unsubscribeTokenFor() stands in for the
@@ -23,7 +24,7 @@ function readJson(key) {
 
 function signedInEmail() {
   const email = currentSessionEmail();
-  if (!email) throw new ApiError(401, 'Not signed in');
+  if (!email) throw new ApiError(UNAUTHORIZED, 'Not signed in');
   return email;
 }
 
@@ -51,7 +52,7 @@ export async function updateNotificationSettings(changes) {
   const valid = Object.entries(changes).every(
     ([name, on]) => Object.hasOwn(ALL_ON, name) && typeof on === 'boolean',
   );
-  if (!valid) throw new ApiError(422, 'Each switch is true or false');
+  if (!valid) throw new ApiError(UNPROCESSABLE, 'Each switch is true or false');
   return saveFor(email, changes);
 }
 
@@ -66,10 +67,10 @@ export function unsubscribeTokenFor(email) {
 }
 
 export async function unsubscribe(token, type) {
-  if (!Object.hasOwn(ALL_ON, type)) throw new ApiError(422, 'Unknown email type');
+  if (!Object.hasOwn(ALL_ON, type)) throw new ApiError(UNPROCESSABLE, 'Unknown email type');
   const tokens = readJson(TOKENS_KEY);
   const email = Object.keys(tokens).find((key) => tokens[key] === token);
-  if (!email) throw new ApiError(404, 'This unsubscribe link is not valid.');
+  if (!email) throw new ApiError(NOT_FOUND, 'This unsubscribe link is not valid.');
   saveFor(email, { [type]: false });
   return { type };
 }

@@ -2,6 +2,7 @@ import { percentHelpful, rankFeedback } from '../admin/feedback';
 import { ApiError } from './ApiError';
 import { getCurrentUser } from './mockAuthApi';
 import { listTasks } from './mockTasksAdminApi';
+import { FORBIDDEN, NOT_FOUND } from './statusCodes';
 
 /*
  * #49 (A6): in-browser stand-in for the feedback ranking (contract in httpFeedbackAdminApi.js).
@@ -28,7 +29,7 @@ const SAMPLE_ANSWERS = [
 
 async function requireAdmin() {
   const user = await getCurrentUser();
-  if (!user.is_admin) throw new ApiError(403, 'Not allowed');
+  if (!user.is_admin) throw new ApiError(FORBIDDEN, 'Not allowed');
 }
 
 function answersFor(taskId) {
@@ -60,7 +61,7 @@ export async function getFeedbackRanking() {
 export async function getTaskFeedbackDetail(taskId) {
   await requireAdmin();
   const task = (await listTasks()).find((t) => t.id === taskId);
-  if (!task) throw new ApiError(404, 'Task not found');
+  if (!task) throw new ApiError(NOT_FOUND, 'Task not found');
   const comments = answersFor(taskId)
     .filter(([, , comment]) => comment)
     .map(([, is_helpful, comment, updated_at]) => ({ is_helpful, comment, updated_at }))

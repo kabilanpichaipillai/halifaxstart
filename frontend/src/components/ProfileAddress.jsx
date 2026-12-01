@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { addressApi } from '../api';
 import { addressError, wantsSuggestions } from '../validation/address';
+import { UNPROCESSABLE } from '../api/statusCodes';
 
 export const NO_ADDRESS = "I don't have an address yet";
 export const HELPER = 'Used to find the nearest office and directions. Never shown to anyone else.';
@@ -113,7 +114,7 @@ export default function ProfileAddress() {
       setSuggestions([]);
       setNotice('Address saved.');
     } catch (failure) {
-      setError(failure?.status === 422 && failure.message ? failure.message : SAVE_FAILED);
+      setError(failure?.status === UNPROCESSABLE && failure.message ? failure.message : SAVE_FAILED);
     } finally {
       setBusy(false);
     }

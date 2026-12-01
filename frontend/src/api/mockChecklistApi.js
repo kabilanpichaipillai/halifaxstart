@@ -15,6 +15,7 @@ import {
   FEEDBACK_COMMENT_MAX_LENGTH,
 } from '../validation/taskFeedback';
 import { reportProblemError } from '../validation/problemReport';
+import { CONFLICT, NOT_FOUND, UNAUTHORIZED, UNPROCESSABLE } from './statusCodes';
 
 /*
  * In-browser stand-in for the checklist endpoints (#17) until the backend has the task library
@@ -55,14 +56,14 @@ function saveState(email, state) {
 
 function signedInEmail() {
   const email = currentSessionEmail();
-  if (!email) throw new ApiError(401, 'Not signed in');
+  if (!email) throw new ApiError(UNAUTHORIZED, 'Not signed in');
   return email;
 }
 
 /** The finished onboarding answers; 409 until onboarding is done (nothing to filter by yet). */
 async function profileAnswers() {
   const onboarding = await getOnboarding();
-  if (!onboarding.completed) throw new ApiError(409, 'Finish onboarding first');
+  if (!onboarding.completed) throw new ApiError(CONFLICT, 'Finish onboarding first');
   return onboarding.answers;
 }
 
@@ -171,7 +172,7 @@ export async function getTask(taskId) {
   const answers = await profileAnswers();
   const visible = visibleTasks(answers);
   const task = visible.find((item) => item.id === taskId);
-  if (!task) throw new ApiError(404, 'Task not found');
+  if (!task) throw new ApiError(NOT_FOUND, 'Task not found');
 
   const details = taskDetails(task);
   const state = loadState(email);
@@ -209,10 +210,10 @@ export async function getVisitPack(taskId, today = todayInHalifax()) {
   const email = signedInEmail();
   const answers = await profileAnswers();
   const task = visibleTasks(answers).find((item) => item.id === taskId);
-  if (!task) throw new ApiError(404, 'Task not found');
+  if (!task) throw new ApiError(NOT_FOUND, 'Task not found');
   const details = taskDetails(task);
   const office = MOCK_PLACES[details.place];
-  if (!office) throw new ApiError(404, 'This task has no office to visit');
+  if (!office) throw new ApiError(NOT_FOUND, 'This task has no office to visit');
 
   const place = {
     id: details.place,
@@ -241,7 +242,7 @@ export async function getVisitPack(taskId, today = todayInHalifax()) {
 }
 
 function checkStatus(status) {
-  if (!STATUSES.includes(status)) throw new ApiError(422, 'Invalid status');
+  if (!STATUSES.includes(status)) throw new ApiError(UNPROCESSABLE, 'Invalid status');
 }
 
 /**
@@ -257,9 +258,9 @@ export async function updateTaskStatus(taskId, status) {
   const visible = visibleTasks(answers);
   // A task that doesn't apply to this student is a 404, same as one that doesn't exist.
   const task = visible.find((item) => item.id === taskId);
-  if (!task) throw new ApiError(404, 'Task not found');
+  if (!task) throw new ApiError(NOT_FOUND, 'Task not found');
   if (status === 'applied' && !taskDetails(task).is_application) {
-    throw new ApiError(422, 'Applied is only for application tasks');
+    throw new ApiError(UNPROCESSABLE, 'Applied is only for application tasks');
   }
 
   const state = loadState(email);
@@ -284,12 +285,12 @@ export async function updateTaskStatus(taskId, status) {
 export async function setDocumentTick(taskId, document, ticked) {
   await simulateLatency();
   const email = signedInEmail();
-  if (typeof ticked !== 'boolean') throw new ApiError(422, 'Invalid tick');
+  if (typeof ticked !== 'boolean') throw new ApiError(UNPROCESSABLE, 'Invalid tick');
   const answers = await profileAnswers();
   const task = visibleTasks(answers).find((item) => item.id === taskId);
-  if (!task) throw new ApiError(404, 'Task not found');
+  if (!task) throw new ApiError(NOT_FOUND, 'Task not found');
   if (!(taskDetails(task).required_documents ?? []).includes(document)) {
-    throw new ApiError(422, "Not one of this task's documents");
+    throw new ApiError(UNPROCESSABLE, "Not one of this task's documents");
   }
 
   const state = loadState(email);
@@ -308,10 +309,10 @@ export async function updatePersonalTaskStatus(personalTaskId, status) {
   const email = signedInEmail();
   checkStatus(status);
   // Personal tasks are never applications (wireframe p. 26: no Applied).
-  if (status === 'applied') throw new ApiError(422, 'Applied is only for application tasks');
+  if (status === 'applied') throw new ApiError(UNPROCESSABLE, 'Applied is only for application tasks');
   const state = loadState(email);
   if (!state.personal.some((task) => task.id === personalTaskId)) {
-    throw new ApiError(404, 'Task not found');
+    throw new ApiError(NOT_FOUND, 'Task not found');
   }
   const personal = state.personal.map((task) =>
     task.id === personalTaskId ? { ...task, status } : task,
@@ -336,7 +337,7 @@ export async function addPersonalTask({ title, due_date = null, notes = '' }) {
   await simulateLatency();
   const email = signedInEmail();
   if (!isValidPersonalTask({ title, due_date, notes })) {
-    throw new ApiError(422, 'Invalid task');
+    throw new ApiError(UNPROCESSABLE, 'Invalid task');
   }
   const state = loadState(email);
   const task = {
@@ -358,7 +359,7 @@ export async function getPersonalTask(personalTaskId) {
   await simulateLatency();
   const email = signedInEmail();
   const task = loadState(email).personal.find((item) => item.id === personalTaskId);
-  if (!task) throw new ApiError(404, 'Task not found');
+  if (!task) throw new ApiError(NOT_FOUND, 'Task not found');
   return toPersonalPage(task);
 }
 
@@ -380,11 +381,11 @@ export async function updatePersonalTask(personalTaskId, { title, due_date = nul
   await simulateLatency();
   const email = signedInEmail();
   if (!isValidPersonalTask({ title, due_date, notes })) {
-    throw new ApiError(422, 'Invalid task');
+    throw new ApiError(UNPROCESSABLE, 'Invalid task');
   }
   const state = loadState(email);
   const task = state.personal.find((item) => item.id === personalTaskId);
-  if (!task) throw new ApiError(404, 'Task not found');
+  if (!task) throw new ApiError(NOT_FOUND, 'Task not found');
   const updated = { ...task, title: title.trim(), due_date, notes };
   const personal = state.personal.map((item) => (item.id === personalTaskId ? updated : item));
   saveState(email, { ...state, personal });
@@ -397,7 +398,7 @@ export async function deletePersonalTask(personalTaskId) {
   const email = signedInEmail();
   const state = loadState(email);
   if (!state.personal.some((task) => task.id === personalTaskId)) {
-    throw new ApiError(404, 'Task not found');
+    throw new ApiError(NOT_FOUND, 'Task not found');
   }
   const personal = state.personal.filter((task) => task.id !== personalTaskId);
   saveState(email, { ...state, personal });
@@ -425,7 +426,7 @@ const NO_FEEDBACK = { is_helpful: null, comment: null };
 async function feedbackTask(taskId) {
   const answers = await profileAnswers();
   const task = visibleTasks(answers).find((item) => item.id === taskId);
-  if (!task) throw new ApiError(404, 'Task not found');
+  if (!task) throw new ApiError(NOT_FOUND, 'Task not found');
   return task;
 }
 
@@ -448,13 +449,13 @@ export async function getTaskFeedback(taskId) {
 export async function saveTaskFeedback(taskId, { is_helpful, comment = null } = {}) {
   await simulateLatency();
   const email = signedInEmail();
-  if (typeof is_helpful !== 'boolean') throw new ApiError(422, 'Choose helpful or not helpful');
+  if (typeof is_helpful !== 'boolean') throw new ApiError(UNPROCESSABLE, 'Choose helpful or not helpful');
   const cleaned = cleanComment(comment);
   if (cleaned && cleaned.length > FEEDBACK_COMMENT_MAX_LENGTH) {
-    throw new ApiError(422, 'Comment is too long');
+    throw new ApiError(UNPROCESSABLE, 'Comment is too long');
   }
   if (cleaned && containsSin(cleaned)) {
-    throw new ApiError(422, "Please don't include a Social Insurance Number");
+    throw new ApiError(UNPROCESSABLE, "Please don't include a Social Insurance Number");
   }
   await feedbackTask(taskId);
 
@@ -473,7 +474,7 @@ export async function reportProblem(taskId, { reason, comment = null } = {}) {
   await simulateLatency();
   const email = signedInEmail();
   const problem = reportProblemError({ reason, comment });
-  if (problem) throw new ApiError(422, problem);
+  if (problem) throw new ApiError(UNPROCESSABLE, problem);
   await feedbackTask(taskId);
 
   const state = loadState(email);

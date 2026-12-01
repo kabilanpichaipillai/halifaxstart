@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ApiError, checklistApi } from '../api';
+import { CONFLICT } from '../api/statusCodes';
 
 function sameTask(a, b) {
   return a.id === b.id && a.is_personal === b.is_personal;
@@ -41,7 +42,7 @@ export function useChecklist() {
       setState({ status: 'ready', tasks: data.tasks, displayName: data.display_name });
     } catch (error) {
       if (!mounted.current || pending.current) return;
-      const status = error instanceof ApiError && error.status === 409 ? 'needs_onboarding' : 'error';
+      const status = error instanceof ApiError && error.status === CONFLICT ? 'needs_onboarding' : 'error';
       // A failed refresh keeps the list on screen; only a failed first load shows the error.
       setState((previous) => (previous.status === 'ready' ? previous : { ...previous, status }));
     }
