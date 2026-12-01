@@ -7,6 +7,20 @@ import { SEEDED_EMAIL, SEEDED_PASSWORD, signUp } from '../api/mockAuthApi';
 const wrapper = ({ children }) => <AuthProvider>{children}</AuthProvider>;
 
 describe('AuthProvider', () => {
+  // #180: screens list these in effect dependencies, so they must not change between renders.
+  it('keeps the same session actions while the signed-in user changes', async () => {
+    const { result } = renderHook(() => useAuth(), { wrapper });
+    await waitFor(() => expect(result.current.loading).toBe(false));
+    const before = result.current;
+
+    await act(() => result.current.logIn({ email: SEEDED_EMAIL, password: SEEDED_PASSWORD, rememberMe: false }));
+
+    expect(result.current.user?.email).toBe(SEEDED_EMAIL);
+    for (const name of ['signUp', 'logIn', 'adminLogIn', 'logOut', 'refreshUser', 'verifyEmail', 'resetPassword']) {
+      expect(result.current[name]).toBe(before[name]);
+    }
+  });
+
   it('starts loading, then has no user when nobody is signed in', async () => {
     const { result } = renderHook(() => useAuth(), { wrapper });
 
