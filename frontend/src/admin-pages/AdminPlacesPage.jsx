@@ -20,9 +20,30 @@ function Stats({ places }) {
   const active = places.filter((p) => p.is_active).length;
   const unverified = places.filter((p) => p.is_active && !p.last_verified_at).length;
   const stats = [
-    { key: 'total', icon: <PinIcon />, tone: 'info', label: 'Places', value: String(total), hint: 'Active and turned off' },
-    { key: 'active', icon: <CheckCircleIcon />, tone: 'good', label: 'Active places', value: `${active} of ${total}`, hint: `${total - active} turned off` },
-    { key: 'unverified', icon: <ShieldIcon />, tone: 'warn', label: 'Not yet verified', value: String(unverified), hint: 'Active places to check' },
+    {
+      key: 'total',
+      icon: <PinIcon />,
+      tone: 'info',
+      label: 'Places',
+      value: String(total),
+      hint: 'Active and turned off',
+    },
+    {
+      key: 'active',
+      icon: <CheckCircleIcon />,
+      tone: 'good',
+      label: 'Active places',
+      value: `${active} of ${total}`,
+      hint: `${total - active} turned off`,
+    },
+    {
+      key: 'unverified',
+      icon: <ShieldIcon />,
+      tone: 'warn',
+      label: 'Not yet verified',
+      value: String(unverified),
+      hint: 'Active places to check',
+    },
   ];
   return (
     <AdminStats stats={stats} />
@@ -37,7 +58,13 @@ function PlaceRow({ place: p }) {
       </td>
       <td>{typeLabel(p.type)}</td>
       <td>{p.address}</td>
-      <td>{p.typical_wait_minutes == null ? <span className="admin-muted">–</span> : `${p.typical_wait_minutes} min`}</td>
+      <td>
+        {p.typical_wait_minutes == null ? (
+          <span className="admin-muted">–</span>
+        ) : (
+          `${p.typical_wait_minutes} min`
+        )}
+      </td>
       <td>{formatAdminDate(p.last_verified_at) ?? <span className="admin-muted">Never</span>}</td>
       <td>
         <span className={`admin-pill admin-pill--dot ${p.is_active ? 'admin-pill--on' : 'admin-pill--off'}`}>

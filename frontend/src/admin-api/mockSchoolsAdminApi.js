@@ -20,7 +20,15 @@ const INITIAL_SCHOOLS = [
   { id: 2, short_name: 'SMU', name: "Saint Mary's University", city: 'Halifax', website: 'https://www.smu.ca', includes_transit_pass: false, is_active: true },
   { id: 3, short_name: 'MSVU', name: 'Mount Saint Vincent University', city: 'Halifax', website: 'https://www.msvu.ca', includes_transit_pass: false, is_active: true },
   { id: 4, short_name: 'NSCC', name: 'Nova Scotia Community College', city: 'Halifax', website: 'https://www.nscc.ca', includes_transit_pass: false, is_active: true },
-  { id: 5, short_name: 'Other', name: 'Other', city: 'Halifax', website: null, includes_transit_pass: false, is_active: true },
+  {
+    id: 5,
+    short_name: 'Other',
+    name: 'Other',
+    city: 'Halifax',
+    website: null,
+    includes_transit_pass: false,
+    is_active: true,
+  },
 ];
 
 async function simulateLatency() {

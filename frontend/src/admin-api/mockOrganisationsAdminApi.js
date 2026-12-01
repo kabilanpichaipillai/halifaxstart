@@ -21,9 +21,30 @@ const LATENCY_MS = latency();
 const INVITE_DAYS = 7;
 
 const INITIAL_ORGS = [
-  { id: 1, name: 'Dalhousie International Centre', school_id: 1, school_name: 'Dalhousie University', type: 'international_office', is_verified: true },
-  { id: 2, name: 'Dalhousie Student Union', school_id: 1, school_name: 'Dalhousie University', type: 'student_union', is_verified: true },
-  { id: 3, name: "Saint Mary's Students' Association", school_id: 2, school_name: "Saint Mary's University", type: 'student_union', is_verified: false },
+  {
+    id: 1,
+    name: 'Dalhousie International Centre',
+    school_id: 1,
+    school_name: 'Dalhousie University',
+    type: 'international_office',
+    is_verified: true,
+  },
+  {
+    id: 2,
+    name: 'Dalhousie Student Union',
+    school_id: 1,
+    school_name: 'Dalhousie University',
+    type: 'student_union',
+    is_verified: true,
+  },
+  {
+    id: 3,
+    name: "Saint Mary's Students' Association",
+    school_id: 2,
+    school_name: "Saint Mary's University",
+    type: 'student_union',
+    is_verified: false,
+  },
 ];
 
 async function simulateLatency() {

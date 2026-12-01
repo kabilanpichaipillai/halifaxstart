@@ -21,7 +21,10 @@ function ThumbIcon({ down = false }) {
       focusable="false"
     >
       <path
-        d="M7 10v11H4a1 1 0 0 1-1-1v-9a1 1 0 0 1 1-1h3Zm0 0 4-7a2 2 0 0 1 2.9 2.4L13 10h5.6a2 2 0 0 1 2 2.3l-1.2 7A2 2 0 0 1 17.4 21H7"
+        d={
+          'M7 10v11H4a1 1 0 0 1-1-1v-9a1 1 0 0 1 1-1h3Zm0 0 4-7a2 2 0 0 1 2.9 2.4L13 10h5.6' +
+          'a2 2 0 0 1 2 2.3l-1.2 7A2 2 0 0 1 17.4 21H7'
+        }
         fill="none"
         stroke="currentColor"
         strokeWidth="1.8"

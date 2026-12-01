@@ -18,7 +18,8 @@ import { detailMessage, sendJson } from './request';
  *   POST /api/v1/auth/refresh              -> 200 {email, is_verified}, rotates the refresh cookie
  *        401 when the session has expired or was logged out (cookies cleared)
  *   POST /api/v1/auth/logout               -> 204, clears the session cookies
- *   GET  /api/v1/auth/me                   -> 200 {email, is_verified, display_name, organisation_name}, 401 when not signed in
+ *   GET  /api/v1/auth/me                   -> 200 {email, is_verified, display_name, organisation_name},
+ *        401 when not signed in
  *   PATCH /api/v1/auth/me                  {display_name} -> 200 the user (#155); trimmed, blank clears
  *        it, 100 characters max (422); 403 until the account is activated
  *   POST /api/v1/auth/verify-email         {token} -> 200 {email, is_verified: true}
