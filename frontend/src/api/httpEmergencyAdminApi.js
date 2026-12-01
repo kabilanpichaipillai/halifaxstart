@@ -1,4 +1,4 @@
-import { ApiError } from './ApiError';
+import { sendJson } from './request';
 
 /*
  * Contract the FastAPI backend serves for the admin Emergency contacts (A10, #118/#162).
@@ -42,20 +42,8 @@ export function isDialable(phone) {
   return text.length <= MAX_PHONE_LENGTH && PHONE_PATTERN.test(text) && digits >= MIN_PHONE_DIGITS;
 }
 
-async function request(method, path, body) {
-  const response = await fetch(`/api/v1/admin/emergency-contacts${path}`, {
-    method,
-    headers: body === undefined ? undefined : { 'Content-Type': 'application/json' },
-    credentials: 'include',
-    body: body === undefined ? undefined : JSON.stringify(body),
-  });
-
-  const data = await response.json().catch(() => null);
-  if (response.ok) return data;
-
-  // Our own errors have a string detail; Pydantic's are a list, so they fall back to the default.
-  const message = typeof data?.detail === 'string' ? data.detail : undefined;
-  throw new ApiError(response.status, message);
+function request(method, path, body) {
+  return sendJson(method, `/api/v1/admin/emergency-contacts${path}`, body);
 }
 
 /** Every number, for the admin list. */

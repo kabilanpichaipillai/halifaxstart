@@ -9,6 +9,7 @@ import {
   parseLimit,
   studentTypeLabel,
 } from '../admin/assistant';
+import { AdminStats } from '../admin/ListParts';
 
 function Stats({ summary }) {
   const stats = [
@@ -18,18 +19,7 @@ function Stats({ summary }) {
     { key: 'limit', icon: <ListIcon />, tone: 'info', label: 'Daily limit', value: String(summary.daily_limit), hint: 'Questions per student a day' },
   ];
   return (
-    <div className="admin-stats">
-      {stats.map((s) => (
-        <div className="admin-stat" key={s.key}>
-          <span className={`admin-stat__icon admin-tone--${s.tone}`}>{s.icon}</span>
-          <span className="admin-stat__body">
-            <span className="admin-stat__label">{s.label}</span>
-            <span className="admin-stat__value">{s.value}</span>
-            <span className="admin-stat__hint">{s.hint}</span>
-          </span>
-        </div>
-      ))}
-    </div>
+    <AdminStats stats={stats} />
   );
 }
 

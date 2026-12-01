@@ -1,4 +1,4 @@
-import { ApiError } from './ApiError';
+import { sendJson } from './request';
 
 /*
  * #64 (A4) contract served by the FastAPI backend. Every route needs an admin session cookie:
@@ -18,20 +18,8 @@ import { ApiError } from './ApiError';
  *   The student Emergency page reads the same records, so a save shows there on its next load.
  */
 
-async function request(method, path, body) {
-  const response = await fetch(`/api/v1/admin/consulates${path}`, {
-    method,
-    headers: body === undefined ? undefined : { 'Content-Type': 'application/json' },
-    credentials: 'include',
-    body: body === undefined ? undefined : JSON.stringify(body),
-  });
-
-  const data = await response.json().catch(() => null);
-  if (response.ok) return data;
-
-  // Our own errors have a string detail; Pydantic's are a list, so they fall back to the default.
-  const message = typeof data?.detail === 'string' ? data.detail : undefined;
-  throw new ApiError(response.status, message);
+function request(method, path, body) {
+  return sendJson(method, `/api/v1/admin/consulates${path}`, body);
 }
 
 /** Every consulate, shown to students or not, for the admin list. */

@@ -1,4 +1,4 @@
-import { ApiError } from './ApiError';
+import { fetchJson } from './request';
 
 /*
  * Contract expected from the FastAPI backend (#17). All three need a signed-in student.
@@ -91,11 +91,8 @@ import { ApiError } from './ApiError';
  *     -> 200 {id, title, due_date, notes, status} (status unchanged); 422 as for POST.
  *   DELETE /api/v1/checklist/personal-tasks/{id}  -> 204, removed for good.
  */
-async function request(path, options) {
-  const response = await fetch(path, { credentials: 'include', ...options });
-  const data = await response.json().catch(() => null);
-  if (response.ok) return data;
-  throw new ApiError(response.status, typeof data?.detail === 'string' ? data.detail : undefined);
+function request(path, options) {
+  return fetchJson(path, options);
 }
 
 function patchStatus(path, status) {

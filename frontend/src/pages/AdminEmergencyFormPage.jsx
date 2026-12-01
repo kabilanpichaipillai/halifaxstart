@@ -8,6 +8,7 @@ import {
   SECTIONS,
   isDialable,
 } from '../api/httpEmergencyAdminApi';
+import { loadInto, useAdminForm, useInstantAction } from '../admin/useAdminForm';
 
 // A10, #118/#162: add or edit one number on the student Emergency page. A number is turned off,
 // never deleted.
@@ -66,45 +67,43 @@ export default function AdminEmergencyFormPage() {
 
   const [contact, setContact] = useState(null);
   const [schools, setSchools] = useState([]);
-  const [form, setForm] = useState(EMPTY);
-  const [loading, setLoading] = useState(true);
-  const [notFound, setNotFound] = useState(false);
-  const [errors, setErrors] = useState({});
-  const [formError, setFormError] = useState('');
-  const [saving, setSaving] = useState(false);
-  const [statusError, setStatusError] = useState('');
-  const [statusBusy, setStatusBusy] = useState(false);
+  const {
+    form,
+    setForm,
+    setField,
+    loading,
+    setLoading,
+    notFound,
+    setNotFound,
+    errors,
+    setErrors,
+    formError,
+    setFormError,
+    saving,
+    setSaving,
+  } = useAdminForm(EMPTY);
+  const status = useInstantAction(setContact, 'Could not change the number.');
 
-  useEffect(() => {
-    let cancelled = false;
-    Promise.all([schoolsAdminApi.listSchools(), emergencyAdminApi.listContacts()])
-      .then(([loadedSchools, loadedContacts]) => {
-        if (cancelled) return;
-        setSchools(loadedSchools);
-        if (!isNew) {
-          const found = loadedContacts.find((c) => String(c.id) === id);
-          if (!found) {
-            setNotFound(true);
-          } else {
-            setContact(found);
-            setForm(toForm(found));
+  useEffect(
+    () =>
+      loadInto(Promise.all([schoolsAdminApi.listSchools(), emergencyAdminApi.listContacts()]), {
+        apply: ([loadedSchools, loadedContacts]) => {
+          setSchools(loadedSchools);
+          if (!isNew) {
+            const found = loadedContacts.find((c) => String(c.id) === id);
+            if (!found) {
+              setNotFound(true);
+            } else {
+              setContact(found);
+              setForm(toForm(found));
+            }
           }
-        }
-      })
-      .catch(() => {
-        if (!cancelled) setFormError('Could not load the number.');
-      })
-      .finally(() => {
-        if (!cancelled) setLoading(false);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [isNew, id]);
-
-  function setField(name, value) {
-    setForm((f) => ({ ...f, [name]: value }));
-  }
+        },
+        fail: () => setFormError('Could not load the number.'),
+        done: () => setLoading(false),
+      }),
+    [isNew, id, setFormError, setLoading, setForm, setNotFound],
+  );
 
   async function save(markVerified) {
     const found = check(form);
@@ -128,16 +127,8 @@ export default function AdminEmergencyFormPage() {
   }
 
   // Turning a number on or off saves straight away; the form is untouched.
-  async function changeActive() {
-    setStatusError('');
-    setStatusBusy(true);
-    try {
-      setContact(await emergencyAdminApi.setContactActive(contact.id, !contact.is_active));
-    } catch (err) {
-      setStatusError(err.message || 'Could not change the number.');
-    } finally {
-      setStatusBusy(false);
-    }
+  function changeActive() {
+    return status.run(() => emergencyAdminApi.setContactActive(contact.id, !contact.is_active));
   }
 
   if (loading) return <Loader label="Loading the number…" />;
@@ -271,13 +262,13 @@ export default function AdminEmergencyFormPage() {
             <button
               type="button"
               className="admin-btn admin-btn--light"
-              disabled={statusBusy}
+              disabled={status.busy}
               onClick={changeActive}
             >
               {contact.is_active ? 'Turn off' : 'Turn on'}
             </button>
           </div>
-          {statusError && <p role="alert">{statusError}</p>}
+          {status.error && <p role="alert">{status.error}</p>}
         </section>
       )}
     </div>

@@ -11,6 +11,8 @@ import {
   PRIORITY_GROUPS,
   categoryLabel,
 } from '../api/httpTasksAdminApi';
+import { SchoolChecks, toggle } from '../admin/FormParts';
+import { loadInto, useAdminForm, useInstantAction } from '../admin/useAdminForm';
 
 // #58/#121: add/edit a library task. A task is turned off, never deleted.
 const EMPTY = {
@@ -141,10 +143,6 @@ function formatDate(iso) {
   });
 }
 
-function toggle(list, value) {
-  return list.includes(value) ? list.filter((x) => x !== value) : [...list, value];
-}
-
 export default function AdminTaskFormPage() {
   const { id } = useParams(); // undefined on /admin/tasks/new
   const isNew = id === undefined;
@@ -154,42 +152,44 @@ export default function AdminTaskFormPage() {
   const [allTasks, setAllTasks] = useState([]);
   const [schools, setSchools] = useState([]);
   const [places, setPlaces] = useState([]);
-  const [form, setForm] = useState(EMPTY);
-  const [loading, setLoading] = useState(true);
-  const [notFound, setNotFound] = useState(false);
-  const [errors, setErrors] = useState({});
-  const [formError, setFormError] = useState('');
-  const [saving, setSaving] = useState(false);
-  const [statusError, setStatusError] = useState('');
-  const [statusBusy, setStatusBusy] = useState(false);
+  const {
+    form,
+    setForm,
+    setField,
+    loading,
+    setLoading,
+    notFound,
+    setNotFound,
+    errors,
+    setErrors,
+    formError,
+    setFormError,
+    saving,
+    setSaving,
+  } = useAdminForm(EMPTY);
+  const status = useInstantAction(setTask, 'Could not change the task.');
 
-  useEffect(() => {
-    let cancelled = false;
-    Promise.all([schoolsAdminApi.listSchools(), tasksAdminApi.listTasks()])
-      .then(([loadedSchools, loadedTasks]) => {
-        if (cancelled) return;
-        setSchools(loadedSchools);
-        setAllTasks(loadedTasks);
-        if (!isNew) {
-          const found = loadedTasks.find((t) => String(t.id) === id);
-          if (!found) {
-            setNotFound(true);
-          } else {
-            setTask(found);
-            setForm(toForm(found));
+  useEffect(
+    () =>
+      loadInto(Promise.all([schoolsAdminApi.listSchools(), tasksAdminApi.listTasks()]), {
+        apply: ([loadedSchools, loadedTasks]) => {
+          setSchools(loadedSchools);
+          setAllTasks(loadedTasks);
+          if (!isNew) {
+            const found = loadedTasks.find((t) => String(t.id) === id);
+            if (!found) {
+              setNotFound(true);
+            } else {
+              setTask(found);
+              setForm(toForm(found));
+            }
           }
-        }
-      })
-      .catch(() => {
-        if (!cancelled) setFormError('Could not load the task.');
-      })
-      .finally(() => {
-        if (!cancelled) setLoading(false);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [isNew, id]);
+        },
+        fail: () => setFormError('Could not load the task.'),
+        done: () => setLoading(false),
+      }),
+    [isNew, id, setFormError, setLoading, setForm, setNotFound],
+  );
 
   // Places load on their own, so a failure here never blocks the rest of the form.
   useEffect(() => {
@@ -204,10 +204,6 @@ export default function AdminTaskFormPage() {
       cancelled = true;
     };
   }, []);
-
-  function setField(name, value) {
-    setForm((f) => ({ ...f, [name]: value }));
-  }
 
   function setLink(index, name, value) {
     setForm((f) => ({
@@ -239,18 +235,6 @@ export default function AdminTaskFormPage() {
   }
 
   // Turning a task on or off, or marking it checked, saves straight away; the form is untouched.
-  async function changeStatus(action) {
-    setStatusError('');
-    setStatusBusy(true);
-    try {
-      setTask(await action());
-    } catch (err) {
-      setStatusError(err.message || 'Could not change the task.');
-    } finally {
-      setStatusBusy(false);
-    }
-  }
-
   if (loading) return <Loader label="Loading the task…" />;
   if (notFound) {
     return (
@@ -409,20 +393,12 @@ export default function AdminTaskFormPage() {
         </div>
 
         <h2 className="admin-panel__title">Who sees it</h2>
-        <fieldset className="admin-checks">
-          <legend>Schools</legend>
-          <span className="admin-hint">Leave all unticked to show the task to every school.</span>
-          {schoolChoices.map((s) => (
-            <label key={s.id} className="admin-form__check">
-              <input
-                type="checkbox"
-                checked={form.school_ids.includes(s.id)}
-                onChange={() => setField('school_ids', toggle(form.school_ids, s.id))}
-              />
-              {s.name}
-            </label>
-          ))}
-        </fieldset>
+        <SchoolChecks
+          schools={schoolChoices}
+          selected={form.school_ids}
+          onChange={(ids) => setField('school_ids', ids)}
+          hint="Leave all unticked to show the task to every school."
+        />
 
         <fieldset className="admin-checks admin-checks--scroll">
           <legend>Must be finished first</legend>
@@ -559,21 +535,21 @@ export default function AdminTaskFormPage() {
             <button
               type="button"
               className="admin-btn admin-btn--light"
-              disabled={statusBusy}
-              onClick={() => changeStatus(() => tasksAdminApi.setTaskActive(task.id, !task.is_active))}
+              disabled={status.busy}
+              onClick={() => status.run(() => tasksAdminApi.setTaskActive(task.id, !task.is_active))}
             >
               {task.is_active ? 'Turn off' : 'Turn on'}
             </button>
             <button
               type="button"
               className="admin-btn admin-btn--light"
-              disabled={statusBusy}
-              onClick={() => changeStatus(() => tasksAdminApi.verifyTask(task.id))}
+              disabled={status.busy}
+              onClick={() => status.run(() => tasksAdminApi.verifyTask(task.id))}
             >
               Mark as verified
             </button>
           </div>
-          {statusError && <p role="alert">{statusError}</p>}
+          {status.error && <p role="alert">{status.error}</p>}
         </section>
       )}
     </div>

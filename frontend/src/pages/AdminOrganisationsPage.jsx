@@ -13,6 +13,7 @@ import {
 } from '../components/AdminIcons';
 import { organisationsAdminApi } from '../api';
 import { ORG_TYPES } from '../api/httpOrganisationsAdminApi';
+import { AdminListHeader, AdminSearch } from '../admin/ListParts';
 
 // #50: admin list of organisations (wireframe #50, "Organisations"). #165: restyle.
 export function typeLabel(value) {
@@ -91,37 +92,15 @@ export default function AdminOrganisationsPage() {
 
   return (
     <div>
-      <div className="admin-heading">
-        <h1>Organisations</h1>
-        {!loading && !error && <span className="admin-count">{total} configured</span>}
-      </div>
-
-      {!loading && !error && (
-        <div className="admin-stats">
-          {stats.map((s) => (
-            <div className="admin-stat" key={s.key}>
-              <span className={`admin-stat__icon admin-tone--${s.tone}`}>{s.icon}</span>
-              <span className="admin-stat__body">
-                <span className="admin-stat__label">{s.label}</span>
-                <span className="admin-stat__value">{s.value}</span>
-                <span className="admin-stat__hint">{s.hint}</span>
-              </span>
-            </div>
-          ))}
-        </div>
-      )}
+      <AdminListHeader
+        title="Organisations"
+        count={`${total} configured`}
+        ready={!loading && !error}
+        stats={stats}
+      />
 
       <div className="admin-toolbar">
-        <div className="admin-search">
-          <SearchIcon />
-          <input
-            type="search"
-            placeholder="Search organisations"
-            aria-label="Search organisations"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-          />
-        </div>
+        <AdminSearch icon={<SearchIcon />} label="Search organisations" value={search} onChange={setSearch} />
         <Link className="admin-btn" to="/admin/organisations/new">
           <PlusIcon />
           Add organisation

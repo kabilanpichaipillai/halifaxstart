@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import Loader from '../components/Loader';
 import { schoolsAdminApi } from '../api';
+import { useAdminForm } from '../admin/useAdminForm';
+import { LabelledInput } from '../admin/FormParts';
 
 // #113: add/edit school form (wireframe #50, "Edit school").
 const EMPTY = {
@@ -31,12 +33,21 @@ export default function AdminSchoolFormPage() {
   const navigate = useNavigate();
 
   const [school, setSchool] = useState(null);
-  const [form, setForm] = useState(EMPTY);
-  const [loading, setLoading] = useState(!isNew);
-  const [notFound, setNotFound] = useState(false);
-  const [errors, setErrors] = useState({});
-  const [formError, setFormError] = useState('');
-  const [saving, setSaving] = useState(false);
+  const {
+    form,
+    setForm,
+    setField,
+    loading,
+    setLoading,
+    notFound,
+    setNotFound,
+    errors,
+    setErrors,
+    formError,
+    setFormError,
+    saving,
+    setSaving,
+  } = useAdminForm(EMPTY, !isNew);
 
   useEffect(() => {
     if (isNew) return undefined;
@@ -62,11 +73,7 @@ export default function AdminSchoolFormPage() {
     return () => {
       cancelled = true;
     };
-  }, [isNew, shortName]);
-
-  function setField(name, value) {
-    setForm((f) => ({ ...f, [name]: value }));
-  }
+  }, [isNew, shortName, setForm, setLoading, setNotFound]);
 
   async function handleSubmit(e) {
     e.preventDefault();
@@ -113,42 +120,34 @@ export default function AdminSchoolFormPage() {
       <h1>{isNew ? 'Add school' : school.name}</h1>
 
       <form className="admin-form" onSubmit={handleSubmit} noValidate>
-        <label>
-          Name
-          <input
-            value={form.name}
-            onChange={(e) => setField('name', e.target.value)}
-          />
-          {errors.name && <span role="alert">{errors.name}</span>}
-        </label>
+        <LabelledInput
+          label="Name"
+          value={form.name}
+          error={errors.name}
+          onChange={(value) => setField('name', value)}
+        />
 
         <div className="admin-form__row">
-          <label>
-            Short name
-            <input
-              value={form.short_name}
-              onChange={(e) => setField('short_name', e.target.value)}
-            />
-            {errors.short_name && <span role="alert">{errors.short_name}</span>}
-          </label>
-          <label>
-            City
-            <input
-              value={form.city}
-              onChange={(e) => setField('city', e.target.value)}
-            />
-            {errors.city && <span role="alert">{errors.city}</span>}
-          </label>
+          <LabelledInput
+            label="Short name"
+            value={form.short_name}
+            error={errors.short_name}
+            onChange={(value) => setField('short_name', value)}
+          />
+          <LabelledInput
+            label="City"
+            value={form.city}
+            error={errors.city}
+            onChange={(value) => setField('city', value)}
+          />
         </div>
 
-        <label>
-          Website
-          <input
-            value={form.website}
-            onChange={(e) => setField('website', e.target.value)}
-          />
-          {errors.website && <span role="alert">{errors.website}</span>}
-        </label>
+        <LabelledInput
+          label="Website"
+          value={form.website}
+          error={errors.website}
+          onChange={(value) => setField('website', value)}
+        />
 
         <label className="admin-form__check">
           <input

@@ -1,4 +1,5 @@
 import { ApiError } from './ApiError';
+import { detailMessage, fetchJson } from './request';
 
 /*
  * Contract expected from the FastAPI backend (#57 Ask screen; answers come from F5.2/F5.3).
@@ -23,12 +24,11 @@ import { ApiError } from './ApiError';
  *   POST /api/v1/assistant/conversations
  *     -> 201 {id, messages: []}  starts a new current conversation; the old one is kept.
  */
-async function request(path, options) {
-  const response = await fetch(path, { credentials: 'include', ...options });
-  const data = await response.json().catch(() => null);
-  if (response.ok) return data;
-  const message = typeof data?.detail === 'string' ? data.detail : undefined;
-  throw new ApiError(response.status, message, Number(response.headers.get('Retry-After')) || 0);
+// The daily limit (429) says when to try again in Retry-After.
+function request(path, options) {
+  return fetchJson(path, options, (response, data) =>
+    new ApiError(response.status, detailMessage(data), Number(response.headers.get('Retry-After')) || 0),
+  );
 }
 
 export function getConversation() {

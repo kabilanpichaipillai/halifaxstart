@@ -6,6 +6,7 @@ import Loader from '../components/Loader';
 import { ApiError, consulatesAdminApi } from '../api';
 import { formatAdminDate } from '../admin/consulates';
 import { validateConsulate } from '../validation/consulate';
+import { AdminTextField, SaveActions } from '../admin/FormParts';
 
 // #64 (A4): add or edit one consulate. The country is picked once and never changes, because the
 // seed would otherwise add the old country back.
@@ -43,34 +44,6 @@ function saveErrorMessage(error) {
   if (!(error instanceof ApiError)) return NETWORK_ERROR;
   if (error.status === 422) return 'Check the details and try again.';
   return error.message === 'Request failed' ? NETWORK_ERROR : error.message;
-}
-
-function DetailField({ field, value, error, onChange }) {
-  const id = `consulate-${field.name}`;
-  const describedBy = [error && `${id}-error`, field.hint && `${id}-hint`].filter(Boolean);
-  return (
-    <div className="admin-field">
-      <label htmlFor={id}>{field.label}</label>
-      <input
-        id={id}
-        type={field.type ?? 'text'}
-        value={value}
-        aria-invalid={error ? true : undefined}
-        aria-describedby={describedBy.join(' ') || undefined}
-        onChange={(e) => onChange(field.name, e.target.value)}
-      />
-      {field.hint && (
-        <span id={`${id}-hint`} className="admin-hint">
-          {field.hint}
-        </span>
-      )}
-      {error && (
-        <span id={`${id}-error`} role="alert">
-          {error}
-        </span>
-      )}
-    </div>
-  );
 }
 
 function SavedBy({ consulate }) {
@@ -250,7 +223,8 @@ export default function AdminConsulateFormPage() {
           </div>
         )}
         {DETAIL_FIELDS.map((field) => (
-          <DetailField
+          <AdminTextField
+            idPrefix="consulate"
             key={field.name}
             field={field}
             value={form[field.name]}
@@ -261,24 +235,7 @@ export default function AdminConsulateFormPage() {
 
         {formError && <p role="alert">{formError}</p>}
 
-        <div className="admin-form__actions">
-          <button type="submit" className="admin-btn" disabled={busy}>
-            Save
-          </button>
-          {!isNew && (
-            <button
-              type="button"
-              className="admin-btn"
-              disabled={busy}
-              onClick={() => save(true)}
-            >
-              Save &amp; mark verified
-            </button>
-          )}
-          <Link to="/admin/consulates" className="admin-btn admin-btn--light">
-            Cancel
-          </Link>
-        </div>
+        <SaveActions busy={busy} isNew={isNew} onVerify={() => save(true)} cancelTo="/admin/consulates" />
       </form>
 
       {!isNew && <ShownToStudents consulate={consulate} busy={busy} onToggle={toggleActive} />}

@@ -1,10 +1,11 @@
 smell,file,class_or_function,line,description,status,justification
-God component,frontend/src/api,api,1,44 modules (more than 30).,open,
+Unstable dependency,frontend/src/admin,admin,1,"Depends on src/validation (instability 0.10), which is less stable than this folder (0.09).",justified,"src/admin reads lists the student side owns (place types, report reasons); copying them would be duplication. Both folders are very stable (0.09 and 0.10): #179 made src/admin a shared folder of the admin pages."
+God component,frontend/src/api,api,1,45 modules (more than 30).,open,
 Layer violation,frontend/src/App.jsx,App,1,Imports src/api/mockAuthApi.js (rule api-through-index).,open,
 Cyclic dependency,frontend/src/auth,auth,1,src/auth and src/components import each other.,open,
-Unstable dependency,frontend/src/auth,auth,1,"Depends on src/components (instability 0.17), which is less stable than this folder (0.13).",open,
-Unstable dependency,frontend/src/auth,auth,1,"Depends on src/api (instability 0.40), which is less stable than this folder (0.13).",open,
+Unstable dependency,frontend/src/auth,auth,1,"Depends on src/api (instability 0.40), which is less stable than this folder (0.18).",open,
 God component,frontend/src/components,components,1,36 modules (more than 30).,open,
+Unstable dependency,frontend/src/components,components,1,"Depends on src/auth (instability 0.18), which is less stable than this folder (0.17).",open,
 Unstable dependency,frontend/src/components,components,1,"Depends on src/hooks (instability 0.50), which is less stable than this folder (0.17).",open,
 Unstable dependency,frontend/src/components,components,1,"Depends on src/checklist (instability 0.22), which is less stable than this folder (0.17).",open,
 Unstable dependency,frontend/src/components,components,1,"Depends on src/api (instability 0.40), which is less stable than this folder (0.17).",open,
@@ -17,4 +18,4 @@ Layer violation,frontend/src/pages/AdminReportsPage.jsx,AdminReportsPage,1,Impor
 Layer violation,frontend/src/pages/AdminTaskFormPage.jsx,AdminTaskFormPage,1,Imports src/api/httpTasksAdminApi.js (rule api-through-index).,open,
 Layer violation,frontend/src/pages/AdminTasksPage.jsx,AdminTasksPage,1,Imports src/api/httpTasksAdminApi.js (rule api-through-index).,open,
 Layer violation,frontend/src/pages/MockGooglePage.jsx,MockGooglePage,1,Imports src/api/mockAuthApi.js (rule api-through-index).,open,
-Unstable dependency,frontend/src/validation,validation,1,"Depends on src/emergency (instability 0.13), which is less stable than this folder (0.09).",open,
+Unstable dependency,frontend/src/validation,validation,1,"Depends on src/emergency (instability 0.13), which is less stable than this folder (0.10).",open,

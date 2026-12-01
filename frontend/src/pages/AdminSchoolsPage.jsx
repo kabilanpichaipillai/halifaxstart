@@ -15,6 +15,7 @@ import {
   ShieldIcon,
 } from '../components/AdminIcons';
 import { schoolsAdminApi } from '../api';
+import { AdminListHeader, AdminSearch } from '../admin/ListParts';
 
 // #113: admin list of schools (wireframe #50, "Schools"). #165: restyle.
 function shortWebsite(url) {
@@ -103,37 +104,15 @@ export default function AdminSchoolsPage() {
 
   return (
     <div>
-      <div className="admin-heading">
-        <h1>Schools &amp; organisations</h1>
-        {!loading && !error && <span className="admin-count">{total} configured</span>}
-      </div>
-
-      {!loading && !error && (
-        <div className="admin-stats">
-          {stats.map((s) => (
-            <div className="admin-stat" key={s.key}>
-              <span className={`admin-stat__icon admin-tone--${s.tone}`}>{s.icon}</span>
-              <span className="admin-stat__body">
-                <span className="admin-stat__label">{s.label}</span>
-                <span className="admin-stat__value">{s.value}</span>
-                <span className="admin-stat__hint">{s.hint}</span>
-              </span>
-            </div>
-          ))}
-        </div>
-      )}
+      <AdminListHeader
+        title="Schools & organisations"
+        count={`${total} configured`}
+        ready={!loading && !error}
+        stats={stats}
+      />
 
       <div className="admin-toolbar">
-        <div className="admin-search">
-          <SearchIcon />
-          <input
-            type="search"
-            placeholder="Search schools"
-            aria-label="Search schools"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-          />
-        </div>
+        <AdminSearch icon={<SearchIcon />} label="Search schools" value={search} onChange={setSearch} />
         <Link className="admin-btn" to="/admin/schools/new">
           <PlusIcon />
           Add school

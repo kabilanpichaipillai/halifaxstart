@@ -12,6 +12,7 @@ import {
 import { matchesChoice, matchesStatus, matchesText } from '../admin/filters';
 import { tasksAdminApi } from '../api';
 import { CATEGORIES, categoryLabel, groupLabel } from '../api/httpTasksAdminApi';
+import { AdminListHeader, AdminSearch, StatusFilter } from '../admin/ListParts';
 
 // #58/#121: admin list of the task library. A task is turned off, never deleted.
 const GROUP_TONES = { do_now: 'warn', do_soon: 'info', explore: 'brand', later: 'neutral' };
@@ -112,38 +113,16 @@ export default function AdminTasksPage() {
 
   return (
     <div>
-      <div className="admin-heading">
-        <h1>Tasks</h1>
-        {!loading && !error && <span className="admin-count">{total} in the library</span>}
-      </div>
-
-      {!loading && !error && (
-        <div className="admin-stats">
-          {stats.map((s) => (
-            <div className="admin-stat" key={s.key}>
-              <span className={`admin-stat__icon admin-tone--${s.tone}`}>{s.icon}</span>
-              <span className="admin-stat__body">
-                <span className="admin-stat__label">{s.label}</span>
-                <span className="admin-stat__value">{s.value}</span>
-                <span className="admin-stat__hint">{s.hint}</span>
-              </span>
-            </div>
-          ))}
-        </div>
-      )}
+      <AdminListHeader
+        title="Tasks"
+        count={`${total} in the library`}
+        ready={!loading && !error}
+        stats={stats}
+      />
 
       <div className="admin-toolbar">
         <div className="admin-filters">
-          <div className="admin-search">
-            <SearchIcon />
-            <input
-              type="search"
-              placeholder="Search tasks"
-              aria-label="Search tasks"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-            />
-          </div>
+          <AdminSearch icon={<SearchIcon />} label="Search tasks" value={search} onChange={setSearch} />
           <select
             className="admin-select"
             aria-label="Category"
@@ -157,16 +136,7 @@ export default function AdminTasksPage() {
               </option>
             ))}
           </select>
-          <select
-            className="admin-select"
-            aria-label="Status"
-            value={status}
-            onChange={(e) => setStatus(e.target.value)}
-          >
-            <option value="all">Active and turned off</option>
-            <option value="active">Active only</option>
-            <option value="off">Turned off only</option>
-          </select>
+          <StatusFilter value={status} onChange={setStatus} />
         </div>
         <Link className="admin-btn" to="/admin/tasks/new">
           <PlusIcon />

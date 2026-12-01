@@ -1,4 +1,4 @@
-import { ApiError } from './ApiError';
+import { sendJson } from './request';
 
 /*
  * Contract the FastAPI backend serves for the admin report queue (A5, #48/#112). Every route needs
@@ -21,16 +21,8 @@ export const REPORT_TABS = [
 
 export const REPORT_ACTIONS = ['resolve', 'dismiss', 'hide'];
 
-async function request(method, path, body) {
-  const response = await fetch(`/api/v1/admin/reports${path}`, {
-    method,
-    credentials: 'include',
-    headers: body === undefined ? undefined : { 'Content-Type': 'application/json' },
-    body: body === undefined ? undefined : JSON.stringify(body),
-  });
-  const data = await response.json().catch(() => null);
-  if (response.ok) return data;
-  throw new ApiError(response.status, typeof data?.detail === 'string' ? data.detail : undefined);
+function request(method, path, body) {
+  return sendJson(method, `/api/v1/admin/reports${path}`, body);
 }
 
 /** One tab of the queue: 'open', 'resolved' or 'dismissed'. */

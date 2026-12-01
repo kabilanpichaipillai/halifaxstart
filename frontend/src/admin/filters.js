@@ -11,7 +11,7 @@ export function matchesChoice(picked, value) {
   return !picked || value === picked;
 }
 
-/** status is 'all', 'active' or 'inactive' (the Status drop-down). */
+/** status is 'all', 'active' or 'off' (the Status drop-down). */
 export function matchesStatus(item, status) {
   return status === 'all' || (status === 'active') === item.is_active;
 }

@@ -1,4 +1,5 @@
 import { ApiError } from './ApiError';
+import { detailMessage, sendJson } from './request';
 
 /*
  * Contract expected from the FastAPI backend (#5, #6). The session lives in an HttpOnly cookie:
@@ -39,20 +40,14 @@ import { ApiError } from './ApiError';
  *        /<origin>?google_error=cancelled|unverified|conflict|unavailable|failed
  *   App routes other than auth (e.g. /api/v1/onboarding) answer 403 until the account is activated.
  */
-async function request(method, path, body, base = '/api/v1/auth') {
-  const response = await fetch(`${base}${path}`, {
-    method,
-    headers: body === undefined ? undefined : { 'Content-Type': 'application/json' },
-    credentials: 'include',
-    body: body === undefined ? undefined : JSON.stringify(body),
-  });
-
-  const data = await response.json().catch(() => null);
-  if (response.ok) return data;
-
+// Resend cooldown and lockout (429) say when to try again: in Retry-After, or retry_after in the body.
+function authError(response, data) {
   const retryAfter = Number(response.headers.get('Retry-After')) || data?.retry_after || 0;
-  const message = typeof data?.detail === 'string' ? data.detail : undefined;
-  throw new ApiError(response.status, message, retryAfter);
+  return new ApiError(response.status, detailMessage(data), retryAfter);
+}
+
+function request(method, path, body, base = '/api/v1/auth') {
+  return sendJson(method, `${base}${path}`, body, authError);
 }
 
 export function signUp({ email, password, confirmPassword, invite }) {
