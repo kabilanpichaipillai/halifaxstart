@@ -143,13 +143,14 @@ function freeSlug(tasks, base) {
 function findLoop(tasks, own, prerequisiteIds) {
   const graph = new Map(tasks.map((t) => [t.id, t.prerequisite_ids]));
   graph.set(own.id, prerequisiteIds);
+  const prerequisitesOf = (id) => graph.get(id) ?? [];
   const names = new Map(tasks.map((t) => [t.id, t.slug]));
   names.set(own.id, own.slug);
 
   function walk(id, path) {
     if (id === own.id && path.length > 0) return path;
     if (path.includes(id)) return null;
-    for (const next of graph.get(id) ?? []) {
+    for (const next of prerequisitesOf(id)) {
       const found = walk(next, [...path, id]);
       if (found) return found;
     }
@@ -160,72 +161,113 @@ function findLoop(tasks, own, prerequisiteIds) {
   return path ? [...path, own.id].map((id) => names.get(id)) : null;
 }
 
-async function validate(data, tasks, own) {
-  const text = (value) => (typeof value === 'string' ? value.trim() : '');
-  if (!text(data.title) || text(data.title).length > MAX_TITLE_LENGTH) {
-    throw new ApiError(UNPROCESSABLE, 'Enter a title');
-  }
-  if (!text(data.short_description)) throw new ApiError(UNPROCESSABLE, 'Enter a short description');
-  if (!/^[a-z][a-z_]*$/.test(data.category ?? '') || data.category === 'personal') {
-    throw new ApiError(UNPROCESSABLE, 'Choose a category');
-  }
-  if (!PRIORITY_GROUPS.some((g) => g.value === data.priority_group)) {
-    throw new ApiError(UNPROCESSABLE, 'Choose a group');
-  }
+const text = (value) => (typeof value === 'string' ? value.trim() : '');
+const CATEGORY_PATTERN = /^[a-z][a-z_]*$/;
+const LINK_PATTERN = /^https?:\/\/\S+$/;
+
+function deadlineProblem(data) {
   const type = data.deadline_type ?? 'none';
   if (type === 'arrival_relative' && !Number.isInteger(data.deadline_days_offset)) {
-    throw new ApiError(UNPROCESSABLE, 'A deadline relative to arrival needs a number of days');
+    return 'A deadline relative to arrival needs a number of days';
   }
-  if (type === 'fixed_date' && !data.fixed_deadline_date) {
-    throw new ApiError(UNPROCESSABLE, 'A fixed deadline needs a date');
-  }
-  const documents = data.required_documents ?? [];
+  return type === 'fixed_date' && !data.fixed_deadline_date ? 'A fixed deadline needs a date' : undefined;
+}
+
+function linksProblem(data) {
   const links = data.official_links ?? [];
-  if (documents.length > MAX_DOCUMENTS) throw new ApiError(UNPROCESSABLE, `At most ${MAX_DOCUMENTS} documents`);
-  if (links.length > MAX_LINKS) throw new ApiError(UNPROCESSABLE, `At most ${MAX_LINKS} links`);
-  if (links.some((l) => !l.label || !/^https?:\/\/\S+$/.test(l.url ?? ''))) {
-    throw new ApiError(UNPROCESSABLE, 'Each link needs a label and an http or https address');
-  }
+  if (links.length > MAX_LINKS) return `At most ${MAX_LINKS} links`;
+  const broken = links.some((l) => !l.label || !LINK_PATTERN.test(l.url ?? ''));
+  return broken ? 'Each link needs a label and an http or https address' : undefined;
+}
 
-  if (data.place_id != null) {
-    const place = (await listPlaces()).find((p) => p.id === data.place_id);
-    if (!place) throw new ApiError(UNPROCESSABLE, 'The place does not exist');
-    // A turned off place keeps the tasks already linked to it, but gets no new links.
-    if (!place.is_active && data.place_id !== own.place_id) {
-      throw new ApiError(UNPROCESSABLE, 'The place is turned off');
-    }
-  }
+/*
+ * #180: the rules on the task's own fields, one small check each (the single validate() had a
+ * complexity of 33), in the backend's order. Each returns the message for a broken rule, or undefined.
+ */
+const FIELD_RULES = [
+  (data) => (!text(data.title) || text(data.title).length > MAX_TITLE_LENGTH ? 'Enter a title' : undefined),
+  (data) => (text(data.short_description) ? undefined : 'Enter a short description'),
+  (data) =>
+    CATEGORY_PATTERN.test(data.category ?? '') && data.category !== 'personal' ? undefined : 'Choose a category',
+  (data) => (PRIORITY_GROUPS.some((g) => g.value === data.priority_group) ? undefined : 'Choose a group'),
+  deadlineProblem,
+  (data) => ((data.required_documents ?? []).length > MAX_DOCUMENTS ? `At most ${MAX_DOCUMENTS} documents` : undefined),
+  linksProblem,
+];
 
-  const schoolIds = [...new Set(data.school_ids ?? [])];
+function refuse(message) {
+  throw new ApiError(UNPROCESSABLE, message);
+}
+
+async function checkPlace(data, own) {
+  if (data.place_id == null) return;
+  const place = (await listPlaces()).find((p) => p.id === data.place_id);
+  if (!place) refuse('The place does not exist');
+  // A turned off place keeps the tasks already linked to it, but gets no new links.
+  if (!place.is_active && data.place_id !== own.place_id) refuse('The place is turned off');
+}
+
+async function checkReferences(schoolIds, prerequisiteIds, tasks, own) {
   const known = new Set((await listSchools()).map((s) => s.id));
-  if (schoolIds.some((id) => !known.has(id))) throw new ApiError(UNPROCESSABLE, 'A school does not exist');
-  const prerequisiteIds = [...new Set(data.prerequisite_ids ?? [])];
+  if (schoolIds.some((id) => !known.has(id))) refuse('A school does not exist');
   const existing = new Set(tasks.map((t) => t.id));
-  if (prerequisiteIds.some((id) => id !== own.id && !existing.has(id))) {
-    throw new ApiError(UNPROCESSABLE, 'A prerequisite task does not exist');
-  }
+  if (prerequisiteIds.some((id) => id !== own.id && !existing.has(id))) refuse('A prerequisite task does not exist');
   const loop = findLoop(tasks, own, prerequisiteIds);
-  if (loop) throw new ApiError(UNPROCESSABLE, `Dependency loop: ${loop.join(' → ')}`);
+  if (loop) refuse(`Dependency loop: ${loop.join(' → ')}`);
+}
 
+function textFields(data) {
   return {
     title: text(data.title),
     short_description: text(data.short_description),
     full_description: text(data.full_description) || null,
+    source_url: text(data.source_url) || null,
+  };
+}
+
+// Only the deadline type's own field is kept; the other is cleared.
+function deadlineFields(data) {
+  const type = data.deadline_type ?? 'none';
+  return {
+    deadline_type: type,
+    deadline_days_offset: type === 'arrival_relative' ? data.deadline_days_offset : null,
+    fixed_deadline_date: type === 'fixed_date' ? data.fixed_deadline_date : null,
+  };
+}
+
+function toRecord(data, schoolIds, prerequisiteIds) {
+  const { title, short_description, full_description, source_url } = textFields(data);
+  return {
+    title,
+    short_description,
+    full_description,
     category: data.category,
     priority_group: data.priority_group,
     estimated_time_minutes: data.estimated_time_minutes ?? null,
     is_international_only: Boolean(data.is_international_only),
     is_application: Boolean(data.is_application),
     place_id: data.place_id ?? null,
-    deadline_type: type,
-    deadline_days_offset: type === 'arrival_relative' ? data.deadline_days_offset : null,
-    fixed_deadline_date: type === 'fixed_date' ? data.fixed_deadline_date : null,
-    required_documents: documents,
-    official_links: links,
-    source_url: text(data.source_url) || null,
+    ...deadlineFields(data),
+    required_documents: data.required_documents ?? [],
+    official_links: data.official_links ?? [],
+    source_url,
     school_ids: schoolIds.sort((a, b) => a - b),
     prerequisite_ids: prerequisiteIds.sort((a, b) => a - b),
   };
+}
+
+const unique = (ids) => [...new Set(ids ?? [])];
+
+async function validate(data, tasks, own) {
+  for (const rule of FIELD_RULES) {
+    const problem = rule(data);
+    if (problem) refuse(problem);
+  }
+  await checkPlace(data, own);
+  const schoolIds = unique(data.school_ids);
+  const prerequisiteIds = unique(data.prerequisite_ids);
+  await checkReferences(schoolIds, prerequisiteIds, tasks, own);
+  return toRecord(data, schoolIds, prerequisiteIds);
 }
 
 function stamp() {
