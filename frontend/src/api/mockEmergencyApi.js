@@ -65,22 +65,28 @@ function schoolFor(email) {
   return match ? SCHOOL_EMAIL_DOMAINS[match] : null;
 }
 
-export async function getEmergencyContacts() {
-  // Behave like the real request: with no connection (e.g. DevTools "Offline"), fetch fails.
-  if (navigator.onLine === false) throw new TypeError('Failed to fetch');
-  const user = await getCurrentUser().catch(() => null);
+// The signed-in student's school (for the page) and its campus numbers; none when signed out.
+function campusOf(user) {
   const shortName = user ? schoolFor(user.email) : null;
   const school = shortName ? SCHOOLS[shortName] : null;
-
-  const campusContacts = (school?.contacts ?? []).map(([section, name, phone]) => ({
+  if (!school) return { summary: null, campusContacts: [] };
+  const campusContacts = (school.contacts ?? []).map(([section, name, phone]) => ({
     id: `${shortName.toLowerCase()}-${section}-${phone}`,
     section,
     name,
     phone,
   }));
+  return { summary: { short_name: shortName, name: school.name }, campusContacts };
+}
+
+export async function getEmergencyContacts() {
+  // Behave like the real request: with no connection (e.g. DevTools "Offline"), fetch fails.
+  if (navigator.onLine === false) throw new TypeError('Failed to fetch');
+  const user = await getCurrentUser().catch(() => null);
+  const { summary, campusContacts } = campusOf(user);
   const homeCountry = user ? homeCountryFor(user.email) : null;
   return {
-    school: school ? { short_name: shortName, name: school.name } : null,
+    school: summary,
     home_country: homeCountry,
     // #64 (A4): the records the mock admin Consulates page edits, so a save shows here.
     consulate: mockConsulateFor(homeCountry),

@@ -202,19 +202,27 @@ export async function getConversation() {
   return loadState(signedInEmail()).conversation;
 }
 
+function questionProblem(trimmed) {
+  if (!trimmed || trimmed.length > MAX_QUESTION_LENGTH) {
+    return `Enter a question of up to ${MAX_QUESTION_LENGTH} characters`;
+  }
+  // Like the backend: a question holding a SIN is refused and never stored.
+  return containsSin(trimmed) ? SIN_REFUSAL : undefined;
+}
+
+// Questions asked today (Halifax time); the count starts again each day.
+const askedOn = (state, today) => (state.usage?.day === today ? state.usage.count : 0);
+
 export async function askQuestion(text) {
   await simulateLatency();
   const email = signedInEmail();
   const trimmed = text.trim();
-  if (!trimmed || trimmed.length > MAX_QUESTION_LENGTH) {
-    throw new ApiError(UNPROCESSABLE, `Enter a question of up to ${MAX_QUESTION_LENGTH} characters`);
-  }
-  // Like the backend: a question holding a SIN is refused and never stored.
-  if (containsSin(trimmed)) throw new ApiError(UNPROCESSABLE, SIN_REFUSAL);
+  const problem = questionProblem(trimmed);
+  if (problem) throw new ApiError(UNPROCESSABLE, problem);
 
   const state = loadState(email);
   const today = todayInHalifax();
-  const askedToday = state.usage?.day === today ? state.usage.count : 0;
+  const askedToday = askedOn(state, today);
   // The page doesn't use Retry-After (it only says "come back tomorrow"), so the mock leaves it 0.
   if (askedToday >= DAILY_QUESTION_LIMIT) throw new ApiError(TOO_MANY_REQUESTS, 'Daily limit reached');
 
