@@ -35,18 +35,21 @@ const TEXT_FIELDS = [
 ];
 const NETWORK_ERROR = "We couldn't save that. Please try again.";
 
+// The optional text fields, in form order: an empty box when the place has none.
+const OPTIONAL_TEXT = ['address', 'phone', 'website', 'typical_wait_minutes', 'notes'];
+
+// Copies of each day's opening periods, so editing the form never changes the loaded place.
+function hoursForm(hours) {
+  const byDay = hours ?? {};
+  return Object.fromEntries(DAYS.map(({ key }) => [key, (byDay[key] ?? []).map((p) => ({ ...p }))]));
+}
+
 function toForm(place) {
   return {
     name: place.name,
     type: place.type,
-    address: place.address ?? '',
-    phone: place.phone ?? '',
-    website: place.website ?? '',
-    typical_wait_minutes: place.typical_wait_minutes ?? '',
-    notes: place.notes ?? '',
-    operating_hours: Object.fromEntries(
-      DAYS.map(({ key }) => [key, (place.operating_hours?.[key] ?? []).map((p) => ({ ...p }))]),
-    ),
+    ...Object.fromEntries(OPTIONAL_TEXT.map((name) => [name, place[name] ?? ''])),
+    operating_hours: hoursForm(place.operating_hours),
     holiday_closures: (place.holiday_closures ?? []).map((c) => ({ ...c })),
     school_ids: place.school_ids ?? [],
   };

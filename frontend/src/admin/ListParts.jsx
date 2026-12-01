@@ -109,6 +109,35 @@ export function EditLink({ to, icon }) {
   );
 }
 
+/** After a save, "<name> saved." and when students see it (`note`); nothing otherwise. */
+export function SavedNote({ saved, note }) {
+  if (!saved) return null;
+  return (
+    <p className="admin-note admin-note--top" role="status">
+      <strong>{saved} saved.</strong>
+      {` ${note}`}
+    </p>
+  );
+}
+
+/** What a page or list says when it could not load, with Retry. */
+export function LoadError({ message, onRetry }) {
+  return (
+    <div className="admin-error">
+      <p role="alert">{message}</p>
+      <button type="button" className="admin-btn admin-btn--light" onClick={onRetry}>
+        Retry
+      </button>
+    </div>
+  );
+}
+
+/** While loading, the page's own loader; after a failed load, the error with Retry; else nothing. */
+export function LoadState({ status, loader, error, onRetry }) {
+  if (status === 'loading') return loader;
+  return status === 'error' ? <LoadError message={error} onRetry={onRetry} /> : null;
+}
+
 /** Under an empty table: nothing at all yet, or nothing that matches the search. */
 export function EmptyNote({ total, noun }) {
   return (

@@ -13,7 +13,7 @@ import { placesAdminApi } from '../admin-api';
 import { formatAdminDate } from '../admin/consulates';
 import { SHOW_OPTIONS, SORT_OPTIONS, typeLabel, visiblePlaces } from '../admin/places';
 import { PLACE_TYPES } from '../validation/place';
-import { AdminSearch, AdminStats, OptionsFilter } from '../admin/ListParts';
+import { AdminSearch, AdminStats, EmptyNote, LoadState, OptionsFilter, SavedNote } from '../admin/ListParts';
 
 function Stats({ places }) {
   const total = places.length;
@@ -81,6 +81,34 @@ function PlaceRow({ place: p }) {
   );
 }
 
+function PlacesTable({ rows, total }) {
+  return (
+    <div className="admin-card">
+      <table className="admin-table">
+        <thead>
+          <tr>
+            <th>Place</th>
+            <th>Type</th>
+            <th>Address</th>
+            <th>Typical wait</th>
+            <th>Last verified</th>
+            <th>Active</th>
+            <th>
+              <span className="visually-hidden">Edit</span>
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((p) => (
+            <PlaceRow key={p.id} place={p} />
+          ))}
+        </tbody>
+      </table>
+      {rows.length === 0 && <EmptyNote total={total} noun="places" />}
+    </div>
+  );
+}
+
 /** #56 (A2): every place tasks can point to, with search, filters and sort. */
 export default function AdminPlacesPage() {
   const location = useLocation();
@@ -112,21 +140,17 @@ export default function AdminPlacesPage() {
   useEffect(load, [load]);
 
   const rows = visiblePlaces(places, { query, type, show, sort });
-  const saved = location.state?.saved;
+  const ready = status === 'ready';
 
   return (
     <div>
       <div className="admin-heading">
         <h1>Places</h1>
-        {status === 'ready' && <span className="admin-count">{places.length} places</span>}
+        {ready && <span className="admin-count">{places.length} places</span>}
       </div>
-      {saved && (
-        <p className="admin-note admin-note--top" role="status">
-          <strong>{saved} saved.</strong> Tasks that point to it show the change straight away.
-        </p>
-      )}
+      <SavedNote saved={location.state?.saved} note="Tasks that point to it show the change straight away." />
 
-      {status === 'ready' && <Stats places={places} />}
+      {ready && <Stats places={places} />}
 
       <div className="admin-toolbar admin-toolbar--wrap">
         <div className="admin-filters admin-filters--labelled">
@@ -141,45 +165,14 @@ export default function AdminPlacesPage() {
         </Link>
       </div>
 
-      {status === 'loading' && <Loader label="Loading places…" />}
-      {status === 'error' && (
-        <div className="admin-error">
-          <p role="alert">Could not load places.</p>
-          <button type="button" className="admin-btn admin-btn--light" onClick={load}>
-            Retry
-          </button>
-        </div>
-      )}
+      <LoadState
+        status={status}
+        loader={<Loader label="Loading places…" />}
+        error="Could not load places."
+        onRetry={load}
+      />
 
-      {status === 'ready' && (
-        <div className="admin-card">
-          <table className="admin-table">
-            <thead>
-              <tr>
-                <th>Place</th>
-                <th>Type</th>
-                <th>Address</th>
-                <th>Typical wait</th>
-                <th>Last verified</th>
-                <th>Active</th>
-                <th>
-                  <span className="visually-hidden">Edit</span>
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map((p) => (
-                <PlaceRow key={p.id} place={p} />
-              ))}
-            </tbody>
-          </table>
-          {rows.length === 0 && (
-            <p className="admin-empty">
-              {places.length === 0 ? 'No places yet.' : 'No places match your search.'}
-            </p>
-          )}
-        </div>
-      )}
+      {ready && <PlacesTable rows={rows} total={places.length} />}
     </div>
   );
 }

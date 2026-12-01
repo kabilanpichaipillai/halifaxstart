@@ -116,6 +116,26 @@ function ReportsTable({ reports, tab, busyId, onAction }) {
   );
 }
 
+// The outcome of the last action; the empty line keeps its place so the page doesn't jump.
+function ReportsNotice({ message }) {
+  return (
+    <p className={message ? `alert alert--${message.kind}` : 'checklist__notice'} role="status">
+      {message?.text}
+    </p>
+  );
+}
+
+// The open tab's panel: loading, the error, or the table (children) once loaded.
+function ReportsPanel({ tab, loading, error, children }) {
+  return (
+    <div id="report-tab-panel" role="tabpanel" aria-labelledby={`report-tab-${tab}`}>
+      {loading && <Loader label="Loading reports…" />}
+      {error && <p role="alert">{error}</p>}
+      {!loading && !error && children}
+    </div>
+  );
+}
+
 export default function AdminReportsPage() {
   const [tab, setTab] = useState('open');
   const [reports, setReports] = useState([]);
@@ -173,15 +193,11 @@ export default function AdminReportsPage() {
 
       <ReportTabs tab={tab} onChoose={chooseTab} />
 
-      <p className={message ? `alert alert--${message.kind}` : 'checklist__notice'} role="status">
-        {message?.text}
-      </p>
+      <ReportsNotice message={message} />
 
-      <div id="report-tab-panel" role="tabpanel" aria-labelledby={`report-tab-${tab}`}>
-        {loading && <Loader label="Loading reports…" />}
-        {error && <p role="alert">{error}</p>}
-        {!loading && !error && <ReportsTable reports={reports} tab={tab} busyId={busyId} onAction={act} />}
-      </div>
+      <ReportsPanel tab={tab} loading={loading} error={error}>
+        <ReportsTable reports={reports} tab={tab} busyId={busyId} onAction={act} />
+      </ReportsPanel>
     </div>
   );
 }

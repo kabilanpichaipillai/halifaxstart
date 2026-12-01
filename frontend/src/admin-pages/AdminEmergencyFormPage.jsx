@@ -25,21 +25,27 @@ function toForm(contact) {
   };
 }
 
+function nameProblem(name) {
+  const trimmed = name.trim();
+  if (!trimmed) return 'Enter a name.';
+  return trimmed.length > MAX_NAME_LENGTH ? `Use at most ${MAX_NAME_LENGTH} characters.` : null;
+}
+
+// A whole number from 0 to MAX_SORT_ORDER; blank is not 0.
+function isSortOrder(text) {
+  const order = Number(text);
+  return text !== '' && Number.isInteger(order) && order >= 0 && order <= MAX_SORT_ORDER;
+}
+
 function check(form) {
   const errors = {};
   if (!form.section) errors.section = 'Choose a section.';
-  if (!form.name.trim()) {
-    errors.name = 'Enter a name.';
-  } else if (form.name.trim().length > MAX_NAME_LENGTH) {
-    errors.name = `Use at most ${MAX_NAME_LENGTH} characters.`;
-  }
+  const name = nameProblem(form.name);
+  if (name) errors.name = name;
   if (!isDialable(form.phone)) {
     errors.phone = 'Enter a phone number with at least 3 digits. Use only digits, spaces and + ( ) - .';
   }
-  const order = form.sort_order.trim();
-  if (order === '' || !Number.isInteger(Number(order)) || Number(order) < 0 || Number(order) > MAX_SORT_ORDER) {
-    errors.sort_order = `Enter a whole number from 0 to ${MAX_SORT_ORDER}.`;
-  }
+  if (!isSortOrder(form.sort_order.trim())) errors.sort_order = `Enter a whole number from 0 to ${MAX_SORT_ORDER}.`;
   return errors;
 }
 
