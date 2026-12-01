@@ -112,7 +112,7 @@ Sign in at `/admin/login` (mock: `admin@dal.ca` / `Admin-demo-pass1!`) and choos
    to see it.
 
 The backend keeps an admin's work when the API reseeds on start: a consulate an admin has saved
-is never overwritten by `consulates.json`. Contract: `src/api/httpConsulatesAdminApi.js`.
+is never overwritten by `consulates.json`. Contract: `src/admin-api/httpConsulatesAdminApi.js`.
 
 ## Onboarding (#13)
 
@@ -362,7 +362,7 @@ PRD, Q14):
   form stays with "We couldn't send that. Please try again." **Cancel** closes it unsent. Rules are
   in `src/validation/problemReport.js`, used by the page and the mock. Contract in
   `src/api/httpChecklistApi.js` (`POST /api/v1/checklist/tasks/{id}/report`).
-- Admin, A5 (#112, `src/pages/AdminReportsPage.jsx`): **Reports** in the admin menu opens
+- Admin, A5 (#112, `src/admin-pages/AdminReportsPage.jsx`): **Reports** in the admin menu opens
   `/admin/reports`, the **Report queue**, with **Open**, **Resolved** and **Dismissed** tabs (Open
   first). Each row shows the reported task with **Open in editor**, the reason, the comment and the
   age ("Today", "2 days ago"); never the student who reported it. Open rows have **Resolve**,
@@ -370,8 +370,8 @@ PRD, Q14):
   dismissed.", "Item hidden: students no longer see this task.") and shows in its tab with the
   outcome (Resolved, Dismissed or Hidden), the admin's email and the date. If another admin
   handled it first (409) the page says "Someone already handled this report." and reloads the tab.
-  Hide turns the task off for students (backend); the mock (`src/api/mockReportsAdminApi.js`, three
-  seeded reports) only files the report. Contract in `src/api/httpReportsAdminApi.js`.
+  Hide turns the task off for students (backend); the mock (`src/admin-api/mockReportsAdminApi.js`, three
+  seeded reports) only files the report. Contract in `src/admin-api/httpReportsAdminApi.js`.
 - Admin, A5 (#112): `GET /api/v1/admin/reports?status=open|resolved|dismissed` (default `open`)
   → `200 [{id, task: {id, title}, reason, comment, status, created_at, updated_at, action_taken,
   handled_by_email, resolved_at}]`, newest first. It never names the reporter.
@@ -526,7 +526,7 @@ in the focused layout (no bottom navigation, Emergency icon kept), on the wirefr
 
 ## Admin: Emergency contacts (A10, #118/#162)
 
-The admin Emergency screens (#162, #174) use this contract (`src/api/httpEmergencyAdminApi.js`). Admins keep each number on the Emergency page
+The admin Emergency screens (#162, #174) use this contract (`src/admin-api/httpEmergencyAdminApi.js`). Admins keep each number on the Emergency page
 correct, each with a verified date. All routes need an admin (`401` signed out, `403` for a
 student).
 
@@ -639,11 +639,11 @@ this helpful?** answers (#59).
   `/admin/tasks/<id>`; **All feedback** goes back.
 - Personal tasks never appear (they have no feedback).
 - Ranking rules: `src/admin/feedback.js`, the same as `backend/app/services/admin_feedback.py`.
-- Backend contract (`src/api/httpFeedbackAdminApi.js`): `GET /api/v1/admin/feedback` →
+- Backend contract (`src/admin-api/httpFeedbackAdminApi.js`): `GET /api/v1/admin/feedback` →
   `{min_responses, ranked: [row], not_enough_data: [row]}`, `GET /api/v1/admin/feedback/tasks/{id}`
   → row plus `comments: [{is_helpful, comment, updated_at}]`, where row is `{task: {id, title},
   is_active, helpful, not_helpful, responses, percent_helpful, comment_count}`. 401 signed out, 403
   for a student, 404 for an unknown task.
-- The mock (`src/api/mockFeedbackAdminApi.js`) shows sample answers on the admin mock's tasks,
+- The mock (`src/admin-api/mockFeedbackAdminApi.js`) shows sample answers on the admin mock's tasks,
   because the student and admin mocks number tasks differently; that keeps Open in editor on the
   right task.

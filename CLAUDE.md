@@ -125,9 +125,13 @@ backend/
   pyproject.toml, alembic.ini, Dockerfile, .env.example
 docs/erd.md      full ERD (mermaid, 4 sections = waves 1–4); source of truth for table/column names
 frontend/        React + Vite student web app (npm; see frontend/README.md)
-  src/api/         http*Api.js (real contract, all via request.js) + mock*Api.js (default); src/pages, src/auth, src/hooks
+  src/api/         student clients: http*Api.js (real contract, all via request.js) + mock*Api.js (default);
+                   index.js picks mock or real. src/pages, src/auth, src/hooks, src/ask (the Ask screen's parts)
+  src/admin-api/   admin clients, same pattern; admin screens import them from admin-api/index.js (#181)
+  src/admin-pages/ admin screens and AdminLayout/AdminIcons. Admin code lives here, not in src/pages or
+                   src/components, which keeps each folder under 30 modules (God component, #181)
   src/admin/       admin helpers and the parts admin pages share (ListParts, FormParts, useAdminForm; #179).
-                   Must not import src/components: src/api imports src/admin, so that closes a folder cycle
+                   Must not import src/components: src/admin-api imports src/admin, so that closes a folder cycle
   public/sw.js     Service Worker (production builds only) for the offline Emergency page
   nginx.conf, Dockerfile   production image: Vite build served by nginx, /api proxied to `api:8000`
   eslint.smells.config.js, .dependency-cruiser.cjs, .jscpd.json, scripts/smell-report.js
@@ -466,7 +470,8 @@ its own ERD box.
   page, Ask page, Emergency page (offline) with consulates, notification settings, next-step
   toast, unsubscribe page; admin Tasks, Places, Schools, Organisations, Consulates, Emergency, Feedback (#49: worst
   first, fewer than 3 responses listed apart, anonymous comments; `app/services/admin_feedback.py`).
-  `src/api/index.js` switches every client between mock and real with `VITE_USE_MOCK_API`.
+  `src/api/index.js` (and `src/admin-api/index.js` for the admin clients) switches every client between
+  mock and real with `VITE_USE_MOCK_API`; screens import clients and contract constants only from them.
 - **Still missing (owner), 29 Nov:** every story's endpoints are built (the address, #15, last).
   Left: frontend smell fixes (#179-#181, unassigned; the scan and baseline reports are #182),
   frontend coverage (no issue yet), A11 beyond the
