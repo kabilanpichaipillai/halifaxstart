@@ -1,9 +1,9 @@
 import {
   CONSULATE_DIRECTORY_URL,
-  DOMESTIC_COUNTRY_CODE,
   safeWebsiteUrl,
   toMailtoHref,
 } from '../emergency/consulate';
+import { DOMESTIC_COUNTRY_CODE } from '../utils/countries';
 import { toTelHref } from '../emergency/phone';
 
 // A big tappable row in the same style as the Emergency page's phone rows.
