@@ -58,7 +58,13 @@ function PlaceRow({ place: p }) {
       </td>
       <td>{typeLabel(p.type)}</td>
       <td>{p.address}</td>
-      <td>{p.typical_wait_minutes == null ? <span className="admin-muted">–</span> : `${p.typical_wait_minutes} min`}</td>
+      <td>
+        {p.typical_wait_minutes == null ? (
+          <span className="admin-muted">–</span>
+        ) : (
+          `${p.typical_wait_minutes} min`
+        )}
+      </td>
       <td>{formatAdminDate(p.last_verified_at) ?? <span className="admin-muted">Never</span>}</td>
       <td>
         <span className={`admin-pill admin-pill--dot ${p.is_active ? 'admin-pill--on' : 'admin-pill--off'}`}>

@@ -56,8 +56,10 @@ function toForm(place) {
 
 function saveErrorMessage(error) {
   if (!(error instanceof ApiError)) return NETWORK_ERROR;
-  if (error.status === UNPROCESSABLE) return error.message === 'Request failed' ? 'Check the details and try again.' : error.message;
-  return error.message === 'Request failed' ? NETWORK_ERROR : error.message;
+  // 'Request failed' is ApiError's default: the server sent no message of its own.
+  const ownMessage = error.message !== 'Request failed';
+  if (error.status === UNPROCESSABLE) return ownMessage ? error.message : 'Check the details and try again.';
+  return ownMessage ? error.message : NETWORK_ERROR;
 }
 
 function SavedBy({ place }) {
