@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ApiError, assistantApi } from '../api';
+import { TOO_MANY_REQUESTS, UNPROCESSABLE } from '../api/statusCodes';
 
 const REFUSED_FALLBACK = 'This question can’t be sent. Please change it and try again.';
 
@@ -9,8 +10,8 @@ const REFUSED_FALLBACK = 'This question can’t be sent. Please change it and tr
  * resending the same text can't work. Anything else (server down, no connection): 'failed', Retry.
  */
 function failedQuestion(question, error) {
-  if (error instanceof ApiError && error.status === 429) return { question, state: 'limit' };
-  if (error instanceof ApiError && error.status === 422) {
+  if (error instanceof ApiError && error.status === TOO_MANY_REQUESTS) return { question, state: 'limit' };
+  if (error instanceof ApiError && error.status === UNPROCESSABLE) {
     const reason = error.message && error.message !== 'Request failed' ? error.message : null;
     return { question, state: 'rejected', reason: reason ?? REFUSED_FALLBACK };
   }

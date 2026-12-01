@@ -1,6 +1,11 @@
 import { readStorage, removeStorage, writeStorage } from '../utils/storage';
 import { MAX_DAILY_LIMIT, MIN_DAILY_LIMIT } from '../admin/assistant';
 import { ApiError } from './ApiError';
+import { NOT_FOUND, UNPROCESSABLE } from './statusCodes';
+import { DAY_MS } from '../utils/time';
+import { ISO_DATE_TIME_LENGTH } from '../utils/dates';
+
+const CENTS_PER_DOLLAR = 100;
 
 /*
  * #52b (A7): in-browser stand-in for the admin Assistant endpoints (contract in
@@ -12,29 +17,27 @@ const KEY = 'hfx.mock.assistantAdmin';
 const DEFAULT_LIMIT = 30;
 const ASKED_TODAY = 18;
 const COST_PER_QUESTION = 0.01;
-const HOUR = 60 * 60 * 1000;
-const DAY = 24 * HOUR;
 
 const halifaxDay = (date) =>
   new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Halifax' }).format(date);
 
-const ago = (ms) => new Date(Date.now() - ms).toISOString().slice(0, 19);
+const ago = (ms) => new Date(Date.now() - ms).toISOString().slice(0, ISO_DATE_TIME_LENGTH);
 
 function seed() {
   const rows = [
-    ['How do I get a SIM card without a credit card?', 'international', 9, 1000],
-    ['Can I work off campus in my first term?', 'international', 6, 2000],
-    ['Where do I renew my health card?', 'domestic', 4, 3 * DAY],
-    ['Is there a food bank near campus?', 'unknown', 2, 5 * DAY],
+    { question: 'How do I get a SIM card without a credit card?', type: 'international', count: 9, ageMs: 1000 },
+    { question: 'Can I work off campus in my first term?', type: 'international', count: 6, ageMs: 2000 },
+    { question: 'Where do I renew my health card?', type: 'domestic', count: 4, ageMs: 3 * DAY_MS },
+    { question: 'Is there a food bank near campus?', type: 'unknown', count: 2, ageMs: 5 * DAY_MS },
   ];
   return {
     limit: DEFAULT_LIMIT,
-    rows: rows.map(([question_text, student_type, occurrence_count, age], index) => ({
+    rows: rows.map(({ question, type, count, ageMs }, index) => ({
       id: index + 1,
-      question_text,
-      student_type,
-      occurrence_count,
-      last_asked_at: ago(age),
+      question_text: question,
+      student_type: type,
+      occurrence_count: count,
+      last_asked_at: ago(ageMs),
       is_addressed: false,
     })),
   };
@@ -70,7 +73,7 @@ export async function getSummary() {
   return {
     today_asked: ASKED_TODAY,
     today_unanswered: unansweredToday,
-    estimated_cost_cad: Math.round(ASKED_TODAY * COST_PER_QUESTION * 100) / 100,
+    estimated_cost_cad: Math.round(ASKED_TODAY * COST_PER_QUESTION * CENTS_PER_DOLLAR) / CENTS_PER_DOLLAR,
     daily_limit: state.limit,
   };
 }
@@ -89,7 +92,7 @@ export async function listUnanswered(includeAddressed = false) {
 export async function setAddressed(id, isAddressed) {
   const state = load();
   const row = state.rows.find((item) => item.id === id);
-  if (!row) throw new ApiError(404, 'Question not found');
+  if (!row) throw new ApiError(NOT_FOUND, 'Question not found');
   row.is_addressed = Boolean(isAddressed);
   save(state);
   return { ...row };
@@ -98,7 +101,7 @@ export async function setAddressed(id, isAddressed) {
 export async function setDailyLimit(limit) {
   const valid = Number.isInteger(limit) && limit >= MIN_DAILY_LIMIT && limit <= MAX_DAILY_LIMIT;
   if (!valid) {
-    throw new ApiError(422, `The limit must be a whole number from ${MIN_DAILY_LIMIT} to ${MAX_DAILY_LIMIT}`);
+    throw new ApiError(UNPROCESSABLE, `The limit must be a whole number from ${MIN_DAILY_LIMIT} to ${MAX_DAILY_LIMIT}`);
   }
   const state = load();
   state.limit = limit;

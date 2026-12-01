@@ -1,5 +1,11 @@
 import { ApiError } from './ApiError';
 import { readStorage, removeStorage, writeStorage } from '../utils/storage';
+import { CONFLICT, NOT_FOUND, UNPROCESSABLE } from './statusCodes';
+import { latency } from './mockLatency';
+
+// As in the backend (schools.name, schools.short_name).
+const MAX_NAME_LENGTH = 150;
+const MAX_SHORT_NAME_LENGTH = 20;
 
 /*
  * In-browser stand-in for the admin Schools endpoints until the backend has them (#113).
@@ -7,7 +13,7 @@ import { readStorage, removeStorage, writeStorage } from '../utils/storage';
  */
 
 const SCHOOLS_KEY = 'hfx.mock.schools';
-const LATENCY_MS = import.meta.env.MODE === 'test' ? 0 : 300;
+const LATENCY_MS = latency();
 
 const INITIAL_SCHOOLS = [
   { id: 1, short_name: 'DAL', name: 'Dalhousie University', city: 'Halifax', website: 'https://www.dal.ca', includes_transit_pass: false, is_active: true },
@@ -36,14 +42,16 @@ function saveSchools(schools) {
 function validate(data, schools, ownId = null) {
   const name = (data.name ?? '').trim();
   const shortName = (data.short_name ?? '').trim();
-  if (!name || name.length > 150) throw new ApiError(422, 'Name is required (150 characters max)');
-  if (!shortName || shortName.length > 20) {
-    throw new ApiError(422, 'Short name is required (20 characters max)');
+  if (!name || name.length > MAX_NAME_LENGTH) {
+    throw new ApiError(UNPROCESSABLE, 'Name is required (150 characters max)');
+  }
+  if (!shortName || shortName.length > MAX_SHORT_NAME_LENGTH) {
+    throw new ApiError(UNPROCESSABLE, 'Short name is required (20 characters max)');
   }
   const taken = schools.some(
     (school) => school.id !== ownId && school.short_name.toLowerCase() === shortName.toLowerCase(),
   );
-  if (taken) throw new ApiError(409, 'That short name is already used');
+  if (taken) throw new ApiError(CONFLICT, 'That short name is already used');
   return {
     name,
     short_name: shortName,
@@ -72,7 +80,7 @@ export async function updateSchool(id, data) {
   await simulateLatency();
   const schools = readSchools();
   const current = schools.find((school) => school.id === id);
-  if (!current) throw new ApiError(404, 'School not found');
+  if (!current) throw new ApiError(NOT_FOUND, 'School not found');
    const updated = {
     ...current,
     ...validate(data, schools, id),
@@ -86,7 +94,7 @@ export async function setSchoolActive(id, isActive) {
   await simulateLatency();
   const schools = readSchools();
   const current = schools.find((school) => school.id === id);
-  if (!current) throw new ApiError(404, 'School not found');
+  if (!current) throw new ApiError(NOT_FOUND, 'School not found');
   const updated = { ...current, is_active: Boolean(isActive) };
   saveSchools(schools.map((school) => (school.id === id ? updated : school)));
   return updated;

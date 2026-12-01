@@ -4,6 +4,10 @@ import { ApiError } from './ApiError';
 import { getCurrentUser } from './mockAuthApi';
 import { MOCK_PLACES } from './mockPlaces';
 import { listSchools } from './mockSchoolsAdminApi';
+import { CONFLICT, FORBIDDEN, NOT_FOUND, UNPROCESSABLE } from './statusCodes';
+
+// A made slug leaves room for a -2 suffix under the backend's 100 characters.
+const MAX_SLUG_LENGTH = 95;
 
 /*
  * #56 (A2): in-browser stand-in for the admin Places endpoints (contract in
@@ -52,22 +56,22 @@ function saveRecords(records) {
 
 async function signedInAdminEmail() {
   const user = await getCurrentUser();
-  if (!user.is_admin) throw new ApiError(403, 'Not allowed');
+  if (!user.is_admin) throw new ApiError(FORBIDDEN, 'Not allowed');
   return user.email;
 }
 
 async function cleanDetails(data, records, ownId) {
-  if (Object.keys(validatePlace(data)).length) throw new ApiError(422);
+  if (Object.keys(validatePlace(data)).length) throw new ApiError(UNPROCESSABLE);
   const details = toPlacePayload(data);
   const known = new Set((await listSchools()).map((school) => school.id));
   if (details.school_ids.some((id) => !known.has(id))) {
-    throw new ApiError(422, 'A school does not exist');
+    throw new ApiError(UNPROCESSABLE, 'A school does not exist');
   }
   const same = (a, b) => a.toLowerCase() === b.toLowerCase();
   const taken = records.some(
     (r) => r.id !== ownId && same(r.name, details.name) && same(r.address ?? '', details.address),
   );
-  if (taken) throw new ApiError(409, DUPLICATE);
+  if (taken) throw new ApiError(CONFLICT, DUPLICATE);
   return { ...details, school_ids: details.school_ids.sort((a, b) => a - b) };
 }
 
@@ -77,7 +81,7 @@ function slugify(name) {
       .toLowerCase()
       .replace(/[^a-z0-9]+/g, '-')
       .replace(/^-+|-+$/g, '')
-      .slice(0, 95)
+      .slice(0, MAX_SLUG_LENGTH)
       .replace(/-+$/, '') || 'place'
   );
 }
@@ -101,7 +105,7 @@ function stamp(record, email, verified) {
 
 function find(records, id) {
   const record = records.find((item) => item.id === id);
-  if (!record) throw new ApiError(404, 'Place not found');
+  if (!record) throw new ApiError(NOT_FOUND, 'Place not found');
   return record;
 }
 

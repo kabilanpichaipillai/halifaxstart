@@ -1,3 +1,9 @@
+import { MONTHS_PER_YEAR } from './time';
+
+// YYYY-MM-DD and YYYY-MM-DDTHH:MM:SS: toISOString() cut to the date, or to whole seconds with no zone.
+export const ISO_DATE_LENGTH = 10;
+export const ISO_DATE_TIME_LENGTH = 19;
+const YEAR_DIGITS = 4;
 // CLAUDE.md §8: all date logic uses Halifax time, whatever time zone the device is in.
 export const HALIFAX_TIME_ZONE = 'America/Halifax';
 
@@ -19,7 +25,7 @@ export function todayInHalifax(now = new Date()) {
 }
 
 export function toIsoDate(year, month, day) {
-  return `${String(year).padStart(4, '0')}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+  return `${String(year).padStart(YEAR_DIGITS, '0')}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
 }
 
 /** "2026-08-24" → { year: 2026, month: 8, day: 24 } */
@@ -55,6 +61,6 @@ export function parseDisplayDate(text) {
   const match = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(text.trim());
   if (!match) return null;
   const [day, month, year] = match.slice(1).map(Number);
-  if (month < 1 || month > 12 || day < 1 || day > daysInMonth(year, month)) return null;
+  if (month < 1 || month > MONTHS_PER_YEAR || day < 1 || day > daysInMonth(year, month)) return null;
   return toIsoDate(year, month, day);
 }

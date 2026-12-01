@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { TOO_MANY_REQUESTS, UNAUTHORIZED, UNPROCESSABLE } from '../api/statusCodes';
 import { MESSAGES, normalizeEmail } from '../validation/signup';
 
 /*
@@ -11,9 +12,6 @@ const LOCKOUT_MINUTES = 15;
 const SECONDS_PER_MINUTE = 60;
 const LOCKOUT_SECONDS = LOCKOUT_MINUTES * SECONDS_PER_MINUTE;
 const MS_PER_SECOND = 1000;
-const UNAUTHORIZED = 401;
-const UNPROCESSABLE = 422;
-const TOO_MANY_REQUESTS = 429;
 
 // #5: one generic message for any bad credentials; never say whether the email or password was wrong.
 const MESSAGE_FOR_STATUS = {

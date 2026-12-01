@@ -17,6 +17,11 @@ import {
   validateProfileArrival,
   validateSchool,
 } from '../validation/profile';
+import { UNPROCESSABLE } from '../api/statusCodes';
+
+// As in the backend: student_profiles.program and users.display_name.
+const MAX_PROGRAM_LENGTH = 255;
+const MAX_DISPLAY_NAME_LENGTH = 100;
 
 // #165: one small line icon per answer tile (24px grid, drawn with the stroke styles in CSS).
 const ICON_PATHS = {
@@ -181,7 +186,7 @@ export default function EditAnswersPage() {
       finishSaving(field);
     } catch (caught) {
       // A 422 carries the server's reason (e.g. "Unknown school"); anything else is generic.
-      const reason = caught instanceof ApiError && caught.status === 422 ? caught.message : '';
+      const reason = caught instanceof ApiError && caught.status === UNPROCESSABLE ? caught.message : '';
       setError(reason && reason !== 'Request failed' ? reason : SAVE_ERROR);
       setSaving(false);
     }
@@ -200,7 +205,7 @@ export default function EditAnswersPage() {
               field.key === 'program' ? 'Optional, e.g. Bachelor of Commerce' : 'Optional'
             }
             autoComplete="off"
-            maxLength={field.key === 'program' ? 255 : 100}
+            maxLength={field.key === 'program' ? MAX_PROGRAM_LENGTH : MAX_DISPLAY_NAME_LENGTH}
             error={error}
             value={draft}
             onChange={(event) => updateDraft(event.target.value)}

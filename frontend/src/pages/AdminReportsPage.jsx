@@ -4,6 +4,7 @@ import Loader from '../components/Loader';
 import { reportsAdminApi } from '../api';
 import { REPORT_TABS } from '../api/httpReportsAdminApi';
 import { handledOn, outcomeLabel, reasonLabel, reportAge } from '../admin/reports';
+import { CONFLICT } from '../api/statusCodes';
 
 // A5, #48/#112: the queue of student reports. Rows never name the student who reported.
 const DONE = {
@@ -86,7 +87,7 @@ export default function AdminReportsPage() {
       setReports((current) => current.filter((item) => item.id !== report.id));
       setMessage({ kind: 'success', text: DONE[action] });
     } catch (failure) {
-      if (failure?.status === 409) {
+      if (failure?.status === CONFLICT) {
         setMessage({ kind: 'error', text: ALREADY_HANDLED });
         await load(tab);
       } else {

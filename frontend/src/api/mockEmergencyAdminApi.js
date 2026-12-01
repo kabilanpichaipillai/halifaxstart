@@ -2,6 +2,11 @@ import { ApiError } from './ApiError';
 import { readStorage, removeStorage, writeStorage } from '../utils/storage';
 import { listSchools } from './mockSchoolsAdminApi';
 import { MAX_NAME_LENGTH, MAX_SORT_ORDER, SECTIONS, isDialable } from './httpEmergencyAdminApi';
+import { NOT_FOUND, UNPROCESSABLE } from './statusCodes';
+import { latency } from './mockLatency';
+
+// A made slug leaves room for a -2 suffix under the backend's limit.
+const MAX_SLUG_LENGTH = 90;
 
 /*
  * In-browser stand-in for the admin Emergency contacts endpoints (#118/#162), with the same rules
@@ -9,7 +14,7 @@ import { MAX_NAME_LENGTH, MAX_SORT_ORDER, SECTIONS, isDialable } from './httpEme
  */
 
 const CONTACTS_KEY = 'hfx.mock.adminEmergency';
-const LATENCY_MS = import.meta.env.MODE === 'test' ? 0 : 300;
+const LATENCY_MS = latency();
 const ADMIN_EMAIL = 'admin@hfxstart.local';
 
 function sample(fields) {
@@ -105,7 +110,7 @@ function slugify(text) {
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-+|-+$/g, '')
-    .slice(0, 90)
+    .slice(0, MAX_SLUG_LENGTH)
     .replace(/-+$/, '');
 }
 
@@ -118,17 +123,17 @@ function freeSlug(contacts, base) {
 
 async function validate(data) {
   const name = typeof data.name === 'string' ? data.name.trim() : '';
-  if (!name) throw new ApiError(422, 'Name is required');
-  if (name.length > MAX_NAME_LENGTH) throw new ApiError(422, 'Name is too long');
-  if (!isDialable(data.phone)) throw new ApiError(422, 'Enter a phone number of at least 3 digits');
-  if (!SECTIONS.some((s) => s.value === data.section)) throw new ApiError(422, 'Unknown section');
+  if (!name) throw new ApiError(UNPROCESSABLE, 'Name is required');
+  if (name.length > MAX_NAME_LENGTH) throw new ApiError(UNPROCESSABLE, 'Name is too long');
+  if (!isDialable(data.phone)) throw new ApiError(UNPROCESSABLE, 'Enter a phone number of at least 3 digits');
+  if (!SECTIONS.some((s) => s.value === data.section)) throw new ApiError(UNPROCESSABLE, 'Unknown section');
   const sortOrder = data.sort_order ?? 0;
   if (!Number.isInteger(sortOrder) || sortOrder < 0 || sortOrder > MAX_SORT_ORDER) {
-    throw new ApiError(422, 'Sort order must be a whole number from 0 to 10000');
+    throw new ApiError(UNPROCESSABLE, 'Sort order must be a whole number from 0 to 10000');
   }
   const schoolId = data.school_id ?? null;
   if (schoolId !== null && !(await listSchools()).some((s) => s.id === schoolId)) {
-    throw new ApiError(422, 'School not found');
+    throw new ApiError(UNPROCESSABLE, 'School not found');
   }
   return { section: data.section, name, phone: data.phone.trim(), school_id: schoolId, sort_order: sortOrder };
 }
@@ -166,7 +171,7 @@ function stamp() {
 
 function find(contacts, id) {
   const contact = contacts.find((c) => c.id === id);
-  if (!contact) throw new ApiError(404, 'Contact not found');
+  if (!contact) throw new ApiError(NOT_FOUND, 'Contact not found');
   return contact;
 }
 

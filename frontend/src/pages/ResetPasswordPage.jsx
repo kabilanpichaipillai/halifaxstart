@@ -5,6 +5,7 @@ import TextField from '../components/TextField';
 import { authApi } from '../api';
 import { useAuth } from '../auth/AuthContext';
 import { validateNewPassword } from '../validation/signup';
+import { BAD_REQUEST, UNPROCESSABLE } from '../api/statusCodes';
 
 const INITIAL_VALUES = { password: '', confirmPassword: '' };
 
@@ -32,7 +33,7 @@ export default function ResetPasswordPage() {
       .then(() => !cancelled && setLinkState('valid'))
       .catch((error) => {
         if (cancelled) return;
-        setLinkState(error?.status === 400 ? 'invalid' : 'error');
+        setLinkState(error?.status === BAD_REQUEST ? 'invalid' : 'error');
       });
     return () => {
       cancelled = true;
@@ -65,8 +66,8 @@ export default function ResetPasswordPage() {
       navigate('/checklist', { replace: true });
     } catch (error) {
       // The link expired (or was used in another tab) while the form was open.
-      if (error?.status === 400) setLinkState('invalid');
-      else if (error?.status === 422) setTouched({ password: true, confirmPassword: true });
+      if (error?.status === BAD_REQUEST) setLinkState('invalid');
+      else if (error?.status === UNPROCESSABLE) setTouched({ password: true, confirmPassword: true });
       else setSubmitError('Something went wrong. Please try again.');
       setSubmitting(false);
     }

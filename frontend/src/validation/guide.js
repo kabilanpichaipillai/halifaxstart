@@ -1,3 +1,6 @@
+
+// Saved answer values stay short: they are keys in the student's saved answers.
+const MAX_ANSWER_VALUE_LENGTH = 50;
 /*
  * #110/#23b (A9): the guide step editor's form, its checks, and the payload it saves. The payload
  * is the guides.json shape the student guide player reads, so an admin's guide plays without new
@@ -54,7 +57,7 @@ export function answerValue(label) {
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-+|-+$/g, '')
-    .slice(0, 50);
+    .slice(0, MAX_ANSWER_VALUE_LENGTH);
 }
 
 export function emptyOption() {

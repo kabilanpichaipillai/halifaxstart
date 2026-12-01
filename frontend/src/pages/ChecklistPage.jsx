@@ -10,6 +10,7 @@ import { useChecklist } from '../hooks/useChecklist';
 import { groupTasks, progress } from '../checklist/rules';
 import { readHideCompleted, saveHideCompleted } from '../checklist/preferences';
 import { todayInHalifax } from '../utils/dates';
+import { PERCENT } from '../utils/numbers';
 
 // Every group starts open (the wireframe had Explore and Later closed); each can still be closed.
 const INITIALLY_OPEN = { do_now: true, do_soon: true, explore: true, later: true };
@@ -177,7 +178,7 @@ function ChecklistBody({
             >
               <div
                 className="checklist__progress-fill"
-                style={{ width: total ? `${(done / total) * 100}%` : '0%' }}
+                style={{ width: total ? `${(done / total) * PERCENT}%` : '0%' }}
               />
             </div>
           </div>

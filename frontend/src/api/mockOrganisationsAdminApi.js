@@ -3,6 +3,13 @@ import { readStorage, removeStorage, writeStorage } from '../utils/storage';
 import { listSchools } from './mockSchoolsAdminApi';
 import { ORG_TYPES } from './httpOrganisationsAdminApi';
 import { resetMockInvites, saveMockInvite } from './mockInvites';
+import { CONFLICT, NOT_FOUND, UNPROCESSABLE } from './statusCodes';
+import { DAY_MS } from '../utils/time';
+import { latency } from './mockLatency';
+
+const BASE36 = 36;
+// As in the backend (organisations.name).
+const MAX_NAME_LENGTH = 150;
 
 /*
  * In-browser stand-in for the admin Organisations endpoints until the backend has them (#50).
@@ -10,7 +17,7 @@ import { resetMockInvites, saveMockInvite } from './mockInvites';
  */
 
 const ORGS_KEY = 'hfx.mock.organisations';
-const LATENCY_MS = import.meta.env.MODE === 'test' ? 0 : 300;
+const LATENCY_MS = latency();
 const INVITE_DAYS = 7;
 
 const INITIAL_ORGS = [
@@ -37,14 +44,16 @@ function saveOrgs(orgs) {
 
 async function validate(data, orgs, ownId = null) {
   const name = (data.name ?? '').trim();
-  if (!name || name.length > 150) throw new ApiError(422, 'Name is required (150 characters max)');
-  if (!ORG_TYPES.some((t) => t.value === data.type)) throw new ApiError(422, 'Choose a type');
+  if (!name || name.length > MAX_NAME_LENGTH) {
+    throw new ApiError(UNPROCESSABLE, 'Name is required (150 characters max)');
+  }
+  if (!ORG_TYPES.some((t) => t.value === data.type)) throw new ApiError(UNPROCESSABLE, 'Choose a type');
   const school = (await listSchools()).find((s) => s.id === Number(data.school_id));
-  if (!school) throw new ApiError(422, 'Choose a school');
+  if (!school) throw new ApiError(UNPROCESSABLE, 'Choose a school');
   const taken = orgs.some(
     (o) => o.id !== ownId && o.school_id === school.id && o.name.toLowerCase() === name.toLowerCase(),
   );
-  if (taken) throw new ApiError(409, 'That school already has an organisation with this name');
+  if (taken) throw new ApiError(CONFLICT, 'That school already has an organisation with this name');
   return { name, school_id: school.id, school_name: school.name, type: data.type };
 }
 
@@ -71,7 +80,7 @@ export async function updateOrganisation(id, data) {
   await simulateLatency();
   const orgs = readOrgs();
   const current = orgs.find((o) => o.id === id);
-  if (!current) throw new ApiError(404, 'Organisation not found');
+  if (!current) throw new ApiError(NOT_FOUND, 'Organisation not found');
   const updated = {
     ...current,
     ...(await validate(data, orgs, id)),
@@ -85,11 +94,11 @@ export async function updateOrganisation(id, data) {
 export async function createInvite(id, email) {
   await simulateLatency();
   const address = (email ?? '').trim();
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(address)) throw new ApiError(422, 'Enter a valid email');
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(address)) throw new ApiError(UNPROCESSABLE, 'Enter a valid email');
   const org = readOrgs().find((o) => o.id === id);
-  if (!org) throw new ApiError(404, 'Organisation not found');
-  const token = Math.random().toString(36).slice(2) + Date.now().toString(36);
-  const expires = new Date(Date.now() + INVITE_DAYS * 24 * 60 * 60 * 1000);
+  if (!org) throw new ApiError(NOT_FOUND, 'Organisation not found');
+  const token = Math.random().toString(BASE36).slice(2) + Date.now().toString(BASE36);
+  const expires = new Date(Date.now() + INVITE_DAYS * DAY_MS);
   // #114: remembered so the mock sign-up can check the link, like the real backend does.
   saveMockInvite(token, {
     email: address,

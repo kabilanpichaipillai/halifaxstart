@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ApiError, checklistApi } from '../api';
+import { NOT_FOUND } from '../api/statusCodes';
 
 /**
  * #55: one task's visit pack. status: 'loading' | 'ready' | 'not_found' | 'error'.
@@ -17,7 +18,7 @@ export function useVisitPack(taskId) {
       if (request === latest.current) setState({ status: 'ready', pack });
     } catch (error) {
       if (request !== latest.current) return;
-      const missing = error instanceof ApiError && error.status === 404;
+      const missing = error instanceof ApiError && error.status === NOT_FOUND;
       setState({ status: missing ? 'not_found' : 'error', pack: null });
     }
   }, [taskId]);

@@ -7,15 +7,16 @@ import TextField from '../components/TextField';
 import { useAuth } from '../auth/AuthContext';
 import { MESSAGES, normalizeEmail, validateSignUp } from '../validation/signup';
 import { savePendingVerificationEmail } from '../utils/storage';
+import { BAD_REQUEST, CONFLICT, TOO_MANY_REQUESTS, UNPROCESSABLE } from '../api/statusCodes';
 
 const INITIAL_VALUES = { email: '', password: '', confirmPassword: '' };
 
 function submitErrorMessage(error) {
-  if (error?.status === 422) return MESSAGES.invalidCredentials;
-  if (error?.status === 400) {
+  if (error?.status === UNPROCESSABLE) return MESSAGES.invalidCredentials;
+  if (error?.status === BAD_REQUEST) {
     return 'This invitation link no longer works. Ask the organisation to send you a new one.';
   }
-  if (error?.status === 429) return 'Too many attempts. Please wait a minute and try again.';
+  if (error?.status === TOO_MANY_REQUESTS) return 'Too many attempts. Please wait a minute and try again.';
   return 'Something went wrong. Please try again.';
 }
 
@@ -95,7 +96,7 @@ export default function SignUpPage() {
       savePendingVerificationEmail(email);
       navigate('/check-email', { state: { email } });
     } catch (error) {
-      if (error?.status === 409) setEmailUnavailable(true);
+      if (error?.status === CONFLICT) setEmailUnavailable(true);
       else setSubmitError(submitErrorMessage(error));
       setSubmitting(false);
     }

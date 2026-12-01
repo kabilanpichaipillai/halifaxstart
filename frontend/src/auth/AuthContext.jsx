@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { authApi } from '../api';
+import { UNAUTHORIZED } from '../api/statusCodes';
 
 const AuthContext = createContext(null);
 
@@ -86,7 +87,7 @@ export function AuthProvider({ children }) {
       applyUser(current);
       return current;
     } catch (error) {
-      if (error?.status !== 401) throw error;
+      if (error?.status !== UNAUTHORIZED) throw error;
       applyUser(null);
       return null;
     }

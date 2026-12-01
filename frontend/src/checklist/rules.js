@@ -1,4 +1,5 @@
 import { parseIsoDate, toIsoDate } from '../utils/dates';
+import { DAY_MS, MINUTES_PER_HOUR } from '../utils/time';
 
 /*
  * #17 checklist rules (wireframe p. 21). Pure functions so the page can regroup and recount the
@@ -30,7 +31,6 @@ export const STATUS_LABELS = {
 };
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-const DAY_MS = 24 * 60 * 60 * 1000;
 
 function toUtc(iso) {
   const { year, month, day } = parseIsoDate(iso);
@@ -97,9 +97,9 @@ export function formatDue(task, today) {
 /** 30 → "30 min", 60 → "1 h", 90 → "1 h 30 min"; '' when there is no estimate. */
 export function formatMinutes(minutes) {
   if (!minutes) return '';
-  if (minutes < 60) return `${minutes} min`;
-  const hours = Math.floor(minutes / 60);
-  const rest = minutes % 60;
+  if (minutes < MINUTES_PER_HOUR) return `${minutes} min`;
+  const hours = Math.floor(minutes / MINUTES_PER_HOUR);
+  const rest = minutes % MINUTES_PER_HOUR;
   return rest ? `${hours} h ${rest} min` : `${hours} h`;
 }
 

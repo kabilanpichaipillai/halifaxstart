@@ -13,6 +13,7 @@ import {
   STEP_TITLE_ID,
   StepControls,
 } from './GuideParts';
+import { NOT_FOUND } from '../../api/statusCodes';
 
 const SAVE_ERROR = 'Something went wrong. Please try again.';
 const TICK_ERROR = "We couldn't save that tick. Please try again.";
@@ -168,7 +169,7 @@ export default function GuidePage() {
       })
       .catch((caught) => {
         if (!active) return;
-        const missing = caught instanceof ApiError && caught.status === 404;
+        const missing = caught instanceof ApiError && caught.status === NOT_FOUND;
         setLoaded({ status: missing ? 'no_guide' : 'error' });
       });
     return () => {

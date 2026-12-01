@@ -16,6 +16,7 @@ import {
 } from '../components/AdminIcons';
 import { schoolsAdminApi } from '../api';
 import { AdminListHeader, AdminSearch } from '../admin/ListParts';
+import { PERCENT } from '../utils/numbers';
 
 // #113: admin list of schools (wireframe #50, "Schools"). #165: restyle.
 function shortWebsite(url) {
@@ -74,7 +75,7 @@ export default function AdminSchoolsPage() {
   const total = schools.length;
   const active = schools.filter((s) => s.is_active).length;
   const withPass = schools.filter((s) => s.includes_transit_pass).length;
-  const percent = (n) => (total ? Math.round((n / total) * 100) : 0);
+  const percent = (n) => (total ? Math.round((n / total) * PERCENT) : 0);
   const stats = [
     {
       key: 'total',

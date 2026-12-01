@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ApiError, placesApi } from '../api';
+import { NOT_FOUND } from '../api/statusCodes';
 
 /** #57: one Place for the place page. status: 'loading' | 'ready' | 'not_found' | 'error'. */
 export function usePlace(id) {
@@ -14,7 +15,7 @@ export function usePlace(id) {
       if (request === latest.current) setState({ status: 'ready', place });
     } catch (error) {
       if (request !== latest.current) return;
-      const missing = error instanceof ApiError && error.status === 404;
+      const missing = error instanceof ApiError && error.status === NOT_FOUND;
       setState({ status: missing ? 'not_found' : 'error', place: null });
     }
   }, [id]);

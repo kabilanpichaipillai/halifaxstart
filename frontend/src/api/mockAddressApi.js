@@ -2,6 +2,7 @@ import { ApiError } from './ApiError';
 import { currentSessionEmail } from './mockAuthApi';
 import { readStorage, writeStorage } from '../utils/storage';
 import { addressError, wantsSuggestions } from '../validation/address';
+import { UNAUTHORIZED, UNPROCESSABLE } from './statusCodes';
 
 // In-browser stand-in for the address endpoints (see httpAddressApi.js), kept per student in
 // this browser. Suggestions come from a few Halifax addresses instead of the real geocoder.
@@ -29,7 +30,7 @@ function readAll() {
 
 function signedInEmail() {
   const email = currentSessionEmail();
-  if (!email) throw new ApiError(401, 'Not signed in');
+  if (!email) throw new ApiError(UNAUTHORIZED, 'Not signed in');
   return email;
 }
 
@@ -44,7 +45,7 @@ export async function getAddress() {
 export async function saveAddress(address) {
   const email = signedInEmail();
   const problem = addressError(address);
-  if (problem) throw new ApiError(422, problem);
+  if (problem) throw new ApiError(UNPROCESSABLE, problem);
   store(email, address.trim());
   return address.trim();
 }
@@ -56,7 +57,7 @@ export async function clearAddress() {
 
 export async function suggestAddresses(query) {
   signedInEmail();
-  if (!wantsSuggestions(query)) throw new ApiError(422, 'Type at least 3 characters');
+  if (!wantsSuggestions(query)) throw new ApiError(UNPROCESSABLE, 'Type at least 3 characters');
   const needle = query.trim().toLowerCase();
   return HALIFAX_ADDRESSES.filter((address) => address.toLowerCase().includes(needle)).slice(
     0,

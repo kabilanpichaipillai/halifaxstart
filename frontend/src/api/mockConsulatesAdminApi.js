@@ -3,6 +3,7 @@ import { validateConsulate } from '../validation/consulate';
 import { ApiError } from './ApiError';
 import { getCurrentUser } from './mockAuthApi';
 import { readConsulateRecords, saveConsulateRecords } from './mockConsulates';
+import { CONFLICT, FORBIDDEN, NOT_FOUND, UNPROCESSABLE } from './statusCodes';
 
 /*
  * #64 (A4): in-browser stand-in for the admin Consulates endpoints (contract in
@@ -14,13 +15,13 @@ const DETAIL_FIELDS = ['office_name', 'city', 'address', 'phone', 'email', 'offi
 
 async function signedInAdminEmail() {
   const user = await getCurrentUser();
-  if (!user.is_admin) throw new ApiError(403, 'Not allowed');
+  if (!user.is_admin) throw new ApiError(FORBIDDEN, 'Not allowed');
   return user.email;
 }
 
 function cleanDetails(data, countryCode) {
   if (Object.keys(validateConsulate({ ...data, country_code: countryCode })).length) {
-    throw new ApiError(422);
+    throw new ApiError(UNPROCESSABLE);
   }
   const details = Object.fromEntries(DETAIL_FIELDS.map((key) => [key, (data[key] ?? '').trim()]));
   return { ...details, email: details.email || null };
@@ -43,7 +44,7 @@ function replace(records, updated) {
 
 function find(records, id) {
   const record = records.find((item) => item.id === id);
-  if (!record) throw new ApiError(404, 'Consulate not found');
+  if (!record) throw new ApiError(NOT_FOUND, 'Consulate not found');
   return record;
 }
 
@@ -59,7 +60,7 @@ export async function createConsulate(data) {
   const details = cleanDetails(data, code);
   const records = readConsulateRecords();
   if (records.some((record) => record.country_code === code)) {
-    throw new ApiError(409, 'That country already has a consulate');
+    throw new ApiError(CONFLICT, 'That country already has a consulate');
   }
   const record = stamp(
     {
