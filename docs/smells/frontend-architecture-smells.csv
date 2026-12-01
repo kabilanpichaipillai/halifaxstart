@@ -1,19 +1,18 @@
 smell,file,class_or_function,line,description,status,justification
-God component,frontend/src/api,api,1,47 modules (more than 30).,open,
-Layer violation,frontend/src/App.jsx,App,1,Imports src/api/mockAuthApi.js (rule api-through-index).,open,
+Unstable dependency,frontend/src/api,api,1,"Depends on src/checklist (instability 0.30), which is less stable than this folder (0.19).",justified,"mockChecklistApi reuses the checklist rules (due dates, statuses, hours) so the mock behaves like the backend. The import is old; #181 made src/api more stable, so it is now flagged. src/checklist only imports src/utils."
 Cyclic dependency,frontend/src/auth,auth,1,src/auth and src/components import each other.,open,
-Unstable dependency,frontend/src/auth,auth,1,"Depends on src/api (instability 0.36), which is less stable than this folder (0.25).",open,
-God component,frontend/src/components,components,1,36 modules (more than 30).,open,
-Unstable dependency,frontend/src/components,components,1,"Depends on src/auth (instability 0.25), which is less stable than this folder (0.19).",open,
-Unstable dependency,frontend/src/components,components,1,"Depends on src/hooks (instability 0.63), which is less stable than this folder (0.19).",open,
-Unstable dependency,frontend/src/components,components,1,"Depends on src/checklist (instability 0.30), which is less stable than this folder (0.19).",open,
-Unstable dependency,frontend/src/components,components,1,"Depends on src/api (instability 0.36), which is less stable than this folder (0.19).",open,
-God component,frontend/src/pages,pages,1,47 modules (more than 30).,open,
-Layer violation,frontend/src/pages/AdminEmergencyFormPage.jsx,AdminEmergencyFormPage,1,Imports src/api/httpEmergencyAdminApi.js (rule api-through-index).,open,
-Layer violation,frontend/src/pages/AdminEmergencyPage.jsx,AdminEmergencyPage,1,Imports src/api/httpEmergencyAdminApi.js (rule api-through-index).,open,
-Layer violation,frontend/src/pages/AdminOrganisationFormPage.jsx,AdminOrganisationFormPage,1,Imports src/api/httpOrganisationsAdminApi.js (rule api-through-index).,open,
-Layer violation,frontend/src/pages/AdminOrganisationsPage.jsx,AdminOrganisationsPage,1,Imports src/api/httpOrganisationsAdminApi.js (rule api-through-index).,open,
-Layer violation,frontend/src/pages/AdminReportsPage.jsx,AdminReportsPage,1,Imports src/api/httpReportsAdminApi.js (rule api-through-index).,open,
-Layer violation,frontend/src/pages/AdminTaskFormPage.jsx,AdminTaskFormPage,1,Imports src/api/httpTasksAdminApi.js (rule api-through-index).,open,
-Layer violation,frontend/src/pages/AdminTasksPage.jsx,AdminTasksPage,1,Imports src/api/httpTasksAdminApi.js (rule api-through-index).,open,
-Layer violation,frontend/src/pages/MockGooglePage.jsx,MockGooglePage,1,Imports src/api/mockAuthApi.js (rule api-through-index).,open,
+Unstable dependency,frontend/src/components,components,1,"Depends on src/auth (instability 0.25), which is less stable than this folder (0.20).",open,
+Unstable dependency,frontend/src/components,components,1,"Depends on src/hooks (instability 0.63), which is less stable than this folder (0.20).",open,
+Unstable dependency,frontend/src/components,components,1,"Depends on src/checklist (instability 0.30), which is less stable than this folder (0.20).",open,
+God component,frontend/src/api,api,1,47 modules (more than 30).,fixed (2ada31d),The 20 admin clients moved to src/admin-api (47 -> 27 modules).
+Layer violation,frontend/src/App.jsx,App,1,Imports src/api/mockAuthApi.js (rule api-through-index).,fixed (497e976),The index (src/api or src/admin-api) now exports the constants the screen needs.
+God component,frontend/src/components,components,1,36 modules (more than 30).,fixed (3f3966a),components/ask moved to src/ask (541aa8b) and the admin components to src/admin-pages (36 -> 28).
+God component,frontend/src/pages,pages,1,47 modules (more than 30).,fixed (3f3966a),The 19 admin pages moved to src/admin-pages (47 -> 28 modules).
+Layer violation,frontend/src/pages/AdminEmergencyFormPage.jsx,AdminEmergencyFormPage,1,Imports src/api/httpEmergencyAdminApi.js (rule api-through-index).,fixed (497e976),The index (src/api or src/admin-api) now exports the constants the screen needs.
+Layer violation,frontend/src/pages/AdminEmergencyPage.jsx,AdminEmergencyPage,1,Imports src/api/httpEmergencyAdminApi.js (rule api-through-index).,fixed (497e976),The index (src/api or src/admin-api) now exports the constants the screen needs.
+Layer violation,frontend/src/pages/AdminOrganisationFormPage.jsx,AdminOrganisationFormPage,1,Imports src/api/httpOrganisationsAdminApi.js (rule api-through-index).,fixed (497e976),The index (src/api or src/admin-api) now exports the constants the screen needs.
+Layer violation,frontend/src/pages/AdminOrganisationsPage.jsx,AdminOrganisationsPage,1,Imports src/api/httpOrganisationsAdminApi.js (rule api-through-index).,fixed (497e976),The index (src/api or src/admin-api) now exports the constants the screen needs.
+Layer violation,frontend/src/pages/AdminReportsPage.jsx,AdminReportsPage,1,Imports src/api/httpReportsAdminApi.js (rule api-through-index).,fixed (497e976),The index (src/api or src/admin-api) now exports the constants the screen needs.
+Layer violation,frontend/src/pages/AdminTaskFormPage.jsx,AdminTaskFormPage,1,Imports src/api/httpTasksAdminApi.js (rule api-through-index).,fixed (497e976),The index (src/api or src/admin-api) now exports the constants the screen needs.
+Layer violation,frontend/src/pages/AdminTasksPage.jsx,AdminTasksPage,1,Imports src/api/httpTasksAdminApi.js (rule api-through-index).,fixed (497e976),The index (src/api or src/admin-api) now exports the constants the screen needs.
+Layer violation,frontend/src/pages/MockGooglePage.jsx,MockGooglePage,1,Imports src/api/mockAuthApi.js (rule api-through-index).,fixed (497e976),The index (src/api or src/admin-api) now exports the constants the screen needs.
