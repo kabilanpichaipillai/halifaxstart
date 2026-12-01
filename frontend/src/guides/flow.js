@@ -23,16 +23,25 @@ export function nextStep(guide, stepId, answers) {
   const index = indexOf(guide, stepId);
   const step = guide.steps[index];
   if (!step) return null;
-  if (step.type === 'question') {
-    const option = chosenOption(step, answers);
-    if (!option) return null;
-    if (option.pause) return PAUSED;
-    if (option.finish) return FINISH;
-    if (option.goTo) return option.goTo;
-  } else if (step.finish) {
-    return FINISH;
-  }
+  const target = stepTarget(step, answers);
+  if (target !== undefined) return target;
   return guide.steps[index + 1]?.id ?? null;
+}
+
+// Where a question's answer leads: null while unanswered, PAUSED, FINISH, a jump, or undefined
+// to go on to the next step.
+function questionTarget(step, answers) {
+  const option = chosenOption(step, answers);
+  if (!option) return null;
+  if (option.pause) return PAUSED;
+  if (option.finish) return FINISH;
+  return option.goTo ? option.goTo : undefined;
+}
+
+// Where a step leads on its own; undefined means the next step in order.
+function stepTarget(step, answers) {
+  if (step.type === 'question') return questionTarget(step, answers);
+  return step.finish ? FINISH : undefined;
 }
 
 /**
@@ -65,13 +74,19 @@ export function canContinue(step, answers, task) {
  * (goTo, #23a AC2) and stops at an unanswered question, a pause, the finish or the last step. A
  * jump back to a step already on the path ends it, so a looping answer can't hang.
  */
+// A step the path can still go to: a real step it hasn't been on yet.
+const canVisit = (guide, stepId, visited) =>
+  stepId !== null && !visited.includes(stepId) && indexOf(guide, stepId) !== -1;
+
+// A pause or the finish ends the path.
+const continuesTo = (following) => (following === PAUSED || following === FINISH ? null : following);
+
 export function path(guide, answers) {
   const visited = [];
   let stepId = guide.steps[0]?.id ?? null;
-  while (stepId !== null && !visited.includes(stepId) && indexOf(guide, stepId) !== -1) {
+  while (canVisit(guide, stepId, visited)) {
     visited.push(stepId);
-    const following = nextStep(guide, stepId, answers);
-    stepId = following === PAUSED || following === FINISH ? null : following;
+    stepId = continuesTo(nextStep(guide, stepId, answers));
   }
   return visited;
 }

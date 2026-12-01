@@ -104,18 +104,26 @@ export function formatMinutes(minutes) {
 }
 
 /** Earliest due date first, undated after; Done tasks drop to the bottom. Otherwise keeps order. */
+// Done tasks after the rest.
+function byDoneLast(a, b) {
+  const doneA = a.status === 'done';
+  const doneB = b.status === 'done';
+  if (doneA === doneB) return 0;
+  return doneA ? 1 : -1;
+}
+
+// Earliest due date first; undated tasks after every dated one.
+function byDueDate(a, b) {
+  const dueA = a.due_date ?? '9999-12-31';
+  const dueB = b.due_date ?? '9999-12-31';
+  if (dueA === dueB) return 0;
+  return dueA < dueB ? -1 : 1;
+}
+
 export function sortTasks(tasks) {
   return tasks
     .map((task, index) => ({ task, index }))
-    .sort((a, b) => {
-      const doneA = a.task.status === 'done';
-      const doneB = b.task.status === 'done';
-      if (doneA !== doneB) return doneA ? 1 : -1;
-      const dueA = a.task.due_date ?? '9999-12-31';
-      const dueB = b.task.due_date ?? '9999-12-31';
-      if (dueA !== dueB) return dueA < dueB ? -1 : 1;
-      return a.index - b.index;
-    })
+    .sort((a, b) => byDoneLast(a.task, b.task) || byDueDate(a.task, b.task) || a.index - b.index)
     .map(({ task }) => task);
 }
 

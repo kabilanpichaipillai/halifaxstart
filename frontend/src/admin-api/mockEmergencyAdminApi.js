@@ -121,20 +121,44 @@ function freeSlug(contacts, base) {
   return slug;
 }
 
+const refuse = (message) => {
+  throw new ApiError(UNPROCESSABLE, message);
+};
+
+function nameProblem(name) {
+  if (!name) return 'Name is required';
+  return name.length > MAX_NAME_LENGTH ? 'Name is too long' : undefined;
+}
+
+const isSortOrder = (value) => Number.isInteger(value) && value >= 0 && value <= MAX_SORT_ORDER;
+const nameOf = (data) => (typeof data.name === 'string' ? data.name.trim() : '');
+
+// The rules on the number's own fields, in the backend's order: each gives a message, or undefined.
+const CONTACT_RULES = [
+  ({ name }) => nameProblem(name),
+  ({ data }) => (isDialable(data.phone) ? undefined : 'Enter a phone number of at least 3 digits'),
+  ({ data }) => (SECTIONS.some((s) => s.value === data.section) ? undefined : 'Unknown section'),
+  ({ sortOrder }) => (isSortOrder(sortOrder) ? undefined : 'Sort order must be a whole number from 0 to 10000'),
+];
+
+// The first broken rule's message; later rules are not checked, as in an if chain.
+function firstProblem(rules, input) {
+  for (const rule of rules) {
+    const problem = rule(input);
+    if (problem) return problem;
+  }
+  return undefined;
+}
+const schoolExists = async (id) => (await listSchools()).some((s) => s.id === id);
+
+// #180: one check per rule (the single validate() had a complexity of 13), in the backend's order.
 async function validate(data) {
-  const name = typeof data.name === 'string' ? data.name.trim() : '';
-  if (!name) throw new ApiError(UNPROCESSABLE, 'Name is required');
-  if (name.length > MAX_NAME_LENGTH) throw new ApiError(UNPROCESSABLE, 'Name is too long');
-  if (!isDialable(data.phone)) throw new ApiError(UNPROCESSABLE, 'Enter a phone number of at least 3 digits');
-  if (!SECTIONS.some((s) => s.value === data.section)) throw new ApiError(UNPROCESSABLE, 'Unknown section');
+  const name = nameOf(data);
   const sortOrder = data.sort_order ?? 0;
-  if (!Number.isInteger(sortOrder) || sortOrder < 0 || sortOrder > MAX_SORT_ORDER) {
-    throw new ApiError(UNPROCESSABLE, 'Sort order must be a whole number from 0 to 10000');
-  }
   const schoolId = data.school_id ?? null;
-  if (schoolId !== null && !(await listSchools()).some((s) => s.id === schoolId)) {
-    throw new ApiError(UNPROCESSABLE, 'School not found');
-  }
+  const problem = firstProblem(CONTACT_RULES, { data, name, sortOrder });
+  if (problem) refuse(problem);
+  if (schoolId !== null && !(await schoolExists(schoolId))) refuse('School not found');
   return { section: data.section, name, phone: data.phone.trim(), school_id: schoolId, sort_order: sortOrder };
 }
 

@@ -113,13 +113,14 @@ function saveAccounts(accounts) {
 }
 
 function toUser(email, account) {
-  let user = { email, is_verified: Boolean(account?.isVerified) };
+  const saved = account ?? {};
+  let user = { email, is_verified: Boolean(saved.isVerified) };
   // Like is_admin below, display_name is only added when there is one.
-  if (account?.displayName) user = { ...user, display_name: account.displayName };
+  if (saved.displayName) user = { ...user, display_name: saved.displayName };
   // #114: only present for a student who signed up through an organisation invite.
-  if (account?.organisationName) user = { ...user, organisation_name: account.organisationName };
+  if (saved.organisationName) user = { ...user, organisation_name: saved.organisationName };
   // The real backend always sends is_admin; the mock adds it only for admins.
-  return account?.isAdmin ? { ...user, is_admin: true } : user;
+  return saved.isAdmin ? { ...user, is_admin: true } : user;
 }
 
 function startSession(email, rememberMe) {
@@ -165,18 +166,24 @@ function sendVerificationEmail(email, verb) {
 
 const INVALID_INVITE = 'This invitation is invalid or has expired';
 
+// #114: the invite a sign-up uses, or null without one. The link must be usable and for this same
+// email, like the real backend checks.
+function inviteFor(invite, normalized) {
+  if (!invite) return null;
+  const usableInvite = findUsableMockInvite(invite);
+  if (!usableInvite || normalizeEmail(usableInvite.email) !== normalized) {
+    throw new ApiError(BAD_REQUEST, INVALID_INVITE);
+  }
+  return usableInvite;
+}
+
 export async function signUp({ email, password, invite }) {
   await simulateLatency();
   const normalized = normalizeEmail(email);
   if (!isValidEmail(normalized) || !isValidPassword(password)) {
     throw new ApiError(UNPROCESSABLE, 'Invalid email or password');
   }
-
-  // #114: the link must be usable and for this same email, like the real backend checks.
-  const usableInvite = invite ? findUsableMockInvite(invite) : null;
-  if (invite && (!usableInvite || normalizeEmail(usableInvite.email) !== normalized)) {
-    throw new ApiError(BAD_REQUEST, INVALID_INVITE);
-  }
+  const usableInvite = inviteFor(invite, normalized);
 
   const accounts = await loadAccounts();
   if (accounts[normalized]) throw new ApiError(CONFLICT);
@@ -201,6 +208,27 @@ export async function checkInvite(token) {
   return { organisation_name: invite.organisationName, email: invite.email };
 }
 
+// Unknown emails and wrong passwords take the same path (a hash is always worked out), so neither
+// reveals which was wrong.
+async function passwordMatches(account, password) {
+  const passwordHash = await hashPassword(password, account?.salt ?? 'no-account');
+  return Boolean(account) && passwordHash === account.passwordHash;
+}
+
+// A failed log in: counted, and on the 10th in 15 minutes the email is locked (#5).
+function recordFailure(failedLogins, normalized, record, now) {
+  const windowStart = now - LOGIN_ATTEMPT_WINDOW_MINUTES * MINUTE_MS;
+  const failures = [...record.failures.filter((at) => at > windowStart), now];
+  if (failures.length >= LOGIN_ATTEMPT_LIMIT) {
+    failedLogins[normalized] = { failures: [], lockedUntil: now + LOCKOUT_MINUTES * MINUTE_MS };
+    writeJson(localStorage, FAILED_LOGINS_KEY, failedLogins);
+    throw new ApiError(TOO_MANY_REQUESTS, 'Too many attempts', LOCKOUT_MINUTES * SECONDS_PER_MINUTE);
+  }
+  failedLogins[normalized] = { failures, lockedUntil: 0 };
+  writeJson(localStorage, FAILED_LOGINS_KEY, failedLogins);
+  throw new ApiError(UNAUTHORIZED, 'Invalid email or password');
+}
+
 export async function logIn({ email, password, rememberMe }) {
   await simulateLatency();
   const normalized = normalizeEmail(email);
@@ -212,27 +240,14 @@ export async function logIn({ email, password, rememberMe }) {
     throw new ApiError(TOO_MANY_REQUESTS, 'Too many attempts', Math.ceil((record.lockedUntil - now) / MS_PER_SECOND));
   }
 
-  const accounts = await loadAccounts();
-  const account = accounts[normalized];
-  // Unknown emails and wrong passwords take the same path, so neither reveals which was wrong.
-  const passwordHash = await hashPassword(password, account?.salt ?? 'no-account');
-  if (account && passwordHash === account.passwordHash) {
+  const account = (await loadAccounts())[normalized];
+  if (await passwordMatches(account, password)) {
     delete failedLogins[normalized];
     writeJson(localStorage, FAILED_LOGINS_KEY, failedLogins);
     startSession(normalized, rememberMe);
     return toUser(normalized, account);
   }
-
-  const windowStart = now - LOGIN_ATTEMPT_WINDOW_MINUTES * MINUTE_MS;
-  const failures = [...record.failures.filter((at) => at > windowStart), now];
-  if (failures.length >= LOGIN_ATTEMPT_LIMIT) {
-    failedLogins[normalized] = { failures: [], lockedUntil: now + LOCKOUT_MINUTES * MINUTE_MS };
-    writeJson(localStorage, FAILED_LOGINS_KEY, failedLogins);
-    throw new ApiError(TOO_MANY_REQUESTS, 'Too many attempts', LOCKOUT_MINUTES * SECONDS_PER_MINUTE);
-  }
-  failedLogins[normalized] = { failures, lockedUntil: 0 };
-  writeJson(localStorage, FAILED_LOGINS_KEY, failedLogins);
-  throw new ApiError(UNAUTHORIZED, 'Invalid email or password');
+  return recordFailure(failedLogins, normalized, record, now);
 }
 
 /**
@@ -251,13 +266,16 @@ export async function continueWithGoogle({ origin = 'login', rememberMe = false 
  * account with the same email is linked; an unverified one loses its password (nobody proved they
  * own the inbox when it was set) and gets a fresh activation link.
  */
+// A new Google account, or an unverified email account nobody proved they own, is (re)created.
+const needsGoogleAccount = (existing) => !existing || (!existing.isVerified && !existing.google);
+
 export async function finishGoogleSignIn({ email, rememberMe = false }) {
   await simulateLatency();
   const normalized = String(email ?? '').trim().toLowerCase();
   if (!normalized.includes('@')) throw new ApiError(BAD_REQUEST, 'Invalid Google account');
   const accounts = await loadAccounts();
   const existing = accounts[normalized];
-  if (!existing || (!existing.isVerified && !existing.google)) {
+  if (needsGoogleAccount(existing)) {
     accounts[normalized] = { salt: null, passwordHash: null, isVerified: false, google: true };
     saveAccounts(accounts);
     sendVerificationEmail(normalized, 'sent');
@@ -281,6 +299,15 @@ export async function logOut() {
   return null;
 }
 
+// The display name to save: trimmed, null when blank; too long is refused.
+function displayNameToSave(displayName) {
+  const name = (displayName ?? '').trim() || null;
+  if (name && name.length > DISPLAY_NAME_MAX_LENGTH) {
+    throw new ApiError(UNPROCESSABLE, `Display name must be at most ${DISPLAY_NAME_MAX_LENGTH} characters.`);
+  }
+  return name;
+}
+
 /** #155: saves the display name (trimmed; blank clears it; 100 characters max). */
 export async function updateProfile({ displayName }) {
   await simulateLatency();
@@ -289,10 +316,7 @@ export async function updateProfile({ displayName }) {
   const account = email ? accounts[email] : null;
   if (!account) throw new ApiError(UNAUTHORIZED, 'Not signed in');
   if (!account.isVerified) throw new ApiError(FORBIDDEN, 'Verify your email to continue');
-  const name = (displayName ?? '').trim() || null;
-  if (name && name.length > DISPLAY_NAME_MAX_LENGTH) {
-    throw new ApiError(UNPROCESSABLE, `Display name must be at most ${DISPLAY_NAME_MAX_LENGTH} characters.`);
-  }
+  const name = displayNameToSave(displayName);
   accounts[email] = { ...account, displayName: name };
   saveAccounts(accounts);
   return toUser(email, accounts[email]);

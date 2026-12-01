@@ -58,21 +58,18 @@ function saveState(email, state) {
   writeStorage(localStorage, ONBOARDING_KEY, JSON.stringify({ ...readAll(), [email]: state }));
 }
 
+// One check per onboarding question; a question not listed here is never accepted.
+const ANSWER_CHECKS = {
+  school_id: (value) => SEEDED_SCHOOLS.some((school) => school.id === value),
+  program: (value) => value === null || (typeof value === 'string' && value.length <= MAX_PROGRAM_LENGTH),
+  arrival_date: (value) => /^\d{4}-\d{2}-\d{2}$/.test(value),
+  home_country: (value) => COUNTRY_CODES.has(value),
+  is_international: (value) => typeof value === 'boolean',
+};
+
 function isValidAnswer(field, value) {
-  switch (field) {
-    case 'school_id':
-      return SEEDED_SCHOOLS.some((school) => school.id === value);
-    case 'program':
-      return value === null || (typeof value === 'string' && value.length <= MAX_PROGRAM_LENGTH);
-    case 'arrival_date':
-      return /^\d{4}-\d{2}-\d{2}$/.test(value);
-    case 'home_country':
-      return COUNTRY_CODES.has(value);
-    case 'is_international':
-      return typeof value === 'boolean';
-    default:
-      return false;
-  }
+  const check = Object.hasOwn(ANSWER_CHECKS, field) ? ANSWER_CHECKS[field] : null;
+  return check ? check(value) : false;
 }
 
 export async function getSchools() {

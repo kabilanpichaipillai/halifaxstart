@@ -127,26 +127,42 @@ export function validatePlace(form) {
 }
 
 /** The body the API takes: trimmed, blanks as null, every day present, earliest first. */
+// Each day's opening periods, earliest first.
+function hoursPayload(hours) {
+  const byDay = hours ?? {};
+  return Object.fromEntries(
+    DAYS.map(({ key }) => [
+      key,
+      [...(byDay[key] ?? [])]
+        .map((p) => ({ opens: p.opens, closes: p.closes }))
+        .sort((a, b) => a.opens.localeCompare(b.opens)),
+    ]),
+  );
+}
+
+// Holiday closures, by date.
+function closuresPayload(closures) {
+  return [...(closures ?? [])]
+    .map((c) => ({ date: c.date, name: text(c.name) }))
+    .sort((a, b) => a.date.localeCompare(b.date));
+}
+
+// Minutes as a number, or null when left empty.
+function waitMinutes(value) {
+  const wait = String(value ?? '').trim();
+  return wait === '' ? null : Number(wait);
+}
+
 export function toPlacePayload(form) {
-  const wait = String(form.typical_wait_minutes ?? '').trim();
   return {
     name: text(form.name),
     type: form.type,
     address: text(form.address),
     phone: text(form.phone) || null,
     website: text(form.website) || null,
-    operating_hours: Object.fromEntries(
-      DAYS.map(({ key }) => [
-        key,
-        [...(form.operating_hours?.[key] ?? [])]
-          .map((p) => ({ opens: p.opens, closes: p.closes }))
-          .sort((a, b) => a.opens.localeCompare(b.opens)),
-      ]),
-    ),
-    holiday_closures: [...(form.holiday_closures ?? [])]
-      .map((c) => ({ date: c.date, name: text(c.name) }))
-      .sort((a, b) => a.date.localeCompare(b.date)),
-    typical_wait_minutes: wait === '' ? null : Number(wait),
+    operating_hours: hoursPayload(form.operating_hours),
+    holiday_closures: closuresPayload(form.holiday_closures),
+    typical_wait_minutes: waitMinutes(form.typical_wait_minutes),
     school_ids: [...new Set(form.school_ids ?? [])],
     notes: text(form.notes) || null,
   };

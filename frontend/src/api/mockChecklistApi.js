@@ -167,6 +167,18 @@ function tickedDocuments(state, task) {
  * holiday_closures} or null). A task that doesn't exist or doesn't apply to the student is a 404,
  * like the status update (#19).
  */
+// What a task without its own details shows. withDefaults applies them with ??, so null counts as missing.
+const DETAIL_DEFAULTS = {
+  required_documents: [],
+  official_links: [],
+  source_url: null,
+  last_verified_at: null,
+  is_application: false,
+  has_guide: false,
+};
+const withDefaults = (values, defaults) =>
+  Object.fromEntries(Object.entries(defaults).map(([key, fallback]) => [key, values[key] ?? fallback]));
+
 export async function getTask(taskId) {
   await simulateLatency();
   const email = signedInEmail();
@@ -176,17 +188,18 @@ export async function getTask(taskId) {
   if (!task) throw new ApiError(NOT_FOUND, 'Task not found');
 
   const details = taskDetails(task);
+  const filled = withDefaults(details, DETAIL_DEFAULTS);
   const state = loadState(email);
   return {
     ...toLibraryItem(task, visible, state, answers),
     full_description: details.full_description ?? task.short_description,
-    required_documents: details.required_documents ?? [],
+    required_documents: filled.required_documents,
     ticked_documents: tickedDocuments(state, task),
-    official_links: details.official_links ?? [],
-    source_url: details.source_url ?? null,
-    last_verified_at: details.last_verified_at ?? null,
-    is_application: details.is_application ?? false,
-    has_guide: details.has_guide ?? false,
+    official_links: filled.official_links,
+    source_url: filled.source_url,
+    last_verified_at: filled.last_verified_at,
+    is_application: filled.is_application,
+    has_guide: filled.has_guide,
     place: MOCK_PLACES[details.place] ?? null,
   };
 }
@@ -206,6 +219,13 @@ function campus(schoolId) {
  * holidays applied, the official link and directions from the student's campus. 404 when the
  * task doesn't apply or has no office. `today` is only for tests.
  */
+// The task's office as the visit pack shows it, or a 404 when the task has none.
+function visitPlace(details) {
+  const office = MOCK_PLACES[details.place];
+  if (!office) throw new ApiError(NOT_FOUND, 'This task has no office to visit');
+  return { id: details.place, website: null, typical_wait_minutes: null, ...office };
+}
+
 export async function getVisitPack(taskId, today = todayInHalifax()) {
   await simulateLatency();
   const email = signedInEmail();
@@ -213,15 +233,7 @@ export async function getVisitPack(taskId, today = todayInHalifax()) {
   const task = visibleTasks(answers).find((item) => item.id === taskId);
   if (!task) throw new ApiError(NOT_FOUND, 'Task not found');
   const details = taskDetails(task);
-  const office = MOCK_PLACES[details.place];
-  if (!office) throw new ApiError(NOT_FOUND, 'This task has no office to visit');
-
-  const place = {
-    id: details.place,
-    website: null,
-    typical_wait_minutes: null,
-    ...office,
-  };
+  const place = visitPlace(details);
   // #15: from the student's saved address, else their campus.
   const address = await getAddress();
   const origin = address ?? campus(answers.school_id);
@@ -229,7 +241,7 @@ export async function getVisitPack(taskId, today = todayInHalifax()) {
     task_id: task.id,
     title: task.title,
     place,
-    required_documents: details.required_documents ?? [],
+    required_documents: withDefaults(details, DETAIL_DEFAULTS).required_documents,
     ticked_documents: tickedDocuments(loadState(email), task),
     today: dayHours(place, today),
     tomorrow: dayHours(place, addDays(today, 1)),
@@ -283,6 +295,14 @@ export async function updateTaskStatus(taskId, status) {
  * 404 like the other task calls; 422 when the document isn't on the task's list or ticked isn't
  * true/false.
  */
+// The state with one document ticked or unticked on a task.
+function withTick(state, taskId, document, ticked) {
+  const others = (state.documentTicks[taskId] ?? []).filter((name) => name !== document);
+  return { ...state, documentTicks: { ...state.documentTicks, [taskId]: ticked ? [...others, document] : others } };
+}
+
+const isTaskDocument = (task, document) => (taskDetails(task).required_documents ?? []).includes(document);
+
 export async function setDocumentTick(taskId, document, ticked) {
   await simulateLatency();
   const email = signedInEmail();
@@ -290,16 +310,9 @@ export async function setDocumentTick(taskId, document, ticked) {
   const answers = await profileAnswers();
   const task = visibleTasks(answers).find((item) => item.id === taskId);
   if (!task) throw new ApiError(NOT_FOUND, 'Task not found');
-  if (!(taskDetails(task).required_documents ?? []).includes(document)) {
-    throw new ApiError(UNPROCESSABLE, "Not one of this task's documents");
-  }
+  if (!isTaskDocument(task, document)) throw new ApiError(UNPROCESSABLE, "Not one of this task's documents");
 
-  const state = loadState(email);
-  const others = (state.documentTicks[taskId] ?? []).filter((name) => name !== document);
-  const next = {
-    ...state,
-    documentTicks: { ...state.documentTicks, [taskId]: ticked ? [...others, document] : others },
-  };
+  const next = withTick(loadState(email), taskId, document, ticked);
   saveState(email, next);
   return { id: taskId, ticked_documents: tickedDocuments(next, task) };
 }
@@ -322,12 +335,12 @@ export async function updatePersonalTaskStatus(personalTaskId, status) {
   return { id: personalTaskId, status, unlocked: [] };
 }
 
+const isTitle = (title) => typeof title === 'string' && title.trim() !== '' && title.trim().length <= TITLE_MAX_LENGTH;
+const isDueDate = (dueDate) => dueDate === null || /^\d{4}-\d{2}-\d{2}$/.test(dueDate);
+const isNotes = (notes) => typeof notes === 'string' && notes.length <= NOTES_MAX_LENGTH;
+
 function isValidPersonalTask({ title, due_date, notes }) {
-  const titleOk =
-    typeof title === 'string' && title.trim() !== '' && title.trim().length <= TITLE_MAX_LENGTH;
-  const dateOk = due_date === null || /^\d{4}-\d{2}-\d{2}$/.test(due_date);
-  const notesOk = typeof notes === 'string' && notes.length <= NOTES_MAX_LENGTH;
-  return titleOk && dateOk && notesOk;
+  return isTitle(title) && isDueDate(due_date) && isNotes(notes);
 }
 
 /**
@@ -447,17 +460,20 @@ export async function getTaskFeedback(taskId) {
  * only the thumb changes. The comment is trimmed (blank = null). 422 for a thumb that isn't
  * true/false, a comment over 500 characters or one holding a SIN (never stored, CLAUDE.md §8).
  */
+// A comment is optional; one is refused when too long, then when it holds a SIN.
+function feedbackCommentProblem(cleaned) {
+  if (!cleaned) return undefined;
+  if (cleaned.length > FEEDBACK_COMMENT_MAX_LENGTH) return 'Comment is too long';
+  return containsSin(cleaned) ? "Please don't include a Social Insurance Number" : undefined;
+}
+
 export async function saveTaskFeedback(taskId, { is_helpful, comment = null } = {}) {
   await simulateLatency();
   const email = signedInEmail();
   if (typeof is_helpful !== 'boolean') throw new ApiError(UNPROCESSABLE, 'Choose helpful or not helpful');
   const cleaned = cleanComment(comment);
-  if (cleaned && cleaned.length > FEEDBACK_COMMENT_MAX_LENGTH) {
-    throw new ApiError(UNPROCESSABLE, 'Comment is too long');
-  }
-  if (cleaned && containsSin(cleaned)) {
-    throw new ApiError(UNPROCESSABLE, "Please don't include a Social Insurance Number");
-  }
+  const problem = feedbackCommentProblem(cleaned);
+  if (problem) throw new ApiError(UNPROCESSABLE, problem);
   await feedbackTask(taskId);
 
   const state = loadState(email);
@@ -471,6 +487,16 @@ export async function saveTaskFeedback(taskId, { is_helpful, comment = null } = 
  * has one open report per task, so reporting again updates it (same id). 422 for an unknown
  * reason, Other without a comment, a comment over 1000 characters or one holding a SIN.
  */
+// A second report on a task keeps the first one's number; a new one takes the next.
+function reportIdFor(state, taskId) {
+  return state.reports?.[taskId]?.id ?? (state.nextReportId ?? 1);
+}
+
+function withReport(state, taskId, report) {
+  const nextReportId = Math.max(state.nextReportId ?? 1, report.id + 1);
+  return { ...state, reports: { ...(state.reports ?? {}), [taskId]: report }, nextReportId };
+}
+
 export async function reportProblem(taskId, { reason, comment = null } = {}) {
   await simulateLatency();
   const email = signedInEmail();
@@ -479,14 +505,8 @@ export async function reportProblem(taskId, { reason, comment = null } = {}) {
   await feedbackTask(taskId);
 
   const state = loadState(email);
-  const reports = state.reports ?? {};
-  const id = reports[taskId]?.id ?? (state.nextReportId ?? 1);
-  const report = { id, reason, comment: cleanComment(comment), status: 'open' };
-  saveState(email, {
-    ...state,
-    reports: { ...reports, [taskId]: report },
-    nextReportId: Math.max(state.nextReportId ?? 1, id + 1),
-  });
+  const report = { id: reportIdFor(state, taskId), reason, comment: cleanComment(comment), status: 'open' };
+  saveState(email, withReport(state, taskId, report));
   return report;
 }
 

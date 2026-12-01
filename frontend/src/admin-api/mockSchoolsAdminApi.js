@@ -47,26 +47,33 @@ function saveSchools(schools) {
   writeStorage(localStorage, SCHOOLS_KEY, JSON.stringify(schools));
 }
 
+const trimmed = (value) => (value ?? '').trim();
+const fits = (text, max) => text.length > 0 && text.length <= max;
+
+// What is saved: the trimmed names, empty city and website as null.
+function toSchool(data, name, shortName) {
+  return {
+    name,
+    short_name: shortName,
+    city: trimmed(data.city) || null,
+    website: trimmed(data.website) || null,
+    includes_transit_pass: Boolean(data.includes_transit_pass),
+  };
+}
+
+// #180: one check per rule (the single validate() had a complexity of 13), in the backend's order.
 function validate(data, schools, ownId = null) {
-  const name = (data.name ?? '').trim();
-  const shortName = (data.short_name ?? '').trim();
-  if (!name || name.length > MAX_NAME_LENGTH) {
-    throw new ApiError(UNPROCESSABLE, 'Name is required (150 characters max)');
-  }
-  if (!shortName || shortName.length > MAX_SHORT_NAME_LENGTH) {
+  const name = trimmed(data.name);
+  const shortName = trimmed(data.short_name);
+  if (!fits(name, MAX_NAME_LENGTH)) throw new ApiError(UNPROCESSABLE, 'Name is required (150 characters max)');
+  if (!fits(shortName, MAX_SHORT_NAME_LENGTH)) {
     throw new ApiError(UNPROCESSABLE, 'Short name is required (20 characters max)');
   }
   const taken = schools.some(
     (school) => school.id !== ownId && school.short_name.toLowerCase() === shortName.toLowerCase(),
   );
   if (taken) throw new ApiError(CONFLICT, 'That short name is already used');
-  return {
-    name,
-    short_name: shortName,
-    city: (data.city ?? '').trim() || null,
-    website: (data.website ?? '').trim() || null,
-    includes_transit_pass: Boolean(data.includes_transit_pass),
-  };
+  return toSchool(data, name, shortName);
 }
 
 /** Every school, active or not, for the admin list. */

@@ -102,17 +102,21 @@ export function emptyGuideForm() {
   };
 }
 
+// Where an answer leads: a pause screen, a jump to a step, or the next step.
+function leadsOf(option) {
+  if (option.pause) return 'pause';
+  return option.goTo ? 'goto' : 'next';
+}
+
 function optionToForm(option) {
-  let leads = 'next';
-  if (option.pause) leads = 'pause';
-  else if (option.goTo) leads = 'goto';
+  const pause = option.pause ?? {};
   return {
     label: option.label,
     value: option.value,
-    leads,
+    leads: leadsOf(option),
     goTo: option.goTo ?? '',
-    pauseTitle: option.pause?.title ?? '',
-    pauseBody: (option.pause?.body ?? []).join('\n'),
+    pauseTitle: pause.title ?? '',
+    pauseBody: (pause.body ?? []).join('\n'),
     extra: omit(option, OPTION_KEYS),
     pauseExtra: omit(option.pause, PAUSE_KEYS),
   };
@@ -162,6 +166,19 @@ function optionPayload(option) {
   return out;
 }
 
+// What each step type adds to the saved step.
+const TYPE_FIELDS = {
+  question: (step) => ({ options: step.options.map(optionPayload) }),
+  checklist: (step) => (step.requireAll ? { items: 'task_documents', requireAll: true } : { items: 'task_documents' }),
+  link_out: (step) =>
+    step.link.label || step.link.url ? { link: { label: step.link.label.trim(), url: step.link.url.trim() } } : {},
+};
+
+function typeFields(step) {
+  const fields = Object.hasOwn(TYPE_FIELDS, step.type) ? TYPE_FIELDS[step.type] : null;
+  return fields ? fields(step) : {};
+}
+
 function stepPayload(step, isLast) {
   const out = {
     ...step.extra,
@@ -175,14 +192,7 @@ function stepPayload(step, isLast) {
       last_verified_at: step.source.last_verified_at,
     },
   };
-  if (step.type === 'question') out.options = step.options.map(optionPayload);
-  if (step.type === 'checklist') {
-    out.items = 'task_documents';
-    if (step.requireAll) out.requireAll = true;
-  }
-  if (step.type === 'link_out' && (step.link.label || step.link.url)) {
-    out.link = { label: step.link.label.trim(), url: step.link.url.trim() };
-  }
+  Object.assign(out, typeFields(step));
   // The last step has the Finish button (#23a: finishing marks the task Applied or Done).
   if (isLast) out.finish = true;
   return out;
@@ -226,18 +236,33 @@ function optionsProblem(step, ids) {
 const linkComplete = (link) => Boolean(link?.label?.trim()) && isUrl(link?.url ?? '');
 
 // SIN's application step has no link of its own: each variant (online, in person) brings one.
+// A step that varies by an earlier answer has its links on the variants instead.
+function variantLinksComplete(extra = {}) {
+  const variants = Object.values(extra.variants ?? {});
+  return Boolean(extra.variesBy) && variants.length > 0 && variants.every((v) => linkComplete(v.link));
+}
+
 function hasLink(step) {
-  if (linkComplete(step.link)) return true;
-  const variants = Object.values(step.extra?.variants ?? {});
-  return (
-    Boolean(step.extra?.variesBy) &&
-    variants.length > 0 &&
-    variants.every((v) => linkComplete(v.link))
-  );
+  return linkComplete(step.link) || variantLinksComplete(step.extra ?? {});
 }
 
 function sourceComplete(source) {
   return Boolean(source.label.trim()) && isUrl(source.url) && Boolean(source.last_verified_at);
+}
+
+// A question can't be the last step (that one has Finish), and its answers must be sound.
+function questionErrors(step, index, steps, key) {
+  if (step.type !== 'question') return {};
+  const errors = {};
+  if (index === steps.length - 1) {
+    errors[key('type')] = 'The last step has the Finish button, so it can’t be a question.';
+  }
+  const problem = optionsProblem(
+    step,
+    steps.map((s) => s.id),
+  );
+  if (problem) errors[key('options')] = problem;
+  return errors;
 }
 
 function stepErrors(step, index, steps) {
@@ -248,16 +273,7 @@ function stepErrors(step, index, steps) {
     errors[key('source')] =
       'Add the source name, a link starting with http:// or https://, and the date it was last checked.';
   }
-  if (step.type === 'question') {
-    if (index === steps.length - 1) {
-      errors[key('type')] = 'The last step has the Finish button, so it can’t be a question.';
-    }
-    const problem = optionsProblem(
-      step,
-      steps.map((s) => s.id),
-    );
-    if (problem) errors[key('options')] = problem;
-  }
+  Object.assign(errors, questionErrors(step, index, steps, key));
   if (step.type === 'link_out' && !hasLink(step)) {
     errors[key('link')] = 'Add the link text and an address starting with http:// or https://.';
   }
@@ -265,15 +281,15 @@ function stepErrors(step, index, steps) {
 }
 
 /** Field errors by name (`title`, `task_id`, `steps`, `step-<index>-<part>`); empty when valid. */
+const isStepCount = (count) => count >= 1 && count <= MAX_STEPS;
+
 export function validateGuide(form, { isNew = false } = {}) {
   const errors = {};
   GUIDE_TEXT_FIELDS.forEach((name) => {
     if (!form[name].trim()) errors[name] = 'Fill this in.';
   });
   if (isNew && !form.task_id) errors.task_id = 'Choose a task.';
-  if (form.steps.length < 1 || form.steps.length > MAX_STEPS) {
-    errors.steps = `A guide has 1 to ${MAX_STEPS} steps.`;
-  }
+  if (!isStepCount(form.steps.length)) errors.steps = `A guide has 1 to ${MAX_STEPS} steps.`;
   form.steps.forEach((step, index) => Object.assign(errors, stepErrors(step, index, form.steps)));
   return errors;
 }
@@ -312,14 +328,19 @@ function variantsProblem(step, earlier) {
 }
 
 /** The first problem the server would refuse the guide body for, or null. */
+const hasUniqueIds = (ids) => ids.length > 0 && new Set(ids).size === ids.length;
+
+// The first problem with one step: its own fields, finishing too early, or its variants.
+function stepProblem(step, index, ids, earlier) {
+  return payloadStepProblem(step, ids) ?? finishProblem(step, index, ids.length) ?? variantsProblem(step, earlier);
+}
+
 export function checkGuidePayload(body) {
   const ids = body.steps.map((s) => s.id);
-  if (!ids.length || new Set(ids).size !== ids.length)
-    return 'the guide needs steps with different ids';
+  if (!hasUniqueIds(ids)) return 'the guide needs steps with different ids';
   const earlier = {};
   for (const [index, step] of body.steps.entries()) {
-    const problem =
-      payloadStepProblem(step, ids) ?? finishProblem(step, index, ids.length) ?? variantsProblem(step, earlier);
+    const problem = stepProblem(step, index, ids, earlier);
     if (problem) return problem;
     if (step.type === 'question') earlier[step.id] = step;
   }
