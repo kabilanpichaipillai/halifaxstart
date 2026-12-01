@@ -141,22 +141,11 @@ function FinishedScreen({ guide, unlocked, headingRef }) {
  * method chosen on step 3 (online or in person), so going Back and changing it changes them.
  * Finish guide on the last screen marks the task Applied (#24).
  */
-export default function GuidePage() {
-  const { taskId: rawId } = useParams();
-  const taskId = Number(rawId);
-  const navigate = useNavigate();
-  const [today] = useState(todayInHalifax);
+// The guide, the task (for its documents and deadline) and the student's progress.
+function useGuideData(taskId) {
   const [loaded, setLoaded] = useState({ status: 'loading' });
   const [task, setTask] = useState(null);
   const [progress, setProgress] = useState(null);
-  // The pause screen shows right after the answer; a reopened paused guide asks step 2 again.
-  const [justPaused, setJustPaused] = useState(false);
-  const [unlocked, setUnlocked] = useState(null);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState('');
-  const headingRef = useFocusOnChange(
-    progress && `${progress.status}:${progress.step}:${justPaused}`,
-  );
 
   useEffect(() => {
     let active = true;
@@ -177,36 +166,15 @@ export default function GuidePage() {
     };
   }, [taskId]);
 
-  if (loaded.status === 'loading') return <Loader label="Loading the guide…" />;
-  if (loaded.status === 'no_guide') return <NoGuide taskId={rawId} />;
-  if (loaded.status === 'error') {
-    return (
-      <p className="alert alert--error" role="alert">
-        We couldn&apos;t load the guide. Please try again.
-      </p>
-    );
-  }
+  return { loaded, task, setTask, progress, setProgress };
+}
 
-  const { guide } = loaded;
-  const total = guide.steps.length;
-  const index = guide.steps.findIndex((item) => item.id === progress.step);
-  const step = stepFor(guide.steps[index], progress.answers);
-
-  if (progress.status === 'completed') {
-    return <FinishedScreen guide={guide} unlocked={unlocked} headingRef={headingRef} />;
-  }
-  if (progress.status === 'paused' && justPaused) {
-    const { pause } = step.options.find((option) => option.value === progress.answers[step.id]);
-    return (
-      <PausedScreen
-        guide={guide}
-        index={index}
-        pause={pause}
-        taskId={taskId}
-        headingRef={headingRef}
-      />
-    );
-  }
+/*
+ * What the buttons on a step do. Each saves through run(), which shows `busy` and an error message;
+ * `state` holds what the page keeps (progress, task, the setters) for the step on screen.
+ */
+function guideActions({ guide, step, taskId, navigate, state }) {
+  const { progress, setProgress, task, setTask, setBusy, setError, setUnlocked, setJustPaused } = state;
 
   async function run(action, message = SAVE_ERROR) {
     setBusy(true);
@@ -220,8 +188,7 @@ export default function GuidePage() {
     }
   }
 
-  const saveStep = (stepId) =>
-    guideApi.saveProgress(taskId, { step: stepId, answers: progress.answers });
+  const saveStep = (stepId) => guideApi.saveProgress(taskId, { step: stepId, answers: progress.answers });
 
   function choose(value) {
     setProgress({ ...progress, answers: { ...progress.answers, [step.id]: value } });
@@ -271,16 +238,51 @@ export default function GuidePage() {
     }, TICK_ERROR);
   }
 
-  const ready = canContinue(step, progress.answers, task);
+  return { choose, handleNext, handleBack, handleSaveLater, handleTick };
+}
+
+export default function GuidePage() {
+  const { taskId: rawId } = useParams();
+  const taskId = Number(rawId);
+  const navigate = useNavigate();
+  const [today] = useState(todayInHalifax);
+  const { loaded, task, setTask, progress, setProgress } = useGuideData(taskId);
+  // The pause screen shows right after the answer; a reopened paused guide asks step 2 again.
+  const [justPaused, setJustPaused] = useState(false);
+  const [unlocked, setUnlocked] = useState(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const headingRef = useFocusOnChange(progress && `${progress.status}:${progress.step}:${justPaused}`);
+
+  if (loaded.status === 'loading') return <Loader label="Loading the guide…" />;
+  if (loaded.status === 'no_guide') return <NoGuide taskId={rawId} />;
+  if (loaded.status === 'error') {
+    return (
+      <p className="alert alert--error" role="alert">
+        We couldn&apos;t load the guide. Please try again.
+      </p>
+    );
+  }
+
+  const { guide } = loaded;
+  const total = guide.steps.length;
+  const index = guide.steps.findIndex((item) => item.id === progress.step);
+  const step = stepFor(guide.steps[index], progress.answers);
+
+  if (progress.status === 'completed') {
+    return <FinishedScreen guide={guide} unlocked={unlocked} headingRef={headingRef} />;
+  }
+  if (progress.status === 'paused' && justPaused) {
+    const { pause } = step.options.find((option) => option.value === progress.answers[step.id]);
+    return <PausedScreen guide={guide} index={index} pause={pause} taskId={taskId} headingRef={headingRef} />;
+  }
+
+  const state = { progress, setProgress, task, setTask, setBusy, setError, setUnlocked, setJustPaused };
+  const actions = guideActions({ guide, step, taskId, navigate, state });
 
   return (
     <div className="guide">
-      <GuideProgress
-        title={guide.title}
-        label={`Step ${index + 1} of ${total}`}
-        current={index + 1}
-        total={total}
-      />
+      <GuideProgress title={guide.title} label={`Step ${index + 1} of ${total}`} current={index + 1} total={total} />
       <h1 id={STEP_TITLE_ID} className="screen__title guide__title" tabIndex={-1} ref={headingRef}>
         {step.title}
       </h1>
@@ -290,8 +292,8 @@ export default function GuidePage() {
         task={task}
         answers={progress.answers}
         today={today}
-        onChoose={choose}
-        onTick={handleTick}
+        onChoose={actions.choose}
+        onTick={actions.handleTick}
       />
       <SourceLine source={step.source} today={today} />
       {error && (
@@ -301,12 +303,12 @@ export default function GuidePage() {
       )}
       <GuideActions
         canGoBack={index > 0}
-        canGoNext={ready}
+        canGoNext={canContinue(step, progress.answers, task)}
         finishing={Boolean(step.finish)}
         busy={busy}
-        onBack={handleBack}
-        onSaveLater={handleSaveLater}
-        onNext={handleNext}
+        onBack={actions.handleBack}
+        onSaveLater={actions.handleSaveLater}
+        onNext={actions.handleNext}
       />
     </div>
   );
