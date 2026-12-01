@@ -50,6 +50,9 @@ function GoogleLogo() {
   );
 }
 
+// A failure while starting: its own message, else the general one (silent codes too, unlike above).
+const failureMessage = (caught) => GOOGLE_ERROR_MESSAGES[caught?.code] ?? GOOGLE_ERROR_MESSAGES.failed;
+
 export function googleErrorMessage(code) {
   if (!code || GOOGLE_SILENT_ERRORS.has(code)) return '';
   return GOOGLE_ERROR_MESSAGES[code] ?? GOOGLE_ERROR_MESSAGES.failed;
@@ -70,19 +73,23 @@ export default function GoogleButton({ origin, rememberMe = false }) {
 
   const message = error || googleErrorMessage(searchParams.get('google_error'));
 
+  // A new try clears the error the backend sent back in the address.
+  function clearGoogleError() {
+    if (!searchParams.has('google_error')) return;
+    const next = new URLSearchParams(searchParams);
+    next.delete('google_error');
+    setSearchParams(next, { replace: true });
+  }
+
   async function handleClick() {
     setBusy(true);
     setError('');
-    if (searchParams.has('google_error')) {
-      const next = new URLSearchParams(searchParams);
-      next.delete('google_error');
-      setSearchParams(next, { replace: true });
-    }
+    clearGoogleError();
     try {
       const result = await continueWithGoogle({ origin, rememberMe });
       if (result?.redirect_to) navigate(result.redirect_to);
     } catch (caught) {
-      setError(GOOGLE_ERROR_MESSAGES[caught?.code] ?? GOOGLE_ERROR_MESSAGES.failed);
+      setError(failureMessage(caught));
       setBusy(false);
     }
   }
