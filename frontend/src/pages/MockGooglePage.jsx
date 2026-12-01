@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { MOCK_GOOGLE_ACCOUNTS } from '../api/mockAuthApi';
+import { MOCK_GOOGLE_ACCOUNTS } from '../api';
 import { useAuth } from '../auth/AuthContext';
 import GuestLayout from '../components/GuestLayout';
 import TextField from '../components/TextField';

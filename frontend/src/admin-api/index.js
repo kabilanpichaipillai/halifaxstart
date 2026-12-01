@@ -44,3 +44,16 @@ export const feedbackAdminApi = useMock ? mockFeedbackAdminApi : httpFeedbackAdm
 export const reportsAdminApi = useMock ? mockReportsAdminApi : httpReportsAdminApi;
 // #52b (A7): the backend serves the contract in httpAssistantAdminApi.js.
 export const assistantAdminApi = useMock ? mockAssistantAdminApi : httpAssistantAdminApi;
+// #181: the contract constants screens need, so they never import a client file directly.
+export { MAX_NAME_LENGTH, MAX_SORT_ORDER, SECTIONS, isDialable, sectionLabel } from './httpEmergencyAdminApi';
+export { ORG_TYPES } from './httpOrganisationsAdminApi';
+export { REPORT_TABS } from './httpReportsAdminApi';
+export {
+  CATEGORIES,
+  DEADLINE_TYPES,
+  MAX_DOCUMENTS,
+  MAX_LINKS,
+  PRIORITY_GROUPS,
+  categoryLabel,
+  groupLabel,
+} from './httpTasksAdminApi';

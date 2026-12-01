@@ -9,7 +9,7 @@ import {
   SearchIcon,
   ShieldIcon,
 } from './AdminIcons';
-import { placesAdminApi } from '../admin-api/index.js';
+import { placesAdminApi } from '../admin-api';
 import { formatAdminDate } from '../admin/consulates';
 import { SHOW_OPTIONS, SORT_OPTIONS, typeLabel, visiblePlaces } from '../admin/places';
 import { PLACE_TYPES } from '../validation/place';

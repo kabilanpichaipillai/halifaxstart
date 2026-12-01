@@ -1,7 +1,7 @@
 import { act, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { authApi } from '../api/index.js';
+import { authApi } from '../api';
 import { renderApp } from '../test/renderApp';
 import { MESSAGES } from '../validation/signup';
 

@@ -2,7 +2,7 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { emergencyAdminApi, organisationsAdminApi, schoolsAdminApi, tasksAdminApi } from '../admin-api/index.js';
+import { emergencyAdminApi, organisationsAdminApi, schoolsAdminApi, tasksAdminApi } from '../admin-api';
 import { adminLogIn } from '../api/mockAuthApi';
 import { listOrganisations, resetMockOrganisations } from '../admin-api/mockOrganisationsAdminApi';
 import { listSchools, resetMockSchools } from '../admin-api/mockSchoolsAdminApi';

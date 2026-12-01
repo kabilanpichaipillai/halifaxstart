@@ -11,8 +11,7 @@ import {
   SearchIcon,
   UsersIcon,
 } from './AdminIcons';
-import { organisationsAdminApi } from '../admin-api/index.js';
-import { ORG_TYPES } from '../admin-api/httpOrganisationsAdminApi';
+import { ORG_TYPES, organisationsAdminApi } from '../admin-api';
 import { AdminListHeader, AdminSearch } from '../admin/ListParts';
 
 // #50: admin list of organisations (wireframe #50, "Organisations"). #165: restyle.

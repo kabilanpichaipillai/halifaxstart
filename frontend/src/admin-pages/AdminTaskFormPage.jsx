@@ -2,15 +2,17 @@ import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import Loader from '../components/Loader';
 import { PlusIcon } from './AdminIcons';
-import { placesAdminApi, schoolsAdminApi, tasksAdminApi } from '../admin-api/index.js';
 import {
   CATEGORIES,
+  categoryLabel,
   DEADLINE_TYPES,
   MAX_DOCUMENTS,
   MAX_LINKS,
+  placesAdminApi,
   PRIORITY_GROUPS,
-  categoryLabel,
-} from '../admin-api/httpTasksAdminApi';
+  schoolsAdminApi,
+  tasksAdminApi,
+} from '../admin-api';
 import { SchoolChecks, toggle } from '../admin/FormParts';
 import { loadInto, useAdminForm, useInstantAction } from '../admin/useAdminForm';
 

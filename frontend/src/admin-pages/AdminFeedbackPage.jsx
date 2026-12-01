@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import Loader from '../components/Loader';
-import { feedbackAdminApi } from '../admin-api/index.js';
+import { feedbackAdminApi } from '../admin-api';
 import { formatPercent } from '../admin/feedback';
 
 function FeedbackTable({ label, rows }) {

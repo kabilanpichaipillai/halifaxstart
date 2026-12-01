@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import Loader from '../components/Loader';
-import { schoolsAdminApi } from '../admin-api/index.js';
+import { schoolsAdminApi } from '../admin-api';
 import { useAdminForm } from '../admin/useAdminForm';
 import { LabelledInput } from '../admin/FormParts';
 

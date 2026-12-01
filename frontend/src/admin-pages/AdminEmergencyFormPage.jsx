@@ -1,13 +1,14 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import Loader from '../components/Loader';
-import { emergencyAdminApi, schoolsAdminApi } from '../admin-api/index.js';
 import {
+  emergencyAdminApi,
+  isDialable,
   MAX_NAME_LENGTH,
   MAX_SORT_ORDER,
+  schoolsAdminApi,
   SECTIONS,
-  isDialable,
-} from '../admin-api/httpEmergencyAdminApi';
+} from '../admin-api';
 import { loadInto, useAdminForm, useInstantAction } from '../admin/useAdminForm';
 
 // A10, #118/#162: add or edit one number on the student Emergency page. A number is turned off,

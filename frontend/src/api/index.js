@@ -38,3 +38,5 @@ export const notificationsApi = useMock ? mockNotificationsApi : httpNotificatio
 export const addressApi = useMock ? mockAddressApi : httpAddressApi;
 export { ApiError } from './ApiError';
 export { RESEND_COOLDOWN_SECONDS } from './constants';
+// #181: the contract constants screens need, so they never import a client file directly.
+export { MOCK_GOOGLE_ACCOUNTS, MOCK_GOOGLE_PATH } from './mockAuthApi';

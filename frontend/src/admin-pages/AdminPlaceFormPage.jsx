@@ -2,8 +2,8 @@ import { useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import Loader from '../components/Loader';
 import { PlusIcon } from './AdminIcons';
-import { ApiError } from '../api/index.js';
-import { placesAdminApi, schoolsAdminApi } from '../admin-api/index.js';
+import { ApiError } from '../api';
+import { placesAdminApi, schoolsAdminApi } from '../admin-api';
 import { formatAdminDate } from '../admin/consulates';
 import {
   DAYS,

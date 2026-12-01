@@ -14,7 +14,7 @@ import {
   SearchIcon,
   ShieldIcon,
 } from './AdminIcons';
-import { schoolsAdminApi } from '../admin-api/index.js';
+import { schoolsAdminApi } from '../admin-api';
 import { AdminListHeader, AdminSearch } from '../admin/ListParts';
 import { PERCENT } from '../utils/numbers';
 

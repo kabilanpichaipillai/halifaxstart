@@ -1,6 +1,5 @@
 import { Navigate, Route, Routes } from 'react-router-dom';
-import { USE_MOCK_API } from './api';
-import { MOCK_GOOGLE_PATH } from './api/mockAuthApi';
+import { MOCK_GOOGLE_PATH, USE_MOCK_API } from './api';
 import { GuestOnly, RequireAdmin, RequireAuth } from './auth/RouteGuards';
 import MockGooglePage from './pages/MockGooglePage';
 import AppLayout from './components/AppLayout';
