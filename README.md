@@ -469,9 +469,9 @@ only writes the smells it still finds, so add those rows back by hand after runn
 
 | Report | Smells | Breakdown |
 |---|---|---|
-| [Architecture](docs/smells/frontend-architecture-smells.csv) | 20 (1 justified, 19 open) | Layer violation 9, Unstable dependency 7 (1 justified, #179: `src/admin` became a shared, very stable folder), God component 3, Cyclic dependency 1 |
+| [Architecture](docs/smells/frontend-architecture-smells.csv) | 18 (all open) | Layer violation 9, Unstable dependency 5, God component 3, Cyclic dependency 1. Two Unstable dependency rows (`admin` -> `validation`, `validation` -> `emergency`) are no longer reported: those folders now also use the #180 constants in `src/utils`, which shifted their instability. They dropped off, they were not fixed |
 | [Design](docs/smells/frontend-design-smells.csv) | 35 (27 fixed, 8 open) | Duplicate abstraction 27 (all fixed, #179: one fetch wrapper in `src/api/request.js`, shared list and form parts in `src/admin`, one sign-in form in `src/auth`), Insufficient modularization 7, Hub-like modularization 1 |
-| [Implementation](docs/smells/frontend-implementation-smells.csv) | 426 (37 fixed, 1 justified, 388 open) | Magic number 264 (17 fixed), Complex method 97 (10 fixed, 1 justified), Long statement 32 (2 fixed), Long method 28 (3 fixed), Complex conditional 4 (all fixed, #180: the admin list filters combine named checks from `src/admin/filters.js`), Long parameter list 1 (fixed, #180: `openReport` in the mock report queue takes one object) |
+| [Implementation](docs/smells/frontend-implementation-smells.csv) | 426 (282 fixed, 3 justified, 141 open) | Magic number 264 (262 fixed, 2 justified; #180: HTTP statuses in `src/api/statusCodes.js`, time units in `src/utils/time.js`, the rest named where they are used), Complex method 97 (10 fixed, 1 justified), Long statement 32 (2 fixed), Long method 28 (3 fixed), Complex conditional 4 (all fixed, #180: the admin list filters combine named checks from `src/admin/filters.js`), Long parameter list 1 (fixed, #180: `openReport` in the mock report queue takes one object) |
 
 ## Test-driven development
 

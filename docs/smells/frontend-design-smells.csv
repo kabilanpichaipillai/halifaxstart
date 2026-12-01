@@ -1,11 +1,11 @@
 smell,file,class_or_function,line,description,status,justification
 Hub-like modularization,frontend/src/api/index.js,index,1,Used by 42 modules and uses 39 (10 or more each).,open,
-Insufficient modularization,frontend/src/api/mockAuthApi.js,mockAuthApi,378,File has too many lines (322). Maximum allowed is 300.,open,
-Insufficient modularization,frontend/src/api/mockChecklistApi.js,mockChecklistApi,399,File has too many lines (372). Maximum allowed is 300.,open,
-Insufficient modularization,frontend/src/pages/AdminGuideFormPage.jsx,AdminGuideFormPage,318,File has too many lines (571). Maximum allowed is 300.,open,
-Insufficient modularization,frontend/src/pages/AdminPlaceFormPage.jsx,AdminPlaceFormPage,323,File has too many lines (401). Maximum allowed is 300.,open,
+Insufficient modularization,frontend/src/api/mockAuthApi.js,mockAuthApi,378,File has too many lines (327). Maximum allowed is 300.,open,
+Insufficient modularization,frontend/src/api/mockChecklistApi.js,mockChecklistApi,399,File has too many lines (374). Maximum allowed is 300.,open,
+Insufficient modularization,frontend/src/pages/AdminGuideFormPage.jsx,AdminGuideFormPage,320,File has too many lines (573). Maximum allowed is 300.,open,
+Insufficient modularization,frontend/src/pages/AdminPlaceFormPage.jsx,AdminPlaceFormPage,323,File has too many lines (402). Maximum allowed is 300.,open,
 Insufficient modularization,frontend/src/pages/AdminTaskFormPage.jsx,AdminTaskFormPage,333,File has too many lines (513). Maximum allowed is 300.,open,
-Insufficient modularization,frontend/src/pages/EditAnswersPage.jsx,EditAnswersPage,337,File has too many lines (341). Maximum allowed is 300.,open,
+Insufficient modularization,frontend/src/pages/EditAnswersPage.jsx,EditAnswersPage,339,File has too many lines (344). Maximum allowed is 300.,open,
 Insufficient modularization,frontend/src/pages/TaskPage.jsx,TaskPage,343,File has too many lines (343). Maximum allowed is 300.,open,
 Duplicate abstraction,frontend/src/api/httpAssistantAdminApi.js,httpAssistantAdminApi,16,Lines 16-27 are copied in frontend/src/api/httpAuthApi.js (lines 43-53).,fixed (913fba0),"The copied fetch wrapper is now fetchJson/sendJson in src/api/request.js, shared by every http client."
 Duplicate abstraction,frontend/src/api/httpAssistantAdminApi.js,httpAssistantAdminApi,16,Lines 16-31 are copied in frontend/src/api/httpConsulatesAdminApi.js (lines 22-38).,fixed (913fba0),"The copied fetch wrapper is now fetchJson/sendJson in src/api/request.js, shared by every http client."
