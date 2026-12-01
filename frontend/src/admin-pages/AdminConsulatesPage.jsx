@@ -16,7 +16,7 @@ import {
   SORT_OPTIONS,
   visibleConsulates,
 } from '../admin/consulates';
-import { AdminSearch, AdminStats, OptionsFilter } from '../admin/ListParts';
+import { AdminSearch, AdminStats, EmptyNote, LoadState, OptionsFilter, SavedNote } from '../admin/ListParts';
 
 function Stats({ consulates }) {
   const total = consulates.length;
@@ -87,6 +87,34 @@ function ConsulateRow({ consulate: c }) {
   );
 }
 
+function ConsulatesTable({ rows, total }) {
+  return (
+    <div className="admin-card">
+      <table className="admin-table">
+        <thead>
+          <tr>
+            <th>Country</th>
+            <th>Office</th>
+            <th>City</th>
+            <th>Phone</th>
+            <th>Last verified</th>
+            <th>Shown to students</th>
+            <th>
+              <span className="visually-hidden">Edit</span>
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((c) => (
+            <ConsulateRow key={c.id} consulate={c} />
+          ))}
+        </tbody>
+      </table>
+      {rows.length === 0 && <EmptyNote total={total} noun="consulates" />}
+    </div>
+  );
+}
+
 /** #64 (A4): every consulate the Emergency page can show, with search, filter and sort. */
 export default function AdminConsulatesPage() {
   const location = useLocation();
@@ -117,22 +145,20 @@ export default function AdminConsulatesPage() {
   useEffect(load, [load]);
 
   const rows = visibleConsulates(consulates, { query, show, sort });
-  const saved = location.state?.saved;
+  const ready = status === 'ready';
 
   return (
     <div>
       <div className="admin-heading">
         <h1>Consulates</h1>
-        {status === 'ready' && <span className="admin-count">{consulates.length} countries</span>}
+        {ready && <span className="admin-count">{consulates.length} countries</span>}
       </div>
-      {saved && (
-        <p className="admin-note admin-note--top" role="status">
-          <strong>{saved} saved.</strong> Students see the change the next time their Emergency
-          page loads.
-        </p>
-      )}
+      <SavedNote
+        saved={location.state?.saved}
+        note="Students see the change the next time their Emergency page loads."
+      />
 
-      {status === 'ready' && <Stats consulates={consulates} />}
+      {ready && <Stats consulates={consulates} />}
 
       <div className="admin-toolbar admin-toolbar--wrap">
         <div className="admin-filters admin-filters--labelled">
@@ -146,45 +172,14 @@ export default function AdminConsulatesPage() {
         </Link>
       </div>
 
-      {status === 'loading' && <Loader label="Loading consulates…" />}
-      {status === 'error' && (
-        <div className="admin-error">
-          <p role="alert">Could not load consulates.</p>
-          <button type="button" className="admin-btn admin-btn--light" onClick={load}>
-            Retry
-          </button>
-        </div>
-      )}
+      <LoadState
+        status={status}
+        loader={<Loader label="Loading consulates…" />}
+        error="Could not load consulates."
+        onRetry={load}
+      />
 
-      {status === 'ready' && (
-        <div className="admin-card">
-          <table className="admin-table">
-            <thead>
-              <tr>
-                <th>Country</th>
-                <th>Office</th>
-                <th>City</th>
-                <th>Phone</th>
-                <th>Last verified</th>
-                <th>Shown to students</th>
-                <th>
-                  <span className="visually-hidden">Edit</span>
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map((c) => (
-                <ConsulateRow key={c.id} consulate={c} />
-              ))}
-            </tbody>
-          </table>
-          {rows.length === 0 && (
-            <p className="admin-empty">
-              {consulates.length === 0 ? 'No consulates yet.' : 'No consulates match your search.'}
-            </p>
-          )}
-        </div>
-      )}
+      {ready && <ConsulatesTable rows={rows} total={consulates.length} />}
     </div>
   );
 }

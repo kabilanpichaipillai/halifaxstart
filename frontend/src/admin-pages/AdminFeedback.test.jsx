@@ -142,3 +142,45 @@ describe('Admin feedback ranking (#49, A6)', () => {
     expect(await screen.findByText('This task has no feedback page.')).toBeVisible();
   });
 });
+
+// #180: the other states of one task's feedback page, pinned before it is split up.
+describe('Admin feedback task page, other states', () => {
+  beforeEach(signInAdmin);
+
+  const detail = (over) => ({
+    task: { id: 7, title: 'Open a bank account' },
+    percent_helpful: null,
+    helpful: 0,
+    not_helpful: 0,
+    responses: 0,
+    comments: [],
+    ...over,
+  });
+
+  it('says "No responses yet" before anyone answers', async () => {
+    vi.spyOn(feedbackAdminApi, 'getTaskFeedbackDetail').mockResolvedValueOnce(detail({}));
+    renderApp('/admin/feedback/7');
+    expect(await screen.findByText('No responses yet')).toBeVisible();
+    expect(screen.getByText('0 thumbs up · 0 thumbs down · 0 responses')).toBeVisible();
+  });
+
+  it('counts one response in the singular', async () => {
+    vi.spyOn(feedbackAdminApi, 'getTaskFeedbackDetail').mockResolvedValueOnce(
+      detail({ percent_helpful: 1, helpful: 1, responses: 1 }),
+    );
+    renderApp('/admin/feedback/7');
+    expect(await screen.findByText('1 thumbs up · 0 thumbs down · 1 response')).toBeVisible();
+  });
+
+  it('offers Retry, with the way back, when the page cannot load', async () => {
+    const user = userEvent.setup();
+    vi.spyOn(feedbackAdminApi, 'getTaskFeedbackDetail').mockRejectedValueOnce(new TypeError('offline'));
+    renderApp('/admin/feedback/1');
+
+    expect(await screen.findByText("Could not load this task's feedback.")).toBeVisible();
+    expect(screen.getByRole('link', { name: 'All feedback' })).toBeVisible();
+    await user.click(screen.getByRole('button', { name: 'Retry' }));
+
+    expect(await screen.findByRole('heading', { level: 1, name: 'Apply for a SIN' })).toBeVisible();
+  });
+});

@@ -47,19 +47,31 @@ function saveErrorMessage(error) {
 
 /** One labelled input or textarea with its hint and error. */
 function Field({ id, label, value, onChange, error, hint, kind = 'text' }) {
-  const describedBy =
-    [error && `${id}-error`, hint && `${id}-hint`].filter(Boolean).join(' ') || undefined;
   const props = {
     id,
     value,
     'aria-invalid': error ? true : undefined,
-    'aria-describedby': describedBy,
+    'aria-describedby': describedBy(id, error, hint),
     onChange: (e) => onChange(e.target.value),
   };
   return (
     <div className="admin-field">
       <label htmlFor={id}>{label}</label>
       {kind === 'textarea' ? <textarea rows={3} {...props} /> : <input type={kind} {...props} />}
+      <FieldNotes id={id} hint={hint} error={error} />
+    </div>
+  );
+}
+
+// The ids of the field's error and hint, for aria-describedby; undefined when it has neither.
+function describedBy(id, error, hint) {
+  return [error && `${id}-error`, hint && `${id}-hint`].filter(Boolean).join(' ') || undefined;
+}
+
+// The hint, then the error, under the field.
+function FieldNotes({ id, hint, error }) {
+  return (
+    <>
       {hint && (
         <span id={`${id}-hint`} className="admin-hint">
           {hint}
@@ -70,7 +82,7 @@ function Field({ id, label, value, onChange, error, hint, kind = 'text' }) {
           {error}
         </span>
       )}
-    </div>
+    </>
   );
 }
 

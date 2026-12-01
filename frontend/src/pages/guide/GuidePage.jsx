@@ -241,6 +241,28 @@ function guideActions({ guide, step, taskId, navigate, state }) {
   return { choose, handleNext, handleBack, handleSaveLater, handleTick };
 }
 
+// While the guide loads, or when there is none or it failed: the screen to show instead of a step.
+function loadScreen(loaded, rawId) {
+  if (loaded.status === 'loading') return <Loader label="Loading the guide…" />;
+  if (loaded.status === 'no_guide') return <NoGuide taskId={rawId} />;
+  if (loaded.status !== 'error') return null;
+  return (
+    <p className="alert alert--error" role="alert">
+      We couldn&apos;t load the guide. Please try again.
+    </p>
+  );
+}
+
+// The finished screen, or the pause screen right after a pausing answer; null shows the step.
+function endScreen({ guide, step, index, progress, justPaused, unlocked, taskId, headingRef }) {
+  if (progress.status === 'completed') {
+    return <FinishedScreen guide={guide} unlocked={unlocked} headingRef={headingRef} />;
+  }
+  if (progress.status !== 'paused' || !justPaused) return null;
+  const { pause } = step.options.find((option) => option.value === progress.answers[step.id]);
+  return <PausedScreen guide={guide} index={index} pause={pause} taskId={taskId} headingRef={headingRef} />;
+}
+
 export default function GuidePage() {
   const { taskId: rawId } = useParams();
   const taskId = Number(rawId);
@@ -254,28 +276,16 @@ export default function GuidePage() {
   const [error, setError] = useState('');
   const headingRef = useFocusOnChange(progress && `${progress.status}:${progress.step}:${justPaused}`);
 
-  if (loaded.status === 'loading') return <Loader label="Loading the guide…" />;
-  if (loaded.status === 'no_guide') return <NoGuide taskId={rawId} />;
-  if (loaded.status === 'error') {
-    return (
-      <p className="alert alert--error" role="alert">
-        We couldn&apos;t load the guide. Please try again.
-      </p>
-    );
-  }
+  const loadProblem = loadScreen(loaded, rawId);
+  if (loadProblem) return loadProblem;
 
   const { guide } = loaded;
   const total = guide.steps.length;
   const index = guide.steps.findIndex((item) => item.id === progress.step);
   const step = stepFor(guide.steps[index], progress.answers);
 
-  if (progress.status === 'completed') {
-    return <FinishedScreen guide={guide} unlocked={unlocked} headingRef={headingRef} />;
-  }
-  if (progress.status === 'paused' && justPaused) {
-    const { pause } = step.options.find((option) => option.value === progress.answers[step.id]);
-    return <PausedScreen guide={guide} index={index} pause={pause} taskId={taskId} headingRef={headingRef} />;
-  }
+  const end = endScreen({ guide, step, index, progress, justPaused, unlocked, taskId, headingRef });
+  if (end) return end;
 
   const state = { progress, setProgress, task, setTask, setBusy, setError, setUnlocked, setJustPaused };
   const actions = guideActions({ guide, step, taskId, navigate, state });

@@ -71,11 +71,15 @@ function CampusHint({ hasData, status }) {
   );
 }
 
+// Before the first answer (and with nothing saved offline) the page shows the general numbers.
+function pageData(data) {
+  return { contacts: data?.contacts ?? GENERAL_CONTACTS, school: data?.school ?? null };
+}
+
 /** #63: every number a student may need in an emergency, two taps from anywhere, even offline. */
 export default function EmergencyPage() {
   const { data, savedAt, status } = useEmergencyContacts();
-  const contacts = data?.contacts ?? GENERAL_CONTACTS;
-  const school = data?.school ?? null;
+  const { contacts, school } = pageData(data);
   const message = statusMessage(status, savedAt);
 
   return (

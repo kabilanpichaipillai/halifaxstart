@@ -6,6 +6,24 @@ import PendingReply from '../ask/PendingReply';
 import StarterQuestions from '../ask/StarterQuestions';
 import { useConversation } from '../hooks/useConversation';
 
+// The saved messages, then the question on its way with its reply (loading, failed, limit or refused).
+function Conversation({ messages, pending, onRetry }) {
+  return (
+    <ol className="ask__messages" role="log" aria-label="Conversation">
+      {messages.map((message) => (
+        <MessageBubble key={message.id} message={message} />
+      ))}
+      {pending && (
+        <>
+          {/* A refused question isn't repeated on screen: it may hold a SIN (#170). */}
+          {pending.state !== 'rejected' && <MessageBubble message={{ role: 'student', text: pending.question }} />}
+          <PendingReply state={pending.state} reason={pending.reason} onRetry={onRetry} />
+        </>
+      )}
+    </ol>
+  );
+}
+
 /**
  * #57 Ask screen: a plain chat. Starter questions on an empty conversation, message bubbles with
  * source chips, a box pinned to the bottom, and "New conversation" at the top. The conversation
@@ -61,20 +79,7 @@ export default function AskPage() {
       {empty ? (
         <StarterQuestions onPick={send} />
       ) : (
-        <ol className="ask__messages" role="log" aria-label="Conversation">
-          {messages.map((message) => (
-            <MessageBubble key={message.id} message={message} />
-          ))}
-          {pending && (
-            <>
-              {/* A refused question isn't repeated on screen: it may hold a SIN (#170). */}
-              {pending.state !== 'rejected' && (
-                <MessageBubble message={{ role: 'student', text: pending.question }} />
-              )}
-              <PendingReply state={pending.state} reason={pending.reason} onRetry={retry} />
-            </>
-          )}
-        </ol>
+        <Conversation messages={messages} pending={pending} onRetry={retry} />
       )}
       <div ref={end} className="ask__end" />
 

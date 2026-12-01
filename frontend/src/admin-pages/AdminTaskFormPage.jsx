@@ -245,6 +245,18 @@ function BackLink() {
   );
 }
 
+// Nothing to edit: the task doesn't exist, or an existing task failed to load.
+const cannotShow = (notFound, isNew, task) => notFound || (!isNew && !task);
+
+function TaskLoadProblem({ notFound, formError }) {
+  return (
+    <div>
+      <BackLink />
+      {notFound ? <p>Task not found.</p> : <p role="alert">{formError || 'Could not load the task.'}</p>}
+    </div>
+  );
+}
+
 export default function AdminTaskFormPage() {
   const { id } = useParams(); // undefined on /admin/tasks/new
   const isNew = id === undefined;
@@ -286,14 +298,7 @@ export default function AdminTaskFormPage() {
   }
 
   if (loading) return <Loader label="Loading the task…" />;
-  if (notFound || (!isNew && !task)) {
-    return (
-      <div>
-        <BackLink />
-        {notFound ? <p>Task not found.</p> : <p role="alert">{formError || 'Could not load the task.'}</p>}
-      </div>
-    );
-  }
+  if (cannotShow(notFound, isNew, task)) return <TaskLoadProblem notFound={notFound} formError={formError} />;
 
   const fields = { form, setField, errors, isNew, task, ...choicesFor(form, data) };
   return (

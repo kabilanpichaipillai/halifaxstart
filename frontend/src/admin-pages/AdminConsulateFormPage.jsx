@@ -181,6 +181,32 @@ function ConsulateFields({ isNew, form, setField, errors }) {
   );
 }
 
+// The form, with who saved it last and the Shown to students switch when editing.
+function ConsulateEditor({ isNew, consulate, form, errors, formError, busy, setField, save, toggleActive }) {
+  return (
+  <div>
+    <BackLink />
+    <h1>{isNew ? 'Add consulate' : consulate.country_name}</h1>
+    {!isNew && <SavedBy consulate={consulate} />}
+
+    <form
+      className="admin-form"
+      noValidate
+      onSubmit={(e) => {
+        e.preventDefault();
+        save(false);
+      }}
+    >
+      <ConsulateFields isNew={isNew} form={form} setField={setField} errors={errors} />
+      {formError && <p role="alert">{formError}</p>}
+      <SaveActions busy={busy} isNew={isNew} onVerify={() => save(true)} cancelTo="/admin/consulates" />
+    </form>
+
+    {!isNew && <ShownToStudents consulate={consulate} busy={busy} onToggle={toggleActive} />}
+  </div>
+  );
+}
+
 export default function AdminConsulateFormPage() {
   const { countryCode } = useParams(); // undefined on /admin/consulates/new
   const isNew = countryCode === undefined;
@@ -231,25 +257,16 @@ export default function AdminConsulateFormPage() {
   if (status === 'not_found' || status === 'error') return <LoadProblem status={status} retry={retry} />;
 
   return (
-    <div>
-      <BackLink />
-      <h1>{isNew ? 'Add consulate' : consulate.country_name}</h1>
-      {!isNew && <SavedBy consulate={consulate} />}
-
-      <form
-        className="admin-form"
-        noValidate
-        onSubmit={(e) => {
-          e.preventDefault();
-          save(false);
-        }}
-      >
-        <ConsulateFields isNew={isNew} form={form} setField={setField} errors={errors} />
-        {formError && <p role="alert">{formError}</p>}
-        <SaveActions busy={busy} isNew={isNew} onVerify={() => save(true)} cancelTo="/admin/consulates" />
-      </form>
-
-      {!isNew && <ShownToStudents consulate={consulate} busy={busy} onToggle={toggleActive} />}
-    </div>
+    <ConsulateEditor
+      isNew={isNew}
+      consulate={consulate}
+      form={form}
+      errors={errors}
+      formError={formError}
+      busy={busy}
+      setField={setField}
+      save={save}
+      toggleActive={toggleActive}
+    />
   );
 }
