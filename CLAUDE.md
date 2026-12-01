@@ -126,7 +126,8 @@ backend/
 docs/erd.md      full ERD (mermaid, 4 sections = waves 1–4); source of truth for table/column names
 frontend/        React + Vite student web app (npm; see frontend/README.md)
   src/api/         student clients: http*Api.js (real contract, all via request.js) + mock*Api.js (default);
-                   index.js picks mock or real. src/pages, src/auth, src/hooks, src/ask (the Ask screen's parts)
+                   index.js picks mock or real. src/pages, src/auth, src/hooks, src/ask (the Ask screen's parts),
+                   src/task and src/profile (the task page's and Edit my answers' parts, #180)
   src/admin-api/   admin clients, same pattern; admin screens import them from admin-api/index.js (#181)
   src/admin-pages/ admin screens and AdminLayout/AdminIcons. Admin code lives here, not in src/pages or
                    src/components, which keeps each folder under 30 modules (God component, #181)
