@@ -2,26 +2,15 @@ smell,file,class_or_function,line,description,status,justification
 Magic number,frontend/src/admin-api/mockAssistantAdminApi.js,mockAssistantAdminApi,30,No magic number: 3.,justified,"Seed data: how many days ago a sample question was last asked (3 * DAY_MS reads as ""3 days ago"")."
 Magic number,frontend/src/admin-api/mockAssistantAdminApi.js,mockAssistantAdminApi,31,No magic number: 5.,justified,"Seed data: how many days ago a sample question was last asked (3 * DAY_MS reads as ""3 days ago"")."
 Complex method,frontend/src/admin-api/mockEmergencyAdminApi.js,validate,124,Async function 'validate' has a complexity of 13. Maximum allowed is 6.,open,
-Long statement,frontend/src/admin-api/mockOrganisationsAdminApi.js,mockOrganisationsAdminApi,24,This line has a length of 152. Maximum allowed is 120.,open,
-Long statement,frontend/src/admin-api/mockOrganisationsAdminApi.js,mockOrganisationsAdminApi,25,This line has a length of 138. Maximum allowed is 120.,open,
-Long statement,frontend/src/admin-api/mockOrganisationsAdminApi.js,mockOrganisationsAdminApi,26,This line has a length of 153. Maximum allowed is 120.,open,
-Complex method,frontend/src/admin-api/mockOrganisationsAdminApi.js,validate,45,Async function 'validate' has a complexity of 8. Maximum allowed is 6.,open,
-Long statement,frontend/src/admin-api/mockSchoolsAdminApi.js,mockSchoolsAdminApi,23,This line has a length of 127. Maximum allowed is 120.,open,
-Complex method,frontend/src/admin-api/mockSchoolsAdminApi.js,validate,42,Function 'validate' has a complexity of 13. Maximum allowed is 6.,open,
+Complex method,frontend/src/admin-api/mockOrganisationsAdminApi.js,validate,66,Async function 'validate' has a complexity of 8. Maximum allowed is 6.,open,
+Complex method,frontend/src/admin-api/mockSchoolsAdminApi.js,validate,50,Function 'validate' has a complexity of 13. Maximum allowed is 6.,open,
 Complex method,frontend/src/admin-api/mockTasksAdminApi.js,walk,149,Function 'walk' has a complexity of 7. Maximum allowed is 6.,open,
 Complex method,frontend/src/admin-api/mockTasksAdminApi.js,validate,163,Async function 'validate' has a complexity of 33. Maximum allowed is 6.,open,
-Long statement,frontend/src/admin-pages/AdminAssistantPage.jsx,AdminAssistantPage,16,This line has a length of 146. Maximum allowed is 120.,open,
-Long statement,frontend/src/admin-pages/AdminAssistantPage.jsx,AdminAssistantPage,17,This line has a length of 162. Maximum allowed is 120.,open,
-Long statement,frontend/src/admin-pages/AdminAssistantPage.jsx,AdminAssistantPage,18,This line has a length of 168. Maximum allowed is 120.,open,
-Long statement,frontend/src/admin-pages/AdminAssistantPage.jsx,AdminAssistantPage,19,This line has a length of 150. Maximum allowed is 120.,open,
-Complex method,frontend/src/admin-pages/AdminAssistantPage.jsx,AdminAssistantPage,103,Function 'AdminAssistantPage' has a complexity of 8. Maximum allowed is 6.,open,
-Long method,frontend/src/admin-pages/AdminAssistantPage.jsx,AdminAssistantPage,103,Function 'AdminAssistantPage' has too many lines (107). Maximum allowed is 100.,open,
+Complex method,frontend/src/admin-pages/AdminAssistantPage.jsx,AdminAssistantPage,131,Function 'AdminAssistantPage' has a complexity of 8. Maximum allowed is 6.,open,
+Long method,frontend/src/admin-pages/AdminAssistantPage.jsx,AdminAssistantPage,131,Function 'AdminAssistantPage' has too many lines (107). Maximum allowed is 100.,open,
 Complex method,frontend/src/admin-pages/AdminConsulateFormPage.jsx,AdminConsulateFormPage,114,Function 'AdminConsulateFormPage' has a complexity of 10. Maximum allowed is 6.,open,
 Long method,frontend/src/admin-pages/AdminConsulateFormPage.jsx,AdminConsulateFormPage,114,Function 'AdminConsulateFormPage' has too many lines (121). Maximum allowed is 100.,open,
-Long statement,frontend/src/admin-pages/AdminConsulatesPage.jsx,AdminConsulatesPage,26,This line has a length of 128. Maximum allowed is 120.,open,
-Long statement,frontend/src/admin-pages/AdminConsulatesPage.jsx,AdminConsulatesPage,27,This line has a length of 176. Maximum allowed is 120.,open,
-Long statement,frontend/src/admin-pages/AdminConsulatesPage.jsx,AdminConsulatesPage,28,This line has a length of 173. Maximum allowed is 120.,open,
-Complex method,frontend/src/admin-pages/AdminConsulatesPage.jsx,AdminConsulatesPage,70,Function 'AdminConsulatesPage' has a complexity of 10. Maximum allowed is 6.,open,
+Complex method,frontend/src/admin-pages/AdminConsulatesPage.jsx,AdminConsulatesPage,91,Function 'AdminConsulatesPage' has a complexity of 10. Maximum allowed is 6.,open,
 Complex method,frontend/src/admin-pages/AdminEmergencyFormPage.jsx,check,28,Function 'check' has a complexity of 9. Maximum allowed is 6.,open,
 Complex method,frontend/src/admin-pages/AdminEmergencyFormPage.jsx,AdminEmergencyFormPage,64,Function 'AdminEmergencyFormPage' has a complexity of 20. Maximum allowed is 6.,open,
 Long method,frontend/src/admin-pages/AdminEmergencyFormPage.jsx,AdminEmergencyFormPage,64,Function 'AdminEmergencyFormPage' has too many lines (195). Maximum allowed is 100.,open,
@@ -31,21 +20,14 @@ Complex method,frontend/src/admin-pages/AdminEmergencyPage.jsx,(anonymous),167,A
 Complex method,frontend/src/admin-pages/AdminFeedbackTaskPage.jsx,AdminFeedbackTaskPage,14,Function 'AdminFeedbackTaskPage' has a complexity of 7. Maximum allowed is 6.,open,
 Complex method,frontend/src/admin-pages/AdminGuideFormPage.jsx,Field,49,Function 'Field' has a complexity of 9. Maximum allowed is 6.,open,
 Complex method,frontend/src/admin-pages/AdminGuidesPage.jsx,AdminGuidesPage,35,Function 'AdminGuidesPage' has a complexity of 8. Maximum allowed is 6.,open,
-Long statement,frontend/src/admin-pages/AdminIcons.jsx,AdminIcons,151,This line has a length of 158. Maximum allowed is 120.,open,
-Long statement,frontend/src/admin-pages/AdminIcons.jsx,AdminIcons,159,This line has a length of 144. Maximum allowed is 120.,open,
 Complex method,frontend/src/admin-pages/AdminOrganisationFormPage.jsx,AdminOrganisationFormPage,28,Function 'AdminOrganisationFormPage' has a complexity of 12. Maximum allowed is 6.,open,
 Long method,frontend/src/admin-pages/AdminOrganisationFormPage.jsx,AdminOrganisationFormPage,28,Function 'AdminOrganisationFormPage' has too many lines (204). Maximum allowed is 100.,open,
 Complex method,frontend/src/admin-pages/AdminOrganisationsPage.jsx,AdminOrganisationsPage,29,Function 'AdminOrganisationsPage' has a complexity of 8. Maximum allowed is 6.,open,
 Long method,frontend/src/admin-pages/AdminOrganisationsPage.jsx,AdminOrganisationsPage,29,Function 'AdminOrganisationsPage' has too many lines (130). Maximum allowed is 100.,open,
 Complex method,frontend/src/admin-pages/AdminPlaceFormPage.jsx,toForm,40,Function 'toForm' has a complexity of 8. Maximum allowed is 6.,open,
-Long statement,frontend/src/admin-pages/AdminPlaceFormPage.jsx,AdminPlaceFormPage,59,This line has a length of 133. Maximum allowed is 120.,open,
-Complex method,frontend/src/admin-pages/AdminPlaceFormPage.jsx,PlaceForm,246,Function 'PlaceForm' has a complexity of 10. Maximum allowed is 6.,open,
-Long method,frontend/src/admin-pages/AdminPlaceFormPage.jsx,PlaceForm,246,Function 'PlaceForm' has too many lines (135). Maximum allowed is 100.,open,
-Long statement,frontend/src/admin-pages/AdminPlacesPage.jsx,AdminPlacesPage,23,This line has a length of 124. Maximum allowed is 120.,open,
-Long statement,frontend/src/admin-pages/AdminPlacesPage.jsx,AdminPlacesPage,24,This line has a length of 157. Maximum allowed is 120.,open,
-Long statement,frontend/src/admin-pages/AdminPlacesPage.jsx,AdminPlacesPage,25,This line has a length of 148. Maximum allowed is 120.,open,
-Long statement,frontend/src/admin-pages/AdminPlacesPage.jsx,AdminPlacesPage,40,This line has a length of 122. Maximum allowed is 120.,open,
-Complex method,frontend/src/admin-pages/AdminPlacesPage.jsx,AdminPlacesPage,58,Function 'AdminPlacesPage' has a complexity of 10. Maximum allowed is 6.,open,
+Complex method,frontend/src/admin-pages/AdminPlaceFormPage.jsx,PlaceForm,248,Function 'PlaceForm' has a complexity of 10. Maximum allowed is 6.,open,
+Long method,frontend/src/admin-pages/AdminPlaceFormPage.jsx,PlaceForm,248,Function 'PlaceForm' has too many lines (135). Maximum allowed is 100.,open,
+Complex method,frontend/src/admin-pages/AdminPlacesPage.jsx,AdminPlacesPage,85,Function 'AdminPlacesPage' has a complexity of 10. Maximum allowed is 6.,open,
 Complex method,frontend/src/admin-pages/AdminReportsPage.jsx,AdminReportsPage,52,Function 'AdminReportsPage' has a complexity of 11. Maximum allowed is 6.,open,
 Long method,frontend/src/admin-pages/AdminReportsPage.jsx,AdminReportsPage,52,Function 'AdminReportsPage' has too many lines (116). Maximum allowed is 100.,open,
 Long method,frontend/src/admin-pages/AdminSchoolFormPage.jsx,AdminSchoolFormPage,30,Function 'AdminSchoolFormPage' has too many lines (143). Maximum allowed is 100.,open,
@@ -57,14 +39,8 @@ Long method,frontend/src/admin-pages/AdminTaskFormPage.jsx,AdminTaskFormPage,148
 Complex method,frontend/src/admin-pages/AdminTasksPage.jsx,AdminTasksPage,45,Function 'AdminTasksPage' has a complexity of 8. Maximum allowed is 6.,open,
 Long method,frontend/src/admin-pages/AdminTasksPage.jsx,AdminTasksPage,45,Function 'AdminTasksPage' has too many lines (163). Maximum allowed is 100.,open,
 Complex method,frontend/src/admin/FormParts.jsx,AdminTextField,17,Function 'AdminTextField' has a complexity of 8. Maximum allowed is 6.,justified,"Was two copies (DetailField, TextField), each of complexity 8; now one. The branches are the optional hint and error, each tied to the input for screen readers."
-Long statement,frontend/src/api/httpAuthApi.js,httpAuthApi,21,This line has a length of 128. Maximum allowed is 120.,open,
 Complex method,frontend/src/api/httpOnboardingApi.js,request,23,Async function 'request' has a complexity of 7. Maximum allowed is 6.,open,
-Long statement,frontend/src/api/mockAssistantApi.js,mockAssistantApi,39,This line has a length of 199. Maximum allowed is 120.,open,
-Long statement,frontend/src/api/mockAssistantApi.js,mockAssistantApi,106,This line has a length of 190. Maximum allowed is 120.,open,
-Long statement,frontend/src/api/mockAssistantApi.js,mockAssistantApi,111,This line has a length of 195. Maximum allowed is 120.,open,
-Long statement,frontend/src/api/mockAssistantApi.js,mockAssistantApi,135,This line has a length of 133. Maximum allowed is 120.,open,
-Long statement,frontend/src/api/mockAssistantApi.js,mockAssistantApi,140,This line has a length of 139. Maximum allowed is 120.,open,
-Complex method,frontend/src/api/mockAssistantApi.js,askQuestion,193,Async function 'askQuestion' has a complexity of 8. Maximum allowed is 6.,open,
+Complex method,frontend/src/api/mockAssistantApi.js,askQuestion,205,Async function 'askQuestion' has a complexity of 8. Maximum allowed is 6.,open,
 Complex method,frontend/src/api/mockAuthApi.js,toUser,115,Function 'toUser' has a complexity of 8. Maximum allowed is 6.,open,
 Complex method,frontend/src/api/mockAuthApi.js,signUp,168,Async function 'signUp' has a complexity of 9. Maximum allowed is 6.,open,
 Complex method,frontend/src/api/mockAuthApi.js,logIn,204,Async function 'logIn' has a complexity of 8. Maximum allowed is 6.,open,
@@ -87,19 +63,14 @@ Complex method,frontend/src/components/ConsulateSection.jsx,ConsulateSection,101
 Complex method,frontend/src/components/CountryCombobox.jsx,CountryCombobox,34,Function 'CountryCombobox' has a complexity of 8. Maximum allowed is 6.,open,
 Complex method,frontend/src/components/CountryCombobox.jsx,handleKeyDown,68,Function 'handleKeyDown' has a complexity of 8. Maximum allowed is 6.,open,
 Complex method,frontend/src/components/dialogFocus.js,keepTabInside,5,Function 'keepTabInside' has a complexity of 7. Maximum allowed is 6.,open,
-Long statement,frontend/src/components/GoogleButton.jsx,GoogleButton,21,This line has a length of 147. Maximum allowed is 120.,open,
-Long statement,frontend/src/components/GoogleButton.jsx,GoogleButton,25,This line has a length of 133. Maximum allowed is 120.,open,
-Long statement,frontend/src/components/GoogleButton.jsx,GoogleButton,29,This line has a length of 140. Maximum allowed is 120.,open,
-Long statement,frontend/src/components/GoogleButton.jsx,GoogleButton,33,This line has a length of 151. Maximum allowed is 120.,open,
-Complex method,frontend/src/components/GoogleButton.jsx,handleClick,59,Async function 'handleClick' has a complexity of 7. Maximum allowed is 6.,open,
+Complex method,frontend/src/components/GoogleButton.jsx,handleClick,73,Async function 'handleClick' has a complexity of 7. Maximum allowed is 6.,open,
 Complex method,frontend/src/components/ProfileAddress.jsx,ProfileAddress,16,Function 'ProfileAddress' has a complexity of 20. Maximum allowed is 6.,open,
 Long method,frontend/src/components/ProfileAddress.jsx,ProfileAddress,16,Function 'ProfileAddress' has too many lines (208). Maximum allowed is 100.,open,
 Complex method,frontend/src/components/ProfileAddress.jsx,handleKeyDown,84,Function 'handleKeyDown' has a complexity of 7. Maximum allowed is 6.,open,
 Complex method,frontend/src/components/ProfileField.jsx,ProfileField,9,Function 'ProfileField' has a complexity of 13. Maximum allowed is 6.,open,
 Complex method,frontend/src/components/ProfileField.jsx,(anonymous),28,Arrow function has a complexity of 8. Maximum allowed is 6.,open,
 Long method,frontend/src/components/ReportProblem.jsx,ReportProblem,18,Function 'ReportProblem' has too many lines (111). Maximum allowed is 100.,open,
-Long statement,frontend/src/components/TaskFeedback.jsx,TaskFeedback,24,This line has a length of 135. Maximum allowed is 120.,open,
-Long method,frontend/src/components/TaskFeedback.jsx,TaskFeedback,40,Function 'TaskFeedback' has too many lines (114). Maximum allowed is 100.,open,
+Long method,frontend/src/components/TaskFeedback.jsx,TaskFeedback,43,Function 'TaskFeedback' has too many lines (114). Maximum allowed is 100.,open,
 Complex method,frontend/src/components/TaskRow.jsx,TaskRow,41,Function 'TaskRow' has a complexity of 8. Maximum allowed is 6.,open,
 Complex method,frontend/src/components/TaskRow.jsx,openTask,47,Function 'openTask' has a complexity of 7. Maximum allowed is 6.,open,
 Complex method,frontend/src/components/TextField.jsx,TextField,1,Function 'TextField' has a complexity of 8. Maximum allowed is 6.,open,
@@ -113,10 +84,9 @@ Complex method,frontend/src/pages/AskPage.jsx,AskPage,14,Function 'AskPage' has 
 Complex method,frontend/src/pages/CheckEmailPage.jsx,CheckEmailPage,18,Function 'CheckEmailPage' has a complexity of 16. Maximum allowed is 6.,open,
 Complex method,frontend/src/pages/ChecklistPage.jsx,ChecklistBody,109,Function 'ChecklistBody' has a complexity of 8. Maximum allowed is 6.,open,
 Long method,frontend/src/pages/ChecklistPage.jsx,ChecklistBody,109,Function 'ChecklistBody' has too many lines (121). Maximum allowed is 100.,open,
-Long statement,frontend/src/pages/EditAnswersPage.jsx,EditAnswersPage,33,This line has a length of 142. Maximum allowed is 120.,open,
-Long method,frontend/src/pages/EditAnswersPage.jsx,EditAnswersPage,115,Function 'EditAnswersPage' has too many lines (254). Maximum allowed is 100.,open,
-Complex method,frontend/src/pages/EditAnswersPage.jsx,save,168,Async function 'save' has a complexity of 8. Maximum allowed is 6.,open,
-Complex method,frontend/src/pages/EditAnswersPage.jsx,renderEditor,195,Function 'renderEditor' has a complexity of 14. Maximum allowed is 6.,open,
+Long method,frontend/src/pages/EditAnswersPage.jsx,EditAnswersPage,117,Function 'EditAnswersPage' has too many lines (254). Maximum allowed is 100.,open,
+Complex method,frontend/src/pages/EditAnswersPage.jsx,save,170,Async function 'save' has a complexity of 8. Maximum allowed is 6.,open,
+Complex method,frontend/src/pages/EditAnswersPage.jsx,renderEditor,197,Function 'renderEditor' has a complexity of 14. Maximum allowed is 6.,open,
 Complex method,frontend/src/pages/EmergencyPage.jsx,EmergencyPage,75,Function 'EmergencyPage' has a complexity of 9. Maximum allowed is 6.,open,
 Complex method,frontend/src/pages/guide/GuidePage.jsx,GuidePage,144,Function 'GuidePage' has a complexity of 9. Maximum allowed is 6.,open,
 Long method,frontend/src/pages/guide/GuidePage.jsx,GuidePage,144,Function 'GuidePage' has too many lines (154). Maximum allowed is 100.,open,
@@ -425,3 +395,33 @@ Magic number,frontend/src/utils/dates.js,dates,22,No magic number: 4.,fixed (c5d
 Magic number,frontend/src/utils/dates.js,dates,58,No magic number: 12.,fixed (45c719a),"Built from the units in src/utils/time.js (MS_PER_SECOND, MINUTE_MS, DAY_MS, MONTHS_PER_YEAR, ...)."
 Magic number,frontend/src/validation/guide.js,guide,57,No magic number: 50.,fixed (c5dacfc),"Named where it is used (PERCENT, ISO_DATE_TIME_LENGTH, latency(), a limit copied from the backend) or a named seed field."
 Magic number,frontend/src/validation/place.js,place,43,No magic number: 10.,fixed (c5dacfc),"Named where it is used (PERCENT, ISO_DATE_TIME_LENGTH, latency(), a limit copied from the backend) or a named seed field."
+Long statement,frontend/src/admin-api/mockOrganisationsAdminApi.js,mockOrganisationsAdminApi,24,This line has a length of 152. Maximum allowed is 120.,fixed (203f1fe),"One property per line, as in the rest of the code."
+Long statement,frontend/src/admin-api/mockOrganisationsAdminApi.js,mockOrganisationsAdminApi,25,This line has a length of 138. Maximum allowed is 120.,fixed (203f1fe),"One property per line, as in the rest of the code."
+Long statement,frontend/src/admin-api/mockOrganisationsAdminApi.js,mockOrganisationsAdminApi,26,This line has a length of 153. Maximum allowed is 120.,fixed (203f1fe),"One property per line, as in the rest of the code."
+Long statement,frontend/src/admin-api/mockSchoolsAdminApi.js,mockSchoolsAdminApi,23,This line has a length of 127. Maximum allowed is 120.,fixed (203f1fe),"One property per line, as in the rest of the code."
+Long statement,frontend/src/admin-pages/AdminAssistantPage.jsx,AdminAssistantPage,16,This line has a length of 146. Maximum allowed is 120.,fixed (203f1fe),"One property per line, as in the rest of the code."
+Long statement,frontend/src/admin-pages/AdminAssistantPage.jsx,AdminAssistantPage,17,This line has a length of 162. Maximum allowed is 120.,fixed (203f1fe),"One property per line, as in the rest of the code."
+Long statement,frontend/src/admin-pages/AdminAssistantPage.jsx,AdminAssistantPage,18,This line has a length of 168. Maximum allowed is 120.,fixed (203f1fe),"One property per line, as in the rest of the code."
+Long statement,frontend/src/admin-pages/AdminAssistantPage.jsx,AdminAssistantPage,19,This line has a length of 150. Maximum allowed is 120.,fixed (203f1fe),"One property per line, as in the rest of the code."
+Long statement,frontend/src/admin-pages/AdminConsulatesPage.jsx,AdminConsulatesPage,26,This line has a length of 128. Maximum allowed is 120.,fixed (203f1fe),"One property per line, as in the rest of the code."
+Long statement,frontend/src/admin-pages/AdminConsulatesPage.jsx,AdminConsulatesPage,27,This line has a length of 176. Maximum allowed is 120.,fixed (203f1fe),"One property per line, as in the rest of the code."
+Long statement,frontend/src/admin-pages/AdminConsulatesPage.jsx,AdminConsulatesPage,28,This line has a length of 173. Maximum allowed is 120.,fixed (203f1fe),"One property per line, as in the rest of the code."
+Long statement,frontend/src/admin-pages/AdminIcons.jsx,AdminIcons,151,This line has a length of 158. Maximum allowed is 120.,fixed (8f33305),"SVG path split into pieces joined with +, cut before drawing commands; same path."
+Long statement,frontend/src/admin-pages/AdminIcons.jsx,AdminIcons,159,This line has a length of 144. Maximum allowed is 120.,fixed (8f33305),"SVG path split into pieces joined with +, cut before drawing commands; same path."
+Long statement,frontend/src/admin-pages/AdminPlaceFormPage.jsx,AdminPlaceFormPage,59,This line has a length of 133. Maximum allowed is 120.,fixed (defdbd3),"The ternary is spread over JSX lines, or its condition named (ownMessage)."
+Long statement,frontend/src/admin-pages/AdminPlacesPage.jsx,AdminPlacesPage,23,This line has a length of 124. Maximum allowed is 120.,fixed (203f1fe),"One property per line, as in the rest of the code."
+Long statement,frontend/src/admin-pages/AdminPlacesPage.jsx,AdminPlacesPage,24,This line has a length of 157. Maximum allowed is 120.,fixed (203f1fe),"One property per line, as in the rest of the code."
+Long statement,frontend/src/admin-pages/AdminPlacesPage.jsx,AdminPlacesPage,25,This line has a length of 148. Maximum allowed is 120.,fixed (203f1fe),"One property per line, as in the rest of the code."
+Long statement,frontend/src/admin-pages/AdminPlacesPage.jsx,AdminPlacesPage,40,This line has a length of 122. Maximum allowed is 120.,fixed (defdbd3),"The ternary is spread over JSX lines, or its condition named (ownMessage)."
+Long statement,frontend/src/api/httpAuthApi.js,httpAuthApi,21,This line has a length of 128. Maximum allowed is 120.,fixed (11a298f),"Text split at spaces into pieces joined with + (same string), or the comment re-wrapped."
+Long statement,frontend/src/api/mockAssistantApi.js,mockAssistantApi,39,This line has a length of 199. Maximum allowed is 120.,fixed (11a298f),"Text split at spaces into pieces joined with + (same string), or the comment re-wrapped."
+Long statement,frontend/src/api/mockAssistantApi.js,mockAssistantApi,106,This line has a length of 190. Maximum allowed is 120.,fixed (11a298f),"Text split at spaces into pieces joined with + (same string), or the comment re-wrapped."
+Long statement,frontend/src/api/mockAssistantApi.js,mockAssistantApi,111,This line has a length of 195. Maximum allowed is 120.,fixed (11a298f),"Text split at spaces into pieces joined with + (same string), or the comment re-wrapped."
+Long statement,frontend/src/api/mockAssistantApi.js,mockAssistantApi,135,This line has a length of 133. Maximum allowed is 120.,fixed (11a298f),"Text split at spaces into pieces joined with + (same string), or the comment re-wrapped."
+Long statement,frontend/src/api/mockAssistantApi.js,mockAssistantApi,140,This line has a length of 139. Maximum allowed is 120.,fixed (11a298f),"Text split at spaces into pieces joined with + (same string), or the comment re-wrapped."
+Long statement,frontend/src/components/GoogleButton.jsx,GoogleButton,21,This line has a length of 147. Maximum allowed is 120.,fixed (8f33305),"SVG path split into pieces joined with +, cut before drawing commands; same path."
+Long statement,frontend/src/components/GoogleButton.jsx,GoogleButton,25,This line has a length of 133. Maximum allowed is 120.,fixed (8f33305),"SVG path split into pieces joined with +, cut before drawing commands; same path."
+Long statement,frontend/src/components/GoogleButton.jsx,GoogleButton,29,This line has a length of 140. Maximum allowed is 120.,fixed (8f33305),"SVG path split into pieces joined with +, cut before drawing commands; same path."
+Long statement,frontend/src/components/GoogleButton.jsx,GoogleButton,33,This line has a length of 151. Maximum allowed is 120.,fixed (8f33305),"SVG path split into pieces joined with +, cut before drawing commands; same path."
+Long statement,frontend/src/components/TaskFeedback.jsx,TaskFeedback,24,This line has a length of 135. Maximum allowed is 120.,fixed (8f33305),"SVG path split into pieces joined with +, cut before drawing commands; same path."
+Long statement,frontend/src/pages/EditAnswersPage.jsx,EditAnswersPage,33,This line has a length of 142. Maximum allowed is 120.,fixed (8f33305),"SVG path split into pieces joined with +, cut before drawing commands; same path."
