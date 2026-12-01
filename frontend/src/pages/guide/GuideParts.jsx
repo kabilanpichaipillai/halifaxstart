@@ -124,15 +124,19 @@ function LinkOutBody({ link, place, today }) {
 }
 
 /** A step's answer controls or extra content, by step type (info, question, checklist, link out). */
-export function StepControls({ step, task, answers, today, onChoose, onTick }) {
-  if (step.type === 'question') {
-    return <QuestionBody step={step} answers={answers} onChoose={onChoose} />;
-  }
-  if (step.type === 'checklist') return <ChecklistBody task={task} onTick={onTick} />;
-  if (step.type === 'link_out') {
-    const place = step.showsPlace ? task.place : null;
-    return <LinkOutBody link={step.link} place={place} today={today} />;
-  }
+const STEP_BODIES = {
+  question: ({ step, answers, onChoose }) => <QuestionBody step={step} answers={answers} onChoose={onChoose} />,
+  checklist: ({ task, onTick }) => <ChecklistBody task={task} onTick={onTick} />,
+  link_out: ({ step, task, today }) => (
+    <LinkOutBody link={step.link} place={step.showsPlace ? task.place : null} today={today} />
+  ),
+};
+
+export function StepControls(props) {
+  const { step, task, today } = props;
+  const body = Object.hasOwn(STEP_BODIES, step.type) ? STEP_BODIES[step.type] : null;
+  if (body) return body(props);
+  // An info step can show the office (place) the task is done at.
   if (step.showsPlace && task.place) return <PlaceCard place={task.place} today={today} />;
   return null;
 }

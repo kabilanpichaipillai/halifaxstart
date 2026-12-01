@@ -10,12 +10,15 @@ const REFUSED_FALLBACK = 'This question can’t be sent. Please change it and tr
  * resending the same text can't work. Anything else (server down, no connection): 'failed', Retry.
  */
 function failedQuestion(question, error) {
-  if (error instanceof ApiError && error.status === TOO_MANY_REQUESTS) return { question, state: 'limit' };
-  if (error instanceof ApiError && error.status === UNPROCESSABLE) {
-    const reason = error.message && error.message !== 'Request failed' ? error.message : null;
-    return { question, state: 'rejected', reason: reason ?? REFUSED_FALLBACK };
-  }
+  const status = error instanceof ApiError ? error.status : null;
+  if (status === TOO_MANY_REQUESTS) return { question, state: 'limit' };
+  if (status === UNPROCESSABLE) return { question, state: 'rejected', reason: refusalReason(error) };
   return { question, state: 'failed' };
+}
+
+// The server's own reason, or a general one when it sent none ('Request failed' is ApiError's default).
+function refusalReason(error) {
+  return error.message && error.message !== 'Request failed' ? error.message : REFUSED_FALLBACK;
 }
 
 /**

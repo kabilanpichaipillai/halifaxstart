@@ -38,6 +38,22 @@ export function asksBeforeOpening(task) {
  * title, due date (or "No deadline"), status, a lock when blocked, and roughly how long it takes.
  * Opening a locked task calls `onOpenLocked(task, link)` instead, so the page can ask first.
  */
+// Ctrl/Cmd/Shift-click opens a new tab or window: let the browser do that.
+const isPlainClick = (event) => event.button === 0 && !event.ctrlKey && !event.metaKey && !event.shiftKey;
+
+// The title line: a lock when blocked, Personal for the student's own tasks, Overdue when late.
+function TaskRowHeading({ task, state }) {
+  return (
+    <span className="task-row__heading">
+      {task.locked && <LockIcon />}
+      <span className="task-row__title">{task.title}</span>
+      {task.locked && <span className="visually-hidden">(locked)</span>}
+      {task.is_personal && <span className="tag">Personal</span>}
+      {state === 'overdue' && <span className="chip chip--overdue">Overdue</span>}
+    </span>
+  );
+}
+
 export default function TaskRow({ task, today, onToggleDone, onOpenLocked }) {
   const done = task.status === 'done';
   const state = deadlineState(task, today);
@@ -46,8 +62,7 @@ export default function TaskRow({ task, today, onToggleDone, onOpenLocked }) {
 
   function openTask(event) {
     if (!asksBeforeOpening(task) || !onOpenLocked) return;
-    // Ctrl/Cmd/Shift-click opens a new tab or window: let the browser do that.
-    if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey) return;
+    if (!isPlainClick(event)) return;
     event.preventDefault();
     onOpenLocked(task, event.currentTarget);
   }
@@ -62,13 +77,7 @@ export default function TaskRow({ task, today, onToggleDone, onOpenLocked }) {
         aria-label={`Mark ${task.title} as done`}
       />
       <Link className="task-row__link" to={taskPath(task)} onClick={openTask}>
-        <span className="task-row__heading">
-          {task.locked && <LockIcon />}
-          <span className="task-row__title">{task.title}</span>
-          {task.locked && <span className="visually-hidden">(locked)</span>}
-          {task.is_personal && <span className="tag">Personal</span>}
-          {state === 'overdue' && <span className="chip chip--overdue">Overdue</span>}
-        </span>
+        <TaskRowHeading task={task} state={state} />
         {task.locked && <span className="task-row__blocked">Finish {blockers} first</span>}
         <span className="task-row__meta">
           <span className={`task-row__due task-row__due--${state}`}>{formatDue(task, today)}</span>

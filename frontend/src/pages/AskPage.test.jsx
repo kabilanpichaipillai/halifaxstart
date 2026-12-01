@@ -331,3 +331,32 @@ describe('Ask page (#57)', () => {
     expect(await screen.findByRole('button', { name: SIN_QUESTION })).toBeInTheDocument();
   });
 });
+
+// #180: the other ways a question can fail, pinned before failedQuestion is split up.
+describe('Ask page, other failed questions', () => {
+  it('shows the general refusal, without Retry, when a 422 gives no reason', async () => {
+    const user = userEvent.setup();
+    await signIn();
+    renderApp('/ask');
+    vi.spyOn(assistantApi, 'askQuestion').mockRejectedValueOnce(new ApiError(422));
+
+    await user.click(await screen.findByRole('button', { name: SIN_QUESTION }));
+
+    expect(
+      await screen.findByText('This question can’t be sent. Please change it and try again.'),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Retry' })).toBeNull();
+  });
+
+  it('offers Retry when the server answers with another error', async () => {
+    const user = userEvent.setup();
+    await signIn();
+    renderApp('/ask');
+    vi.spyOn(assistantApi, 'askQuestion').mockRejectedValueOnce(new ApiError(503, 'Service unavailable'));
+
+    await user.click(await screen.findByRole('button', { name: SIN_QUESTION }));
+
+    expect(await screen.findByText('Something went wrong')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Retry' })).toBeInTheDocument();
+  });
+});

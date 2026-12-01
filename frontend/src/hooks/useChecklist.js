@@ -6,6 +6,34 @@ function sameTask(a, b) {
   return a.id === b.id && a.is_personal === b.is_personal;
 }
 
+// An answer that arrives after leaving the page, or while a change is still saving, is dropped.
+const outdated = (mounted, pending) => !mounted.current || pending.current !== 0;
+
+// 409: the student hasn't finished onboarding, so there is no checklist yet.
+const loadFailure = (error) =>
+  error instanceof ApiError && error.status === CONFLICT ? 'needs_onboarding' : 'error';
+
+// #20: ticking a locked task is allowed, but the notice says what is still unfinished.
+function lockedNotice(task, status) {
+  if (status !== 'done' || !task.locked) return null;
+  const names = task.blocked_by.map((blocker) => blocker.title).join(', ');
+  return { kind: 'info', text: `Marked as done. You haven't finished ${names} yet.` };
+}
+
+// Saves the status; a library task's answer lists what it unlocked (#61), a personal task's has none.
+async function saveStatus(task, status) {
+  if (!task.is_personal) return checklistApi.updateTaskStatus(task.id, status);
+  await checklistApi.updatePersonalTaskStatus(task.id, status);
+  return undefined;
+}
+
+// #61: the toast after a change that unlocked tasks, or null. The server lists what the change
+// unlocked (empty on undo and for personal tasks).
+function unlockedStep(task, result) {
+  const unlocked = result?.unlocked ?? [];
+  return unlocked.length ? { finished: task.title, unlocked } : null;
+}
+
 function taskKey(task) {
   return `${task.is_personal ? 'personal' : 'task'}-${task.id}`;
 }
@@ -38,11 +66,11 @@ export function useChecklist() {
   const load = useCallback(async () => {
     try {
       const data = await checklistApi.getChecklist();
-      if (!mounted.current || pending.current) return;
+      if (outdated(mounted, pending)) return;
       setState({ status: 'ready', tasks: data.tasks, displayName: data.display_name });
     } catch (error) {
-      if (!mounted.current || pending.current) return;
-      const status = error instanceof ApiError && error.status === CONFLICT ? 'needs_onboarding' : 'error';
+      if (outdated(mounted, pending)) return;
+      const status = loadFailure(error);
       // A failed refresh keeps the list on screen; only a failed first load shows the error.
       setState((previous) => (previous.status === 'ready' ? previous : { ...previous, status }));
     }
@@ -69,20 +97,13 @@ export function useChecklist() {
       const previous = task.status;
       pending.current += 1;
       applyStatus(task, status);
-      // #20: allowed, but say what is still unfinished (a non-blocking warning).
-      const names = task.blocked_by.map((blocker) => blocker.title).join(', ');
-      setNotice(
-        status === 'done' && task.locked
-          ? { kind: 'info', text: `Marked as done. You haven't finished ${names} yet.` }
-          : null,
-      );
+      setNotice(lockedNotice(task, status));
       // #61: an untick (undo) re-locks what was unlocked, so its toast would point at locked tasks.
       if (status !== 'done') setNextStep(null);
 
       let result;
       try {
-        if (task.is_personal) await checklistApi.updatePersonalTaskStatus(task.id, status);
-        else result = await checklistApi.updateTaskStatus(task.id, status);
+        result = await saveStatus(task, status);
       } catch {
         pending.current -= 1;
         if (!mounted.current) return;
@@ -91,9 +112,8 @@ export function useChecklist() {
         return;
       }
       pending.current -= 1;
-      // #61: the server lists what this change unlocked (empty on undo and for personal tasks).
-      const unlocked = result?.unlocked ?? [];
-      if (mounted.current && unlocked.length) setNextStep({ finished: task.title, unlocked });
+      const step = unlockedStep(task, result);
+      if (mounted.current && step) setNextStep(step);
       await load();
     },
     [applyStatus, load],

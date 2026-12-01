@@ -4,16 +4,16 @@ const FOCUSABLE =
 /** Keeps Tab and Shift+Tab inside an open dialog (call from its onKeyDown). */
 export function keepTabInside(event, container) {
   if (event.key !== 'Tab' || !container) return;
-  const nodes = [...container.querySelectorAll(FOCUSABLE)];
-  const first = nodes[0];
-  const last = nodes.at(-1);
-  if (event.shiftKey && document.activeElement === first) {
-    event.preventDefault();
-    last.focus();
-  } else if (!event.shiftKey && document.activeElement === last) {
-    event.preventDefault();
-    first.focus();
-  }
+  const target = wrapTarget(event.shiftKey, [...container.querySelectorAll(FOCUSABLE)]);
+  if (!target) return;
+  event.preventDefault();
+  target.focus();
+}
+
+// Where Tab wraps to: from the last control to the first (Shift+Tab: first to last); null otherwise.
+function wrapTarget(backwards, nodes) {
+  const [from, to] = backwards ? [nodes[0], nodes.at(-1)] : [nodes.at(-1), nodes[0]];
+  return document.activeElement === from ? to : null;
 }
 
 /** While a dialog is open, the page behind it doesn't scroll. */
