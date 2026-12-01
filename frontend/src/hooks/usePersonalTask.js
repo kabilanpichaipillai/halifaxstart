@@ -22,6 +22,9 @@ export function useTask(rawId) {
   return useTaskById(rawId, fetchTask);
 }
 
+// 404, or 409 before onboarding is finished: the page says the task isn't there.
+const isMissing = (error) => error instanceof ApiError && (error.status === NOT_FOUND || error.status === CONFLICT);
+
 function useTaskById(rawId, fetchById) {
   const id = /^\d+$/.test(rawId ?? '') ? Number(rawId) : null;
   const [state, setState] = useState({ status: id === null ? 'not_found' : 'loading', task: null });
@@ -39,8 +42,7 @@ function useTaskById(rawId, fetchById) {
       if (request === latest.current) setState({ status: 'ready', task });
     } catch (error) {
       if (request !== latest.current) return;
-      const missing = error instanceof ApiError && (error.status === NOT_FOUND || error.status === CONFLICT);
-      setState({ status: missing ? 'not_found' : 'error', task: null });
+      setState({ status: isMissing(error) ? 'not_found' : 'error', task: null });
     }
   }, [id, fetchById]);
 
