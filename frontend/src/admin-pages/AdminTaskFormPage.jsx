@@ -8,6 +8,7 @@ import {
   TaskStatusPanel,
   WhoSeesItSection,
 } from './AdminTaskFormSections';
+import { SaveCancel } from '../admin/FormParts';
 import {
   CATEGORIES,
   categoryLabel,
@@ -305,15 +306,7 @@ export default function AdminTaskFormPage() {
         <WhoSeesItSection {...fields} />
         <DeadlineSection {...fields} />
         <DocumentsSection {...fields} setLink={setLink} />
-        {formError && <p role="alert">{formError}</p>}
-        <div className="admin-form__actions">
-          <button type="submit" className="admin-btn" disabled={saving}>
-            {saving ? 'Saving…' : 'Save'}
-          </button>
-          <Link to="/admin/tasks" className="admin-btn admin-btn--light">
-            Cancel
-          </Link>
-        </div>
+        <SaveCancel saving={saving} error={formError} cancelTo="/admin/tasks" />
       </form>
 
       {!isNew && (

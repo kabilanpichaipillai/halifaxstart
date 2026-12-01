@@ -91,3 +91,20 @@ export function LabelledInput({ label, value, error, onChange }) {
     </label>
   );
 }
+
+/** The end of a form that saves on submit: its error, then Save (Saving… while busy) and Cancel. */
+export function SaveCancel({ saving, error, cancelTo }) {
+  return (
+    <>
+      {error && <p role="alert">{error}</p>}
+      <div className="admin-form__actions">
+        <button type="submit" className="admin-btn" disabled={saving}>
+          {saving ? 'Saving…' : 'Save'}
+        </button>
+        <Link to={cancelTo} className="admin-btn admin-btn--light">
+          Cancel
+        </Link>
+      </div>
+    </>
+  );
+}
