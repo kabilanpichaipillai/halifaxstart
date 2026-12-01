@@ -11,29 +11,19 @@ import { BAD_REQUEST, CONFLICT, TOO_MANY_REQUESTS, UNPROCESSABLE } from '../api/
 
 const INITIAL_VALUES = { email: '', password: '', confirmPassword: '' };
 
+const MESSAGE_FOR_STATUS = {
+  [UNPROCESSABLE]: MESSAGES.invalidCredentials,
+  [BAD_REQUEST]: 'This invitation link no longer works. Ask the organisation to send you a new one.',
+  [TOO_MANY_REQUESTS]: 'Too many attempts. Please wait a minute and try again.',
+};
+
 function submitErrorMessage(error) {
-  if (error?.status === UNPROCESSABLE) return MESSAGES.invalidCredentials;
-  if (error?.status === BAD_REQUEST) {
-    return 'This invitation link no longer works. Ask the organisation to send you a new one.';
-  }
-  if (error?.status === TOO_MANY_REQUESTS) return 'Too many attempts. Please wait a minute and try again.';
-  return 'Something went wrong. Please try again.';
+  return MESSAGE_FOR_STATUS[error?.status] ?? 'Something went wrong. Please try again.';
 }
 
-export default function SignUpPage() {
-  const navigate = useNavigate();
-  const { user, signUp } = useAuth();
-  const [values, setValues] = useState(INITIAL_VALUES);
-  const [touched, setTouched] = useState({});
-  // #6: an already-registered email gets "That email can't be used." under the field, which
-  // never says whether an account exists.
-  const [emailUnavailable, setEmailUnavailable] = useState(false);
-  const [submitError, setSubmitError] = useState('');
-  const [submitting, setSubmitting] = useState(false);
-  // #114: /signup?invite=... comes from an organisation's invite email. The link is checked on
-  // load so the page can say who invited the student and fill in the email the link is for.
-  const [searchParams] = useSearchParams();
-  const inviteToken = searchParams.get('invite');
+// #114: /signup?invite=... comes from an organisation's invite email. The link is checked on load
+// so the page can say who invited the student and fill in the email the link is for.
+function useInvite(inviteToken, setValues) {
   const [invite, setInvite] = useState(null);
   const [inviteStatus, setInviteStatus] = useState(inviteToken ? 'checking' : 'none');
 
@@ -54,7 +44,136 @@ export default function SignUpPage() {
     return () => {
       cancelled = true;
     };
-  }, [inviteToken]);
+  }, [inviteToken, setValues]);
+
+  return { invite, inviteStatus };
+}
+
+function InvalidInvite() {
+  return (
+    <>
+      <h1 className="guest__title">This invitation link doesn&apos;t work</h1>
+      <p className="guest__subtitle">
+        It may have expired or already been used. Ask the organisation to send you a new one.
+      </p>
+      <Link className="link" to="/signup">
+        Create a regular account
+      </Link>
+    </>
+  );
+}
+
+function SignUpIntro({ invite }) {
+  return (
+    <>
+      <h1 className="guest__title">Create your account</h1>
+      <p className="guest__subtitle">
+        {invite ? (
+          <>
+            You&apos;ve been invited to join <strong>{invite.organisation_name}</strong>. Create your account to
+            get your Org badge.
+          </>
+        ) : (
+          'For students starting out in Halifax.'
+        )}
+      </p>
+
+      {/* Google sign-up doesn't take invites yet, so an invited student uses the form. */}
+      {!invite && (
+        <>
+          <GoogleButton origin="signup" />
+          <p className="divider" aria-hidden="true">
+            or
+          </p>
+        </>
+      )}
+    </>
+  );
+}
+
+function SignUpFields({ values, invite, emailError, errorFor, onChange, onBlur }) {
+  const common = { onChange, onBlur };
+  return (
+    <>
+      <TextField
+        id="email"
+        name="email"
+        type="email"
+        label="Email"
+        placeholder="you@example.com"
+        autoComplete="email"
+        autoCapitalize="none"
+        spellCheck={false}
+        inputMode="email"
+        value={values.email}
+        readOnly={Boolean(invite)}
+        {...common}
+        error={emailError}
+      />
+      <TextField
+        id="password"
+        name="password"
+        type="password"
+        label="Password"
+        autoComplete="new-password"
+        hint="At least 8 characters, with a letter and a number."
+        value={values.password}
+        {...common}
+        error={errorFor('password')}
+      />
+      <TextField
+        id="confirmPassword"
+        name="confirmPassword"
+        type="password"
+        label="Confirm password"
+        autoComplete="new-password"
+        value={values.confirmPassword}
+        {...common}
+        error={errorFor('confirmPassword')}
+      />
+    </>
+  );
+}
+
+function SubmitRow({ submitError, disabled, submitting }) {
+  return (
+    <div className="guest__actions">
+      {submitError && (
+        <p className="alert alert--error" role="alert">
+          {submitError}
+        </p>
+      )}
+      <button type="submit" className="button button--primary" disabled={disabled}>
+        {submitting ? 'Creating account…' : 'Create account'}
+      </button>
+    </div>
+  );
+}
+
+function SignInAside() {
+  return (
+    <>
+      Already have an account?{' '}
+      <Link className="link" to="/login">
+        Sign in
+      </Link>
+    </>
+  );
+}
+
+export default function SignUpPage() {
+  const navigate = useNavigate();
+  const { user, signUp } = useAuth();
+  const [values, setValues] = useState(INITIAL_VALUES);
+  const [touched, setTouched] = useState({});
+  // #6: an already-registered email gets "That email can't be used." under the field, which
+  // never says whether an account exists.
+  const [emailUnavailable, setEmailUnavailable] = useState(false);
+  const [submitError, setSubmitError] = useState('');
+  const [submitting, setSubmitting] = useState(false);
+  const [searchParams] = useSearchParams();
+  const inviteToken = searchParams.get('invite');
+  const { invite, inviteStatus } = useInvite(inviteToken, setValues);
 
   const errors = validateSignUp(values);
   const isValid = Object.keys(errors).length === 0;
@@ -102,106 +221,24 @@ export default function SignUpPage() {
     }
   }
 
+  const showForm = inviteStatus === 'none' || inviteStatus === 'ok';
   return (
-    <GuestLayout
-      headerAside={
-        <>
-          Already have an account?{' '}
-          <Link className="link" to="/login">
-            Sign in
-          </Link>
-        </>
-      }
-    >
+    <GuestLayout headerAside={<SignInAside />}>
       {inviteStatus === 'checking' && <p role="status">Checking your invitation…</p>}
-
-      {inviteStatus === 'invalid' && (
+      {inviteStatus === 'invalid' && <InvalidInvite />}
+      {showForm && (
         <>
-          <h1 className="guest__title">This invitation link doesn&apos;t work</h1>
-          <p className="guest__subtitle">
-            It may have expired or already been used. Ask the organisation to send you a new one.
-          </p>
-          <Link className="link" to="/signup">
-            Create a regular account
-          </Link>
-        </>
-      )}
-
-      {(inviteStatus === 'none' || inviteStatus === 'ok') && (
-        <>
-          <h1 className="guest__title">Create your account</h1>
-          <p className="guest__subtitle">
-            {invite ? (
-              <>
-                You&apos;ve been invited to join <strong>{invite.organisation_name}</strong>. Create
-                your account to get your Org badge.
-              </>
-            ) : (
-              'For students starting out in Halifax.'
-            )}
-          </p>
-
-          {/* Google sign-up doesn't take invites yet, so an invited student uses the form. */}
-          {!invite && (
-            <>
-              <GoogleButton origin="signup" />
-              <p className="divider" aria-hidden="true">
-                or
-              </p>
-            </>
-          )}
-
+          <SignUpIntro invite={invite} />
           <form onSubmit={handleSubmit} noValidate>
-            <TextField
-              id="email"
-              name="email"
-              type="email"
-              label="Email"
-              placeholder="you@example.com"
-              autoComplete="email"
-              autoCapitalize="none"
-              spellCheck={false}
-              inputMode="email"
-              value={values.email}
-              readOnly={Boolean(invite)}
+            <SignUpFields
+              values={values}
+              invite={invite}
+              emailError={emailUnavailable ? MESSAGES.emailUnavailable : visibleError('email')}
+              errorFor={visibleError}
               onChange={handleChange}
               onBlur={handleBlur}
-              error={emailUnavailable ? MESSAGES.emailUnavailable : visibleError('email')}
             />
-            <TextField
-              id="password"
-              name="password"
-              type="password"
-              label="Password"
-              autoComplete="new-password"
-              hint="At least 8 characters, with a letter and a number."
-              value={values.password}
-              onChange={handleChange}
-              onBlur={handleBlur}
-              error={visibleError('password')}
-            />
-            <TextField
-              id="confirmPassword"
-              name="confirmPassword"
-              type="password"
-              label="Confirm password"
-              autoComplete="new-password"
-              value={values.confirmPassword}
-              onChange={handleChange}
-              onBlur={handleBlur}
-              error={visibleError('confirmPassword')}
-            />
-
-            <div className="guest__actions">
-              {submitError && (
-                <p className="alert alert--error" role="alert">
-                  {submitError}
-                </p>
-              )}
-              <button type="submit" className="button button--primary" disabled={!isValid || submitting}>
-                {submitting ? 'Creating account…' : 'Create account'}
-              </button>
-            </div>
+            <SubmitRow submitError={submitError} disabled={!isValid || submitting} submitting={submitting} />
           </form>
         </>
       )}
