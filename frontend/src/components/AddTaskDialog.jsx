@@ -23,6 +23,96 @@ const COPY = {
   },
 };
 
+// What the fields start with: empty to add a task, the task's own values to edit one.
+function initialFields(task) {
+  if (!task) return { title: '', dueDate: '', notes: '' };
+  return {
+    title: task.title ?? '',
+    dueDate: task.due_date ? formatDisplayDate(task.due_date) : '',
+    notes: task.notes ?? '',
+  };
+}
+
+// The form's three fields and their errors.
+function useTaskFields(task) {
+  const [start] = useState(() => initialFields(task));
+  const [title, setTitle] = useState(start.title);
+  const [dueDate, setDueDate] = useState(start.dueDate);
+  const [notes, setNotes] = useState(start.notes);
+  const [errors, setErrors] = useState({});
+
+  function changeTitle(event) {
+    setTitle(event.target.value);
+    if (errors.title) setErrors((previous) => ({ ...previous, title: undefined }));
+  }
+
+  function changeDueDate(text) {
+    setDueDate(text);
+    if (errors.dueDate) setErrors((previous) => ({ ...previous, dueDate: undefined }));
+  }
+
+  // Like onboarding: only complain about the date once the student leaves the field.
+  function checkDueDate() {
+    const { errors: found } = validatePersonalTask({ title: 'x', dueDate, notes: '' });
+    setErrors((previous) => ({ ...previous, dueDate: found.dueDate }));
+  }
+
+  return { title, dueDate, notes, setNotes, errors, setErrors, changeTitle, changeDueDate, checkDueDate };
+}
+
+function TaskFields({ fields, today }) {
+  return (
+    <>
+      <TextField
+        id={TITLE_ID}
+        label="Title"
+        autoComplete="off"
+        value={fields.title}
+        error={fields.errors.title}
+        onChange={fields.changeTitle}
+      />
+      <DateField
+        id={DATE_ID}
+        label="Due date (optional)"
+        value={fields.dueDate}
+        error={fields.errors.dueDate}
+        selected={parseDisplayDate(fields.dueDate) ?? ''}
+        today={today}
+        isSelectable={() => true}
+        onChange={fields.changeDueDate}
+        onBlur={fields.checkDueDate}
+        onPick={(iso) => fields.changeDueDate(formatDisplayDate(iso))}
+      />
+      <div className="field">
+        <label className="field__label" htmlFor="add-task-notes">
+          Notes (optional)
+        </label>
+        <textarea
+          id="add-task-notes"
+          className="field__input dialog__notes"
+          rows={4}
+          maxLength={NOTES_MAX_LENGTH}
+          value={fields.notes}
+          onChange={(event) => fields.setNotes(event.target.value)}
+        />
+      </div>
+    </>
+  );
+}
+
+function DialogActions({ copy, saving, onClose }) {
+  return (
+    <div className="dialog__actions">
+      <button type="button" className="button button--secondary" onClick={onClose} disabled={saving}>
+        Cancel
+      </button>
+      <button type="submit" className="button button--primary" disabled={saving}>
+        {saving ? copy.saving : copy.submit}
+      </button>
+    </div>
+  );
+}
+
 /**
  * #21 Add a task (wireframe p. 22): opens on top of the checklist. Title is required; due date
  * (same calendar as onboarding) and notes are optional. `onSave(values)` saves the task and may
@@ -32,10 +122,7 @@ const COPY = {
 export default function AddTaskDialog({ task = null, onSave, onClose }) {
   const copy = task ? COPY.edit : COPY.add;
   const [today] = useState(todayInHalifax);
-  const [title, setTitle] = useState(task?.title ?? '');
-  const [dueDate, setDueDate] = useState(task?.due_date ? formatDisplayDate(task.due_date) : '');
-  const [notes, setNotes] = useState(task?.notes ?? '');
-  const [errors, setErrors] = useState({});
+  const fields = useTaskFields(task);
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState('');
   const dialogRef = useRef(null);
@@ -56,26 +143,14 @@ export default function AddTaskDialog({ task = null, onSave, onClose }) {
     keepTabInside(event, dialogRef.current);
   }
 
-  function changeTitle(event) {
-    setTitle(event.target.value);
-    if (errors.title) setErrors((previous) => ({ ...previous, title: undefined }));
-  }
-
-  function changeDueDate(text) {
-    setDueDate(text);
-    if (errors.dueDate) setErrors((previous) => ({ ...previous, dueDate: undefined }));
-  }
-
-  // Like onboarding: only complain about the date once the student leaves the field.
-  function checkDueDate() {
-    const { errors: found } = validatePersonalTask({ title: 'x', dueDate, notes: '' });
-    setErrors((previous) => ({ ...previous, dueDate: found.dueDate }));
-  }
-
   async function handleSubmit(event) {
     event.preventDefault();
-    const { values, errors: found } = validatePersonalTask({ title, dueDate, notes });
-    setErrors(found);
+    const { values, errors: found } = validatePersonalTask({
+      title: fields.title,
+      dueDate: fields.dueDate,
+      notes: fields.notes,
+    });
+    fields.setErrors(found);
     if (found.title || found.dueDate) {
       document.getElementById(found.title ? TITLE_ID : DATE_ID)?.focus();
       return;
@@ -117,53 +192,8 @@ export default function AddTaskDialog({ task = null, onSave, onClose }) {
               {saveError}
             </p>
           )}
-          <TextField
-            id={TITLE_ID}
-            label="Title"
-            autoComplete="off"
-            value={title}
-            error={errors.title}
-            onChange={changeTitle}
-          />
-          <DateField
-            id={DATE_ID}
-            label="Due date (optional)"
-            value={dueDate}
-            error={errors.dueDate}
-            selected={parseDisplayDate(dueDate) ?? ''}
-            today={today}
-            isSelectable={() => true}
-            onChange={changeDueDate}
-            onBlur={checkDueDate}
-            onPick={(iso) => changeDueDate(formatDisplayDate(iso))}
-          />
-          <div className="field">
-            <label className="field__label" htmlFor="add-task-notes">
-              Notes (optional)
-            </label>
-            <textarea
-              id="add-task-notes"
-              className="field__input dialog__notes"
-              rows={4}
-              maxLength={NOTES_MAX_LENGTH}
-              value={notes}
-              onChange={(event) => setNotes(event.target.value)}
-            />
-          </div>
-
-          <div className="dialog__actions">
-            <button
-              type="button"
-              className="button button--secondary"
-              onClick={onClose}
-              disabled={saving}
-            >
-              Cancel
-            </button>
-            <button type="submit" className="button button--primary" disabled={saving}>
-              {saving ? copy.saving : copy.submit}
-            </button>
-          </div>
+          <TaskFields fields={fields} today={today} />
+          <DialogActions copy={copy} saving={saving} onClose={onClose} />
         </form>
       </div>
     </div>
