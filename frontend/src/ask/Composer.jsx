@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { MAX_QUESTION_LENGTH } from '../../validation/askQuestion';
+import { MAX_QUESTION_LENGTH } from '../validation/askQuestion';
 
 /**
  * #57: the one-field box pinned to the bottom of the Ask screen. Enter sends, Shift+Enter adds a

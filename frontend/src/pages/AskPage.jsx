@@ -1,9 +1,9 @@
 import { useEffect, useRef } from 'react';
 import Loader from '../components/Loader';
-import Composer from '../components/ask/Composer';
-import MessageBubble from '../components/ask/MessageBubble';
-import PendingReply from '../components/ask/PendingReply';
-import StarterQuestions from '../components/ask/StarterQuestions';
+import Composer from '../ask/Composer';
+import MessageBubble from '../ask/MessageBubble';
+import PendingReply from '../ask/PendingReply';
+import StarterQuestions from '../ask/StarterQuestions';
 import { useConversation } from '../hooks/useConversation';
 
 /**

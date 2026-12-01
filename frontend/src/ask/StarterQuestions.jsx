@@ -1,4 +1,4 @@
-import { STARTER_QUESTIONS } from '../../ask/starterQuestions';
+import { STARTER_QUESTIONS } from './starterQuestionList';
 
 /** #57 empty state: four questions to tap. Tapping one sends it, it doesn't just fill the box. */
 export default function StarterQuestions({ onPick }) {
