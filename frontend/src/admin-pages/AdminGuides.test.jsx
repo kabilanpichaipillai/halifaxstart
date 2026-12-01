@@ -212,3 +212,73 @@ describe('Admin guide editor (#23b, A9)', () => {
     expect(field('Step 7 answer 1')).toBeVisible();
   });
 });
+
+// #180: how the guide form's fields link their hints and errors, pinned before Field is split up.
+describe('Admin guide form fields', () => {
+  const describeField = (box) => {
+    const control = box.querySelector(':scope > input, :scope > textarea');
+    if (!control) return null;
+    const notes = [...box.querySelectorAll(':scope > span')].map(
+      (note) => `${note.id}|${note.className}|${note.getAttribute('role')}`,
+    );
+    const attrs = [control.id, control.getAttribute('aria-invalid'), control.getAttribute('aria-describedby')];
+    return [control.tagName, control.type, ...attrs, ...notes].join(' ');
+  };
+
+  it('describes each field by its error and hint', async () => {
+    const user = userEvent.setup();
+    await openSin();
+    await user.clear(field('Guide title'));
+    await user.click(button('Save guide'));
+    await screen.findByText('Fill this in.');
+
+    const fields = [...document.querySelectorAll('.admin-field')].map(describeField).filter(Boolean);
+    expect(fields).toMatchInlineSnapshot(`
+      [
+        "INPUT text guide-title true guide-title-error guide-title-hint guide-title-hint|admin-hint|null guide-title-error||alert",
+        "INPUT text guide-back_label  guide-back_label-hint guide-back_label-hint|admin-hint|null",
+        "INPUT text guide-finished_message  guide-finished_message-hint guide-finished_message-hint|admin-hint|null",
+        "INPUT text guide-finished_title  ",
+        "TEXTAREA textarea guide-finished-body  guide-finished-body-hint guide-finished-body-hint|admin-hint|null",
+        "INPUT text step-1-title  ",
+        "TEXTAREA textarea step-1-text  step-1-text-hint step-1-text-hint|admin-hint|null",
+        "INPUT text step-1-source-label  ",
+        "INPUT url step-1-source-url  ",
+        "INPUT date step-1-source-date  ",
+        "INPUT text step-2-title  ",
+        "TEXTAREA textarea step-2-text  step-2-text-hint step-2-text-hint|admin-hint|null",
+        "INPUT text step-2-answer-1  ",
+        "INPUT text step-2-answer-2  ",
+        "INPUT text step-2-answer-2-pause-title  ",
+        "TEXTAREA textarea step-2-answer-2-pause-text  step-2-answer-2-pause-text-hint step-2-answer-2-pause-text-hint|admin-hint|null",
+        "INPUT text step-2-source-label  ",
+        "INPUT url step-2-source-url  ",
+        "INPUT date step-2-source-date  ",
+        "INPUT text step-3-title  ",
+        "TEXTAREA textarea step-3-text  step-3-text-hint step-3-text-hint|admin-hint|null",
+        "INPUT text step-3-answer-1  ",
+        "INPUT text step-3-answer-2  ",
+        "INPUT text step-3-source-label  ",
+        "INPUT url step-3-source-url  ",
+        "INPUT date step-3-source-date  ",
+        "INPUT text step-4-title  ",
+        "TEXTAREA textarea step-4-text  step-4-text-hint step-4-text-hint|admin-hint|null",
+        "INPUT text step-4-source-label  ",
+        "INPUT url step-4-source-url  ",
+        "INPUT date step-4-source-date  ",
+        "INPUT text step-5-title  ",
+        "TEXTAREA textarea step-5-text  step-5-text-hint step-5-text-hint|admin-hint|null",
+        "INPUT text step-5-link-label  step-5-link-label-hint step-5-link-label-hint|admin-hint|null",
+        "INPUT url step-5-link-url  ",
+        "INPUT text step-5-source-label  ",
+        "INPUT url step-5-source-url  ",
+        "INPUT date step-5-source-date  ",
+        "INPUT text step-6-title  ",
+        "TEXTAREA textarea step-6-text  step-6-text-hint step-6-text-hint|admin-hint|null",
+        "INPUT text step-6-source-label  ",
+        "INPUT url step-6-source-url  ",
+        "INPUT date step-6-source-date  ",
+      ]
+    `);
+  });
+});

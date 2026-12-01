@@ -192,3 +192,39 @@ describe('Admin Emergency form: edit', () => {
     expect(await screen.findByRole('button', { name: 'Turn on' })).toBeInTheDocument();
   });
 });
+
+// #180: the name and order limits, pinned before check() is split up.
+describe('Admin Emergency form: limits', () => {
+  beforeEach(() => resetMockEmergency());
+
+  async function submit(user, { name, order }) {
+    renderAt('/admin/emergency/new');
+    await screen.findByRole('heading', { name: 'Add number' });
+    await fillNumber(user, { name });
+    await user.clear(screen.getByLabelText('Order on the page'));
+    if (order !== '') await user.type(screen.getByLabelText('Order on the page'), order);
+    await user.click(screen.getByRole('button', { name: 'Add number' }));
+  }
+
+  it.each([
+    ['a name over 255 characters', { name: 'x'.repeat(256), order: '1' }, 'Use at most 255 characters.'],
+    ['a name of only spaces', { name: '   ', order: '1' }, 'Enter a name.'],
+    ['no order', { name: 'Line', order: '' }, 'Enter a whole number from 0 to 10000.'],
+    ['a decimal order', { name: 'Line', order: '1.5' }, 'Enter a whole number from 0 to 10000.'],
+    ['an order over 10000', { name: 'Line', order: '10001' }, 'Enter a whole number from 0 to 10000.'],
+    ['an order that is not a number', { name: 'Line', order: 'abc' }, 'Enter a whole number from 0 to 10000.'],
+  ])('refuses %s', async (_, input, message) => {
+    const user = userEvent.setup();
+    await submit(user, input);
+    expect(screen.getByText(message)).toBeInTheDocument();
+  });
+
+  it.each([
+    ['a name of 255 and order 0', { name: 'y'.repeat(255), order: '0' }],
+    ['order 10000', { name: 'Last line', order: '10000' }],
+  ])('accepts %s', async (_, input) => {
+    const user = userEvent.setup();
+    await submit(user, input);
+    expect(await screen.findByRole('heading', { name: 'Emergency contacts' })).toBeInTheDocument();
+  });
+});
