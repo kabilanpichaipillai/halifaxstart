@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import Loader from '../components/Loader';
 import {
@@ -15,7 +15,15 @@ import {
   ShieldIcon,
 } from './AdminIcons';
 import { schoolsAdminApi } from '../admin-api';
-import { AdminListHeader, AdminSearch } from '../admin/ListParts';
+import {
+  AdminListHeader,
+  AdminSearch,
+  EditLink,
+  EmptyNote,
+  YesNoPill,
+} from '../admin/ListParts';
+import { matchesText } from '../admin/filters';
+import { useAdminList } from '../admin/useAdminList';
 import { PERCENT } from '../utils/numbers';
 
 // #113: admin list of schools (wireframe #50, "Schools"). #165: restyle.
@@ -39,44 +47,15 @@ function badgeFor(school) {
   return BADGES[Math.abs(Number(school.id) || 0) % BADGES.length];
 }
 
-export default function AdminSchoolsPage() {
-  const [schools, setSchools] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
-  const [search, setSearch] = useState('');
+const loadSchools = () => schoolsAdminApi.listSchools();
 
-  useEffect(() => {
-    let cancelled = false;
-    schoolsAdminApi
-      .listSchools()
-      .then((data) => {
-        if (!cancelled) setSchools(data);
-      })
-      .catch(() => {
-        if (!cancelled) setError('Could not load schools.');
-      })
-      .finally(() => {
-        if (!cancelled) setLoading(false);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, []);
-
-  const q = search.trim().toLowerCase();
-  const visible = schools.filter(
-    (s) =>
-      !q ||
-      s.name.toLowerCase().includes(q) ||
-      s.short_name.toLowerCase().includes(q),
-  );
-
-  // The three cards only count the schools already loaded; nothing extra is stored or fetched.
+// The three cards only count the schools already loaded; nothing extra is stored or fetched.
+function schoolStats(schools) {
   const total = schools.length;
   const active = schools.filter((s) => s.is_active).length;
   const withPass = schools.filter((s) => s.includes_transit_pass).length;
   const percent = (n) => (total ? Math.round((n / total) * PERCENT) : 0);
-  const stats = [
+  return [
     {
       key: 'total',
       icon: <CapIcon />,
@@ -102,16 +81,82 @@ export default function AdminSchoolsPage() {
       hint: `${percent(withPass)}% of schools`,
     },
   ];
+}
+
+function SchoolRow({ school: s }) {
+  const badge = badgeFor(s);
+  return (
+    <tr>
+      <td>
+        <span className="admin-name">
+          <span className={`admin-avatar admin-tone--${badge.tone}`}>{badge.icon}</span>
+          <span>{s.name}</span>
+        </span>
+      </td>
+      <td>
+        <span className="admin-code">{s.short_name}</span>
+      </td>
+      <td>
+        <span className="admin-city">
+          <PinIcon />
+          {s.city}
+        </span>
+      </td>
+      <td>{s.website ? shortWebsite(s.website) : <span className="admin-muted">Unspecified</span>}</td>
+      <td>
+        <YesNoPill on={s.includes_transit_pass} dot={false} />
+      </td>
+      <td>
+        <YesNoPill on={s.is_active} />
+      </td>
+      <td>
+        <EditLink to={`/admin/schools/${s.short_name.toLowerCase()}`} icon={<PencilIcon />} />
+      </td>
+    </tr>
+  );
+}
+
+function SchoolsTable({ schools, total }) {
+  return (
+    <div className="admin-card">
+      <table className="admin-table">
+        <thead>
+          <tr>
+            <th>Name</th>
+            <th>Short name</th>
+            <th>City</th>
+            <th>Website</th>
+            <th>Transit pass</th>
+            <th>Active</th>
+            <th />
+          </tr>
+        </thead>
+        <tbody>
+          {schools.map((s) => (
+            <SchoolRow key={s.id} school={s} />
+          ))}
+        </tbody>
+      </table>
+      {schools.length === 0 && <EmptyNote total={total} noun="schools" />}
+    </div>
+  );
+}
+
+export default function AdminSchoolsPage() {
+  const { data: schools, loading, error, ready } = useAdminList(loadSchools, 'Could not load schools.');
+  const [search, setSearch] = useState('');
+
+  const q = search.trim().toLowerCase();
+  const visible = schools.filter((s) => matchesText(q, s.name, s.short_name));
 
   return (
     <div>
       <AdminListHeader
         title="Schools & organisations"
-        count={`${total} configured`}
-        ready={!loading && !error}
-        stats={stats}
+        count={`${schools.length} configured`}
+        ready={ready}
+        stats={schoolStats(schools)}
       />
-
       <div className="admin-toolbar">
         <AdminSearch icon={<SearchIcon />} label="Search schools" value={search} onChange={setSearch} />
         <Link className="admin-btn" to="/admin/schools/new">
@@ -119,83 +164,9 @@ export default function AdminSchoolsPage() {
           Add school
         </Link>
       </div>
-
       {loading && <Loader label="Loading schools…" />}
       {error && <p role="alert">{error}</p>}
-
-      {!loading && !error && (
-        <div className="admin-card">
-          <table className="admin-table">
-            <thead>
-              <tr>
-                <th>Name</th>
-                <th>Short name</th>
-                <th>City</th>
-                <th>Website</th>
-                <th>Transit pass</th>
-                <th>Active</th>
-                <th />
-              </tr>
-            </thead>
-            <tbody>
-              {visible.map((s) => {
-                const badge = badgeFor(s);
-                return (
-                  <tr key={s.id}>
-                    <td>
-                      <span className="admin-name">
-                        <span className={`admin-avatar admin-tone--${badge.tone}`}>{badge.icon}</span>
-                        <span>{s.name}</span>
-                      </span>
-                    </td>
-                    <td>
-                      <span className="admin-code">{s.short_name}</span>
-                    </td>
-                    <td>
-                      <span className="admin-city">
-                        <PinIcon />
-                        {s.city}
-                      </span>
-                    </td>
-                    <td>
-                      {s.website ? (
-                        shortWebsite(s.website)
-                      ) : (
-                        <span className="admin-muted">Unspecified</span>
-                      )}
-                    </td>
-                    <td>
-                      <span
-                        className={`admin-pill ${s.includes_transit_pass ? 'admin-pill--on' : 'admin-pill--off'}`}
-                      >
-                        {s.includes_transit_pass ? 'Yes' : 'No'}
-                      </span>
-                    </td>
-                    <td>
-                      <span
-                        className={`admin-pill admin-pill--dot ${s.is_active ? 'admin-pill--on' : 'admin-pill--off'}`}
-                      >
-                        {s.is_active ? 'Yes' : 'No'}
-                      </span>
-                    </td>
-                    <td>
-                      <Link className="admin-edit" to={`/admin/schools/${s.short_name.toLowerCase()}`}>
-                        <PencilIcon />
-                        Edit
-                      </Link>
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-          {visible.length === 0 && (
-            <p className="admin-empty">
-              {total === 0 ? 'No schools yet.' : 'No schools match your search.'}
-            </p>
-          )}
-        </div>
-      )}
+      {ready && <SchoolsTable schools={visible} total={schools.length} />}
     </div>
   );
 }
