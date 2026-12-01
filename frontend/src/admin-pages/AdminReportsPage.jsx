@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import Loader from '../components/Loader';
-import { reportsAdminApi } from '../admin-api';
+import { reportsAdminApi } from '../admin-api/index.js';
 import { REPORT_TABS } from '../admin-api/httpReportsAdminApi';
 import { handledOn, outcomeLabel, reasonLabel, reportAge } from '../admin/reports';
 import { CONFLICT } from '../api/statusCodes';

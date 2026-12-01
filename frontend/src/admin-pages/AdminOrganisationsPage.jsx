@@ -10,8 +10,8 @@ import {
   PlusIcon,
   SearchIcon,
   UsersIcon,
-} from '../components/AdminIcons';
-import { organisationsAdminApi } from '../admin-api';
+} from './AdminIcons';
+import { organisationsAdminApi } from '../admin-api/index.js';
 import { ORG_TYPES } from '../admin-api/httpOrganisationsAdminApi';
 import { AdminListHeader, AdminSearch } from '../admin/ListParts';
 

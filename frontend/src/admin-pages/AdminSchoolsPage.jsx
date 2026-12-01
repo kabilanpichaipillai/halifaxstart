@@ -13,8 +13,8 @@ import {
   PlusIcon,
   SearchIcon,
   ShieldIcon,
-} from '../components/AdminIcons';
-import { schoolsAdminApi } from '../admin-api';
+} from './AdminIcons';
+import { schoolsAdminApi } from '../admin-api/index.js';
 import { AdminListHeader, AdminSearch } from '../admin/ListParts';
 import { PERCENT } from '../utils/numbers';
 

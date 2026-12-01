@@ -1,7 +1,7 @@
 import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { feedbackAdminApi } from '../admin-api';
+import { feedbackAdminApi } from '../admin-api/index.js';
 import { adminLogIn } from '../api/mockAuthApi';
 import { renderApp } from '../test/renderApp';
 

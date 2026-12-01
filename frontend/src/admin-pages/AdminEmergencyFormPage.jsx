@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import Loader from '../components/Loader';
-import { emergencyAdminApi, schoolsAdminApi } from '../admin-api';
+import { emergencyAdminApi, schoolsAdminApi } from '../admin-api/index.js';
 import {
   MAX_NAME_LENGTH,
   MAX_SORT_ORDER,

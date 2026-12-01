@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import Loader from '../components/Loader';
-import { CheckCircleIcon, ListIcon, SearchIcon } from '../components/AdminIcons';
-import { assistantAdminApi } from '../admin-api';
+import { CheckCircleIcon, ListIcon, SearchIcon } from './AdminIcons';
+import { assistantAdminApi } from '../admin-api/index.js';
 import {
   LIMIT_ERROR,
   formatCost,

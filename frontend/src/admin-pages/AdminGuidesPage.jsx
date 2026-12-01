@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import Loader from '../components/Loader';
-import { PencilIcon, PlusIcon } from '../components/AdminIcons';
-import { guidesAdminApi } from '../admin-api';
+import { PencilIcon, PlusIcon } from './AdminIcons';
+import { guidesAdminApi } from '../admin-api/index.js';
 import { formatAdminDate } from '../admin/consulates';
 
 function GuideRow({ guide: g }) {

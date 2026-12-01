@@ -8,9 +8,9 @@ import {
   PlusIcon,
   SearchIcon,
   ShieldIcon,
-} from '../components/AdminIcons';
+} from './AdminIcons';
 import { matchesChoice, matchesStatus, matchesText } from '../admin/filters';
-import { tasksAdminApi } from '../admin-api';
+import { tasksAdminApi } from '../admin-api/index.js';
 import { CATEGORIES, categoryLabel, groupLabel } from '../admin-api/httpTasksAdminApi';
 import { AdminListHeader, AdminSearch, StatusFilter } from '../admin/ListParts';
 

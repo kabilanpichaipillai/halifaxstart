@@ -8,8 +8,8 @@ import {
   PinIcon,
   PlusIcon,
   SearchIcon,
-} from '../components/AdminIcons';
-import { consulatesAdminApi } from '../admin-api';
+} from './AdminIcons';
+import { consulatesAdminApi } from '../admin-api/index.js';
 import {
   formatAdminDate,
   SHOW_OPTIONS,

@@ -1,7 +1,7 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { placesAdminApi } from '../admin-api';
+import { placesAdminApi } from '../admin-api/index.js';
 import { adminLogIn, logIn, SEEDED_EMAIL, SEEDED_PASSWORD } from '../api/mockAuthApi';
 import { renderApp } from '../test/renderApp';
 

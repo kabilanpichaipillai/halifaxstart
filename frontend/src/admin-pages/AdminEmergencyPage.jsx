@@ -8,9 +8,9 @@ import {
   PlusIcon,
   SearchIcon,
   ShieldIcon,
-} from '../components/AdminIcons';
+} from './AdminIcons';
 import { matchesAudience, matchesChoice, matchesStatus, matchesText } from '../admin/filters';
-import { emergencyAdminApi, schoolsAdminApi } from '../admin-api';
+import { emergencyAdminApi, schoolsAdminApi } from '../admin-api/index.js';
 import { SECTIONS, sectionLabel } from '../admin-api/httpEmergencyAdminApi';
 import { AdminListHeader, AdminSearch, StatusFilter } from '../admin/ListParts';
 

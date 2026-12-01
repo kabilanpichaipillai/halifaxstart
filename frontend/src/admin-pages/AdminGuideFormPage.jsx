@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import Loader from '../components/Loader';
-import { PlusIcon } from '../components/AdminIcons';
-import { ApiError } from '../api';
-import { guidesAdminApi, tasksAdminApi } from '../admin-api';
+import { PlusIcon } from './AdminIcons';
+import { ApiError } from '../api/index.js';
+import { guidesAdminApi, tasksAdminApi } from '../admin-api/index.js';
 import {
   emptyGuideForm,
   emptyOption,

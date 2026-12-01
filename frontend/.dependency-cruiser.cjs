@@ -6,7 +6,7 @@
  */
 
 // The screens and the React pieces they are built from.
-const UI = '^src/(pages|components|hooks)/';
+const UI = '^src/(pages|admin-pages|components|hooks)/';
 
 module.exports = {
   forbidden: [
@@ -53,7 +53,7 @@ module.exports = {
       comment: 'Shared components are used by pages, not the other way round.',
       severity: 'warn',
       from: { path: '^src/components/' },
-      to: { path: '^src/pages/' },
+      to: { path: '^src/(pages|admin-pages)/' },
     },
     {
       name: 'helpers-are-leaves',

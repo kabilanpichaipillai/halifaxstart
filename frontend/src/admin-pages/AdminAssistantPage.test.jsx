@@ -2,7 +2,7 @@ import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { assistantAdminApi } from '../admin-api';
+import { assistantAdminApi } from '../admin-api/index.js';
 import { resetMockAssistantAdmin } from '../admin-api/mockAssistantAdminApi';
 import AdminAssistantPage from './AdminAssistantPage';
 

@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import Loader from '../components/Loader';
-import { PlusIcon } from '../components/AdminIcons';
-import { placesAdminApi, schoolsAdminApi, tasksAdminApi } from '../admin-api';
+import { PlusIcon } from './AdminIcons';
+import { placesAdminApi, schoolsAdminApi, tasksAdminApi } from '../admin-api/index.js';
 import {
   CATEGORIES,
   DEADLINE_TYPES,
