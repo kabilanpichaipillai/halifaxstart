@@ -63,18 +63,23 @@ function saveOrgs(orgs) {
   writeStorage(localStorage, ORGS_KEY, JSON.stringify(orgs));
 }
 
+// The school already has an organisation of that name (another one, when editing).
+const nameTaken = (orgs, ownId, school, name) =>
+  orgs.some((o) => o.id !== ownId && o.school_id === school.id && o.name.toLowerCase() === name.toLowerCase());
+
+const fitsName = (name) => name.length > 0 && name.length <= MAX_NAME_LENGTH;
+const orgName = (data) => (data.name ?? '').trim();
+
+// #180: one check per rule (validate() had a complexity of 8), in the backend's order.
 async function validate(data, orgs, ownId = null) {
-  const name = (data.name ?? '').trim();
-  if (!name || name.length > MAX_NAME_LENGTH) {
-    throw new ApiError(UNPROCESSABLE, 'Name is required (150 characters max)');
-  }
+  const name = orgName(data);
+  if (!fitsName(name)) throw new ApiError(UNPROCESSABLE, 'Name is required (150 characters max)');
   if (!ORG_TYPES.some((t) => t.value === data.type)) throw new ApiError(UNPROCESSABLE, 'Choose a type');
   const school = (await listSchools()).find((s) => s.id === Number(data.school_id));
   if (!school) throw new ApiError(UNPROCESSABLE, 'Choose a school');
-  const taken = orgs.some(
-    (o) => o.id !== ownId && o.school_id === school.id && o.name.toLowerCase() === name.toLowerCase(),
-  );
-  if (taken) throw new ApiError(CONFLICT, 'That school already has an organisation with this name');
+  if (nameTaken(orgs, ownId, school, name)) {
+    throw new ApiError(CONFLICT, 'That school already has an organisation with this name');
+  }
   return { name, school_id: school.id, school_name: school.name, type: data.type };
 }
 
