@@ -41,11 +41,23 @@ const MENU_ITEMS = [
   },
 ];
 
+// #114: shown to students who signed up through an organisation invite.
+function OrgBadge({ name }) {
+  if (!name) return null;
+  return (
+    <p className="profile__org">
+      <span className="chip profile__org-badge">Org</span>{' '}
+      <span className="profile__org-name">{name}</span>
+    </p>
+  );
+}
+
 // #5 (wireframe G): Log out lives in the Profile menu and ends the session on this device.
 export default function ProfilePage() {
   const { user, logOut } = useAuth();
   const [loggingOut, setLoggingOut] = useState(false);
-  const name = user?.displayName || 'Student';
+  const { displayName, email, organisationName } = user ?? {};
+  const name = displayName || 'Student';
 
   async function handleLogOut() {
     setLoggingOut(true);
@@ -63,14 +75,8 @@ export default function ProfilePage() {
         </span>
         <div className="profile-hero__text">
           <p className="profile-hero__name">{name}</p>
-          <p className="profile-hero__email">{user?.email}</p>
-          {/* #114: shown to students who signed up through an organisation invite. */}
-          {user?.organisationName && (
-            <p className="profile__org">
-              <span className="chip profile__org-badge">Org</span>{' '}
-              <span className="profile__org-name">{user.organisationName}</span>
-            </p>
-          )}
+          <p className="profile-hero__email">{email}</p>
+          <OrgBadge name={organisationName} />
         </div>
         <button
           type="button"

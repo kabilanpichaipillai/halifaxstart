@@ -161,6 +161,23 @@ function SignInAside() {
   );
 }
 
+// The sign-up request; the invite token goes along only once the invite has been checked.
+function signUpRequest(values, invite, inviteToken) {
+  return {
+    email: normalizeEmail(values.email),
+    password: values.password,
+    confirmPassword: values.confirmPassword,
+    invite: invite ? inviteToken : undefined,
+  };
+}
+
+// The form (children) once any invite is checked and usable; until then "Checking…", or why not.
+function InviteGate({ inviteStatus, children }) {
+  if (inviteStatus === 'checking') return <p role="status">Checking your invitation…</p>;
+  if (inviteStatus === 'invalid') return <InvalidInvite />;
+  return inviteStatus === 'none' || inviteStatus === 'ok' ? children : null;
+}
+
 export default function SignUpPage() {
   const navigate = useNavigate();
   const { user, signUp } = useAuth();
@@ -206,42 +223,37 @@ export default function SignUpPage() {
     setSubmitting(true);
     setSubmitError('');
     try {
-      const { email } = await signUp({
-        email: normalizeEmail(values.email),
-        password: values.password,
-        confirmPassword: values.confirmPassword,
-        invite: invite ? inviteToken : undefined,
-      });
+      const { email } = await signUp(signUpRequest(values, invite, inviteToken));
       savePendingVerificationEmail(email);
       navigate('/check-email', { state: { email } });
     } catch (error) {
-      if (error?.status === CONFLICT) setEmailUnavailable(true);
-      else setSubmitError(submitErrorMessage(error));
-      setSubmitting(false);
+      handleFailure(error);
     }
   }
 
-  const showForm = inviteStatus === 'none' || inviteStatus === 'ok';
+  // #6: a taken email is said under the field, in words that don't reveal the account.
+  function handleFailure(error) {
+    if (error?.status === CONFLICT) setEmailUnavailable(true);
+    else setSubmitError(submitErrorMessage(error));
+    setSubmitting(false);
+  }
+
   return (
     <GuestLayout headerAside={<SignInAside />}>
-      {inviteStatus === 'checking' && <p role="status">Checking your invitation…</p>}
-      {inviteStatus === 'invalid' && <InvalidInvite />}
-      {showForm && (
-        <>
-          <SignUpIntro invite={invite} />
-          <form onSubmit={handleSubmit} noValidate>
-            <SignUpFields
-              values={values}
-              invite={invite}
-              emailError={emailUnavailable ? MESSAGES.emailUnavailable : visibleError('email')}
-              errorFor={visibleError}
-              onChange={handleChange}
-              onBlur={handleBlur}
-            />
-            <SubmitRow submitError={submitError} disabled={!isValid || submitting} submitting={submitting} />
-          </form>
-        </>
-      )}
+      <InviteGate inviteStatus={inviteStatus}>
+        <SignUpIntro invite={invite} />
+        <form onSubmit={handleSubmit} noValidate>
+          <SignUpFields
+            values={values}
+            invite={invite}
+            emailError={emailUnavailable ? MESSAGES.emailUnavailable : visibleError('email')}
+            errorFor={visibleError}
+            onChange={handleChange}
+            onBlur={handleBlur}
+          />
+          <SubmitRow submitError={submitError} disabled={!isValid || submitting} submitting={submitting} />
+        </form>
+      </InviteGate>
     </GuestLayout>
   );
 }
