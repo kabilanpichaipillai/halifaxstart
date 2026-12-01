@@ -4,10 +4,11 @@ import { useAuth } from '../auth/AuthContext';
 import GuestLayout from '../components/GuestLayout';
 import { useResendVerification } from '../hooks/useResendVerification';
 import { readPendingVerificationEmail } from '../utils/storage';
+import { SECONDS_PER_MINUTE } from '../utils/time';
 
 // Wireframe page 4 shows the cooldown as "Resend email (0:42)".
 function formatCountdown(seconds) {
-  return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
+  return `${Math.floor(seconds / SECONDS_PER_MINUTE)}:${String(seconds % SECONDS_PER_MINUTE).padStart(2, '0')}`;
 }
 
 /**

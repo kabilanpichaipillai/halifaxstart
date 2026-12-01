@@ -1,3 +1,4 @@
+import { MONTHS_PER_YEAR } from './time';
 // CLAUDE.md §8: all date logic uses Halifax time, whatever time zone the device is in.
 export const HALIFAX_TIME_ZONE = 'America/Halifax';
 
@@ -55,6 +56,6 @@ export function parseDisplayDate(text) {
   const match = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(text.trim());
   if (!match) return null;
   const [day, month, year] = match.slice(1).map(Number);
-  if (month < 1 || month > 12 || day < 1 || day > daysInMonth(year, month)) return null;
+  if (month < 1 || month > MONTHS_PER_YEAR || day < 1 || day > daysInMonth(year, month)) return null;
   return toIsoDate(year, month, day);
 }

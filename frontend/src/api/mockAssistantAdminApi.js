@@ -2,6 +2,7 @@ import { readStorage, removeStorage, writeStorage } from '../utils/storage';
 import { MAX_DAILY_LIMIT, MIN_DAILY_LIMIT } from '../admin/assistant';
 import { ApiError } from './ApiError';
 import { NOT_FOUND, UNPROCESSABLE } from './statusCodes';
+import { DAY_MS } from '../utils/time';
 
 /*
  * #52b (A7): in-browser stand-in for the admin Assistant endpoints (contract in
@@ -13,8 +14,6 @@ const KEY = 'hfx.mock.assistantAdmin';
 const DEFAULT_LIMIT = 30;
 const ASKED_TODAY = 18;
 const COST_PER_QUESTION = 0.01;
-const HOUR = 60 * 60 * 1000;
-const DAY = 24 * HOUR;
 
 const halifaxDay = (date) =>
   new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Halifax' }).format(date);
@@ -25,8 +24,8 @@ function seed() {
   const rows = [
     ['How do I get a SIM card without a credit card?', 'international', 9, 1000],
     ['Can I work off campus in my first term?', 'international', 6, 2000],
-    ['Where do I renew my health card?', 'domestic', 4, 3 * DAY],
-    ['Is there a food bank near campus?', 'unknown', 2, 5 * DAY],
+    ['Where do I renew my health card?', 'domestic', 4, 3 * DAY_MS],
+    ['Is there a food bank near campus?', 'unknown', 2, 5 * DAY_MS],
   ];
   return {
     limit: DEFAULT_LIMIT,

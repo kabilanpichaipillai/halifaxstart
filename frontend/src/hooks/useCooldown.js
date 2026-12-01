@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { readStorage, writeStorage } from '../utils/storage';
+import { MS_PER_SECOND } from '../utils/time';
 
 /**
  * Countdown that survives page reloads by storing its end time under `storageKey`.
@@ -22,7 +23,7 @@ export function useCooldown(storageKey) {
   const start = useCallback(
     (seconds) => {
       const current = Date.now();
-      const end = current + seconds * 1000;
+      const end = current + seconds * MS_PER_SECOND;
       setNow(current);
       setEndsAt(end);
       writeStorage(sessionStorage, storageKey, String(end));
@@ -30,5 +31,5 @@ export function useCooldown(storageKey) {
     [storageKey],
   );
 
-  return { remaining: Math.max(0, Math.ceil((endsAt - now) / 1000)), start };
+  return { remaining: Math.max(0, Math.ceil((endsAt - now) / MS_PER_SECOND)), start };
 }

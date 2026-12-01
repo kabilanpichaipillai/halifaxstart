@@ -1,5 +1,6 @@
 import { dayOfWeek, parseIsoDate } from '../utils/dates';
 import { formatShortDate } from './rules';
+import { HOURS_PER_HALF_DAY } from '../utils/time';
 
 /*
  * #18 "Where to go" (wireframe p. 23): today's hours and coming holiday closures for a Place.
@@ -16,8 +17,8 @@ export const CLOSURES_SHOWN = 3;
 /** "08:30" → "8:30 am", "16:00" → "4:00 pm", "12:00" → "12:00 pm". */
 export function formatTime(hhmm) {
   const [hours, minutes] = hhmm.split(':').map(Number);
-  const suffix = hours < 12 ? 'am' : 'pm';
-  const twelve = hours % 12 === 0 ? 12 : hours % 12;
+  const suffix = hours < HOURS_PER_HALF_DAY ? 'am' : 'pm';
+  const twelve = hours % HOURS_PER_HALF_DAY === 0 ? HOURS_PER_HALF_DAY : hours % HOURS_PER_HALF_DAY;
   return `${twelve}:${String(minutes).padStart(2, '0')} ${suffix}`;
 }
 

@@ -13,6 +13,7 @@ import {
   VERIFICATION_LINK_HOURS,
 } from './constants';
 import { BAD_REQUEST, CONFLICT, FORBIDDEN, TOO_MANY_REQUESTS, UNAUTHORIZED, UNPROCESSABLE } from './statusCodes';
+import { DAY_MS, HOUR_MS, MINUTE_MS, MS_PER_SECOND, SECONDS_PER_MINUTE } from '../utils/time';
 // #158: a demo admin for the mock (the real backend uses users.is_admin). Demo-only credentials.
 const ADMIN_EMAIL = 'admin@dal.ca';
 const ADMIN_PASSWORD = 'Admin-demo-pass1!';
@@ -42,7 +43,6 @@ const RESET_TOKENS_KEY = 'hfx.mock.resetTokens';
 const FAILED_LOGINS_KEY = 'hfx.mock.failedLogins';
 const SESSION_KEY = 'hfx.mock.session';
 
-const MINUTE_MS = 60 * 1000;
 const LATENCY_MS = import.meta.env.MODE === 'test' ? 0 : BAD_REQUEST;
 const lastResendAt = new Map();
 
@@ -120,7 +120,7 @@ function toUser(email, account) {
 function startSession(email, rememberMe) {
   endSession();
   if (rememberMe) {
-    const expiresAt = Date.now() + REMEMBER_ME_DAYS * 24 * 60 * MINUTE_MS;
+    const expiresAt = Date.now() + REMEMBER_ME_DAYS * DAY_MS;
     writeJson(localStorage, SESSION_KEY, { email, expiresAt });
   } else {
     writeJson(sessionStorage, SESSION_KEY, { email });
@@ -149,7 +149,7 @@ function sendVerificationEmail(email, verb) {
     Object.entries(readJson(localStorage, TOKENS_KEY, {})).filter(([, t]) => t.email !== email),
   );
   const token = randomHex(16);
-  tokens[token] = { email, expiresAt: Date.now() + VERIFICATION_LINK_HOURS * 60 * MINUTE_MS };
+  tokens[token] = { email, expiresAt: Date.now() + VERIFICATION_LINK_HOURS * HOUR_MS };
   writeJson(localStorage, TOKENS_KEY, tokens);
   console.info(
     `[mock] Verification email ${verb} to ${email} (link valid 24 h, single use): ` +
@@ -204,7 +204,7 @@ export async function logIn({ email, password, rememberMe }) {
   const record = failedLogins[normalized] ?? { failures: [], lockedUntil: 0 };
 
   if (record.lockedUntil > now) {
-    throw new ApiError(TOO_MANY_REQUESTS, 'Too many attempts', Math.ceil((record.lockedUntil - now) / 1000));
+    throw new ApiError(TOO_MANY_REQUESTS, 'Too many attempts', Math.ceil((record.lockedUntil - now) / MS_PER_SECOND));
   }
 
   const accounts = await loadAccounts();
@@ -223,7 +223,7 @@ export async function logIn({ email, password, rememberMe }) {
   if (failures.length >= LOGIN_ATTEMPT_LIMIT) {
     failedLogins[normalized] = { failures: [], lockedUntil: now + LOCKOUT_MINUTES * MINUTE_MS };
     writeJson(localStorage, FAILED_LOGINS_KEY, failedLogins);
-    throw new ApiError(TOO_MANY_REQUESTS, 'Too many attempts', LOCKOUT_MINUTES * 60);
+    throw new ApiError(TOO_MANY_REQUESTS, 'Too many attempts', LOCKOUT_MINUTES * SECONDS_PER_MINUTE);
   }
   failedLogins[normalized] = { failures, lockedUntil: 0 };
   writeJson(localStorage, FAILED_LOGINS_KEY, failedLogins);
@@ -325,9 +325,9 @@ export async function resendVerification(email) {
   await simulateLatency();
   const normalized = normalizeEmail(email);
   const elapsedMs = Date.now() - (lastResendAt.get(normalized) ?? -Infinity);
-  const cooldownMs = RESEND_COOLDOWN_SECONDS * 1000;
+  const cooldownMs = RESEND_COOLDOWN_SECONDS * MS_PER_SECOND;
   if (elapsedMs < cooldownMs) {
-    throw new ApiError(TOO_MANY_REQUESTS, 'Too many requests', Math.ceil((cooldownMs - elapsedMs) / 1000));
+    throw new ApiError(TOO_MANY_REQUESTS, 'Too many requests', Math.ceil((cooldownMs - elapsedMs) / MS_PER_SECOND));
   }
 
   lastResendAt.set(normalized, Date.now());
@@ -350,7 +350,7 @@ export async function requestPasswordReset(email) {
     ),
   );
   const token = randomHex(16);
-  tokens[token] = { email: normalized, expiresAt: Date.now() + RESET_LINK_HOURS * 60 * MINUTE_MS };
+  tokens[token] = { email: normalized, expiresAt: Date.now() + RESET_LINK_HOURS * HOUR_MS };
   writeJson(localStorage, RESET_TOKENS_KEY, tokens);
   console.info(
     `[mock] Password reset email sent to ${normalized} (link valid 1 h, single use): ` +

@@ -4,6 +4,7 @@ import { getCurrentUser } from './mockAuthApi';
 import { MOCK_TASK_LIBRARY } from './mockTaskLibrary';
 import { REPORT_ACTIONS, REPORT_TABS } from './httpReportsAdminApi';
 import { CONFLICT, NOT_FOUND, UNPROCESSABLE } from './statusCodes';
+import { DAY_MS } from '../utils/time';
 
 /*
  * #112 (A5): in-browser stand-in for the admin report queue (contract in httpReportsAdminApi.js),
@@ -13,7 +14,6 @@ import { CONFLICT, NOT_FOUND, UNPROCESSABLE } from './statusCodes';
 
 const REPORTS_KEY = 'hfx.mock.adminReports';
 const LATENCY_MS = import.meta.env.MODE === 'test' ? 0 : 300;
-const DAY_MS = 24 * 60 * 60 * 1000;
 
 // What hide/resolve/dismiss do, as in app/services/problem_reports.py OUTCOMES.
 const OUTCOMES = {

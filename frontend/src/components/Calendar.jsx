@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { dayOfWeek, daysInMonth, parseIsoDate, toIsoDate } from '../utils/dates';
+import { DAYS_PER_WEEK, MONTHS_PER_YEAR } from '../utils/time';
 
 const WEEKDAYS = [
   ['Su', 'Sunday'],
@@ -27,7 +28,9 @@ const MONTHS = [
 
 function shiftMonth({ year, month }, delta) {
   const zeroBased = month - 1 + delta;
-  return { year: year + Math.floor(zeroBased / 12), month: (((zeroBased % 12) + 12) % 12) + 1 };
+  // % can be negative in JavaScript, so add a year before wrapping into 0..11.
+  const monthIndex = ((zeroBased % MONTHS_PER_YEAR) + MONTHS_PER_YEAR) % MONTHS_PER_YEAR;
+  return { year: year + Math.floor(zeroBased / MONTHS_PER_YEAR), month: monthIndex + 1 };
 }
 
 /**
@@ -52,8 +55,8 @@ export default function Calendar({ id, selected, today, isSelectable, onSelect }
     ...Array(dayOfWeek(year, month, 1)).fill(null),
     ...Array.from({ length: daysInMonth(year, month) }, (_, i) => i + 1),
   ];
-  const weeks = Array.from({ length: Math.ceil(cells.length / 7) }, (_, i) =>
-    cells.slice(i * 7, i * 7 + 7),
+  const weeks = Array.from({ length: Math.ceil(cells.length / DAYS_PER_WEEK) }, (_, i) =>
+    cells.slice(i * DAYS_PER_WEEK, (i + 1) * DAYS_PER_WEEK),
   );
 
   const title = `${MONTHS[month - 1]} ${year}`;

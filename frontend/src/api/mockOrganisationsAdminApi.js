@@ -4,6 +4,7 @@ import { listSchools } from './mockSchoolsAdminApi';
 import { ORG_TYPES } from './httpOrganisationsAdminApi';
 import { resetMockInvites, saveMockInvite } from './mockInvites';
 import { CONFLICT, NOT_FOUND, UNPROCESSABLE } from './statusCodes';
+import { DAY_MS } from '../utils/time';
 
 /*
  * In-browser stand-in for the admin Organisations endpoints until the backend has them (#50).
@@ -90,7 +91,7 @@ export async function createInvite(id, email) {
   const org = readOrgs().find((o) => o.id === id);
   if (!org) throw new ApiError(NOT_FOUND, 'Organisation not found');
   const token = Math.random().toString(36).slice(2) + Date.now().toString(36);
-  const expires = new Date(Date.now() + INVITE_DAYS * 24 * 60 * 60 * 1000);
+  const expires = new Date(Date.now() + INVITE_DAYS * DAY_MS);
   // #114: remembered so the mock sign-up can check the link, like the real backend does.
   saveMockInvite(token, {
     email: address,

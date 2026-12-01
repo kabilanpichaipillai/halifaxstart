@@ -1,8 +1,7 @@
 import { REPORT_REASONS } from '../validation/problemReport';
+import { DAY_MS } from '../utils/time';
 
 // #112 (A5): helpers for the admin report queue.
-
-const DAY_MS = 24 * 60 * 60 * 1000;
 
 // The backend sends UTC times without a zone (MariaDB DATETIME, CLAUDE.md §9).
 function utc(value) {
