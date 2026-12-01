@@ -34,20 +34,15 @@ function ThumbIcon({ down = false }) {
   );
 }
 
-/**
- * #59 "Was this helpful?" at the bottom of a library task page (never on personal tasks).
- * A thumb saves straight away; the optional comment (up to 500 characters) appears once a thumb
- * is chosen. One answer per student per task: the earlier one is shown on return, and saving
- * again replaces it, so a thumb change sends the saved comment with it.
- */
-export default function TaskFeedback({ taskId }) {
+// The student's earlier answer and saving a new one. Only the newest save may update the page
+// (a quick second tap overtakes the first).
+function useTaskFeedback(taskId) {
   const [loaded, setLoaded] = useState(false);
   // What the server has: { is_helpful, comment }.
   const [saved, setSaved] = useState({ is_helpful: null, comment: null });
   const [choice, setChoice] = useState(null);
   const [comment, setComment] = useState('');
   const [message, setMessage] = useState(null);
-  // Only the newest save may update the page (a quick second tap overtakes the first).
   const latestSave = useRef(0);
 
   useEffect(() => {
@@ -102,57 +97,82 @@ export default function TaskFeedback({ taskId }) {
     if (result) setComment(result.comment ?? '');
   }
 
+  return { loaded, choice, comment, setComment, message, chooseThumb, sendComment };
+}
+
+function Thumbs({ choice, loaded, onChoose }) {
+  return (
+    <div className="task-feedback__thumbs" role="group" aria-labelledby="task-feedback-heading">
+      <button
+        type="button"
+        className="task-feedback__thumb"
+        aria-pressed={choice === true}
+        disabled={!loaded}
+        onClick={() => onChoose(true)}
+      >
+        <ThumbIcon />
+        Yes
+      </button>
+      <button
+        type="button"
+        className="task-feedback__thumb"
+        aria-pressed={choice === false}
+        disabled={!loaded}
+        onClick={() => onChoose(false)}
+      >
+        <ThumbIcon down />
+        No
+      </button>
+    </div>
+  );
+}
+
+function CommentForm({ comment, onChange, onSubmit }) {
+  return (
+    <form className="task-feedback__form" onSubmit={onSubmit} noValidate>
+      <label className="field__label task-feedback__label" htmlFor="task-feedback-comment">
+        Comment <span className="task-feedback__optional">(optional)</span>
+      </label>
+      <textarea
+        id="task-feedback-comment"
+        className="field__input task-feedback__comment"
+        rows={3}
+        maxLength={FEEDBACK_COMMENT_MAX_LENGTH}
+        value={comment}
+        aria-describedby="task-feedback-count"
+        onChange={(event) => onChange(event.target.value)}
+      />
+      <div className="task-feedback__actions">
+        <span id="task-feedback-count" className="task-feedback__count">
+          {comment.length}/{FEEDBACK_COMMENT_MAX_LENGTH}
+        </span>
+        <button type="submit" className="button button--secondary task-feedback__send">
+          Send comment
+        </button>
+      </div>
+    </form>
+  );
+}
+
+/**
+ * #59 "Was this helpful?" at the bottom of a library task page (never on personal tasks).
+ * A thumb saves straight away; the optional comment (up to 500 characters) appears once a thumb
+ * is chosen. One answer per student per task: the earlier one is shown on return, and saving
+ * again replaces it, so a thumb change sends the saved comment with it.
+ */
+export default function TaskFeedback({ taskId }) {
+  const feedback = useTaskFeedback(taskId);
+  const { message } = feedback;
+
   return (
     <section className="task-page__section task-feedback" aria-labelledby="task-feedback-heading">
       <h2 id="task-feedback-heading" className="task-page__section-title">
         Was this helpful?
       </h2>
-      <div className="task-feedback__thumbs" role="group" aria-labelledby="task-feedback-heading">
-        <button
-          type="button"
-          className="task-feedback__thumb"
-          aria-pressed={choice === true}
-          disabled={!loaded}
-          onClick={() => chooseThumb(true)}
-        >
-          <ThumbIcon />
-          Yes
-        </button>
-        <button
-          type="button"
-          className="task-feedback__thumb"
-          aria-pressed={choice === false}
-          disabled={!loaded}
-          onClick={() => chooseThumb(false)}
-        >
-          <ThumbIcon down />
-          No
-        </button>
-      </div>
+      <Thumbs choice={feedback.choice} loaded={feedback.loaded} onChoose={feedback.chooseThumb} />
 
-      {choice !== null && (
-        <form className="task-feedback__form" onSubmit={sendComment} noValidate>
-          <label className="field__label task-feedback__label" htmlFor="task-feedback-comment">
-            Comment <span className="task-feedback__optional">(optional)</span>
-          </label>
-          <textarea
-            id="task-feedback-comment"
-            className="field__input task-feedback__comment"
-            rows={3}
-            maxLength={FEEDBACK_COMMENT_MAX_LENGTH}
-            value={comment}
-            aria-describedby="task-feedback-count"
-            onChange={(event) => setComment(event.target.value)}
-          />
-          <div className="task-feedback__actions">
-            <span id="task-feedback-count" className="task-feedback__count">
-              {comment.length}/{FEEDBACK_COMMENT_MAX_LENGTH}
-            </span>
-            <button type="submit" className="button button--secondary task-feedback__send">
-              Send comment
-            </button>
-          </div>
-        </form>
+      {feedback.choice !== null && (
+        <CommentForm comment={feedback.comment} onChange={feedback.setComment} onSubmit={feedback.sendComment} />
       )}
 
       <p
