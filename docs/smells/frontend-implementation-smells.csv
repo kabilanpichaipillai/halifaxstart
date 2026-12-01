@@ -32,7 +32,6 @@ Complex method,frontend/src/api/mockChecklistApi.js,saveTaskFeedback,450,Async f
 Complex method,frontend/src/api/mockChecklistApi.js,reportProblem,474,Async function 'reportProblem' has a complexity of 9. Maximum allowed is 6.,open,
 Complex method,frontend/src/api/mockEmergencyApi.js,getEmergencyContacts,68,Async function 'getEmergencyContacts' has a complexity of 8. Maximum allowed is 6.,open,
 Complex method,frontend/src/api/mockOnboardingApi.js,isValidAnswer,61,Function 'isValidAnswer' has a complexity of 8. Maximum allowed is 6.,open,
-Long method,frontend/src/auth/AuthContext.jsx,AuthProvider,21,Function 'AuthProvider' has too many lines (117). Maximum allowed is 100.,open,
 Complex method,frontend/src/checklist/rules.js,(anonymous),110,Arrow function has a complexity of 7. Maximum allowed is 6.,open,
 Complex method,frontend/src/components/ConsulateSection.jsx,ConsulateDetails,53,Function 'ConsulateDetails' has a complexity of 7. Maximum allowed is 6.,open,
 Complex method,frontend/src/components/ConsulateSection.jsx,ConsulateSection,101,Function 'ConsulateSection' has a complexity of 7. Maximum allowed is 6.,open,
@@ -56,7 +55,6 @@ Complex method,frontend/src/pages/CheckEmailPage.jsx,CheckEmailPage,18,Function 
 Complex method,frontend/src/pages/EmergencyPage.jsx,EmergencyPage,75,Function 'EmergencyPage' has a complexity of 9. Maximum allowed is 6.,open,
 Complex method,frontend/src/pages/guide/GuidePage.jsx,GuidePage,244,Function 'GuidePage' has a complexity of 9. Maximum allowed is 6.,open,
 Complex method,frontend/src/pages/guide/GuideParts.jsx,StepControls,127,Function 'StepControls' has a complexity of 7. Maximum allowed is 6.,open,
-Long method,frontend/src/pages/MockGooglePage.jsx,MockGooglePage,16,Function 'MockGooglePage' has too many lines (111). Maximum allowed is 100.,open,
 Complex method,frontend/src/pages/ProfilePage.jsx,ProfilePage,45,Function 'ProfilePage' has a complexity of 7. Maximum allowed is 6.,open,
 Complex method,frontend/src/pages/SignUpPage.jsx,SignUpPage,164,Function 'SignUpPage' has a complexity of 9. Maximum allowed is 6.,open,
 Complex method,frontend/src/pages/SignUpPage.jsx,handleSubmit,201,Async function 'handleSubmit' has a complexity of 7. Maximum allowed is 6.,open,
@@ -425,3 +423,5 @@ Complex method,frontend/src/pages/SignUpPage.jsx,submitErrorMessage,14,Function 
 Long method,frontend/src/pages/SignUpPage.jsx,SignUpPage,23,Function 'SignUpPage' has too many lines (169). Maximum allowed is 100.,fixed (560d12c),"Split into hooks and small components (in the same file, or in src/task / src/profile for the task page and Edit my answers). Same HTML as before."
 Complex method,frontend/src/pages/TaskPage.jsx,TaskPage,105,Function 'TaskPage' has a complexity of 30. Maximum allowed is 6.,fixed (3caf240),"Smaller now that its states, sections and handlers are separate functions."
 Long method,frontend/src/pages/TaskPage.jsx,TaskPage,105,Function 'TaskPage' has too many lines (252). Maximum allowed is 100.,fixed (3caf240),"Split into hooks and small components (in the same file, or in src/task / src/profile for the task page and Edit my answers). Same HTML as before."
+Long method,frontend/src/auth/AuthContext.jsx,AuthProvider,21,Function 'AuthProvider' has too many lines (117). Maximum allowed is 100.,fixed (21563b1),"Split into hooks and small components (in the same file, or in src/task / src/profile for the task page and Edit my answers; the AuthProvider actions in one sessionActions() factory). Same behaviour as before."
+Long method,frontend/src/pages/MockGooglePage.jsx,MockGooglePage,16,Function 'MockGooglePage' has too many lines (111). Maximum allowed is 100.,fixed (6a5f3fd),"Split into hooks and small components (in the same file, or in src/task / src/profile for the task page and Edit my answers; the AuthProvider actions in one sessionActions() factory). Same behaviour as before."
