@@ -571,7 +571,7 @@ verification link, 60 s resend limit, no reminder emails until verified.
 
 ## Admin: Guides (A9, #110)
 
-No admin screens yet; the backend is built. Admins edit a guided application (the SIN guide, or a
+Admins edit a guided application (the SIN guide, or a
 new one for any task) as content, and the student guide player shows it on the next load without
 a code change. All routes need an admin (`401` signed out, `403` for a student).
 

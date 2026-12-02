@@ -9,11 +9,97 @@ ones that apply, in the right order, with real addresses and deadlines.
 
 ```text
 backend/               FastAPI API, Alembic migrations, pytest suite  -> see backend/README.md
-frontend/              React + Vite student web app                    -> see frontend/README.md
-docker-compose.yml     local stack: MySQL 8.4 + API + web (nginx)
-docker-compose.vm.yml  course VM: API + web, using the course MySQL server
+frontend/              React + Vite student app and admin console      -> see frontend/README.md
+docker-compose.yml     local stack: MariaDB 10.11 + API + web (nginx)
+docker-compose.vm.yml  course VM: API + web, using the course MariaDB server
 .gitlab-ci.yml         backend-* and frontend-* jobs, each run only when its folder changes
 ```
+
+## Dependencies
+
+| Need | Version | For |
+|---|---|---|
+| Python | 3.11 or newer (CI and Docker use 3.12) | the API (`backend/`) |
+| Node.js and npm | Node 18 or newer (20 LTS recommended) | the web app (`frontend/`) |
+| MariaDB | 10.11 (the course server), or the `db` service in `docker-compose.yml` | the database |
+| Dal VPN | | reaching the course database `db-5308.cs.dal.ca` from off campus |
+| Docker with Compose | optional | running the whole stack in containers |
+| OpenRouter key | optional | model answers in Ask; without it, answers come from the checklist by keyword |
+
+Main libraries, installed by `pip install -e ".[dev]"` and `npm ci`:
+
+| Backend (`backend/pyproject.toml`) | Frontend (`frontend/package.json`) |
+|---|---|
+| FastAPI 0.115+, Uvicorn | React 18.3, React Router 6.28 |
+| SQLAlchemy 2.0 (async, `aiomysql`), Alembic 1.13+ | Vite 5.4 |
+| Pydantic 2, pydantic-settings | Vitest 2.1, Testing Library |
+| Argon2 (passwords), PyJWT, httpx | ESLint 9, eslint-plugin-sonarjs, dependency-cruiser, jscpd |
+| pytest, pytest-asyncio, aiosqlite, Ruff (dev) | |
+
+## Quick start for the demo (no Docker)
+
+The web app has two modes, set by one line in `frontend/.env.local`
+(copy `frontend/.env.example` the first time):
+
+- `VITE_USE_MOCK_API=true`: **mock mode**. Sample data lives in the browser; no backend or database.
+- `VITE_USE_MOCK_API=false`: **real backend**. The app calls the API on port 8000, which uses the
+  database in `backend/.env`.
+
+Vite reads this line only when it starts, so restart `npm run dev` after changing it.
+
+### Real backend
+
+Connect to the Dal VPN first (the database is on the Dal network). Then, in terminal 1:
+
+```bash
+cd <repo>
+lsof -ti :8000 | xargs kill                    # stop a backend that is still running (macOS/Linux)
+git checkout develop && git pull               # run the latest merged code
+cd backend
+source .venv/bin/activate                      # Windows: .venv\Scripts\activate
+alembic upgrade head
+uvicorn app.main:app --reload --port 8000
+```
+
+Check <http://localhost:8000/docs>: the API page should load. In terminal 2:
+
+```bash
+cd <repo>/frontend
+sed -i '' 's/^VITE_USE_MOCK_API=.*/VITE_USE_MOCK_API=false/' .env.local   # GNU sed: sed -i '...'
+npm run dev
+```
+
+- Student app: <http://localhost:5173/login>
+- Admin console: <http://localhost:5173/admin/login> (an admin account on that database; passwords
+  are shared privately by the team and never committed)
+
+### Mock mode
+
+```bash
+cd <repo>/frontend
+sed -i '' 's/^VITE_USE_MOCK_API=.*/VITE_USE_MOCK_API=true/' .env.local
+npm run dev
+```
+
+- Admin console: <http://localhost:5173/admin/login> with `admin@dal.ca` / `Admin-demo-pass1!`.
+- Student app: the seeded student in `frontend/src/api/mockAuthApi.js` (`SEEDED_EMAIL`,
+  `SEEDED_PASSWORD`), or sign up a new one.
+
+### Admin and student side by side
+
+Both apps are on `localhost:5173`, so one browser keeps one sign-in. Use two browsers (for example
+Chrome for the admin console, Safari for the student app) or a normal and a private window. Both use
+the same backend, so a change made in the admin console shows in the student app after a refresh.
+
+### If a page says "Could not load"
+
+1. Check the mode: `grep VITE_USE_MOCK_API frontend/.env.local`.
+2. Real backend: is terminal 1 still running, and is the VPN connected? An error there shows the
+   cause on its last line.
+3. `Address already in use` when starting the API: another backend is still running; run the
+   `lsof ... | xargs kill` line again.
+4. Tests always run in mock mode, whatever `.env.local` says:
+   `VITE_USE_MOCK_API=true npx vitest run`.
 
 ## Run everything with Docker
 
@@ -23,11 +109,11 @@ docker compose up --build
 
 - Web app: <http://localhost:8080> (nginx serves the React build and proxies `/api` to the API)
 - API docs: <http://localhost:8000/docs>
-- MySQL: `localhost:3306`, database/user/password `hfxstart`
+- MariaDB: `localhost:3306`, database/user/password `hfxstart`
 
-Optional settings (ports, the course DEVINT database, real vs mock auth API) go in a root `.env`;
-see `.env.example`. The web app uses the in-browser mock auth API until the backend auth endpoints
-exist: set `VITE_USE_MOCK_API=false` and rebuild to call the real API.
+Optional settings (ports, the course DEVINT database, real API or mock) go in a root `.env`;
+see `.env.example`. Set `VITE_USE_MOCK_API=false` there and rebuild for the web app to call the
+real API; with `true` it uses in-browser sample data.
 Continue with Google needs `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` in that root `.env`
 (`backend/.env` is not copied into the image); see `.env.example` for the redirect URI to register.
 
@@ -102,7 +188,7 @@ the checklist or come back tomorrow." with a link to the checklist.
 An admin can change the limit without a deploy: it is saved in `app_settings` under
 `assistant_daily_limit` (with who changed it and when) and applies to the very next question.
 `ASSISTANT_DAILY_LIMIT` is only the default until then, or if the saved value isn't a positive
-whole number. The admin screen for it comes with the Admin → Assistant page (#52).
+whole number. Admins change it on **Admin → Assistant** (below).
 
 Deadline reminders (#60) are sent by the `scheduler` service every day at 08:00 Halifax time
 (`REMINDER_HOUR`); locally they land in Mailpit at <http://localhost:8025>. To see one without
@@ -248,11 +334,46 @@ onboarding isn't finished, or the Weekly summary switch is off. It is logged bef
 nothing the second time. To see one, run the reminder command above on a Monday (it sends nothing
 on other days) with an account at least 2 days old.
 
+**Admin → Assistant** (A7, #52b) shows how students use Ask and what it can't answer yet. To try it:
+
+1. Sign in at `/admin/login` and choose **Assistant** in the menu.
+2. The cards show today's numbers (Halifax day): questions asked, questions with no verified answer,
+   an estimated cost (questions asked × CA$0.01, a rough guide to model spend, not a bill) and the
+   daily limit.
+3. Change **Daily question limit** (a whole number from 1 to 1000) and press **Save limit**. It
+   applies to the very next question.
+4. As a student (in a second browser), ask something the app has no answer for, such as
+   "Best pizza in Halifax?". Refresh the admin page: **Unanswered today** goes up and the question
+   is listed, most asked first, with its student type and when it was last asked.
+5. Add the missing content (for example a task), then press **Mark addressed**. Tick
+   **Show addressed** to see addressed questions again.
+
+Answered questions are not listed (their content already exists), and the page never shows who
+asked. The page reads `GET /api/v1/admin/assistant/summary` and `GET /api/v1/admin/assistant/unanswered`
+and saves with `PATCH /api/v1/admin/assistant/unanswered/{id}` and `PUT /api/v1/admin/assistant/limit`
+(admins only).
+
+**Places on tasks** (A2, #56). A place is an office (address, phone, hours, holiday closures) kept
+in **Admin → Places**. Students see it through the tasks that use it:
+
+1. In **Admin → Tasks**, open a task (for example "Open a bank account") and choose an office in
+   **Place**. Press **Save**.
+2. As a student, open the same task: **Where to go** shows that office with today's hours, and
+   **Prepare my visit** appears.
+3. Change the office's hours in **Admin → Places**. Every task that uses it shows the new hours.
+
+The list offers active places only. A place that is turned off stays on the tasks that already use
+it, marked "(turned off)", but can't be chosen for another task.
+
+**Organisations and invites** (#114). In **Admin → Organisations**, an admin adds a partner
+organisation and shares its invite link. A student who signs up through that link has an **Org**
+badge with the organisation's name on their Profile.
+
 ## Run without Docker
 
 ```bash
 cd backend                                    # API on http://localhost:8000
-pip install -e ".[dev]" && cp .env.example .env   # point DATABASE_URL at a MySQL 8 database
+pip install -e ".[dev]" && cp .env.example .env   # DATABASE_URL: MariaDB 10.11 or DEVINT (VPN)
 alembic upgrade head && uvicorn app.main:app --reload
 
 cd frontend                                   # web app on http://localhost:5173 (proxies /api)
@@ -266,9 +387,9 @@ and never committed.
 
 | Resource | Host | Use |
 |---|---|---|
-| MySQL `CSCI5308_2_DEVINT` (user `CSCI5308_2_DEVINT_USER`) | `db-5308.cs.dal.ca:3306` | shared development / integration |
-| MySQL `CSCI5308_2_TEST` (user `CSCI5308_2_TEST_USER`) | `db-5308.cs.dal.ca:3306` | automated and integration tests |
-| MySQL `CSCI5308_2_PRODUCTION` (user `CSCI5308_2_PRODUCTION_USER`) | `db-5308.cs.dal.ca:3306` | the deployed app on the VM |
+| MariaDB `CSCI5308_2_DEVINT` (user `CSCI5308_2_DEVINT_USER`) | `db-5308.cs.dal.ca:3306` | shared development / integration |
+| MariaDB `CSCI5308_2_TEST` (user `CSCI5308_2_TEST_USER`) | `db-5308.cs.dal.ca:3306` | automated and integration tests |
+| MariaDB `CSCI5308_2_PRODUCTION` (user `CSCI5308_2_PRODUCTION_USER`) | `db-5308.cs.dal.ca:3306` | the deployed app on the VM |
 | VM (user `student`) | `csci5308-vm2.research.cs.dal.ca` | shared deployment |
 
 Deploy a tagged release on the VM by following **[docs/deploy-vm.md](docs/deploy-vm.md)**: a
@@ -327,11 +448,15 @@ whose pipeline passes (lint and test jobs for whichever of `backend/` and `front
 | `release/<x.y.z>` | `develop` | `main` and `develop` |
 | `hotfix/<x.y.z>` | `main` | `main` and `develop` |
 
-- Branch names are enforced by a push hook: the issue number is always two digits
-  (`feature/issue-02/project-setup`, `bugfix/task-16/fix-offset`).
+- Branch names are enforced by a push hook: `feature/` or `bugfix/`, then `issue-` or `task-` and
+  the two- or three-digit number (`feature/issue-02/project-setup`,
+  `bugfix/issue-196/assistant-cost-decimal`).
 - Releases and hotfixes bump `version` in `backend/pyproject.toml` and are tagged `vX.Y.Z` on `main`.
 - Commit messages follow Conventional Commits and reference the GitLab issue,
-  e.g. `feat(#16): add task library model`.
+  e.g. `feat(#16): add task library model`. The push hook accepts one line only, with a subject
+  of at most 50 characters after the colon.
+- Merge `develop` into your branch to catch up (never "Rebase source branch"). If `docs/tdd.md`
+  conflicts, take `develop`'s copy and add your row back.
 
 ## Continuous integration
 
@@ -476,5 +601,7 @@ only writes the smells it still finds, so add those rows back by hand after runn
 ## Test-driven development
 
 New behaviour is written test-first: the failing test is committed on its own (`test(#NN): ...`),
-then the code that makes it pass (`feat(#NN): ...`). The commit hashes for each cycle are listed in
-[docs/tdd.md](docs/tdd.md). Add your row when your MR merges.
+then the code that makes it pass (`feat(#NN): ...`). **The red and green commit hashes for every
+cycle are listed in [docs/tdd.md](docs/tdd.md)**, one row per merge request: issue, behaviour,
+red commit, green commit, refactor commit (or `n/a`) and author. Add your row when your MR merges.
+A single-commit bug fix may have `n/a` in the red column.
