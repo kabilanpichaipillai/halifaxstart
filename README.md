@@ -619,6 +619,26 @@ only writes the smells it still finds, so add those rows back by hand after runn
 | [Design](docs/smells/frontend-design-smells.csv) | 36 (34 fixed, 2 justified) | Duplicate abstraction 27 (all fixed, #179: one fetch wrapper in `src/api/request.js`, shared list and form parts in `src/admin`, one sign-in form in `src/auth`), Insufficient modularization 7 (all fixed; #180: the task and place editors' parts in sibling files, the task page's parts in `src/task`, Edit my answers' in `src/profile`; #179: the guide editor's steps in `AdminGuideStepEditor.jsx` and fields in `AdminGuideFields.jsx`, the mock auth storage in `src/api/mockAuthStore.js`, the mock personal tasks in `src/api/mockPersonalTasksApi.js` with the state they share in `src/api/mockChecklistState.js`), Hub-like modularization 2 (both justified: the mock/real switches `src/api/index.js` and, since #181, `src/admin-api/index.js`) |
 | [Implementation](docs/smells/frontend-implementation-smells.csv) | 426 (423 fixed, 3 justified) | Magic number 264 (262 fixed, 2 justified; #180: HTTP statuses in `src/api/statusCodes.js`, time units in `src/utils/time.js`, the rest named where they are used), Complex method 97 (96 fixed, 1 justified; #180: the mock APIs, validation helpers, guide flow and task order split into small named rules, often a rule table checked in order; the shared components and hooks into row parts and module-level rules; the pages into views, load screens and tables, with `SavedNote`, `LoadError` and `LoadState` shared in `src/admin/ListParts.jsx`), Long statement 32 (all fixed, #180: long objects one property per line, long strings and SVG paths split into pieces joined with `+`), Long method 28 (all fixed, #180: the admin pages and editors, the student screens, AuthProvider and the mock Google page split into hooks and small components), Complex conditional 4 (all fixed, #180: the admin list filters combine named checks from `src/admin/filters.js`), Long parameter list 1 (fixed, #180: `openReport` in the mock report queue takes one object) |
 
+## Design principles
+
+### Frontend (#198)
+
+**[docs/design-principles-frontend.md](docs/design-principles-frontend.md)** explains how
+`frontend/src` follows SOLID, cohesion and coupling, with metric values and code examples for each
+principle:
+
+| Principle | How | Metric |
+|---|---|---|
+| Single responsibility | Screens lay out sections; hooks hold state and calls; one fetch wrapper (`api/request.js`) | Function length mean 8.5 lines, module mean 83; 0 % duplication |
+| Open/closed | New client = new file + one line in `api/index.js`; validation as rule tables | Cyclomatic complexity mean 1.95, 1 of 2,034 functions over 6 |
+| Liskov substitution | Every mock client has every call of its real `http*` client | 18 client pairs, 0 calls missing |
+| Interface segregation | 9 student and 10 admin clients instead of one API object | Mean 1.3 parameters per function, max 4 |
+| Dependency inversion | Screens use `api/index.js` / `admin-api/index.js`, never a mock or http file (enforced by dependency-cruiser) | 0 layer violations, 0 module cycles |
+| Cohesion / coupling | Feature folders; dependencies point towards stable folders | Folder instability from 0.00 (`utils`) to 0.85 (`pages`); max 30 modules per folder |
+
+LCOM does not apply to the frontend (no classes besides `ApiError`); the document says what is
+measured instead.
+
 ## Test-driven development
 
 New behaviour is written test-first: the failing test is committed on its own (`test(#NN): ...`),
