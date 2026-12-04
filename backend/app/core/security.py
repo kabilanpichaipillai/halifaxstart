@@ -29,9 +29,13 @@ def verify_password(password: str, password_hash: str) -> bool:
         return False
 
 
+# 32 random bytes = 256 bits: unguessable, and 43 characters once URL-safe encoded.
+URL_TOKEN_BYTES = 32
+
+
 def generate_url_token() -> str:
-    """Random token for emailed links (256 bits, URL-safe)."""
-    return secrets.token_urlsafe(32)
+    """Random token for emailed links and one-time values (256 bits, URL-safe)."""
+    return secrets.token_urlsafe(URL_TOKEN_BYTES)
 
 
 def hash_token(token: str) -> str:

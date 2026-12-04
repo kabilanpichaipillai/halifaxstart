@@ -3,8 +3,6 @@
 The student page (app.services.emergency) reads the same rows, so a save shows there at once.
 """
 
-import re
-
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
@@ -17,8 +15,7 @@ from app.schemas.emergency import (
     EmergencyContactIn,
     EmergencySection,
 )
-
-SLUG_MAX = 100
+from app.services.slugs import free_slug, slugify
 
 
 class ContactNotFound(Exception):
@@ -29,22 +26,11 @@ class UnknownSchool(ValueError):
     """The row names a school that doesn't exist (422)."""
 
 
-def _slugify(text: str) -> str:
-    return re.sub(r"[^a-z0-9]+", "-", text.lower()).strip("-") or "contact"
-
-
 async def _free_slug(db: AsyncSession, name: str, school: School | None) -> str:
-    """A slug no other row has, so the seed loader (which matches on slug) never takes it over."""
-    base = _slugify(f"{school.short_name} {name}" if school else name)[: SLUG_MAX - 4]
-    taken = set(
-        await db.scalars(
-            select(EmergencyContact.slug).where(EmergencyContact.slug.like(f"{base}%"))
-        )
-    )
-    slug, suffix = base, 2
-    while slug in taken:
-        slug, suffix = f"{base}-{suffix}", suffix + 1
-    return slug
+    """A slug no other row has, so the seed loader (which matches on slug) never takes it over.
+    A campus number starts with its school, e.g. smu-campus-security."""
+    base = slugify(f"{school.short_name} {name}" if school else name, fallback="contact")
+    return await free_slug(db, EmergencyContact.slug, base)
 
 
 async def _school(db: AsyncSession, school_id: int | None) -> School | None:

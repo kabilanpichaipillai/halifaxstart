@@ -9,6 +9,7 @@ from app.api.v1 import (
     admin_guides,
     admin_organisations,
     admin_places,
+    admin_reports,
     admin_schools,
     admin_tasks,
     assistant,
@@ -50,7 +51,7 @@ api_router.include_router(guides.router)
 api_router.include_router(places.router)
 api_router.include_router(task_feedback.router)
 api_router.include_router(problem_reports.router)
-api_router.include_router(problem_reports.admin_router)
+api_router.include_router(admin_reports.router)
 api_router.include_router(assistant.router)
 api_router.include_router(notifications.router)
 api_router.include_router(unsubscribe.router)

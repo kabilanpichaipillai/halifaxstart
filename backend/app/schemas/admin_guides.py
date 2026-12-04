@@ -24,23 +24,30 @@ MAX_STEPS = 30
 MAX_PARAGRAPHS = 10
 
 
-class _Strict(BaseModel):
-    model_config = ConfigDict(extra="forbid", populate_by_name=True)
+# Every editor input refuses unknown fields and accepts both `goTo` and `go_to`. Shared as a
+# config, not a base class: the models have nothing else in common to inherit.
+STRICT_INPUT = ConfigDict(extra="forbid", populate_by_name=True)
 
 
-class GuideLinkIn(_Strict):
+class GuideLinkIn(BaseModel):
+    model_config = STRICT_INPUT
+
     label: Label
     url: Url
 
 
-class GuideSourceIn(_Strict):
+class GuideSourceIn(BaseModel):
+    model_config = STRICT_INPUT
+
     label: Label
     url: Url
     last_verified_at: date
 
 
-class GuidePauseIn(_Strict):
+class GuidePauseIn(BaseModel):
     """What a choice that stops the guide shows. `task` is a task slug to link to."""
+
+    model_config = STRICT_INPUT
 
     title: Label
     body: list[Paragraph] = Field(default=[], max_length=MAX_PARAGRAPHS)
@@ -48,9 +55,11 @@ class GuidePauseIn(_Strict):
     task: str | None = Field(default=None, max_length=100)
 
 
-class GuideOptionIn(_Strict):
+class GuideOptionIn(BaseModel):
     """One fixed choice. At most one of pause, goTo and finish decides where it leads; with none
     the guide carries on to the next step."""
+
+    model_config = STRICT_INPUT
 
     value: StepId
     label: Label
@@ -59,15 +68,19 @@ class GuideOptionIn(_Strict):
     finish: bool = False
 
 
-class GuideVariantIn(_Strict):
+class GuideVariantIn(BaseModel):
+    model_config = STRICT_INPUT
+
     title: Label | None = None
     body: list[Paragraph] | None = Field(default=None, max_length=MAX_PARAGRAPHS)
     link: GuideLinkIn | None = None
     shows_place: bool | None = Field(default=None, alias="showsPlace")
 
 
-class GuideStepAdmin(_Strict):
+class GuideStepAdmin(BaseModel):
     """One screen, as saved and as the editor shows it."""
+
+    model_config = STRICT_INPUT
 
     id: StepId
     type: StepType
@@ -85,7 +98,9 @@ class GuideStepAdmin(_Strict):
     finish: bool = False
 
 
-class GuideIn(_Strict):
+class GuideIn(BaseModel):
+    model_config = STRICT_INPUT
+
     title: Label
     back_label: Label
     finished_message: Label

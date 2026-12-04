@@ -458,7 +458,13 @@ its own ERD box.
     summary (#187); `unsubscribe` one-click (RFC 8058, #186). Jobs run in the compose `scheduler`
     service (`python -m app.jobs.reminders`).
   - `admin/*` (403 for students): `tasks` (A1), `places` (A2), `schools`, `organisations` +
-    invites (A3), `consulates` (A4), `reports` queue (A5), `emergency-contacts` (A10).
+    invites (A3), `consulates` (A4), `reports` queue (A5, `api/v1/admin_reports.py`),
+    `emergency-contacts` (A10). Every admin area goes handler → service (`services/admin_*.py`, domain
+    errors) → models; the only DB access left in `api/` is `deps.py` loading the signed-in user (#202).
+  - Shared helpers (#202): `api/v1/errors.py` (`unprocessable()` for 422, the `CHECKLIST_ERRORS`
+    table), `services/slugs.py` (`slugify`, `free_slug` for admin-created rows),
+    `core.security.generate_url_token()` for every emailed/URL token. Status codes in handlers use
+    `fastapi.status` names, not literals (DPy magic numbers).
 - **Auth:** short-lived access JWT (15 min) + rotating refresh token, both HttpOnly cookies;
   Remember me = 30-day refresh. `app/api/deps.py`: `CurrentUser` (401), `VerifiedUser` (also 403
   until the email is verified), `OptionalUser` (None when signed out), and the admin dependency

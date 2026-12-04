@@ -10,6 +10,9 @@ DeadlineType = Literal["arrival_relative", "fixed_date", "none"]
 SLUG_PATTERN = r"^[a-z0-9][a-z0-9_-]*$"
 # Letters and underscores, e.g. "settling_in". "personal" is kept for students' own tasks (#21).
 CATEGORY_PATTERN = r"^[a-z][a-z_]*$"
+CATEGORY_MAX_LENGTH = 30
+# The admin task list's search box.
+SEARCH_MAX_LENGTH = 100
 
 DocumentName = Annotated[str, Field(min_length=1, max_length=150)]
 
@@ -32,7 +35,7 @@ class TaskIn(BaseModel):
     title: str = Field(min_length=1, max_length=255)
     short_description: str = Field(min_length=1, max_length=255)
     full_description: str | None = None
-    category: str = Field(min_length=1, max_length=30, pattern=CATEGORY_PATTERN)
+    category: str = Field(min_length=1, max_length=CATEGORY_MAX_LENGTH, pattern=CATEGORY_PATTERN)
     priority_group: PriorityGroup
     estimated_time_minutes: int | None = Field(default=None, ge=1, le=10080)
     is_international_only: bool = False

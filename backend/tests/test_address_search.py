@@ -144,3 +144,11 @@ def test_no_url_means_no_suggestions(url: str | None) -> None:
 
 async def test_without_a_search_there_are_never_suggestions() -> None:
     assert await NoAddressSearch().suggest("1234 Barr") == []
+
+
+async def test_a_result_with_no_street_or_name_is_left_out() -> None:
+    nameless = feature(city="Halifax", state="Nova Scotia")
+
+    assert await photon([nameless, HOUSE]).suggest("halifax") == [
+        "1234 Barrington Street, Halifax, NS B3J 1Y9"
+    ]

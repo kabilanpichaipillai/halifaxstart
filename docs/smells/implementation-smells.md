@@ -150,8 +150,114 @@ except ValueError:  # 29 February in a non-leap year     (services/onboarding.ad
 The others return `None` for an unreadable token, `[]` when a student hasn't finished onboarding
 yet, and redirect back with `?google_error=unavailable` when Google sign-in isn't configured.
 
+## Second pass (#202): DPy 0.0.7 in CI, 3 Dec 2026
+
+By December the guide editor, address, assistant monitor, notifications and organisations work had
+landed, so we measured again. The local 1.8.0 copy could no longer be run (Windows Defender
+quarantines the download), so this pass uses CI's **`backend-smells`** job (DPy 0.0.7). Before:
+develop at `452d8efb` (pipeline 470506). After: `e37d7eb` (pipeline 470804). The rows are at the end
+of [implementation-smells.csv](implementation-smells.csv), with `tool` = `DPy 0.0.7 (CI, #202)`.
+0.0.7 counts differently from 1.8.0 (it flags every HTTP status literal, for example), so compare
+each tool's numbers only with themselves.
+
+| Implementation smell (0.0.7) | Before | After | Fixed | Justified |
+|---|---|---|---|---|
+| Magic number | 59 | 0 | 59 | |
+| Complex method | 5 | 0 | 5 | |
+| Long identifier | 1 | 0 | 1 | |
+| Long message chain | 3 | 3 | | 3 |
+| Empty catch block | 8 | 8 | | 8 |
+| Long statement | 227 | 237 | | 237 |
+| **Total** | **303** | **248** | **65** | **248** |
+
+**Pinned first (`2fd8887`).** Characterisation tests for every branch the refactor would touch
+that no test reached yet: a refused new guide, PUT/PATCH on an unknown guide, an unknown school on
+a place edit, turning a school on or off, a task title with no letters, an address result with no
+street, an unknown guide step type, and the SMTP sender. They pass on the old code. The full suite
+(1539 tests, 98 % line coverage) passes unchanged after every commit below.
+
+### Magic numbers (59)
+
+- **HTTP status codes, 39 (`b0fd3e9`).** Route `responses={...}` keys use `fastapi.status` names.
+  Every `HTTPException(422, str(error))`, copy-pasted in eight handler modules, becomes
+  `unprocessable(error)` in `api/v1/errors.py`. That helper is built on
+  `http.HTTPStatus.UNPROCESSABLE_ENTITY` because Starlette renamed its own 422 constant, and only
+  the standard-library name works on every version.
+
+  ```python
+  # before                                   # after
+  raise HTTPException(422, str(error))       raise unprocessable(error)
+  responses={404: {...}}                     responses={status.HTTP_404_NOT_FOUND: {...}}
+  ```
+
+- **Other numbers, 16 (`3f52043`).**
+  - `secrets.token_urlsafe(32)` was repeated in five places. They now call
+    `core.security.generate_url_token()`, and the size is set once, as `URL_TOKEN_BYTES = 32`.
+  - New names: `PKCE_VERIFIER_BYTES`, `GOOGLE_HTTP_TIMEOUT_SECONDS`, `SMTP_TIMEOUT_SECONDS`,
+    `FERNET_KEY_BYTES`, `LAST_DAY_OF_SHORT_FEBRUARY`, `CENT_DIGITS` and `MIN_QUESTION_CHOICES`.
+  - The admin task search reuses the length limits from its schema.
+  - The feedback percentage, `(200 * h + n) // (2 * n)`, is now `Decimal.quantize(ROUND_HALF_UP)`
+    with `PERCENT = 100`, so the rounding rule can be read off the code.
+- **Slug lengths, 4 (test `1dee4b2`, code `46d202f`).** Admin tasks, places and emergency contacts
+  each had their own slugify and "first free slug" code, which differed slightly. They now share
+  `services/slugs.py` (`slugify`, `free_slug`, `SLUG_MAX = 100`, `SUFFIX_ROOM = 5`). Emergency slugs
+  now keep 95 characters before the suffix, like the other two, instead of 96.
+
+### Complex methods (5) and a long identifier (1)
+
+| Method (CC) | Commit | Change |
+|---|---|---|
+| `guide_content._check_step` (14), `check_guide` (7) | `c373323` | `_step_ids`, `_check_finish_is_last`, `_check_require_all`, `_check_option`: one reason to fail each, messages unchanged |
+| `admin_tasks._apply` (7) | `2620e69` | `_load_schools`, `_check_place`, plain fields copied over `TASK_FIELDS` |
+| `address_search.suggestions_from` (7) | `810d91d` | A `_canadian_labels()` generator; `dict.fromkeys` + `islice` de-duplicate and limit |
+| `errors.checklist_http_errors` (7) | `97c4daf` | Table-driven, as below |
+| `ESTIMATED_COST_PER_QUESTION_CAD` | `0e8729f` | `COST_PER_QUESTION_CAD` ("estimated" is in its comment and the response field) |
+
+```python
+# api/v1/errors.py: a new checklist error is one more row (Open/Closed), not another except block
+CHECKLIST_ERRORS = (
+    (OnboardingIncomplete, status.HTTP_409_CONFLICT, "Finish onboarding first"),
+    (GuideNotFound, status.HTTP_404_NOT_FOUND, "This task has no guide"),
+    ...
+)
+```
+
+### Why the rest is justified (248)
+
+- **Long statement (237).** As in the first pass, none of these is a long physical line, because
+  ruff keeps every line at 100 characters or less. The 227 found before the refactor broke down as:
+
+  | Kind | Count |
+  |---|---|
+  | Calls with keyword arguments | 74 |
+  | Docstrings | 73 |
+  | Fluent SQLAlchemy queries | 51 |
+  | Data literals | 22 |
+  | Wrapped conditions | 7 |
+
+  The ten more than before come from code that moved or is new:
+  - the admin schools and organisations queries moved from the handlers into services (`e37d7eb`);
+    five instances moved with them, listed as "fixed" at the old place and "justified" at the new
+    (a sixth, in `guide_content._check_step`, went away with the split);
+  - new module docstrings (`slugs`, `admin_reports`, the two new services);
+  - the `TASK_FIELDS` and `CHECKLIST_ERRORS` tables, which replace branching code.
+
+  Shortening any of them would mean worse docstrings or harder-to-read queries.
+- **Empty catch block (8).** None is empty. Each `except` returns a documented fallback:
+  - False from `verify_password`;
+  - None for a bad token or Google state;
+  - `[]` before onboarding;
+  - the 28th for 29 February;
+  - "no address" for an unreadable one;
+  - a redirect with `?google_error=`.
+
+  0.0.7 calls any `except` whose body is a single `return` empty.
+- **Long message chain (3).** Two are SQLAlchemy query builders, where each call returns a new
+  query, which is the library's intended use. The third is the PKCE S256 challenge, written
+  exactly as RFC 7636 §4.2 defines it.
+
 ## Re-running
 
-After a change in `backend/app`, run DPy 1.8.0 as above and compare
+After a change in `backend/app`, check the `backend-smells` job (DPy 0.0.7) on the merge request, or run DPy 1.8.0 as above, and compare
 `dpy-out/app_implementation_smells.json` with [implementation-smells.csv](implementation-smells.csv).
 Fix new smells where the code is genuinely unclear; otherwise add a row with a justification.

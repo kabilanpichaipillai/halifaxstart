@@ -559,6 +559,27 @@ justification.
 | [Design smells](docs/smells/design-smells.md) ([CSV](docs/smells/design-smells.csv)) | 65 | 65 | 1 (+5 refactored, still reported) | 60 |
 | [Implementation smells](docs/smells/implementation-smells.md) ([CSV](docs/smells/implementation-smells.csv)) | 145 | 130 | 15 | 130 |
 
+**Second pass (#202, 3 Dec 2026), DPy 0.0.7 in CI.** By December the local 1.8.0 download was
+quarantined by Windows Defender, so the backend was measured again with the `backend-smells` job:
+before on develop `452d8efb`, after on `e37d7eb`. Every instance is in the same CSVs, with
+`tool` = `DPy 0.0.7 (CI, #202)`, and each report has a "Second pass" section. The architecture
+report adds a manual review, because 0.0.7 has no architecture analysis.
+
+| Category (0.0.7) | Before | After | Fixed | Justified |
+|---|---|---|---|---|
+| [Design](docs/smells/design-smells.md#second-pass-202-dpy-007-in-ci-3-dec-2026) | 73 | 63 | 12 | 63 |
+| [Implementation](docs/smells/implementation-smells.md#second-pass-202-dpy-007-in-ci-3-dec-2026) | 303 | 248 | 65 | 248 |
+| [Architecture (manual)](docs/smells/architecture-smells.md#second-pass-202-3-dec-2026-manual-review) | 2 layering + 1 duplication | 0 | 3 | |
+
+What changed:
+- All 59 magic numbers are gone (HTTP statuses as `fastapi.status` names, and the other numbers
+  named).
+- All 5 complex methods were split.
+- The error and schema hierarchies that weren't real IS-A relationships were replaced with their
+  own types and composition.
+- The admin report queue got its own module.
+- Admin schools and organisations now go through services.
+
 ## Frontend code smells
 
 There is no DPy for JavaScript, so `frontend/src` is checked by three npm tools (#182). They are

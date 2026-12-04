@@ -158,8 +158,85 @@ We measured DPy after each change, and dropped two changes that didn't reduce sm
 - **`EmailToken.issue()` and `RefreshToken.issue()`:** moving token creation onto the models.
   DPy then flagged the new methods (they use the security helpers), raising the total to 66.
 
+## Second pass (#202): DPy 0.0.7 in CI, 3 Dec 2026
+
+We measured again after the December features. This pass uses CI's **`backend-smells`** job,
+DPy 0.0.7, because the local 1.8.0 download is quarantined by Windows Defender. Before: develop at
+`452d8efb` (pipeline 470506). After: `e37d7eb` (pipeline 470804).
+
+0.0.7 has no feature envy or deficient encapsulation checks. The first-pass rows for those still
+stand. The new rows are at the end of [design-smells.csv](design-smells.csv), with `tool` =
+`DPy 0.0.7 (CI, #202)`.
+
+| Design smell (0.0.7) | Before | After | Fixed | Justified |
+|---|---|---|---|---|
+| Broken hierarchy | 53 | 43 | 10 | 43 |
+| Wide hierarchy | 2 | 1 | 1 | 1 |
+| Multifaceted abstraction | 16 | 17 | 1 | 17 |
+| Broken modularization | 2 | 2 | | 2 |
+| **Total** | **73** | **63** | **12** | **63** |
+
+### What was fixed
+
+**Errors that weren't really subtypes (3 broken hierarchy; test `0c10077`, code `a258244`).**
+- **What:** `GuideNotFound` and `NoOfficeToVisit` subclassed `TaskNotFound`, and `InvalidAnswers`
+  subclassed `StatusNotAllowed`. They did that only to reuse the HTTP mapping. "This task has no
+  guide" is not "task not found", and the mapping only worked because the subclass was caught
+  first.
+- **Fix:** each is now its own `LookupError` or `ValueError`, with its own row in
+  `errors.CHECKLIST_ERRORS`. The status codes and messages are the same. The red test asserts both
+  the answer and `not issubclass(...)`.
+
+**A base class used to share a setting (7 broken hierarchy + 1 wide hierarchy; `29298b7`).**
+The guide editor's seven input models inherited from `_Strict` only to get `extra="forbid"`. The
+setting is now shared by composition, and the API is unchanged:
+
+```python
+STRICT_INPUT = ConfigDict(extra="forbid", populate_by_name=True)
+
+class GuideIn(BaseModel):
+    model_config = STRICT_INPUT
+```
+
+**Two routers in one module (1 multifaceted abstraction; `5afdcb2`).** `api/v1/problem_reports.py`
+held both the student "report a problem" route and the admin queue. The queue moved to
+`api/v1/admin_reports.py`, like every other admin area, and the URLs are unchanged. DPy doesn't
+report the new module.
+
+### Found by reading the code, not by DPy: handlers that skipped the service layer (`e37d7eb`)
+
+`api/v1/admin_schools.py` and `api/v1/admin_organisations.py` queried, stamped and committed inside
+the route handlers, and the organisations one hashed invite tokens there too. They were the only
+place the backend broke its own handler → service → model rule. The logic moved to
+`services/admin_schools.py` and `services/admin_organisations.py`. These raise domain errors
+(`SchoolNotFound`, `ShortNameTaken`, `OrganisationNotFound`, `UnknownSchool`, `NameTaken`), and
+each handler maps them in one `_http_errors` function.
+
+The only database access left in `api/` is `deps.py` loading the signed-in user. That is the
+dependency's job.
+
+### Why the rest is justified (63)
+
+- **Broken hierarchy (43).**
+  - 28 are SQLAlchemy models subclassing `Base`. That is how declarative mapping works, and `Base`
+    carries the constraint naming convention.
+  - 10 are response schemas that are their parent plus fields, such as the task page (a checklist
+    row plus details). Inheriting keeps related API shapes from drifting apart.
+  - 5 are real IS-A error families: `DependencyCycleError` is a `SeedError`, and the four Google
+    errors are `GoogleSignInError`s that the callback catches together.
+- **Wide hierarchy (1).** `Base`, with its 28 models.
+- **Multifaceted abstraction (17).**
+  - **12 route or dependency modules.** Their handlers are stateless functions that share no
+    module state, so 0.0.7 always gives them LCOM 1. They are grouped by resource, which is the
+    cohesion that matters for routes. Two of them, `onboarding` and `admin_guides`, are newly
+    reported: they appeared only because `b0fd3e9` removed their private 422 wrappers.
+  - **`services/organisations`.** 54 lines about one concept, organisation membership.
+  - **3 Pydantic schemas.** Each validator checks one field.
+  - **`Settings`.** One field per environment variable.
+- **Broken modularization (2).** Data-only schema modules, which is what Pydantic schemas are.
+
 ## Re-running
 
-After a change in `backend/app`, run DPy 1.8.0 as above and compare
+After a change in `backend/app`, check the `backend-smells` job (DPy 0.0.7) on the merge request, or run DPy 1.8.0 as above, and compare
 `dpy-out/app_design_smells.json` with [design-smells.csv](design-smells.csv). Add a row for every
 new design smell, with a status and a justification, or fix it.

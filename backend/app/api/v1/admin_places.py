@@ -6,6 +6,7 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.deps import AdminUser
+from app.api.v1.errors import unprocessable
 from app.core.db import get_db
 from app.schemas.admin_places import PlaceActiveIn, PlaceAdminOut, PlaceIn
 from app.services import admin_places as service
@@ -31,7 +32,7 @@ async def create_place(body: PlaceIn, admin: AdminUser, db: Db) -> PlaceAdminOut
     except service.PlaceDuplicate:
         raise HTTPException(status.HTTP_409_CONFLICT, DUPLICATE) from None
     except service.PlaceRuleError as error:
-        raise HTTPException(422, str(error)) from None
+        raise unprocessable(error) from None
 
 
 @router.put("/{place_id}", response_model=PlaceAdminOut)
@@ -43,7 +44,7 @@ async def update_place(place_id: int, body: PlaceIn, admin: AdminUser, db: Db) -
     except service.PlaceDuplicate:
         raise HTTPException(status.HTTP_409_CONFLICT, DUPLICATE) from None
     except service.PlaceRuleError as error:
-        raise HTTPException(422, str(error)) from None
+        raise unprocessable(error) from None
 
 
 @router.patch("/{place_id}/active", response_model=PlaceAdminOut)

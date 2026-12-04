@@ -14,9 +14,7 @@ from app.models import GuidedApplication, StudentGuideProgress, User
 from app.schemas.checklist import StatusResult, TaskRef
 from app.schemas.guides import GuideOut, GuideProgress, GuideStepOut
 from app.services.checklist import (
-    StatusNotAllowed,
     StudentChecklist,
-    TaskNotFound,
     load_student_checklist,
     update_task_status,
 )
@@ -24,11 +22,11 @@ from app.services.guide_flow import PAUSED, Step, can_finish, can_reach, next_st
 from app.services.task_page import visible_task
 
 
-class GuideNotFound(TaskNotFound):
+class GuideNotFound(LookupError):
     """The task has no active guide (404)."""
 
 
-class InvalidAnswers(StatusNotAllowed):
+class InvalidAnswers(ValueError):
     """An answer the guide doesn't offer, e.g. typed text (422)."""
 
 
