@@ -5,6 +5,7 @@ feedback (task_feedback only points at library tasks), so they can never appear.
 """
 
 from dataclasses import dataclass
+from decimal import ROUND_HALF_UP, Decimal
 
 from sqlalchemy import case, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -20,6 +21,8 @@ from app.schemas.checklist import TaskRef
 
 # The client: tasks with fewer responses go in a separate "Not enough data yet" list.
 MIN_RESPONSES = 3
+PERCENT = 100
+WHOLE = Decimal(1)
 
 
 class FeedbackTaskNotFound(Exception):
@@ -38,10 +41,12 @@ class Counts:
 
 
 def percent_helpful(helpful: int, responses: int) -> int | None:
-    """Whole percent, rounded half up (1 of 8 is 13); None with no responses."""
+    """Whole percent, rounded half up (1 of 8 is 13); None with no responses. Decimal, because
+    round() rounds halves to even (12.5 would become 12)."""
     if responses == 0:
         return None
-    return (200 * helpful + responses) // (2 * responses)
+    share = Decimal(helpful * PERCENT) / responses
+    return int(share.quantize(WHOLE, rounding=ROUND_HALF_UP))
 
 
 def _row(task: TaskRef, is_active: bool, counts: Counts) -> FeedbackRow:

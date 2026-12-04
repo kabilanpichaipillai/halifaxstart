@@ -19,6 +19,8 @@ from app.services.assistant import contains_sin
 
 # Changing this makes every stored address unreadable, like a SECRET_KEY change.
 KEY_PURPOSE = b"hfxstart student address v1"
+# Fernet takes a 32-byte key (16 for the HMAC, 16 for AES-128).
+FERNET_KEY_BYTES = 32
 
 
 class ProfileNotStarted(LookupError):
@@ -30,9 +32,9 @@ class AddressRefused(ValueError):
 
 
 def _fernet(secret: str | None) -> Fernet:
-    key = HKDF(algorithm=hashes.SHA256(), length=32, salt=None, info=KEY_PURPOSE).derive(
-        (secret or get_settings().secret_key).encode()
-    )
+    key = HKDF(
+        algorithm=hashes.SHA256(), length=FERNET_KEY_BYTES, salt=None, info=KEY_PURPOSE
+    ).derive((secret or get_settings().secret_key).encode())
     return Fernet(base64.urlsafe_b64encode(key))
 
 

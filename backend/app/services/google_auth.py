@@ -21,7 +21,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.clock import utcnow
 from app.core.config import get_settings
-from app.core.security import JWT_ALGORITHM
+from app.core.security import JWT_ALGORITHM, generate_url_token
 from app.models import RefreshToken, User
 from app.services.auth import issue_verification_token
 
@@ -77,11 +77,18 @@ class GoogleIdentity:
     email_verified: bool
 
 
+# RFC 7636 wants a 43-128 character verifier; 64 random bytes encode to 86.
+PKCE_VERIFIER_BYTES = 64
+# Google's token endpoint usually answers in well under a second; past this, sign-in says
+# Google is unavailable instead of hanging.
+GOOGLE_HTTP_TIMEOUT_SECONDS = 10
+
+
 def new_flow(remember_me: bool, origin: Origin) -> GoogleFlow:
     return GoogleFlow(
-        state=secrets.token_urlsafe(32),
-        nonce=secrets.token_urlsafe(32),
-        code_verifier=secrets.token_urlsafe(64),
+        state=generate_url_token(),
+        nonce=generate_url_token(),
+        code_verifier=secrets.token_urlsafe(PKCE_VERIFIER_BYTES),
         remember_me=remember_me,
         origin=origin,
     )
@@ -152,7 +159,7 @@ async def exchange_code(code: str, flow: GoogleFlow) -> GoogleIdentity:
     if not settings.google_enabled:
         raise GoogleUnavailableError
     try:
-        async with httpx.AsyncClient(timeout=10) as client:
+        async with httpx.AsyncClient(timeout=GOOGLE_HTTP_TIMEOUT_SECONDS) as client:
             response = await client.post(
                 GOOGLE_TOKEN_URL,
                 data={

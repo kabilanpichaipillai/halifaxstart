@@ -11,6 +11,8 @@ from app.models import GuidedApplication, GuideStep
 
 # TechSpec step types. None of them takes typed input: questions are fixed choices (CLAUDE.md §8).
 GUIDE_STEP_TYPES = {"info", "question", "checklist", "link_out"}
+# A question is a choice, so it needs at least two answers.
+MIN_QUESTION_CHOICES = 2
 
 
 class GuideContentError(ValueError):
@@ -46,7 +48,7 @@ def _check_step(where: str, step: dict[str, Any], ids: list[str], task_slugs: se
             f"{where} has requireAll, which needs a checklist and true or false"
         )
     options = step.get("options") or []
-    if step["type"] == "question" and len(options) < 2:
+    if step["type"] == "question" and len(options) < MIN_QUESTION_CHOICES:
         # Fixed choices only, never a text box (CLAUDE.md §8).
         raise GuideContentError(f"{where} needs at least two choices")
     for option in options:

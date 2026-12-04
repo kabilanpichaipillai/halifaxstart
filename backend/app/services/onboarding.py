@@ -28,11 +28,15 @@ def today_in_halifax() -> date:
     return datetime.now(get_settings().tz).date()
 
 
+# 29 February moves to the 28th in a year without one.
+LAST_DAY_OF_SHORT_FEBRUARY = 28
+
+
 def add_years(day: date, years: int) -> date:
     try:
         return day.replace(year=day.year + years)
     except ValueError:  # 29 February in a non-leap year
-        return day.replace(year=day.year + years, day=28)
+        return day.replace(year=day.year + years, day=LAST_DAY_OF_SHORT_FEBRUARY)
 
 
 def is_arrival_in_range(arrival: date, today: date) -> bool:

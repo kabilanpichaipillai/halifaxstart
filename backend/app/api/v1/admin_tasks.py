@@ -8,7 +8,14 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.api.deps import AdminUser
 from app.api.v1.errors import unprocessable
 from app.core.db import get_db
-from app.schemas.admin_tasks import TaskActiveIn, TaskAdminOut, TaskCreate, TaskIn
+from app.schemas.admin_tasks import (
+    CATEGORY_MAX_LENGTH,
+    SEARCH_MAX_LENGTH,
+    TaskActiveIn,
+    TaskAdminOut,
+    TaskCreate,
+    TaskIn,
+)
 from app.services import admin_tasks as service
 
 router = APIRouter(prefix="/admin/tasks", tags=["admin"])
@@ -22,8 +29,8 @@ NOT_FOUND = HTTPException(status.HTTP_404_NOT_FOUND, "Task not found")
 async def list_all_tasks(
     admin: AdminUser,
     db: Db,
-    q: Annotated[str | None, Query(max_length=100)] = None,
-    category: Annotated[str | None, Query(max_length=30)] = None,
+    q: Annotated[str | None, Query(max_length=SEARCH_MAX_LENGTH)] = None,
+    category: Annotated[str | None, Query(max_length=CATEGORY_MAX_LENGTH)] = None,
     active: bool | None = None,
 ) -> list[TaskAdminOut]:
     """Every library task, active or not. Filter by search text, category or active."""
