@@ -1,4 +1,4 @@
-import { REPORT_REASONS } from '../validation/problemReport';
+import { REPORT_REASONS } from '../utils/choices';
 import { DAY_MS } from '../utils/time';
 
 // #112 (A5): helpers for the admin report queue.

@@ -1,4 +1,4 @@
-import { PLACE_TYPES } from '../validation/place';
+import { PLACE_TYPES } from '../utils/choices';
 
 // #56 (A2): list helpers for the admin Places pages. Dates are formatted by formatAdminDate in
 // admin/consulates.js.
