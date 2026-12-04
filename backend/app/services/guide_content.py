@@ -22,41 +22,60 @@ class GuideContentError(ValueError):
 def check_guide(name: str, steps: list[dict[str, Any]], task_slugs: set[str]) -> None:
     """Raises GuideContentError for the first problem found. `name` starts each message (the
     guide's slug), and `task_slugs` are the tasks a pause may link to."""
-    ids = [step["id"] for step in steps]
-    if not ids or len(ids) != len(set(ids)):
-        raise GuideContentError(f"guide {name} needs steps with different ids")
+    ids = _step_ids(name, steps)
     # The questions before each step, the only ones its content may depend on.
     earlier: dict[str, dict[str, Any]] = {}
     for index, step in enumerate(steps):
         where = f"guide {name} step {step['id']}"
         _check_step(where, step, ids, task_slugs)
-        if step.get("finish") and index != len(steps) - 1:
-            raise GuideContentError(f"{where} finishes the guide but is not the last step")
+        _check_finish_is_last(where, step, is_last=index == len(steps) - 1)
         _check_variants(where, step, earlier)
         if step["type"] == "question":
             earlier[step["id"]] = step
 
 
+def _step_ids(name: str, steps: list[dict[str, Any]]) -> list[str]:
+    ids = [step["id"] for step in steps]
+    if not ids or len(ids) != len(set(ids)):
+        raise GuideContentError(f"guide {name} needs steps with different ids")
+    return ids
+
+
+def _check_finish_is_last(where: str, step: dict[str, Any], is_last: bool) -> None:
+    if step.get("finish") and not is_last:
+        raise GuideContentError(f"{where} finishes the guide but is not the last step")
+
+
 def _check_step(where: str, step: dict[str, Any], ids: list[str], task_slugs: set[str]) -> None:
     if step["type"] not in GUIDE_STEP_TYPES:
         raise GuideContentError(f"{where} has unknown type {step['type']}")
-    if "requireAll" in step and (
-        step["type"] != "checklist" or not isinstance(step["requireAll"], bool)
-    ):
-        # #23: only a checklist can ask for every tick before Next.
-        raise GuideContentError(
-            f"{where} has requireAll, which needs a checklist and true or false"
-        )
+    _check_require_all(where, step)
     options = step.get("options") or []
     if step["type"] == "question" and len(options) < MIN_QUESTION_CHOICES:
         # Fixed choices only, never a text box (CLAUDE.md §8).
         raise GuideContentError(f"{where} needs at least two choices")
     for option in options:
-        if option.get("goTo") and option["goTo"] not in ids:
-            raise GuideContentError(f"{where} goes to unknown step {option['goTo']}")
-        pause_task = (option.get("pause") or {}).get("task")
-        if pause_task and pause_task not in task_slugs:
-            raise GuideContentError(f"{where} links unknown task {pause_task}")
+        _check_option(where, option, ids, task_slugs)
+
+
+def _check_require_all(where: str, step: dict[str, Any]) -> None:
+    """#23: only a checklist can ask for every tick before Next, and only with true or false."""
+    if "requireAll" not in step:
+        return
+    if step["type"] != "checklist" or not isinstance(step["requireAll"], bool):
+        raise GuideContentError(
+            f"{where} has requireAll, which needs a checklist and true or false"
+        )
+
+
+def _check_option(where: str, option: dict[str, Any], ids: list[str], task_slugs: set[str]) -> None:
+    """Where a choice leads must exist: the step it goes to, or the task its pause links."""
+    go_to = option.get("goTo")
+    if go_to and go_to not in ids:
+        raise GuideContentError(f"{where} goes to unknown step {go_to}")
+    pause_task = (option.get("pause") or {}).get("task")
+    if pause_task and pause_task not in task_slugs:
+        raise GuideContentError(f"{where} links unknown task {pause_task}")
 
 
 def _check_variants(where: str, step: dict[str, Any], earlier: dict[str, dict[str, Any]]) -> None:
