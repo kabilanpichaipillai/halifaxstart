@@ -146,6 +146,22 @@ are fixed:
 After the fix, the only database access left in `app.api` is `deps.py` loading the signed-in user.
 The details are in [design-smells.md](design-smells.md#second-pass-202-dpy-007-in-ci-3-dec-2026).
 
+## Third pass (#177), 4 Dec 2026: DPy 1.8.0
+
+DPy 1.8.0 ran again locally on `develop` `e57c00d`. It still reports Feature concentration for
+`app.api.v1`, `app.schemas` and `app.core`. For `app.services` it is no longer reported after
+`df0d9e7`: the long-statement fixes
+([implementation-smells.md](implementation-smells.md#third-pass-177-dpy-180-long-statements-4-dec-2026))
+added `services/email_tokens.py` and a shared sign-out in `sessions.py`, which connect the auth
+services to the rest, so DPy finds one connected group. That is a side effect, not a change of
+design: the package is still organised by layer, as above.
+
+1.8.0 also reports one smell the first pass didn't: **God component** for `app.services`, which
+now holds 51 classes (DPy's limit is 30), mostly the small domain errors and the Protocol
+implementations. It is listed as `open` in [architecture-smells.csv](architecture-smells.csv):
+splitting the package into feature subpackages changes most imports in the backend, so it needs
+a team decision and its own merge request.
+
 ## Re-running
 
 After adding a feature, run DPy 1.8.0 as above and compare `dpy-out/app_arch_smells.json` with

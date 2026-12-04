@@ -256,6 +256,93 @@ CHECKLIST_ERRORS = (
   query, which is the library's intended use. The third is the PKCE S256 challenge, written
   exactly as RFC 7636 §4.2 defines it.
 
+## Third pass (#177): DPy 1.8.0, long statements, 4 Dec 2026
+
+DPy 1.8.0 ran again locally (the Windows Defender block had cleared). On `develop` `e57c00d` it
+reported **197 long statements**: the 123 from the first pass had grown with #202's new
+services and moved lines. We fixed the ones where a shorter statement is also clearer code, and
+kept the rest. The new rows are in [implementation-smells.csv](implementation-smells.csv) with
+`tool` = `DPy 1.8.0 (local, #177, 4 Dec 2026)`. A row from an earlier pass that this pass fixed
+keeps its tool and gets the new status.
+
+DPy was rerun after every commit:
+
+| Commit | What changed | Long statements | Fixed |
+|---|---|---|---|
+| `e57c00d` (develop) | Before | 197 | |
+| `1b602f5` → `c4f1f6c` | Test first, then the five admin lists share one "row with its editor's email" query (`services/editors.py`) | 191 | 6 |
+| `f73f6b7` → `df0d9e7` | Test first, then verification and reset links are issued, found and dated in one place (`services/email_tokens.py`), and every sign-out goes through `sessions.revoke_all_sessions` / `_revoke` | 181 | 10 |
+| `7221058` | Admin services: query conditions and orderings named (`same_name`, `_matches(q)`, `_NEWEST_FIRST`, `_how_many(...)`) | 169 | 12 |
+| `25f59b5` | Student services: conditions named (`theirs`, `_ticks_of(user, task)`, `failed_since`), small rules split out (`_offers`, `still_open`) | 149 | 20 |
+| `bdd5ebe` | The invite check and `PlaceIn.as_json` (the two new ones that were code) | 147 | 2 |
+| `f46383a` | The assistant summary reads each number before building the reply; knowledge builds task items in `_task_item` | 144 | 3 |
+| **Total** | | **144** | **53** |
+
+Each refactor kept the tests of the services it touched passing unchanged, and CI runs the full
+backend suite on the merge request. The
+three new helpers came test-first (`test_editors.py`, `test_email_tokens.py`,
+`test_sessions_revoke.py`, failing before the code existed).
+
+### What the fixes look like
+
+Most fixes give a condition a name, so the query reads as one sentence. Before
+(`services/checklist.py`):
+
+```python
+state = await db.scalar(
+    select(StudentTaskState).where(
+        StudentTaskState.id == task_id,
+        StudentTaskState.user_id == user.id,
+        StudentTaskState.is_personal.is_(True),
+    )
+)
+```
+
+After:
+
+```python
+theirs = (StudentTaskState.user_id == user.id) & StudentTaskState.is_personal.is_(True)
+state = await db.scalar(select(StudentTaskState).where(StudentTaskState.id == task_id, theirs))
+```
+
+Where the same query was written in several services, it moved to one helper. The five admin
+lists each wrote `select(Model, User.email).outerjoin(User, Model.updated_by == User.id)`; now:
+
+```python
+# services/editors.py
+def with_editor_email(model: type) -> Select:
+    """Each row with the email of the admin who last saved it, or None."""
+    return select(model, User.email).outerjoin(User, model.updated_by == User.id)
+
+# services/admin_schools.py
+rows = await db.execute(with_editor_email(School).order_by(School.name))
+```
+
+The same happened for email links (`auth.py` and `password_reset.py` both deleted, created,
+dated and looked up `EmailToken` rows) and for revoking refresh tokens (`password_reset.py`,
+`google_auth.py` and `sessions.py`).
+
+### Why the other 144 are kept
+
+| Kind | Count | Example | Why |
+|---|---|---|---|
+| Docstrings | 86 | `api/deps.py` `get_verified_user` | DPy counts a whole docstring as one statement. Route handler docstrings are the endpoint descriptions in `/docs`, and the rubric asks for comments that explain why, so we keep them. Four of these were new since the first pass (`guides.save_progress` and `finish_guide`, `checklist.update_task_status`, `profile_address.suggest_addresses`): DPy reports them on the docstring's last line |
+| Responses and rows built field by field | 30 | `admin_tasks.to_out` (`TaskAdminOut`, 23 fields) | One field per line is the clearest way to map a model to a schema; splitting it scatters one definition |
+| Constants and tables | 10 | `api/v1/errors.py` `CHECKLIST_ERRORS` | A lookup table (or prompt text) read as one definition; #202 introduced the error table on purpose |
+| Calls configured by keyword arguments, and typed constraints | 7 | `main.py` `add_middleware(CORSMiddleware, ...)`, `schemas/address.py` `AddressText` | One argument per line; nothing to name |
+| Errors raised with a message | 4 | `schemas/auth.py` `PydanticCustomError(...)` | The code, the sentence the student sees and its value |
+| Cookies | 4 | `session_cookies.set_session_cookies` | Path, HttpOnly, Secure and SameSite spelled out on purpose |
+| Association tables | 3 | `models/task.py` `task_dependencies` | Two foreign-key columns in one `Table(...)` |
+
+### Side effects on the other reports
+
+- **Feature envy (design):** still 61. `sessions.revoke_session` is no longer reported, and
+  `email_tokens.replace_link` is (it uses `app.core.security` to make the token, as the two
+  functions it replaced did). See [design-smells.csv](design-smells.csv).
+- **Feature concentration (architecture):** `app.services` is no longer reported after
+  `df0d9e7`, because the new shared modules connect the auth services to the rest. That is a side
+  effect, recorded in [architecture-smells.csv](architecture-smells.csv), not a change of design.
+
 ## Re-running
 
 After a change in `backend/app`, check the `backend-smells` job (DPy 0.0.7) on the merge request, or run DPy 1.8.0 as above, and compare

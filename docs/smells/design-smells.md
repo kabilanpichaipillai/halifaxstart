@@ -235,6 +235,20 @@ dependency's job.
   - **`Settings`.** One field per environment variable.
 - **Broken modularization (2).** Data-only schema modules, which is what Pydantic schemas are.
 
+## Third pass (#177), 4 Dec 2026: DPy 1.8.0
+
+The #177 long-statement fixes
+([implementation-smells.md](implementation-smells.md#third-pass-177-dpy-180-long-statements-4-dec-2026))
+moved one Feature envy instance: `sessions.revoke_session` is no longer reported (it now shares
+`_revoke` and `_token_is` in its own module), and `email_tokens.replace_link` is, because it makes
+the token with `app.core.security` as the two functions it replaced did. Both rows are in
+[design-smells.csv](design-smells.csv).
+
+The same 1.8.0 run reports 61 Feature envy instances in all; 36 of them are not in the CSV yet.
+Most are thin route handlers added since then, which use `deps` (`VerifiedUser`, `Db`) more than
+their own module, the same pattern as the 20 justified above. They are not yet triaged in the
+CSV; that is the next design-smell pass.
+
 ## Re-running
 
 After a change in `backend/app`, check the `backend-smells` job (DPy 0.0.7) on the merge request, or run DPy 1.8.0 as above, and compare
