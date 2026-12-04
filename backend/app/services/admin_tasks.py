@@ -4,8 +4,6 @@ Only library tasks are read or written here. Students' progress and their person
 student_task_states and are never touched, so an admin cannot see them (#123).
 """
 
-import re
-
 from sqlalchemy import func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
@@ -14,9 +12,8 @@ from app.core.clock import utcnow
 from app.models import Place, School, Task, User
 from app.models.task import task_dependencies
 from app.schemas.admin_tasks import OfficialLink, TaskAdminOut, TaskCreate, TaskIn
+from app.services.slugs import free_slug, slugify
 from app.services.task_graph import find_cycle
-
-SLUG_MAX = 100
 
 
 class TaskNotFound(Exception):
@@ -31,20 +28,12 @@ class TaskRuleError(ValueError):
     """The content breaks a rule, e.g. an unknown school or a dependency loop (422)."""
 
 
-def slugify(title: str) -> str:
-    return re.sub(r"[^a-z0-9]+", "-", title.lower()).strip("-")[: SLUG_MAX - 5].strip("-")
-
-
-async def free_slug(db: AsyncSession, base: str) -> str:
-    """`base`, or `base-2`, `base-3`... the first one no task uses."""
+async def _task_slug(db: AsyncSession, title: str) -> str:
+    """A slug from the title that no task uses yet."""
+    base = slugify(title)
     if not base:
         raise TaskRuleError("The title needs letters or numbers to make a slug from")
-    taken = set(await db.scalars(select(Task.slug).where(Task.slug.like(f"{base}%"))))
-    slug, number = base, 1
-    while slug in taken:
-        number += 1
-        slug = f"{base}-{number}"
-    return slug
+    return await free_slug(db, Task.slug, base)
 
 
 def to_out(task: Task, email: str | None) -> TaskAdminOut:
@@ -189,7 +178,7 @@ def _stamp(task: Task, admin: User) -> None:
 
 async def create_task(db: AsyncSession, data: TaskCreate, admin: User) -> TaskAdminOut:
     if data.slug is None:
-        slug = await free_slug(db, slugify(data.title))
+        slug = await _task_slug(db, data.title)
     elif await db.scalar(select(Task.id).where(Task.slug == data.slug)) is not None:
         raise SlugTaken
     else:

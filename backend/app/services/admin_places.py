@@ -10,9 +10,7 @@ from sqlalchemy.orm import selectinload
 from app.core.clock import utcnow
 from app.models import Place, School, User
 from app.schemas.admin_places import PlaceAdminOut, PlaceIn
-from app.services.admin_tasks import slugify
-
-SLUG_MAX = 100
+from app.services.slugs import free_slug, slugify
 
 
 class PlaceNotFound(Exception):
@@ -81,16 +79,6 @@ async def _schools(db: AsyncSession, school_ids: list[int]) -> list[School]:
     return schools
 
 
-async def _free_slug(db: AsyncSession, name: str) -> str:
-    base = slugify(name)[: SLUG_MAX - 5].strip("-") or "place"
-    taken = set(await db.scalars(select(Place.slug).where(Place.slug.like(f"{base}%"))))
-    slug, number = base, 1
-    while slug in taken:
-        number += 1
-        slug = f"{base}-{number}"
-    return slug
-
-
 def _stamp(place: Place, admin: User, verified: bool) -> None:
     """Every admin save records who changed the place and when."""
     now = utcnow()
@@ -131,7 +119,8 @@ async def create_place(db: AsyncSession, data: PlaceIn, admin: User) -> PlaceAdm
     """An admin typing the details in has just checked them, so it starts verified."""
     await _check_not_duplicate(db, data, own_id=None)
     schools = await _schools(db, data.school_ids)
-    place = Place(slug=await _free_slug(db, data.name), is_active=True)
+    slug = await free_slug(db, Place.slug, slugify(data.name, fallback="place"))
+    place = Place(slug=slug, is_active=True)
     _apply(place, data, schools)
     _stamp(place, admin, verified=True)
     db.add(place)
