@@ -79,9 +79,8 @@ async def _school(db: AsyncSession, school_id: int) -> School:
 async def _check_name_free(
     db: AsyncSession, school_id: int, name: str, own_id: int | None = None
 ) -> None:
-    query = select(Organisation.id).where(
-        Organisation.school_id == school_id, func.lower(Organisation.name) == name.lower()
-    )
+    same_name = func.lower(Organisation.name) == name.lower()
+    query = select(Organisation.id).where(Organisation.school_id == school_id, same_name)
     if own_id is not None:
         query = query.where(Organisation.id != own_id)
     if (await db.execute(query)).first() is not None:

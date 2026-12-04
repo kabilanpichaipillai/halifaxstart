@@ -6,10 +6,11 @@ from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import get_settings
-from app.models import AssistantDailyUsage, AssistantUnansweredLog, User
+from app.models import AssistantUnansweredLog, User
 from app.services.assistant_usage import (
     daily_question_limit,
     halifax_day,
+    questions_asked_on,
     set_daily_question_limit,
 )
 
@@ -32,24 +33,21 @@ def _day_start_utc(day: date) -> datetime:
 async def summary(db: AsyncSession, now: datetime | None = None) -> dict:
     """Today (Halifax) at a glance. Unanswered counts the open questions last asked today."""
     day = halifax_day(now or datetime.now(UTC))
-    asked_today = select(func.coalesce(func.sum(AssistantDailyUsage.question_count), 0)).where(
-        AssistantDailyUsage.usage_date == day
-    )
-    asked = await db.scalar(asked_today)
-    open_today = (
-        select(func.count())
-        .select_from(AssistantUnansweredLog)
-        .where(
-            AssistantUnansweredLog.last_asked_at >= _day_start_utc(day),
-            AssistantUnansweredLog.is_addressed.is_(False),
-        )
-    )
+    asked = await questions_asked_on(db, day)
     return {
         "today_asked": asked,
-        "today_unanswered": await db.scalar(open_today),
+        "today_unanswered": await _open_questions_asked_on(db, day),
         "estimated_cost_cad": round(int(asked) * COST_PER_QUESTION_CAD, CENT_DIGITS),
         "daily_limit": await daily_question_limit(db),
     }
+
+
+async def _open_questions_asked_on(db: AsyncSession, day: date) -> int:
+    """Unanswered questions not yet addressed whose last ask was on this Halifax day."""
+    asked_that_day = AssistantUnansweredLog.last_asked_at >= _day_start_utc(day)
+    still_open = AssistantUnansweredLog.is_addressed.is_(False)
+    query = select(func.count()).select_from(AssistantUnansweredLog)
+    return await db.scalar(query.where(asked_that_day, still_open))
 
 
 async def list_unanswered(

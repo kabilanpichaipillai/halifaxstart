@@ -35,13 +35,22 @@ class TaskHasGuide(Exception):
     """The task already has a guide; each task has at most one (409)."""
 
 
+# How a step is saved, as the guide page and the seed hold it: `goTo`, `variesBy`, `showsPlace`,
+# and no empty fields.
+_AS_SAVED: dict[str, Any] = {
+    "mode": "json",
+    "by_alias": True,
+    "exclude_none": True,
+    "exclude_defaults": True,
+}
+# A guide with its steps loaded.
+_WITH_STEPS = select(GuidedApplication).options(selectinload(GuidedApplication.steps))
+
+
 def _step_dicts(body: GuideIn) -> list[dict[str, Any]]:
-    """The steps as the guide page and the seed hold them: `goTo`, `variesBy`, `showsPlace`, and
-    no empty fields."""
+    """The steps as they are saved."""
     return [
-        step.model_dump(mode="json", by_alias=True, exclude_none=True, exclude_defaults=True)
-        | {"id": step.id, "type": step.type}
-        for step in body.steps
+        step.model_dump(**_AS_SAVED) | {"id": step.id, "type": step.type} for step in body.steps
     ]
 
 
@@ -50,11 +59,7 @@ async def _task_slugs(db: AsyncSession) -> set[str]:
 
 
 async def _load(db: AsyncSession, guide_id: int) -> GuidedApplication:
-    guide = await db.scalar(
-        select(GuidedApplication)
-        .where(GuidedApplication.id == guide_id)
-        .options(selectinload(GuidedApplication.steps))
-    )
+    guide = await db.scalar(_WITH_STEPS.where(GuidedApplication.id == guide_id))
     if guide is None:
         raise AdminGuideNotFound
     return guide
@@ -105,11 +110,7 @@ async def _apply(db: AsyncSession, guide: GuidedApplication, body: GuideIn) -> N
 
 
 async def list_guides(db: AsyncSession) -> list[GuideAdminRow]:
-    guides = await db.scalars(
-        select(GuidedApplication)
-        .options(selectinload(GuidedApplication.steps))
-        .order_by(GuidedApplication.title)
-    )
+    guides = await db.scalars(_WITH_STEPS.order_by(GuidedApplication.title))
     titles = dict((await db.execute(select(Task.id, Task.title))).all())
     return [
         GuideAdminRow(**_row(guide, TaskRef(id=guide.task_id, title=titles[guide.task_id])))

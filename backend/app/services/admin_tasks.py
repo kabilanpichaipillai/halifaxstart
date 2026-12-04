@@ -4,7 +4,7 @@ Only library tasks are read or written here. Students' progress and their person
 student_task_states and are never touched, so an admin cannot see them (#123).
 """
 
-from sqlalchemy import func, or_, select
+from sqlalchemy import ColumnElement, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
@@ -86,20 +86,20 @@ def _with_links():
     return (selectinload(Task.schools), selectinload(Task.prerequisites))
 
 
+def _matches(q: str) -> ColumnElement[bool]:
+    """The search text is in the title, slug or short description (any case)."""
+    like = f"%{q.lower()}%"
+    fields = (Task.title, Task.slug, Task.short_description)
+    return or_(*(func.lower(field).like(like) for field in fields))
+
+
 async def list_tasks(
     db: AsyncSession, q: str | None, category: str | None, active: bool | None
 ) -> list[TaskAdminOut]:
     """Every library task, active or not, with who last changed it."""
     query = with_editor_email(Task).options(*_with_links()).order_by(Task.title)
     if q:
-        like = f"%{q.lower()}%"
-        query = query.where(
-            or_(
-                func.lower(Task.title).like(like),
-                func.lower(Task.slug).like(like),
-                func.lower(Task.short_description).like(like),
-            )
-        )
+        query = query.where(_matches(q))
     if category:
         query = query.where(Task.category == category)
     if active is not None:
