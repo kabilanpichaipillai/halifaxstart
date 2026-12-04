@@ -131,10 +131,8 @@ async def check_invite(body: InviteCheckRequest, db: DbSession) -> InviteCheckRe
         invite = await org_service.get_usable_invite(db, body.token)
     except org_service.InvalidInviteError:
         raise HTTPException(status.HTTP_400_BAD_REQUEST, detail=INVALID_INVITE) from None
-    return InviteCheckResponse(
-        organisation_name=await org_service.invite_organisation_name(db, invite),
-        email=invite.email,
-    )
+    organisation_name = await org_service.invite_organisation_name(db, invite)
+    return InviteCheckResponse(organisation_name=organisation_name, email=invite.email)
 
 
 @router.post(

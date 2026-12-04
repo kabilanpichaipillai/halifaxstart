@@ -71,13 +71,11 @@ class OpeningHours(BaseModel):
 
     def as_json(self) -> dict[str, list[dict[str, str]]]:
         """Every day present, periods earliest first: the shape the student page reads."""
-        return {
-            day: [
-                {"opens": p.opens, "closes": p.closes}
-                for p in sorted(getattr(self, day), key=lambda p: p.opens)
-            ]
-            for day in DAYS
-        }
+        return {day: self._periods(day) for day in DAYS}
+
+    def _periods(self, day: str) -> list[dict[str, str]]:
+        earliest_first = sorted(getattr(self, day), key=lambda p: p.opens)
+        return [{"opens": p.opens, "closes": p.closes} for p in earliest_first]
 
 
 class Closure(BaseModel):
