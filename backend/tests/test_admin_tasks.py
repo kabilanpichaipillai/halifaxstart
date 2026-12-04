@@ -389,3 +389,12 @@ async def test_verify_stamps_the_check_date(
     assert response.json()["last_verified_at"] is not None
     assert (await get_task(session_factory, task_id)).last_verified_at is not None
     assert (await admin_client.post(f"{URL}/999/verify")).status_code == 404
+
+
+async def test_a_title_with_no_letters_or_numbers_cannot_make_a_slug(
+    admin_client: AsyncClient,
+) -> None:
+    response = await admin_client.post(URL, json=BODY | {"title": "!!! ???"})
+
+    assert response.status_code == 422
+    assert response.json()["detail"] == "The title needs letters or numbers to make a slug from"
