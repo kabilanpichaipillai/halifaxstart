@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../auth/AuthContext';
 import GuestLayout from '../components/GuestLayout';
-import { useResendVerification } from '../hooks/useResendVerification';
+import { useResendVerification } from '../auth/useResendVerification';
 import { readPendingVerificationEmail } from '../utils/storage';
 import { SECONDS_PER_MINUTE } from '../utils/time';
 

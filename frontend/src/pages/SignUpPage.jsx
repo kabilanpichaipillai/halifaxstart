@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom';
 import { authApi } from '../api';
-import GoogleButton from '../components/GoogleButton';
+import GoogleButton from '../auth/GoogleButton';
 import GuestLayout from '../components/GuestLayout';
 import TextField from '../components/TextField';
 import { useAuth } from '../auth/AuthContext';

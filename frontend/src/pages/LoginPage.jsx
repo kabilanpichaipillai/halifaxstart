@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import GoogleButton from '../components/GoogleButton';
+import GoogleButton from '../auth/GoogleButton';
 import GuestLayout from '../components/GuestLayout';
 import { useAuth } from '../auth/AuthContext';
 import SignInForm from '../auth/SignInForm';

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { useAuth } from '../auth/AuthContext';
+import { useAuth } from './AuthContext';
 
 // #10: the backend sends the student back to /login or /signup with ?google_error=<code>.
 // AC6: ?google_error=cancelled (the student closed Google's screen) is a normal exit, not an error,
