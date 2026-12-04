@@ -47,8 +47,6 @@ def accept_invite(db: AsyncSession, invite: OrganisationInvite, user: User) -> N
 
 async def organisation_name_for(db: AsyncSession, user_id: int) -> str | None:
     """The organisation the student joined by invite, for the "Org" badge."""
-    return await db.scalar(
-        select(Organisation.name)
-        .join(OrganisationMember, OrganisationMember.organisation_id == Organisation.id)
-        .where(OrganisationMember.user_id == user_id)
-    )
+    member_of = OrganisationMember.organisation_id == Organisation.id
+    query = select(Organisation.name).join(OrganisationMember, member_of)
+    return await db.scalar(query.where(OrganisationMember.user_id == user_id))

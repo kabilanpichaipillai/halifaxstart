@@ -2,7 +2,7 @@
 
 from datetime import UTC, date, datetime, time, timedelta
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import get_settings
@@ -64,3 +64,9 @@ async def count_question(db: AsyncSession, user_id: int, now: datetime) -> None:
         return
     # Added in SQL, so two questions sent at once both count.
     usage.question_count = AssistantDailyUsage.question_count + 1
+
+
+async def questions_asked_on(db: AsyncSession, day: date) -> int:
+    """How many questions all students asked together on this Halifax day."""
+    total = func.coalesce(func.sum(AssistantDailyUsage.question_count), 0)
+    return await db.scalar(select(total).where(AssistantDailyUsage.usage_date == day))

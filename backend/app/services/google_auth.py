@@ -15,15 +15,16 @@ from urllib.parse import urlencode
 
 import httpx
 import jwt
-from sqlalchemy import select, update
+from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.clock import utcnow
 from app.core.config import get_settings
 from app.core.security import JWT_ALGORITHM, generate_url_token
-from app.models import RefreshToken, User
+from app.models import User
 from app.services.auth import issue_verification_token
+from app.services.sessions import revoke_all_sessions
 
 GOOGLE_AUTHORIZE_URL = "https://accounts.google.com/o/oauth2/v2/auth"
 GOOGLE_TOKEN_URL = "https://oauth2.googleapis.com/token"
@@ -251,11 +252,7 @@ async def sign_in_with_google(
             # to get into theirs ("Forgot password" sets a new one), and send a fresh activation
             # link to the inbox, which replaces any earlier one.
             user.password_hash = None
-            await db.execute(
-                update(RefreshToken)
-                .where(RefreshToken.user_id == user.id, RefreshToken.revoked_at.is_(None))
-                .values(revoked_at=now)
-            )
+            await revoke_all_sessions(db, user.id, now)
             token = await issue_verification_token(db, user)
         await db.commit()
         return user, False, token

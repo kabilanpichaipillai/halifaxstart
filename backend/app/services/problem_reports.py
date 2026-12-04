@@ -50,13 +50,8 @@ async def report_problem(
     # CLAUDE.md §8: never store a SIN.
     if body.comment and contains_sin(body.comment):
         raise StatusNotAllowed("Please don't include a Social Insurance Number")
-    report = await db.scalar(
-        select(ProblemReport).where(
-            ProblemReport.user_id == user.id,
-            ProblemReport.task_id == task_id,
-            ProblemReport.status == "open",
-        )
-    )
+    theirs = (ProblemReport.user_id == user.id) & (ProblemReport.task_id == task_id)
+    report = await db.scalar(select(ProblemReport).where(theirs, ProblemReport.status == "open"))
     created = report is None
     if report is None:
         report = ProblemReport(user_id=user.id, task_id=task_id, status="open")
@@ -67,16 +62,16 @@ async def report_problem(
     return _student_out(report), created
 
 
+_ITS_TASK = Task.id == ProblemReport.task_id
+_NEWEST_FIRST = (ProblemReport.created_at.desc(), ProblemReport.id.desc())
+
+
 async def list_reports(db: AsyncSession, status: ReportStatus) -> list[ReportQueueRow]:
     """One tab of the queue, newest first."""
     handler = aliased(User)
-    rows = await db.execute(
-        select(ProblemReport, Task.title, handler.email)
-        .join(Task, Task.id == ProblemReport.task_id)
-        .outerjoin(handler, handler.id == ProblemReport.handled_by)
-        .where(ProblemReport.status == status)
-        .order_by(ProblemReport.created_at.desc(), ProblemReport.id.desc())
-    )
+    query = select(ProblemReport, Task.title, handler.email).join(Task, _ITS_TASK)
+    query = query.outerjoin(handler, handler.id == ProblemReport.handled_by)
+    rows = await db.execute(query.where(ProblemReport.status == status).order_by(*_NEWEST_FIRST))
     return [_queue_row(report, title, email) for report, title, email in rows]
 
 

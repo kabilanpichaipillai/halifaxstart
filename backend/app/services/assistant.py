@@ -165,13 +165,9 @@ async def _place_sources(db: AsyncSession, slugs: tuple[str, ...]) -> list[Sourc
 
 async def _current_conversation(db: AsyncSession, user: User) -> Conversation | None:
     """The student's newest conversation, with its messages oldest first."""
-    return await db.scalar(
-        select(Conversation)
-        .where(Conversation.user_id == user.id)
-        .options(selectinload(Conversation.messages))
-        .order_by(Conversation.id.desc())
-        .limit(1)
-    )
+    theirs = select(Conversation).where(Conversation.user_id == user.id)
+    newest = theirs.order_by(Conversation.id.desc()).limit(1)
+    return await db.scalar(newest.options(selectinload(Conversation.messages)))
 
 
 def _conversation_out(conversation: Conversation | None) -> ConversationOut:

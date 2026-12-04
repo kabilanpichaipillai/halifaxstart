@@ -580,6 +580,18 @@ What changed:
 - The admin report queue got its own module.
 - Admin schools and organisations now go through services.
 
+**Third pass (#177, 4 Dec 2026), DPy 1.8.0 locally.** The 1.8.0 trial ran again on `develop`
+`e57c00d`. It reported 197 long statements; 53 were fixed by naming query conditions and moving
+queries copied across services into one helper (`services/editors.py`,
+`services/email_tokens.py`, `sessions.revoke_all_sessions`), with DPy rerun after every commit.
+The other 144 are docstrings, responses built field by field, constant tables, cookie settings
+and similar, each justified in the CSV
+([details](docs/smells/implementation-smells.md#third-pass-177-dpy-180-long-statements-4-dec-2026)).
+
+| Category (1.8.0) | Before | After | Fixed | Justified |
+|---|---|---|---|---|
+| [Implementation: Long statement](docs/smells/implementation-smells.md#third-pass-177-dpy-180-long-statements-4-dec-2026) | 197 | 144 | 53 | 144 |
+
 ## Frontend code smells
 
 There is no DPy for JavaScript, so `frontend/src` is checked by three npm tools (#182). They are

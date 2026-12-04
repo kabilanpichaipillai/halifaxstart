@@ -16,6 +16,7 @@ from app.models.organisations import Organisation, OrganisationInvite
 from app.models.schools import School
 from app.models.user import User
 from app.schemas.organisations import OrganisationAdminOut, OrganisationIn
+from app.services.editors import with_editor_email
 
 # An invite link works for a week (#114).
 INVITE_DAYS = 7
@@ -78,9 +79,8 @@ async def _school(db: AsyncSession, school_id: int) -> School:
 async def _check_name_free(
     db: AsyncSession, school_id: int, name: str, own_id: int | None = None
 ) -> None:
-    query = select(Organisation.id).where(
-        Organisation.school_id == school_id, func.lower(Organisation.name) == name.lower()
-    )
+    same_name = func.lower(Organisation.name) == name.lower()
+    query = select(Organisation.id).where(Organisation.school_id == school_id, same_name)
     if own_id is not None:
         query = query.where(Organisation.id != own_id)
     if (await db.execute(query)).first() is not None:
@@ -89,13 +89,9 @@ async def _check_name_free(
 
 async def list_organisations(db: AsyncSession) -> list[OrganisationAdminOut]:
     """Every organisation with its school and who last changed it."""
-    rows = await db.execute(
-        select(Organisation, School.name, User.email)
-        .join(School, Organisation.school_id == School.id)
-        .outerjoin(User, Organisation.updated_by == User.id)
-        .order_by(Organisation.name)
-    )
-    return [to_out(org, school_name, email) for org, school_name, email in rows.all()]
+    query = with_editor_email(Organisation).add_columns(School.name)
+    query = query.join(School, Organisation.school_id == School.id).order_by(Organisation.name)
+    return [to_out(org, school_name, email) for org, email, school_name in await db.execute(query)]
 
 
 async def create_organisation(

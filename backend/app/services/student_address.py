@@ -32,9 +32,8 @@ class AddressRefused(ValueError):
 
 
 def _fernet(secret: str | None) -> Fernet:
-    key = HKDF(
-        algorithm=hashes.SHA256(), length=FERNET_KEY_BYTES, salt=None, info=KEY_PURPOSE
-    ).derive((secret or get_settings().secret_key).encode())
+    hkdf = HKDF(algorithm=hashes.SHA256(), length=FERNET_KEY_BYTES, salt=None, info=KEY_PURPOSE)
+    key = hkdf.derive((secret or get_settings().secret_key).encode())
     return Fernet(base64.urlsafe_b64encode(key))
 
 

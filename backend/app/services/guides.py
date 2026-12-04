@@ -82,18 +82,13 @@ class _StudentGuide:
 async def _load(db: AsyncSession, user: User, task_id: int) -> _StudentGuide:
     checklist = await load_student_checklist(db, user)
     task = visible_task(checklist, task_id)
-    guide = await db.scalar(
-        select(GuidedApplication)
-        .where(GuidedApplication.task_id == task.id, GuidedApplication.is_active)
-        .options(selectinload(GuidedApplication.steps))
-    )
+    its_guide = (GuidedApplication.task_id == task.id) & GuidedApplication.is_active
+    with_steps = select(GuidedApplication).options(selectinload(GuidedApplication.steps))
+    guide = await db.scalar(with_steps.where(its_guide))
     if guide is None or not guide.steps:
         raise GuideNotFound
-    progress = await db.scalar(
-        select(StudentGuideProgress).where(
-            StudentGuideProgress.user_id == user.id, StudentGuideProgress.guide_id == guide.id
-        )
-    )
+    theirs = (StudentGuideProgress.user_id == user.id) & (StudentGuideProgress.guide_id == guide.id)
+    progress = await db.scalar(select(StudentGuideProgress).where(theirs))
     return _StudentGuide(checklist, guide, progress)
 
 
