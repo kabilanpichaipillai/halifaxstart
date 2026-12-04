@@ -1,4 +1,4 @@
-import { GENERAL_CONTACTS } from '../emergency/generalContacts';
+import { GENERAL_CONTACTS } from '../data/generalContacts';
 import { getCurrentUser, SEEDED_EMAIL } from './mockAuthApi';
 import {
   homeCountryFor,

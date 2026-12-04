@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useParams } from 'react-router-dom';
-import ReportProblem from '../components/ReportProblem';
-import TaskFeedback from '../components/TaskFeedback';
+import ReportProblem from '../task/ReportProblem';
+import TaskFeedback from '../task/TaskFeedback';
 import BackLink from '../components/BackToChecklist';
 import { useTask } from '../hooks/usePersonalTask';
 import { useGuideStarted } from '../hooks/useGuideStarted';

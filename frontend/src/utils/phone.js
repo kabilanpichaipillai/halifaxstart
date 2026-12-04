@@ -1,3 +1,4 @@
+// #181: moved from src/emergency to utils, as a plain helper shared components use.
 
 // North American numbers: 10 digits, or 11 starting with the country code 1.
 const LOCAL_DIGITS = 10;

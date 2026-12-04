@@ -1,8 +1,8 @@
 import { Link } from 'react-router-dom';
 import ConsulateDirectory from '../components/ConsulateDirectory';
 import ConsulateSection from '../components/ConsulateSection';
-import { GENERAL_CONTACTS } from '../emergency/generalContacts';
-import { toTelHref } from '../emergency/phone';
+import { GENERAL_CONTACTS } from '../data/generalContacts';
+import { toTelHref } from '../utils/phone';
 import { useEmergencyContacts } from '../hooks/useEmergencyContacts';
 
 // #63 (wireframe p. 36): five sections, in the order the story lists them.
