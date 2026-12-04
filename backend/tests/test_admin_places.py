@@ -575,3 +575,14 @@ async def test_reseeding_still_updates_rows_no_admin_has_saved(db: AsyncSession)
 
     row = next(r for r in read_seed("places.json") if r["slug"] == "service-canada-halifax")
     assert (await stored(db, seeded.id)).phone == row["phone"]
+
+
+async def test_an_edit_naming_an_unknown_school_is_refused(
+    admin_client: AsyncClient, add_place
+) -> None:
+    place_id = await add_place()
+
+    response = await admin_client.put(f"{URL}/{place_id}", json={**DETAILS, "school_ids": [999]})
+
+    assert response.status_code == 422
+    assert response.json()["detail"] == "A school does not exist"

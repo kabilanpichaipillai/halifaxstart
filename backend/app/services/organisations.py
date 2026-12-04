@@ -27,6 +27,13 @@ async def get_usable_invite(
     return invite
 
 
+async def invite_organisation_name(db: AsyncSession, invite: OrganisationInvite) -> str:
+    """Who sent the invite, for the sign-up page ("You've been invited by ...")."""
+    return await db.scalar(
+        select(Organisation.name).where(Organisation.id == invite.organisation_id)
+    )
+
+
 def invite_matches_email(invite: OrganisationInvite, email: str) -> bool:
     """The link is for one address. `email` must already be trimmed and lowercased."""
     return invite.email.strip().lower() == email

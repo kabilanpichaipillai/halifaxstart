@@ -25,7 +25,11 @@ Db = Annotated[AsyncSession, Depends(get_db)]
 _http_errors = checklist_http_errors
 
 
-@router.get("", response_model=ChecklistOut, responses={409: {"description": "Onboarding"}})
+@router.get(
+    "",
+    response_model=ChecklistOut,
+    responses={status.HTTP_409_CONFLICT: {"description": "Onboarding"}},
+)
 async def get_checklist(user: VerifiedUser, db: Db) -> ChecklistOut:
     """#17: the student's tasks with due dates (#22), locks (#20) and statuses (#21)."""
     return await _http_errors(service.get_checklist(db, user))

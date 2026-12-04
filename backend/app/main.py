@@ -5,6 +5,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
 from app.api.v1 import api_router
+from app.api.v1.errors import UNPROCESSABLE
 from app.core.config import get_settings
 
 
@@ -14,7 +15,7 @@ async def validation_error_handler(request: Request, exc: RequestValidationError
     Pydantic echoes the submitted value by default, which would send passwords back (#6).
     """
     errors = [{k: v for k, v in error.items() if k != "input"} for error in exc.errors()]
-    return JSONResponse(status_code=422, content={"detail": jsonable_encoder(errors)})
+    return JSONResponse(status_code=UNPROCESSABLE, content={"detail": jsonable_encoder(errors)})
 
 
 def create_app() -> FastAPI:

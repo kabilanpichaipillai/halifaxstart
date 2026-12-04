@@ -55,6 +55,10 @@ def build_message(email: OutgoingEmail, sender: str) -> EmailMessage:
     return message
 
 
+# Seconds to wait for the mail server before the send is logged as failed.
+SMTP_TIMEOUT_SECONDS = 15
+
+
 class SmtpEmailSender:
     def __init__(self, settings: Settings) -> None:
         self._settings = settings
@@ -62,7 +66,7 @@ class SmtpEmailSender:
     def _send_sync(self, email: OutgoingEmail) -> None:
         s = self._settings
         message = build_message(email, sender=s.email_from)
-        with smtplib.SMTP(s.smtp_host, s.smtp_port, timeout=15) as smtp:
+        with smtplib.SMTP(s.smtp_host, s.smtp_port, timeout=SMTP_TIMEOUT_SECONDS) as smtp:
             if s.smtp_starttls:
                 smtp.starttls()
             if s.smtp_username and s.smtp_password:

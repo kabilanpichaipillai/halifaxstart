@@ -190,6 +190,10 @@ def _duplicate_step(row: dict[str, Any]) -> None:
     row["steps"].append(copy.deepcopy(row["steps"][0]))
 
 
+def _unknown_step_type(row: dict[str, Any]) -> None:
+    _step(row, "about")["type"] = "video"
+
+
 def _question_without_choices(row: dict[str, Any]) -> None:
     next(s for s in row["steps"] if s["type"] == "question")["options"] = []
 
@@ -202,6 +206,7 @@ def _question_without_choices(row: dict[str, Any]) -> None:
         _bad_task,
         _duplicate_step,
         _question_without_choices,
+        _unknown_step_type,
         _varies_by_a_step_that_is_not_a_question,
         _varies_by_a_later_question,
         _variant_for_a_choice_the_question_does_not_offer,

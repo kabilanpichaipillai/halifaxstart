@@ -7,6 +7,7 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.deps import AdminUser
+from app.api.v1.errors import unprocessable
 from app.core.db import get_db
 from app.schemas.emergency import (
     EmergencyContactActiveIn,
@@ -30,7 +31,7 @@ async def _http_errors(call: Awaitable[T]) -> T:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Emergency contact not found") from error
     except UnknownSchool as error:
         # A plain 422: Starlette renamed the constant between versions.
-        raise HTTPException(422, str(error)) from error
+        raise unprocessable(error) from error
 
 
 @router.get("", response_model=list[EmergencyContactAdminOut])

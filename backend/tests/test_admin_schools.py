@@ -146,3 +146,15 @@ async def test_turning_a_school_off_hides_it_from_students(
     assert response.json()["is_active"] is False
     students = await admin_client.get("/api/v1/schools")
     assert "GONE" not in [s["short_name"] for s in students.json()]
+
+
+@pytest.mark.parametrize("is_active", [False, True])
+async def test_update_can_turn_a_school_on_or_off(
+    admin_client: AsyncClient, session_factory: async_sessionmaker[AsyncSession], is_active: bool
+) -> None:
+    school_id = await add_school(session_factory, "OLD")
+
+    response = await admin_client.put(f"{URL}/{school_id}", json={**BODY, "is_active": is_active})
+
+    assert response.status_code == 200
+    assert (await get_school(session_factory, school_id)).is_active is is_active

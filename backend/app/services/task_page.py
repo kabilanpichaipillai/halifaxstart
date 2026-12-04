@@ -24,7 +24,7 @@ from app.services.student_address import decrypt_address
 NO_CAMPUS_SCHOOL = "Other"
 
 
-class NoOfficeToVisit(TaskNotFound):
+class NoOfficeToVisit(LookupError):
     """#55: the task has no active Place, so there is no visit to prepare (also a 404)."""
 
 

@@ -1,129 +1,63 @@
 """#114: admin Organisations endpoints. List, create, edit and invite a member."""
 
-import hashlib
-import secrets
-from datetime import UTC, timedelta
-from typing import Annotated
+from collections.abc import Awaitable
+from datetime import UTC
+from typing import Annotated, TypeVar
 
 from fastapi import APIRouter, Depends, HTTPException, status
-from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.background_email import Mailer
 from app.api.deps import AdminUser
-from app.core.clock import utcnow
+from app.api.v1.errors import unprocessable
 from app.core.db import get_db
-from app.models.organisations import Organisation, OrganisationInvite
-from app.models.schools import School
-from app.models.user import User
 from app.schemas.organisations import (
     InviteIn,
     InviteOut,
     OrganisationAdminOut,
     OrganisationIn,
 )
+from app.services import admin_organisations as service
 from app.services.email import invite_link, send_organisation_invite_email
 
 router = APIRouter(prefix="/admin/organisations", tags=["admin"])
 
 Db = Annotated[AsyncSession, Depends(get_db)]
-
-INVITE_DAYS = 7
-
-
-def to_out(org: Organisation, school_name: str, email: str | None) -> OrganisationAdminOut:
-    return OrganisationAdminOut(
-        id=org.id,
-        name=org.name,
-        school_id=org.school_id,
-        school_name=school_name,
-        type=org.type,
-        is_verified=org.is_verified,
-        updated_at=org.updated_at,
-        updated_by_email=email,
-    )
+T = TypeVar("T")
 
 
-def stamp(org: Organisation, admin: User) -> None:
-    """Every admin save records who changed the organisation and when."""
-    org.updated_at = utcnow()
-    org.updated_by = admin.id
-
-
-async def get_org(db: AsyncSession, org_id: int) -> Organisation:
-    org = await db.get(Organisation, org_id)
-    if org is None:
-        raise HTTPException(status.HTTP_404_NOT_FOUND, "Organisation not found")
-    return org
-
-
-async def get_school(db: AsyncSession, school_id: int) -> School:
-    school = await db.get(School, school_id)
-    if school is None:
-        raise HTTPException(422, "Choose a school")
-    return school
-
-
-async def check_name_free(
-    db: AsyncSession, school_id: int, name: str, own_id: int | None = None
-) -> None:
-    query = select(Organisation.id).where(
-        Organisation.school_id == school_id, func.lower(Organisation.name) == name.lower()
-    )
-    if own_id is not None:
-        query = query.where(Organisation.id != own_id)
-    if (await db.execute(query)).first() is not None:
+async def _http_errors(call: Awaitable[T]) -> T:
+    try:
+        return await call
+    except service.OrganisationNotFound:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Organisation not found") from None
+    except service.UnknownSchool as error:
+        raise unprocessable(error) from None
+    except service.NameTaken:
         raise HTTPException(
             status.HTTP_409_CONFLICT,
             "That school already has an organisation with this name",
-        )
+        ) from None
 
 
 @router.get("", response_model=list[OrganisationAdminOut])
 async def list_organisations(admin: AdminUser, db: Db) -> list[OrganisationAdminOut]:
     """Every organisation with its school and who last changed it."""
-    rows = await db.execute(
-        select(Organisation, School.name, User.email)
-        .join(School, Organisation.school_id == School.id)
-        .outerjoin(User, Organisation.updated_by == User.id)
-        .order_by(Organisation.name)
-    )
-    return [to_out(org, school_name, email) for org, school_name, email in rows.all()]
+    return await service.list_organisations(db)
 
 
 @router.post("", response_model=OrganisationAdminOut, status_code=status.HTTP_201_CREATED)
 async def create_organisation(
     body: OrganisationIn, admin: AdminUser, db: Db
 ) -> OrganisationAdminOut:
-    school = await get_school(db, body.school_id)
-    await check_name_free(db, school.id, body.name)
-    org = Organisation(
-        name=body.name,
-        school_id=school.id,
-        type=body.type,
-        is_verified=bool(body.is_verified),
-    )
-    stamp(org, admin)
-    db.add(org)
-    await db.commit()
-    return to_out(org, school.name, admin.email)
+    return await _http_errors(service.create_organisation(db, body, admin))
 
 
 @router.put("/{org_id}", response_model=OrganisationAdminOut)
 async def update_organisation(
     org_id: int, body: OrganisationIn, admin: AdminUser, db: Db
 ) -> OrganisationAdminOut:
-    org = await get_org(db, org_id)
-    school = await get_school(db, body.school_id)
-    await check_name_free(db, school.id, body.name, org_id)
-    org.name = body.name
-    org.school_id = school.id
-    org.type = body.type
-    if body.is_verified is not None:
-        org.is_verified = body.is_verified
-    stamp(org, admin)
-    await db.commit()
-    return to_out(org, school.name, admin.email)
+    return await _http_errors(service.update_organisation(db, org_id, body, admin))
 
 
 @router.post("/{org_id}/invites", response_model=InviteOut, status_code=status.HTTP_201_CREATED)
@@ -139,21 +73,16 @@ async def create_invite(
     The link is emailed to the invited person and also shown to the admin. The raw token is
     shown once, in this response. Only its hash is stored.
     """
-    org = await get_org(db, org_id)
-    token = secrets.token_urlsafe(32)
-    expires_at = utcnow() + timedelta(days=INVITE_DAYS)
-    db.add(
-        OrganisationInvite(
-            organisation_id=org.id,
-            email=body.email,
-            token_hash=hashlib.sha256(token.encode()).hexdigest(),
-            expires_at=expires_at,
-        )
+    invite = await _http_errors(service.create_invite(db, org_id, body.email))
+    mailer.send(
+        send_organisation_invite_email,
+        body.email,
+        invite.organisation_name,
+        invite.token,
+        service.INVITE_DAYS,
     )
-    await db.commit()
-    mailer.send(send_organisation_invite_email, body.email, org.name, token, INVITE_DAYS)
     return InviteOut(
         email=body.email,
-        invite_url=invite_link(token),
-        expires_at=expires_at.replace(tzinfo=UTC),
+        invite_url=invite_link(invite.token),
+        expires_at=invite.expires_at.replace(tzinfo=UTC),
     )

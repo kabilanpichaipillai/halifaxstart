@@ -376,3 +376,36 @@ async def test_require_all_needs_a_checklist_and_true_or_false(
 
     assert response.status_code == 422
     assert (await admin_client.get(f"{URL}/{guide_id}")).json()["version"] == 1
+
+
+async def test_a_new_guide_that_breaks_a_rule_is_refused(
+    admin_client: AsyncClient, db: AsyncSession
+) -> None:
+    guide = two_step_guide()
+    _go_to_unknown_step_on(guide)
+
+    response = await admin_client.post(
+        URL, json={"task_id": await task_id(db, "phone-plan"), **guide}
+    )
+
+    assert response.status_code == 422
+    assert "goes to unknown step" in response.json()["detail"]
+
+
+def _go_to_unknown_step_on(guide: dict[str, Any]) -> None:
+    question = next(step for step in guide["steps"] if step["type"] == "question")
+    question["options"][0]["goTo"] = "not-a-step"
+
+
+@pytest.mark.parametrize(
+    ("method", "path", "body"),
+    [("PUT", "/9999", "guide"), ("PATCH", "/9999/active", {"is_active": False})],
+)
+async def test_changing_an_unknown_guide_is_a_404(
+    admin_client: AsyncClient, method: str, path: str, body: Any
+) -> None:
+    payload = two_step_guide() if body == "guide" else body
+
+    response = await admin_client.request(method, f"{URL}{path}", json=payload)
+
+    assert response.status_code == 404

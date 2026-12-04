@@ -1,17 +1,17 @@
-import secrets
 from datetime import date, datetime
 
 from sqlalchemy import Date, DateTime, ForeignKey, String, UniqueConstraint, func
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.core.clock import utcnow
+from app.core.security import generate_url_token
 from app.models.base import Base
 
 UNSUBSCRIBE_TOKEN_LENGTH = 64
 
 
 def new_unsubscribe_token() -> str:
-    return secrets.token_urlsafe(32)
+    return generate_url_token()
 
 
 class NotificationSettings(Base):

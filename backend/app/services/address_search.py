@@ -8,6 +8,8 @@ to another Photon instance, or leave it empty to turn suggestions off (students 
 the address they type)."""
 
 import logging
+from collections.abc import Iterator
+from itertools import islice
 from typing import Any, Protocol
 
 import httpx
@@ -58,19 +60,18 @@ def _label(properties: dict[str, Any]) -> str | None:
     return ", ".join(part for part in (first, locality, region) if part)
 
 
-def suggestions_from(features: list[dict[str, Any]]) -> list[str]:
-    """Canadian results only, first occurrence of each label, at most MAX_SUGGESTIONS."""
-    labels: list[str] = []
+def _canadian_labels(features: list[dict[str, Any]]) -> Iterator[str]:
+    """The label of each Canadian result that has one, in Photon's order."""
     for item in features:
         properties = item.get("properties") or {}
-        if properties.get("countrycode") != "CA":
-            continue
-        label = _label(properties)
-        if label and label not in labels:
-            labels.append(label)
-        if len(labels) == MAX_SUGGESTIONS:
-            break
-    return labels
+        if properties.get("countrycode") == "CA" and (label := _label(properties)):
+            yield label
+
+
+def suggestions_from(features: list[dict[str, Any]]) -> list[str]:
+    """Canadian results only, first occurrence of each label, at most MAX_SUGGESTIONS."""
+    unique = dict.fromkeys(_canadian_labels(features))  # keeps the first of each, in order
+    return list(islice(unique, MAX_SUGGESTIONS))
 
 
 class PhotonAddressSearch:
