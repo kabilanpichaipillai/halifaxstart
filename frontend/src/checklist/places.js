@@ -1,6 +1,7 @@
 import { dayOfWeek, parseIsoDate } from '../utils/dates';
 import { formatShortDate } from './rules';
 import { HOURS_PER_HALF_DAY } from '../utils/time';
+import { DAY_KEYS } from '../utils/hours';
 
 /*
  * #18 "Where to go" (wireframe p. 23): today's hours and coming holiday closures for a Place.
@@ -8,7 +9,6 @@ import { HOURS_PER_HALF_DAY } from '../utils/time';
  */
 
 // dayOfWeek(): 0 = Sunday … 6 = Saturday.
-const DAY_KEYS = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
 const WEEKDAY_NAMES = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
 // How many coming closures to list.

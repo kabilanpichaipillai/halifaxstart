@@ -1,4 +1,4 @@
-import { dayOfWeek, parseIsoDate } from '../utils/dates';
+import { dayHours } from '../utils/hours';
 import { formatTime } from './places';
 
 /*
@@ -7,16 +7,8 @@ import { formatTime } from './places';
  * do the same.
  */
 
-const DAY_KEYS = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
-
-/** One day of a Place: { date, periods: [{opens, closes}], holiday }. A holiday is closed. */
-export function dayHours(place, iso) {
-  const holiday = place.holiday_closures.find((closure) => closure.date === iso);
-  if (holiday) return { date: iso, periods: [], holiday: holiday.name };
-  const { year, month, day } = parseIsoDate(iso);
-  const periods = place.operating_hours[DAY_KEYS[dayOfWeek(year, month, day)]] ?? [];
-  return { date: iso, periods, holiday: null };
-}
+// #181: dayHours lives in src/utils/hours.js (shared with the mock API); exported here as before.
+export { dayHours };
 
 /** "8:30 am – 4:00 pm", several periods joined by commas, "Closed (Christmas Day)" or "Closed". */
 export function dayHoursText({ periods, holiday }) {
