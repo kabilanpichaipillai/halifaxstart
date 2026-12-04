@@ -3,9 +3,9 @@ import { getOnboarding, SEEDED_SCHOOLS } from './mockOnboardingApi';
 import { MOCK_TASK_DETAILS, MOCK_TASK_LIBRARY } from './mockTaskLibrary';
 import { MOCK_PLACES } from './mockPlaces';
 import { getAddress } from './mockAddressApi';
-import { dayHours } from '../checklist/visit';
-import { todayInHalifax } from '../utils/dates';
-import { addDays, isFinished } from '../checklist/rules';
+import { dayHours } from '../utils/hours';
+import { addDays, todayInHalifax } from '../utils/dates';
+import { isFinished } from '../utils/taskStatus';
 import {
   cleanComment,
   containsSin,

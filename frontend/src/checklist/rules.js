@@ -1,5 +1,6 @@
-import { parseIsoDate, toIsoDate } from '../utils/dates';
-import { DAY_MS, MINUTES_PER_HOUR } from '../utils/time';
+import { addDays, daysBetween, parseIsoDate } from '../utils/dates';
+import { MINUTES_PER_HOUR } from '../utils/time';
+import { isFinished, STATUSES } from '../utils/taskStatus';
 
 /*
  * #17 checklist rules (wireframe p. 21). Pure functions so the page can regroup and recount the
@@ -21,7 +22,8 @@ export const DO_NOW_WITHIN_DAYS = 7;
 // #22: due within 3 days is shown in orange ("Due in 2 days"); past due in red with "Overdue".
 export const WARNING_WITHIN_DAYS = 3;
 
-export const STATUSES = ['not_started', 'in_progress', 'applied', 'done'];
+// #181: these live in src/utils (shared with the mock API); exported here as before.
+export { addDays, daysBetween, isFinished, STATUSES };
 
 export const STATUS_LABELS = {
   not_started: 'Not started',
@@ -31,27 +33,6 @@ export const STATUS_LABELS = {
 };
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-
-function toUtc(iso) {
-  const { year, month, day } = parseIsoDate(iso);
-  return Date.UTC(year, month - 1, day);
-}
-
-/** "2026-08-24" + 7 → "2026-08-31" */
-export function addDays(iso, days) {
-  const date = new Date(toUtc(iso) + days * DAY_MS);
-  return toIsoDate(date.getUTCFullYear(), date.getUTCMonth() + 1, date.getUTCDate());
-}
-
-/** Whole days from `fromIso` to `toIso`: negative when `toIso` is earlier. */
-export function daysBetween(fromIso, toIso) {
-  return Math.round((toUtc(toIso) - toUtc(fromIso)) / DAY_MS);
-}
-
-/** #20: Done and Applied both count as finished, so they unlock the tasks that depend on them. */
-export function isFinished(status) {
-  return status === 'done' || status === 'applied';
-}
 
 /** 'none' (no due date) | 'ok' | 'warning' (≤ 3 days) | 'overdue'. Finished tasks are never late. */
 export function deadlineState(task, today) {
