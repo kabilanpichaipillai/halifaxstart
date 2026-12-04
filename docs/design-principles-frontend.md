@@ -1,6 +1,8 @@
 # Design principles: frontend (#198)
 
-How the React frontend (`frontend/src`) follows SOLID, high cohesion and low coupling, with the
+How the React frontend (`frontend/src`) follows SOLID, high cohesion and low coupling, the package
+coupling principles (acyclic dependencies, stable dependencies, stable abstractions) and the four
+object-oriented principles (abstraction, encapsulation, modularization, hierarchy), with the
 metric values that back each claim and examples from the code. Measured on `develop` (4 Dec 2026,
 after #179 and #181), over the 198 source modules; tests and test helpers (`*.test.*`, `src/test/`) are
 left out, as in the smell reports. [Reproduce the numbers](#reproducing-the-numbers) at the end.
@@ -28,7 +30,7 @@ App.jsx (routes: the composition root)
 |---|---|---|---|
 | Cyclomatic complexity per function | mean **1.95**, median 1, 90th percentile 4, max 8; 1 of 2,034 functions over 6 (`AdminTextField`, justified) | 6 | ESLint `complexity` |
 | Function length (lines, no blanks/comments) | mean **8.5**, median 4, 90th percentile 21, max 99 | 100 | ESLint `max-lines-per-function` |
-| Parameters per function | mean **1.3**, max 4 | 4 | ESLint `max-params` |
+| Parameters per function | mean **1.3** over the 1,562 functions that take any (1.0 over all 2,034), max 4 | 4 | ESLint `max-params` |
 | Module length | mean **81**, median 51, max 296 | 300 | ESLint `max-lines` |
 | Duplicated code | **0.0 %** | 6+ lines / 70+ tokens | jscpd |
 | Import cycles between modules | **0** | 0 | dependency-cruiser `no-circular` |
@@ -106,7 +108,7 @@ export async function fetchJson(url, init = {}, toError = defaultError) {
 }
 ```
 
-Metric: function length mean 8.5 lines and module length mean 83 lines; jscpd finds 0 % duplicated
+Metric: function length mean 8.5 lines and module length mean 81 lines; jscpd finds 0 % duplicated
 code (27 duplicate-abstraction smells fixed in #179).
 
 ## Open/closed
@@ -170,6 +172,10 @@ export async function saveTaskFeedback(taskId, { is_helpful, comment = null } = 
 }
 ```
 
+The mock's signature differs only by `= {}`: it also accepts a missing answer and rejects it with
+the same 422 the backend gives. That is a weaker precondition than the real client's, which a
+substitute may have; it never asks for more or returns something else.
+
 ## Interface segregation
 
 Screens get small, feature-sized clients instead of one large API object: 9 student clients
@@ -186,7 +192,7 @@ import { checklistApi } from '../api';
       const result = await checklistApi.saveTaskFeedback(taskId, answer);
 ```
 
-so a change to, say, the personal-task calls in the same client never touches it. Components take narrow props (mean 1.3 parameters per function, max 4).
+so a change to, say, the personal-task calls in the same client never touches it. Functions take few parameters (mean 1.3 where there are any, max 4).
 
 Shared admin hooks are split the same way: `useAdminForm` (form state) and `loadInto` (loading)
 in [admin/useAdminForm.js](../frontend/src/admin/useAdminForm.js), `useAdminList` for lists, so a
@@ -238,11 +244,71 @@ each other (a cycle).
   smells fixed in #181 by moving admin code out of `pages/` and `components/`). `components/` holds
   only shared presentational parts; a part that needs the API, the session or the checklist rules
   lives in its feature folder (#181 moved 11 such modules out, so the folder went from 28 to 17).
-- **Coupling:** 0 import cycles between modules or folders, 0 layer violations, 0 unstable
-  dependencies, mean fan-out 3.0. Folder dependencies all point towards stability (table above).
+- **Coupling:** 0 layer violations, 0 unstable dependencies, mean fan-out 3.0.
+- **Acyclic Dependencies Principle:** the module and folder dependency graphs have no cycles
+  (dependency-cruiser `no-circular`, 0 found). The last folder cycle, `auth` <-> `components`,
+  was broken in #181 by passing the banner as a prop (see Dependency inversion).
+- **Stable Dependencies Principle:** every folder depends only on folders with a lower instability
+  I (table under Metrics), from `pages` (0.85) down to `utils` (0.00).
 - **Shared rules, not copies:** the mocks reuse the same rule modules as the screens
   (`validation/*.js`, `utils/taskStatus.js`, `utils/hours.js`; 9 mock clients import one of
   them), so a rule exists once in the frontend and matches the backend's.
+
+### Coupling types
+
+From best to worst, as in the lecture's scale, and where each one appears:
+
+| Type | In the frontend | Example |
+|---|---|---|
+| Data (best) | The usual case: API calls and hooks take the ids and values they use | `saveTaskFeedback(taskId, { is_helpful, comment })`; `usePlace(id)`; `useAdminList(load, failMessage)` |
+| Stamp | Some task parts get the whole `task` from the API and read a few fields | `useGuideStarted(task)` reads `has_guide` and `id`; `LockedTaskDialog` reads `title` and `blocked_by`. Accepted, see below |
+| Control | One flag that picks a layout | `AppLayout variant="focused"` (onboarding) hides the navigation. The caller names a layout; it does not need to know how the shell is built |
+| External | Only through one module each | HTTP and cookies only in [api/request.js](../frontend/src/api/request.js); browser storage only through [utils/storage.js](../frontend/src/utils/storage.js), which also survives storage being blocked |
+| Common | **One instance, in the mocks only;** apart from it, no two modules write the same global data | Every other browser-storage key (`hfx.*`) is read and written by exactly one module, and others go through its exported functions; the module-level variables `library` (`mockChecklistApi.js`) and `lastResendAt` (`mockAuthApi.js`) are private. The exception: `mockAuthStore.js` exports three keys (`TOKENS_KEY`, `RESET_TOKENS_KEY`, `FAILED_LOGINS_KEY`) that `mockAuthApi.js` writes directly while the store clears them in `clearAuthStore()`. See trade-offs |
+| Content (worst) | **None** | Only exported names can be imported, and no module changes another's state or exported objects |
+
+**Stamp coupling, why it stays:** the task object is the API's response for one task, and the task
+page's parts all show part of it. Passing `task` keeps each call site one prop instead of three
+to six, and the parts only read it. Where a part needs no task at all it gets plain values
+(`TaskFeedback` takes `taskId`), so the stamp coupling stays inside `src/task` and the task page.
+
+### Stable Abstractions Principle
+
+The principle says the more stable a folder is (low I), the more abstract it should be
+(abstractness A = abstract types / all types), so that it can be extended without being edited.
+Distance from the main sequence is D = |A + I - 1|.
+
+JavaScript has no interfaces or abstract classes, so A is close to 0 in every folder: the only
+modules that are pure abstractions are the switches `api/index.js` and `admin-api/index.js`
+(A = 1/30 = 0.03 for `api`, 1/21 = 0.05 for `admin-api`). Read literally, the stable folders sit
+in the lecture's "zone of pain" (A = 0, I = 0.00 to 0.20: D = 0.77 for `api` up to 1.00 for
+`utils`).
+
+The zone of pain is painful because stable, concrete code has to be *edited*, and every change
+ripples into its dependants. Our stable folders avoid that in two ways:
+
+- **They are extended by adding modules, not editing them.** In the month to 4 Dec 2026, `src/utils`
+  (I = 0.00) had 8 files added and 3 edited (all in the #180/#181 refactors), against 124 commits
+  touching `src/pages` (I = 0.85). Most `src/components` changes in that month were #181 moving
+  feature parts *out* of it (19 deletions), which is what made it stable and presentational.
+- **What they export is a contract, not a mechanism.** `utils/` and `validation/` are pure
+  functions with no state or I/O, so a caller depends only on inputs and outputs. In `api/`, the
+  screens depend on the call signatures that both the mock and the real client implement (the
+  "interface" of the Liskov section), pinned by
+  [httpClients.test.js](../frontend/src/api/httpClients.test.js). That shared signature is the
+  abstraction the principle asks for, even though JavaScript cannot declare it as a type.
+
+## Object-oriented principles
+
+The four principles from the lecture, applied to function components and modules instead of
+classes:
+
+| Principle | Enabling technique | Where |
+|---|---|---|
+| Abstraction | Crisp boundary, one responsibility, no duplication | Each client is one backend area (`checklistApi`, `placesApi`, ...); 0 % duplicated code |
+| Encapsulation | Hide implementation details and variations | Hooks hide a screen's state, requests and races (`useTaskStatus` keeps a `latestChange` ref so only the newest status change shows its result); `request.js` hides fetch, cookies and error mapping; `api/index.js` hides whether a client is a mock or real |
+| Modularization | Localize, decompose, acyclic, limit dependencies | Feature folders of at most 30 modules, functions of 8.5 lines on average, 0 cycles, mean fan-out 3.0 |
+| Hierarchy | Meaningful classification and generalization; substitutability | The folder layers in "Structure at a glance" classify modules from screens down to helpers. The one class hierarchy, `ApiError extends Error`, is substitutable: code that catches any `Error` still gets a `message`, and API-aware code also reads `status` and `retryAfter`. Otherwise React favours composition over inheritance: screens are built from parts, not subclassed |
 
 ## Known trade-offs and open items
 
@@ -250,6 +316,9 @@ each other (a cycle).
 |---|---|
 | `api/index.js` (fan-in 30, fan-out 19) and `admin-api/index.js` (19 / 21) are hub modules | They are the dependency-inversion switch above: every screen gets its client there. Justified in [frontend-design-smells.csv](smells/frontend-design-smells.csv) |
 | `App.jsx` has fan-out 45 | It is the composition root: it maps every route to its screen and is the only module that does |
+| Common coupling: `mockAuthApi.js` writes three `localStorage` keys owned by `mockAuthStore.js` | The two were one module until #179 split it to stay under the length limit. Mock-only (the real backend keeps tokens server-side), and both files change together. The fix is to move the token and failed-login reads and writes behind functions in `mockAuthStore.js`, as the session already is |
+| Stamp coupling: task parts take the whole `task` | The parts only read it, and it is one API response; see Coupling types |
+| Stable folders have abstractness near 0 (zone of pain on paper) | JavaScript has no interface types; the stable folders are pure functions extended by new modules, see Stable Abstractions Principle |
 | `src/api` is at 30 modules, `pages` at 28 | At the God-component limit; new mock helpers or screens should split inside their own file or go in a feature folder |
 | Some admin `http*` clients also export form constants (`CATEGORIES`, `PRIORITY_GROUPS`) | Minor mix of transport and form vocabulary; they could move to `src/admin` |
 
@@ -259,10 +328,18 @@ From `frontend/`, after `npm ci`:
 
 ```bash
 npm run smells   # dependency-cruiser folder metrics and cycles, jscpd duplication, smell counts
-# Per-function complexity, length and parameters (every function reported, threshold 0):
+# Per-function complexity, length and parameters, and module length (everything reported, threshold 0):
 npx eslint src --ignore-pattern '**/*.test.*' --ignore-pattern 'src/test/**' \
-  --rule '{"complexity":["warn",0],"max-lines-per-function":["warn",{"max":0,"skipBlankLines":true,"skipComments":true}],"max-params":["warn",0]}' \
+  --rule '{"complexity":["warn",0],"max-lines-per-function":["warn",{"max":0,"skipBlankLines":true,"skipComments":true}],"max-params":["warn",0],"max-lines":["warn",{"max":0,"skipBlankLines":true,"skipComments":true}]}' \
   -f json -o smells-out/functions.json
+```
+
+```bash
+# Stable Abstractions evidence: files added (A), edited (M), deleted (D) per folder in a month
+git log --since=2026-11-04 --until=2026-12-05 --name-status --format= -- src/utils | grep -v test | cut -f1 | sort | uniq -c
+git log --since=2026-11-04 --until=2026-12-05 --format=%h -- src/pages | wc -l
+# Common coupling check: every browser-storage key and the modules that name it
+grep -rnoE "'hfx[.a-zA-Z_-]*'" src --include='*.js' --include='*.jsx' | grep -v test
 ```
 
 `smells-out/depcruise.json` holds each folder's `afferentCouplings`, `efferentCouplings` and

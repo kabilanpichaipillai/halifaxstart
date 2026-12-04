@@ -647,17 +647,20 @@ why the rest is justified, as the backend pages do.
 ### Frontend (#198)
 
 **[docs/design-principles-frontend.md](docs/design-principles-frontend.md)** explains how
-`frontend/src` follows SOLID, cohesion and coupling, with metric values and code examples for each
-principle:
+`frontend/src` follows SOLID, cohesion and coupling, the package coupling principles and the four
+object-oriented principles, with metric values and code examples for each:
 
 | Principle | How | Metric |
 |---|---|---|
-| Single responsibility | Screens lay out sections; hooks hold state and calls; one fetch wrapper (`api/request.js`) | Function length mean 8.5 lines, module mean 83; 0 % duplication |
+| Single responsibility | Screens lay out sections; hooks hold state and calls; one fetch wrapper (`api/request.js`) | Function length mean 8.5 lines, module mean 81; 0 % duplication |
 | Open/closed | New client = new file + one line in `api/index.js`; validation as rule tables | Cyclomatic complexity mean 1.95, 1 of 2,034 functions over 6 |
 | Liskov substitution | Every mock client has every call of its real `http*` client | 18 client pairs, 0 calls missing |
-| Interface segregation | 9 student and 10 admin clients instead of one API object | Mean 1.3 parameters per function, max 4 |
+| Interface segregation | 9 student and 10 admin clients instead of one API object | Mean 1.3 parameters (functions that take any), max 4 |
 | Dependency inversion | Screens use `api/index.js` / `admin-api/index.js`, never a mock or http file (enforced by dependency-cruiser) | 0 layer violations, 0 module cycles |
-| Cohesion / coupling | Feature folders; dependencies point towards stable folders | Folder instability from 0.00 (`utils`) to 0.85 (`pages`); max 30 modules per folder |
+| Cohesion / coupling | Feature folders; dependencies point towards stable folders (ADP, SDP) | Folder instability from 0.00 (`utils`) to 0.85 (`pages`); 0 cycles; max 30 modules per folder |
+| Coupling types | Mostly data coupling; stamp coupling of `task` inside the task page; one control flag (`AppLayout variant`); no content coupling | One common-coupling instance (mock auth storage keys), listed as a trade-off |
+| Stable abstractions | Stable folders are pure functions extended by new modules; the mock/real call signatures are the abstraction | `utils` (I = 0.00): 8 files added, 3 edited in a month vs 124 commits to `pages` |
+| Abstraction, encapsulation, modularization, hierarchy | Hooks and `request.js` hide state and transport; feature folders; `ApiError extends Error` is the one substitutable hierarchy, composition elsewhere | See the document's table |
 
 LCOM does not apply to the frontend (no classes besides `ApiError`); the document says what is
 measured instead.
