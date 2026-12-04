@@ -2,8 +2,8 @@ import { Link } from 'react-router-dom';
 import BackLink from '../components/BackToChecklist';
 import DocumentList from '../components/DocumentList';
 import Loader from '../components/Loader';
-import PlaceDetails from '../components/PlaceDetails';
-import StatusSelector from '../components/StatusSelector';
+import PlaceDetails from './PlaceDetails';
+import StatusSelector from './StatusSelector';
 import { deadlineState, effectiveGroup, formatDue, formatMinutes, formatShortDate, GROUPS } from '../checklist/rules';
 
 /*

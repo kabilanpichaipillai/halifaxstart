@@ -1,6 +1,5 @@
 import { Link, NavLink, Outlet } from 'react-router-dom';
 import logoUrl from '../assets/hfxstart-logo.svg';
-import VerifyEmailBanner from './VerifyEmailBanner';
 
 const NAV_ITEMS = [
   { to: '/checklist', label: 'Checklist' },
@@ -12,8 +11,11 @@ const NAV_ITEMS = [
  * Signed-in shell (wireframes pp. 16, 21): header with Checklist · Ask · Profile and the pinned
  * Emergency icon at the top right, then the verify banner. On a phone the CSS pins the same links
  * to a bar at the bottom of the screen. `variant="focused"` (onboarding, #13) has no links.
+ * `banner` is shown under the header: App.jsx passes the verify banner, which needs the session
+ * (src/auth), so this shared layout doesn't import auth and src/components stays independent of it
+ * (#181: that import made src/auth and src/components a cycle).
  */
-export default function AppLayout({ variant }) {
+export default function AppLayout({ variant, banner = null }) {
   const focused = variant === 'focused';
   return (
     <div className={focused ? 'app app--focused' : 'app'}>
@@ -47,7 +49,7 @@ export default function AppLayout({ variant }) {
           </NavLink>
         </div>
       </header>
-      <VerifyEmailBanner />
+      {banner}
 
       <main className="app__content">
         <Outlet />

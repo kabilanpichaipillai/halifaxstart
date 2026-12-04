@@ -12,7 +12,7 @@ import {
   signUp,
   verifyEmail,
 } from '../api/mockAuthApi';
-import { GOOGLE_ERROR_MESSAGES } from '../components/GoogleButton';
+import { GOOGLE_ERROR_MESSAGES } from '../auth/GoogleButton';
 import { renderApp } from '../test/renderApp';
 
 const googleButton = () => screen.getByRole('button', { name: 'Continue with Google' });

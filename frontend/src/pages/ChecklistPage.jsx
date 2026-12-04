@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import AddTaskDialog from '../components/AddTaskDialog';
-import ChecklistGroup from '../components/ChecklistGroup';
+import AddTaskDialog from '../task/AddTaskDialog';
+import ChecklistGroup from '../task/ChecklistGroup';
 import Loader from '../components/Loader';
 import LockedTaskDialog from '../components/LockedTaskDialog';
-import NextStepToast from '../components/NextStepToast';
-import { taskPath } from '../components/TaskRow';
+import NextStepToast from '../task/NextStepToast';
+import { taskPath } from '../task/TaskRow';
 import { useChecklist } from '../hooks/useChecklist';
 import { groupTasks, progress } from '../checklist/rules';
 import { readHideCompleted, saveHideCompleted } from '../checklist/preferences';

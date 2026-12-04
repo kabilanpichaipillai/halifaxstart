@@ -2,9 +2,9 @@ import {
   CONSULATE_DIRECTORY_URL,
   safeWebsiteUrl,
   toMailtoHref,
-} from '../emergency/consulate';
+} from '../utils/links';
 import { DOMESTIC_COUNTRY_CODE } from '../utils/countries';
-import { toTelHref } from '../emergency/phone';
+import { toTelHref } from '../utils/phone';
 
 // A big tappable row in the same style as the Emergency page's phone rows.
 function ActionRow({ href, label, value, action, ariaLabel, external = false }) {

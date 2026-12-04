@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
-import DateField from './DateField';
-import TextField from './TextField';
-import { keepTabInside, lockPageScroll } from './dialogFocus';
+import DateField from '../components/DateField';
+import TextField from '../components/TextField';
+import { keepTabInside, lockPageScroll } from '../components/dialogFocus';
 import { formatDisplayDate, parseDisplayDate, todayInHalifax } from '../utils/dates';
 import { NOTES_MAX_LENGTH, validatePersonalTask } from '../validation/personalTask';
 

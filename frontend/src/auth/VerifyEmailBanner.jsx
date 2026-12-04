@@ -1,5 +1,5 @@
-import { useAuth } from '../auth/AuthContext';
-import { useResendVerification } from '../hooks/useResendVerification';
+import { useAuth } from './AuthContext';
+import { useResendVerification } from './useResendVerification';
 
 /** #5/#6 (wireframe F): stays at the top of the app until the student verifies their email. */
 export default function VerifyEmailBanner() {
