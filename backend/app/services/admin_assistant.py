@@ -34,11 +34,14 @@ async def summary(db: AsyncSession, now: datetime | None = None) -> dict:
     """Today (Halifax) at a glance. Unanswered counts the open questions last asked today."""
     day = halifax_day(now or datetime.now(UTC))
     asked = await questions_asked_on(db, day)
+    unanswered = await _open_questions_asked_on(db, day)
+    cost = round(int(asked) * COST_PER_QUESTION_CAD, CENT_DIGITS)
+    limit = await daily_question_limit(db)
     return {
         "today_asked": asked,
-        "today_unanswered": await _open_questions_asked_on(db, day),
-        "estimated_cost_cad": round(int(asked) * COST_PER_QUESTION_CAD, CENT_DIGITS),
-        "daily_limit": await daily_question_limit(db),
+        "today_unanswered": unanswered,
+        "estimated_cost_cad": cost,
+        "daily_limit": limit,
     }
 
 

@@ -160,11 +160,8 @@ def _upcoming_closures(closures: list[dict[str, str]], today: date) -> list[str]
     """Closures from today to CLOSURE_WINDOW_DAYS ahead, soonest first: enough to answer "is it
     open on ...?" without filling the prompt with a whole year of holidays."""
     last = today + timedelta(days=CLOSURE_WINDOW_DAYS)
-    upcoming = sorted(
-        (day, closure["name"])
-        for closure in closures
-        if today <= (day := date.fromisoformat(str(closure["date"]))) <= last
-    )
+    dated = ((date.fromisoformat(str(closure["date"])), closure["name"]) for closure in closures)
+    upcoming = sorted((day, name) for day, name in dated if today <= day <= last)
     return [f"{name} ({day:%B} {day.day}, {day.year})" for day, name in upcoming]
 
 
@@ -191,6 +188,11 @@ async def _active_guides(db: AsyncSession, task_ids: list[int]) -> dict[int, Gui
     return {guide.task_id: guide for guide in guides}
 
 
+def _task_item(task: Task, arrival: date, guide: GuidedApplication | None) -> KnowledgeItem:
+    source = SourceRef(type="task", id=task.id, label=task.title)
+    return KnowledgeItem(source, _task_text(task, arrival, guide))
+
+
 async def load_knowledge(
     db: AsyncSession, user: User, today: date | None = None
 ) -> list[KnowledgeItem]:
@@ -204,13 +206,7 @@ async def load_knowledge(
         return []
     arrival = checklist.profile.arrival_date
     guides = await _active_guides(db, [t.id for t in checklist.tasks])
-    items = [
-        KnowledgeItem(
-            SourceRef(type="task", id=t.id, label=t.title),
-            _task_text(t, arrival, guides.get(t.id)),
-        )
-        for t in checklist.tasks
-    ]
+    items = [_task_item(t, arrival, guides.get(t.id)) for t in checklist.tasks]
     place_ids = {t.place_id for t in checklist.tasks if t.place_id is not None}
     if place_ids:
         places = await db.scalars(
