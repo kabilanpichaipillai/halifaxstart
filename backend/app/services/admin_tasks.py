@@ -15,6 +15,23 @@ from app.schemas.admin_tasks import OfficialLink, TaskAdminOut, TaskCreate, Task
 from app.services.slugs import free_slug, slugify
 from app.services.task_graph import find_cycle
 
+# Copied from the request as they are; schools, links and prerequisites need more care.
+TASK_FIELDS = (
+    "title",
+    "short_description",
+    "full_description",
+    "category",
+    "priority_group",
+    "estimated_time_minutes",
+    "is_international_only",
+    "is_application",
+    "place_id",
+    "deadline_type",
+    "deadline_days_offset",
+    "fixed_deadline_date",
+    "source_url",
+)
+
 
 class TaskNotFound(Exception):
     """No library task with that id (404)."""
@@ -135,36 +152,38 @@ async def _check_dependencies(db: AsyncSession, slug: str, task_id: int | None, 
     return found
 
 
+async def _load_schools(db: AsyncSession, school_ids: list[int]) -> list[School]:
+    """The schools a task is limited to; none means every school."""
+    wanted = set(school_ids)
+    if not wanted:
+        return []
+    schools = list(await db.scalars(select(School).where(School.id.in_(wanted))))
+    if len(schools) != len(wanted):
+        raise TaskRuleError("A school does not exist")
+    return schools
+
+
+async def _check_place(db: AsyncSession, place_id: int | None, current_place_id: int | None):
+    if place_id is None:
+        return
+    place = await db.get(Place, place_id)
+    if place is None:
+        raise TaskRuleError("The place does not exist")
+    # A turned off place keeps the tasks already linked to it, but gets no new links.
+    if not place.is_active and place_id != current_place_id:
+        raise TaskRuleError("The place is turned off")
+
+
 async def _apply(db: AsyncSession, task: Task, data: TaskIn, admin: User) -> None:
-    schools = []
-    if data.school_ids:
-        schools = list(await db.scalars(select(School).where(School.id.in_(set(data.school_ids)))))
-        if len(schools) != len(set(data.school_ids)):
-            raise TaskRuleError("A school does not exist")
-    if data.place_id is not None:
-        place = await db.get(Place, data.place_id)
-        if place is None:
-            raise TaskRuleError("The place does not exist")
-        # A turned off place keeps the tasks already linked to it, but gets no new links.
-        if not place.is_active and data.place_id != task.place_id:
-            raise TaskRuleError("The place is turned off")
+    """Checks every reference first, then writes, so a refused save changes nothing."""
+    schools = await _load_schools(db, data.school_ids)
+    await _check_place(db, data.place_id, task.place_id)
     prerequisites = await _check_dependencies(db, task.slug, task.id, data.prerequisite_ids)
 
-    task.title = data.title
-    task.short_description = data.short_description
-    task.full_description = data.full_description
-    task.category = data.category
-    task.priority_group = data.priority_group
-    task.estimated_time_minutes = data.estimated_time_minutes
-    task.is_international_only = data.is_international_only
-    task.is_application = data.is_application
-    task.place_id = data.place_id
-    task.deadline_type = data.deadline_type
-    task.deadline_days_offset = data.deadline_days_offset
-    task.fixed_deadline_date = data.fixed_deadline_date
+    for field in TASK_FIELDS:
+        setattr(task, field, getattr(data, field))
     task.required_documents = list(data.required_documents)
     task.official_links = [link.model_dump() for link in data.official_links]
-    task.source_url = data.source_url
     task.schools = schools
     task.prerequisites = prerequisites
     _stamp(task, admin)
