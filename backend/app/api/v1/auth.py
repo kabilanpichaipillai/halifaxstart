@@ -21,7 +21,7 @@ from app.api.deps import REFRESH_COOKIE, VerifiedUser, get_current_user
 from app.api.session_cookies import clear_session_cookies, set_session_cookies
 from app.core.config import get_settings
 from app.core.db import get_db
-from app.models import Organisation, User
+from app.models import User
 from app.schemas.auth import (
     AuthUser,
     ForgotPasswordRequest,
@@ -131,8 +131,10 @@ async def check_invite(body: InviteCheckRequest, db: DbSession) -> InviteCheckRe
         invite = await org_service.get_usable_invite(db, body.token)
     except org_service.InvalidInviteError:
         raise HTTPException(status.HTTP_400_BAD_REQUEST, detail=INVALID_INVITE) from None
-    organisation = await db.get(Organisation, invite.organisation_id)
-    return InviteCheckResponse(organisation_name=organisation.name, email=invite.email)
+    return InviteCheckResponse(
+        organisation_name=await org_service.invite_organisation_name(db, invite),
+        email=invite.email,
+    )
 
 
 @router.post(
