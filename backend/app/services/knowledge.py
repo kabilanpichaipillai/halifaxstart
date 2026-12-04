@@ -91,11 +91,8 @@ def rank(
         return []
     best = max(score for score, _ in scored)
     # sorted() is stable, so equal scores keep checklist order.
-    kept = sorted(
-        (pair for pair in scored if pair[0] >= best * RELATIVE_CUTOFF),
-        key=lambda pair: pair[0],
-        reverse=True,
-    )
+    close_enough = [pair for pair in scored if pair[0] >= best * RELATIVE_CUTOFF]
+    kept = sorted(close_enough, key=lambda pair: pair[0], reverse=True)
     return [item for _, item in kept[:limit]]
 
 

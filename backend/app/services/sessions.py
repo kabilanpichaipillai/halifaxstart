@@ -51,26 +51,18 @@ async def _lockout_retry_after(db: AsyncSession, email: str, now: datetime) -> i
     settings = get_settings()
     window = timedelta(minutes=settings.login_window_minutes)
     since = now - window
+    for_email = LoginAttempt.email == email
+    succeeded = LoginAttempt.succeeded.is_(True)
     last_success = await db.scalar(
-        select(func.max(LoginAttempt.attempted_at)).where(
-            LoginAttempt.email == email, LoginAttempt.succeeded.is_(True)
-        )
+        select(func.max(LoginAttempt.attempted_at)).where(for_email, succeeded)
     )
     if last_success is not None and last_success > since:
         since = last_success
 
-    failures = (
-        await db.scalars(
-            select(LoginAttempt.attempted_at)
-            .where(
-                LoginAttempt.email == email,
-                LoginAttempt.succeeded.is_(False),
-                LoginAttempt.attempted_at > since,
-            )
-            .order_by(LoginAttempt.attempted_at.desc())
-            .limit(settings.login_max_failures)
-        )
-    ).all()
+    failed_since = (LoginAttempt.succeeded.is_(False)) & (LoginAttempt.attempted_at > since)
+    query = select(LoginAttempt.attempted_at).where(for_email, failed_since)
+    newest = query.order_by(LoginAttempt.attempted_at.desc()).limit(settings.login_max_failures)
+    failures = (await db.scalars(newest)).all()
     if len(failures) < settings.login_max_failures:
         return None
     unlock_at = failures[-1] + window

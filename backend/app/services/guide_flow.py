@@ -82,7 +82,11 @@ def valid_answers(steps: list[Step], answers: dict[str, Any]) -> bool:
     else (a SIN number, say) can ever be saved (CLAUDE.md §8)."""
     questions = {step["id"]: step for step in steps if step["type"] == "question"}
     return all(
-        step_id in questions
-        and any(option["value"] == value for option in questions[step_id]["options"])
+        step_id in questions and _offers(questions[step_id], value)
         for step_id, value in answers.items()
     )
+
+
+def _offers(question: Step, value: Any) -> bool:
+    """The question has an option with this value."""
+    return any(option["value"] == value for option in question["options"])
