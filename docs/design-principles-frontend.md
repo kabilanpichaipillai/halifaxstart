@@ -1,8 +1,8 @@
 # Design principles: frontend (#198)
 
 How the React frontend (`frontend/src`) follows SOLID, high cohesion and low coupling, with the
-metric values that back each claim and examples from the code. Measured on `develop` (3 Dec 2026,
-after #179), over the 195 source modules; tests and test helpers (`*.test.*`, `src/test/`) are
+metric values that back each claim and examples from the code. Measured on `develop` (4 Dec 2026,
+after #179 and #181), over the 198 source modules; tests and test helpers (`*.test.*`, `src/test/`) are
 left out, as in the smell reports. [Reproduce the numbers](#reproducing-the-numbers) at the end.
 
 ## Structure at a glance
@@ -15,10 +15,10 @@ The app is layered by folder. Each layer only imports layers below it, and
 App.jsx (routes: the composition root)
   pages/, admin-pages/            screens: lay out sections, hold no business rules
   task/, profile/, ask/, admin/   feature parts and hooks shared by a few screens
-  hooks/, auth/                   data loading, session
-  components/                     shared presentational parts
+  hooks/, auth/                   data loading; session and sign-in UI
+  components/                     shared presentational parts (import only utils/)
   api/, admin-api/                clients; index.js picks mock or real backend
-  checklist/, guides/, emergency/ domain rules (pure functions)
+  checklist/, guides/             domain rules (pure functions); emergency/ the offline copy
   validation/, utils/, data/      form rules, helpers, static data (import nothing of ours but utils)
 ```
 
@@ -29,36 +29,41 @@ App.jsx (routes: the composition root)
 | Cyclomatic complexity per function | mean **1.95**, median 1, 90th percentile 4, max 8; 1 of 2,034 functions over 6 (`AdminTextField`, justified) | 6 | ESLint `complexity` |
 | Function length (lines, no blanks/comments) | mean **8.5**, median 4, 90th percentile 21, max 99 | 100 | ESLint `max-lines-per-function` |
 | Parameters per function | mean **1.3**, max 4 | 4 | ESLint `max-params` |
-| Module length | mean **83**, median 51, max 296 | 300 | ESLint `max-lines` |
+| Module length | mean **81**, median 51, max 296 | 300 | ESLint `max-lines` |
 | Duplicated code | **0.0 %** | 6+ lines / 70+ tokens | jscpd |
 | Import cycles between modules | **0** | 0 | dependency-cruiser `no-circular` |
 | Layer-rule violations | **0** (9 fixed in #181) | 0 | dependency-cruiser |
 | Fan-out (our modules a module imports) | mean **3.0**, median 2 | | dependency-cruiser |
-| Modules per folder | max **30** (`src/api`); `pages`, `components` 28 | 30 | dependency-cruiser (God component) |
+| Modules per folder | max **30** (`src/api`); `pages` 28, `admin-pages` 26, `components` 17 | 30 | dependency-cruiser (God component) |
 
 **Folder coupling.** Ca = imports into the folder from outside it, Ce = imports out of it,
 instability I = Ce / (Ca + Ce): 0 is depended on and depends on nothing, 1 is the opposite. Stable
 folders sit at the bottom of the layering and the screens at the top, so dependencies point
 towards stability (the Stable Dependencies Principle).
 
-| Folder | Modules | Ca | Ce | I |
-|---|---|---|---|---|
-| `utils` | 5 | 60 | 0 | 0.00 |
-| `onboarding`, `guides` | 1 + 1 | 5 | 0 | 0.00 |
-| `admin` | 10 | 39 | 5 | 0.11 |
-| `validation` | 11 | 31 | 4 | 0.11 |
-| `emergency` | 4 | 6 | 1 | 0.14 |
-| `ask` | 6 | 4 | 1 | 0.20 |
-| `api` | 30 | 94 | 24 | 0.20 |
-| `components` | 28 | 82 | 21 | 0.20 |
-| `auth` | 4 | 18 | 6 | 0.25 |
-| `checklist` | 4 | 16 | 6 | 0.27 |
-| `hooks` | 9 | 10 | 17 | 0.63 |
-| `admin-api` | 21 | 19 | 64 | 0.77 |
-| `task` | 2 | 2 | 8 | 0.80 |
-| `profile` | 2 | 2 | 9 | 0.82 |
-| `admin-pages` | 26 | 20 | 97 | 0.83 |
-| `pages` | 28 | 21 | 121 | 0.85 |
+| Folder | Modules | Ca | Ce | I | Depends on |
+|---|---|---|---|---|---|
+| `utils` | 10 | 72 | 0 | 0.00 | nothing |
+| `data`, `onboarding`, `guides` | 1 + 1 + 1 | 7 | 0 | 0.00 | nothing |
+| `components` | 17 | 71 | 6 | 0.08 | `utils` |
+| `admin` | 10 | 39 | 5 | 0.11 | `utils` |
+| `validation` | 11 | 29 | 6 | 0.17 | `utils` |
+| `ask` | 6 | 4 | 1 | 0.20 | `validation` |
+| `api` | 30 | 94 | 24 | 0.20 | `utils`, `validation`, `data`, `onboarding` |
+| `auth` | 8 | 20 | 10 | 0.33 | `api`, `components`, `validation`, `utils` |
+| `checklist` | 4 | 13 | 8 | 0.38 | `utils` |
+| `emergency` | 1 | 1 | 1 | 0.50 | `utils` |
+| `hooks` | 7 | 8 | 13 | 0.62 | `api`, `emergency` |
+| `task` | 10 | 11 | 18 | 0.62 | `components`, `api`, `checklist`, `validation`, `utils` |
+| `admin-api` | 21 | 19 | 64 | 0.77 | `api`, `admin`, `validation`, `utils` |
+| `profile` | 3 | 3 | 12 | 0.80 | `components`, `api`, `validation`, `utils` |
+| `admin-pages` | 26 | 20 | 97 | 0.83 | screens' building blocks |
+| `pages` | 28 | 21 | 121 | 0.85 | screens' building blocks |
+
+Every folder dependency points to a more stable folder (lower I), with no exceptions: the scan
+reports 0 architecture smells. The last two, `api` -> `checklist` and `admin` -> `validation`,
+were fixed in #181 by moving the shared task-status, opening-hours and option-list rules into
+`utils/` (`taskStatus.js`, `hours.js`, `choices.js`).
 
 **Why there is no LCOM.** LCOM (Lack of Cohesion of Methods) measures how a class's methods share
 its fields. The frontend has no classes apart from `ApiError`: it is function components, hooks
@@ -170,7 +175,7 @@ export async function saveTaskFeedback(taskId, { is_helpful, comment = null } = 
 Screens get small, feature-sized clients instead of one large API object: 9 student clients
 (`authApi`, `checklistApi`, `placesApi`, ...) and 10 admin clients. A screen imports only the one
 it needs. `TaskFeedback` uses 2 of `checklistApi`'s 13 calls and imports nothing else from the API
-layer ([TaskFeedback.jsx](../frontend/src/components/TaskFeedback.jsx)):
+layer ([TaskFeedback.jsx](../frontend/src/task/TaskFeedback.jsx)):
 
 ```jsx
 import { checklistApi } from '../api';
@@ -205,15 +210,38 @@ The rule is enforced, not just followed: dependency-cruiser's `api-through-index
 `admin-api-through-index` rules report any screen importing a client file directly (9 such layer
 violations were fixed in #181, 0 left), and `api-not-ui` stops the API layer importing screens.
 
+The same idea keeps shared components free of the session. The app shell shows the "verify your
+email" banner, which needs `src/auth`; instead of importing it, `AppLayout` takes it as a prop and
+`App.jsx` passes it in (#181), so `src/components` depends only on `src/utils`
+([AppLayout.jsx](../frontend/src/components/AppLayout.jsx), [App.jsx](../frontend/src/App.jsx)):
+
+```jsx
+export default function AppLayout({ variant, banner = null }) {
+  // ... header and navigation
+      {banner}
+```
+
+```jsx
+// #181: the shell's verify banner, passed in so src/components doesn't import src/auth.
+const VERIFY_BANNER = <VerifyEmailBanner />;
+// ...
+      <Route element={<AppLayout banner={VERIFY_BANNER} />}>
+```
+
+Before #181, `AppLayout` imported the banner itself, so `src/auth` and `src/components` imported
+each other (a cycle).
+
 ## Cohesion and coupling
 
-- **Cohesion:** code is grouped by feature (`ask/`, `task/`, `profile/`, `admin/`, `admin-pages/`,
-  `admin-api/`, `guides/`, `emergency/`), and no folder has more than 30 modules (God component
-  smells fixed in #181 by moving admin code out of `pages/` and `components/`).
-- **Coupling:** 0 import cycles between modules, 0 layer violations, mean fan-out 3.0. Folder
-  dependencies point towards stability (table above).
+- **Cohesion:** code is grouped by feature (`ask/`, `task/`, `profile/`, `auth/`, `admin/`,
+  `admin-pages/`, `admin-api/`, `guides/`), and no folder has more than 30 modules (God component
+  smells fixed in #181 by moving admin code out of `pages/` and `components/`). `components/` holds
+  only shared presentational parts; a part that needs the API, the session or the checklist rules
+  lives in its feature folder (#181 moved 11 such modules out, so the folder went from 28 to 17).
+- **Coupling:** 0 import cycles between modules or folders, 0 layer violations, 0 unstable
+  dependencies, mean fan-out 3.0. Folder dependencies all point towards stability (table above).
 - **Shared rules, not copies:** the mocks reuse the same rule modules as the screens
-  (`checklist/rules.js`, `guides/flow.js`, `validation/*.js`; 10 mock clients import one of
+  (`validation/*.js`, `utils/taskStatus.js`, `utils/hours.js`; 9 mock clients import one of
   them), so a rule exists once in the frontend and matches the backend's.
 
 ## Known trade-offs and open items
@@ -221,10 +249,8 @@ violations were fixed in #181, 0 left), and `api-not-ui` stops the API layer imp
 | Item | Why it is accepted, or what fixes it |
 |---|---|
 | `api/index.js` (fan-in 30, fan-out 19) and `admin-api/index.js` (19 / 21) are hub modules | They are the dependency-inversion switch above: every screen gets its client there. Justified in [frontend-design-smells.csv](smells/frontend-design-smells.csv) |
-| `App.jsx` has fan-out 44 | It is the composition root: it maps every route to its screen and is the only module that does |
-| `src/api` is at 30 modules, `pages`/`components` at 28 | At the God-component limit; new mock helpers or screens should split inside their own file or go in a feature folder |
-| Unstable dependencies `api` -> `checklist` and `admin` -> `validation` | The mocks reuse the real rules instead of copying them. Justified in [frontend-architecture-smells.csv](smells/frontend-architecture-smells.csv) |
-| `auth` and `components` import each other; `components` depends on `auth`, `hooks` and `checklist` | Fixed in #181 (open merge request): the sign-in UI moves to `src/auth` with the verify banner passed to `AppLayout` as a prop, and parts that use the API or checklist rules move to `src/task` and `src/profile`, so `components` imports only `src/utils` |
+| `App.jsx` has fan-out 45 | It is the composition root: it maps every route to its screen and is the only module that does |
+| `src/api` is at 30 modules, `pages` at 28 | At the God-component limit; new mock helpers or screens should split inside their own file or go in a feature folder |
 | Some admin `http*` clients also export form constants (`CATEGORIES`, `PRIORITY_GROUPS`) | Minor mix of transport and form vocabulary; they could move to `src/admin` |
 
 ## Reproducing the numbers
