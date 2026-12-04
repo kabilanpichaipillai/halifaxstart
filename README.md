@@ -32,9 +32,9 @@ Main libraries, installed by `pip install -e ".[dev]"` and `npm ci`:
 |---|---|
 | FastAPI 0.115+, Uvicorn | React 18.3, React Router 6.28 |
 | SQLAlchemy 2.0 (async, `aiomysql`), Alembic 1.13+ | Vite 5.4 |
-| Pydantic 2, pydantic-settings | Vitest 2.1, Testing Library |
+| Pydantic 2, pydantic-settings | Vitest 2.1, Testing Library, @vitest/coverage-v8 2.1 (#203) |
 | Argon2 (passwords), PyJWT, httpx | ESLint 9, eslint-plugin-sonarjs, dependency-cruiser, jscpd |
-| pytest, pytest-asyncio, aiosqlite, Ruff (dev) | |
+| pytest, pytest-asyncio, aiosqlite, Ruff (dev), pytest-cov (dev, #203) | |
 
 ## Quick start for the demo (no Docker)
 
@@ -469,7 +469,7 @@ when `frontend/` changes (both when the CI file itself changes):
 | lint | `backend-lint`: `ruff check .`, `ruff format --check .` | `frontend-lint`: `npm run lint` |
 | lint | `backend-code-quality` | `frontend-code-quality` |
 | lint | `backend-smells` (DPy, below) | `frontend-smells` (below) |
-| test | `backend-test`: `pytest` (JUnit report) | `frontend-test`: `npm test` (JUnit report) |
+| test | `backend-test`: `pytest` (JUnit report) with line coverage, [below](#test-coverage-203) | `frontend-test`: `npm test` (JUnit report) with line coverage via `npm run test:coverage`, [below](#test-coverage-203) |
 | build | | `frontend-build`: `npm run build` |
 
 **Code Quality (#161).** The two `*-code-quality` jobs upload GitLab `codequality` reports, which
@@ -491,6 +491,27 @@ To see the same findings locally: `python -m ruff check . --extend-select C90,PL
 GitLab's `Jobs/Code-Quality.gitlab-ci.yml` template was tried first. Docker-in-Docker works on the
 course runner, but the Code Climate engine images the template pulls are no longer on Docker Hub,
 and GitLab has deprecated the template in favour of running scanners directly, as above.
+
+### Test coverage (#203)
+
+Both test jobs measure line coverage and **fail if it drops below 75 %** (the course rubric asks
+for more than 75 %). The percentage shows on the pipeline and the merge request, and the merge
+request diff marks each changed line as covered or not (GitLab Cobertura `coverage_report`).
+
+| | Measured on `develop` (3 Dec 2026) | Settings | Run locally |
+|---|---|---|---|
+| Backend | **98 %** of lines in `backend/app` (1509 tests) | `[tool.coverage]` in `backend/pyproject.toml` | from `backend/`: `pytest --cov` |
+| Frontend | **98.35 %** of lines, 92.4 % of branches in `frontend/src` (1449 tests) | `test.coverage` in `frontend/vite.config.js` | from `frontend/`: `npm run test:coverage` |
+
+- Plain `pytest` and `npm test` don't measure coverage, so they run as fast as before.
+- Backend: `concurrency = ["greenlet", "thread"]` is required. SQLAlchemy's async session runs
+  database calls in greenlets, and without it coverage loses track of a coroutine after its first
+  `await` (it reports about 86 % instead of 98 %).
+- Frontend: `src/main.jsx` (it only mounts the app) and the test files are left out. The coverage
+  script allows 30 s per test instead of 15 s, because V8 coverage makes the slowest admin page
+  tests about three times slower.
+- Integration tests count toward these numbers: most backend tests call the API through the
+  `client` fixture in `backend/tests/conftest.py` (real routing, services and database).
 
 ## Code smells (DPy)
 
