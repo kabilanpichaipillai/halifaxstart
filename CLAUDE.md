@@ -142,7 +142,9 @@ frontend/        React + Vite student web app (npm; see frontend/README.md)
                    src/components, which keeps each folder under 30 modules (God component, #181)
   src/admin/       admin helpers and the parts admin pages share (ListParts, FormParts, useAdminForm; #179;
                    useAdminList, #180). Split long components inside their own file first: a new module
-                   counts toward its folder, and src/pages is at 28 of 30 (God component; src/components 17).
+                   counts toward its folder, and src/pages is at 28 of 30 and src/api at 30 of 30
+                   (God component; src/components 17; #179 split mockAuthApi/mockChecklistApi into
+                   mockAuthStore, mockChecklistState and mockPersonalTasksApi).
                    Must not import src/components: src/admin-api imports src/admin, so that closes a folder cycle
   public/sw.js     Service Worker (production builds only) for the offline Emergency page
   nginx.conf, Dockerfile   production image: Vite build served by nginx, /api proxied to `api:8000`
