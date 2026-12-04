@@ -494,13 +494,17 @@ its own ERD box.
   mock and real with `VITE_USE_MOCK_API`; screens import clients and contract constants only from them.
 - **Still missing (owner), 29 Nov:** every story's endpoints are built (the address, #15, last).
   Left: frontend smell fixes (#179-#181, unassigned; the scan and baseline reports are #182),
-  frontend coverage (no issue yet), A11 beyond the
+  A11 beyond the
   daily limit and A8 roles (no stories; PRD defaults), real task/place content (#108, Q13), and
   the guide editor recording who saved (guides keep only `version`).
 - **CI:** `backend-lint`, `backend-code-quality`, `backend-test`, `backend-smells` (DPy 0.0.7,
   report-only), frontend install/lint/code-quality/test/build, `frontend-smells` (#182,
   report-only), and `docs-links`, which runs on
   every pipeline so a docs-only MR still gets one (#104). Pipelines must succeed before merging.
+  `backend-test` and `frontend-test` measure line coverage and fail below 75 % (#203; settings in
+  `[tool.coverage]` of `backend/pyproject.toml` and `test.coverage` of `frontend/vite.config.js`;
+  run locally with `pytest --cov` and `npm run test:coverage`). Keep the backend's
+  `concurrency = ["greenlet", "thread"]`: without it SQLAlchemy async code reads as uncovered.
 - **TDD evidence:** `docs/tdd.md` (6 columns: Issue, Behaviour, Red, Green, Refactor, Author). Add
   your row in the MR, at the end of the table. Every open MR appends there, so the second to merge
   usually needs a one-line conflict fix (keep both rows). If you rebase, update the hashes in your
@@ -543,10 +547,9 @@ scores well on every line below; when a change affects one of them, keep the evi
 **Gaps as of 27 Nov 2026** (`develop` @ 634d269):
 - Done: Code Quality jobs (#161), DPy smell job (#175), smell reports with justifications in
   `docs/smells/` (#176–#178), docs link check (#104), TDD log with refactor column (#163),
-  frontend smell scan + `frontend-smells` job + baseline reports (#182).
-- No coverage measurement or threshold yet (#164 backend; frontend has no issue yet): e.g.
-  `pytest --cov=app --cov-report=term --cov-fail-under=75` with a Cobertura report, and
-  `@vitest/coverage-v8` on the frontend.
+  frontend smell scan + `frontend-smells` job + baseline reports (#182), line coverage in both
+  test jobs with a 75 % threshold and Cobertura reports (#203; 3 Dec: backend 98 %, frontend
+  98.35 %; README "Test coverage (#203)").
 - No backend build stage (only `frontend-build`); a `docker build` of `backend/` would cover it.
 - README still lacks the design-principles section with metric values (e.g. LCOM from DPy's
   metrics output) and code examples; without it design principles score 0.
