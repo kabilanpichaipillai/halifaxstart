@@ -5,7 +5,7 @@ from dataclasses import dataclass
 from datetime import datetime, timedelta
 from functools import cache
 
-from sqlalchemy import func, select, update
+from sqlalchemy import ColumnElement, func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.clock import utcnow
@@ -119,15 +119,28 @@ def _add_refresh_token(
     return token
 
 
+def _lifetime(remember_me: bool) -> timedelta:
+    """Remember me keeps the session for days; otherwise it ends after a few hours (#5)."""
+    settings = get_settings()
+    if remember_me:
+        return timedelta(days=settings.refresh_token_days)
+    return timedelta(hours=settings.session_refresh_hours)
+
+
+def _token_is(refresh_token: str) -> ColumnElement[bool]:
+    return RefreshToken.token_hash == hash_token(refresh_token)
+
+
+async def _revoke(db: AsyncSession, which: ColumnElement[bool], now: datetime) -> None:
+    """Revoke the refresh tokens matching `which` that are still live."""
+    still_live = RefreshToken.revoked_at.is_(None)
+    await db.execute(update(RefreshToken).where(which, still_live).values(revoked_at=now))
+
+
 async def start_session(db: AsyncSession, user: User, remember_me: bool) -> IssuedSession:
     """Issue the first refresh token for a new sign-in."""
-    settings = get_settings()
     now = utcnow()
-    lifetime = (
-        timedelta(days=settings.refresh_token_days)
-        if remember_me
-        else timedelta(hours=settings.session_refresh_hours)
-    )
+    lifetime = _lifetime(remember_me)
     token = _add_refresh_token(db, user.id, remember_me, now + lifetime, now)
     await db.commit()
     return IssuedSession(user, token, remember_me, now + lifetime)
@@ -138,11 +151,7 @@ async def rotate_session(db: AsyncSession, refresh_token: str) -> IssuedSession:
 
     The new token keeps the original expiry, so refreshing never extends a session past 30 days.
     """
-    record = await db.scalar(
-        select(RefreshToken)
-        .where(RefreshToken.token_hash == hash_token(refresh_token))
-        .with_for_update()
-    )
+    record = await db.scalar(select(RefreshToken).where(_token_is(refresh_token)).with_for_update())
     now = utcnow()
     if record is None or record.revoked_at is not None or record.expires_at <= now:
         raise InvalidRefreshTokenError
@@ -156,12 +165,10 @@ async def rotate_session(db: AsyncSession, refresh_token: str) -> IssuedSession:
 
 async def revoke_session(db: AsyncSession, refresh_token: str) -> None:
     """Log out: the refresh token can no longer be used. Unknown tokens are ignored."""
-    await db.execute(
-        update(RefreshToken)
-        .where(
-            RefreshToken.token_hash == hash_token(refresh_token),
-            RefreshToken.revoked_at.is_(None),
-        )
-        .values(revoked_at=utcnow())
-    )
+    await _revoke(db, _token_is(refresh_token), utcnow())
     await db.commit()
+
+
+async def revoke_all_sessions(db: AsyncSession, user_id: int, now: datetime) -> None:
+    """Sign the student out on every browser (#9, #10). The caller commits."""
+    await _revoke(db, RefreshToken.user_id == user_id, now)

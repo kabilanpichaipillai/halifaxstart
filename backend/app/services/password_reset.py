@@ -6,13 +6,15 @@ Reset links live in `email_tokens` with purpose "reset". A link works once and e
 
 from datetime import timedelta
 
-from sqlalchemy import delete, func, select, update
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.clock import utcnow
 from app.core.config import get_settings
-from app.core.security import generate_url_token, hash_password, hash_token
-from app.models import EmailToken, LoginAttempt, RefreshToken, User
+from app.core.security import hash_password
+from app.models import EmailToken, LoginAttempt, User
+from app.services.email_tokens import last_sent, link_query, replace_link
+from app.services.sessions import revoke_all_sessions
 
 RESET_PURPOSE = "reset"
 
@@ -35,38 +37,20 @@ async def request_password_reset(db: AsyncSession, email: str) -> tuple[User, st
 
     settings = get_settings()
     now = utcnow()
-    last_sent = await db.scalar(
-        select(func.max(EmailToken.created_at)).where(
-            EmailToken.user_id == user.id, EmailToken.purpose == RESET_PURPOSE
-        )
-    )
-    if last_sent is not None and now - last_sent < timedelta(
-        seconds=settings.reset_request_cooldown_seconds
-    ):
+    sent_at = await last_sent(db, user.id, RESET_PURPOSE)
+    cooldown = timedelta(seconds=settings.reset_request_cooldown_seconds)
+    if sent_at is not None and now - sent_at < cooldown:
         await db.rollback()
         return None
 
-    await db.execute(
-        delete(EmailToken).where(EmailToken.user_id == user.id, EmailToken.purpose == RESET_PURPOSE)
-    )
-    token = generate_url_token()
-    db.add(
-        EmailToken(
-            user_id=user.id,
-            token_hash=hash_token(token),
-            purpose=RESET_PURPOSE,
-            expires_at=now + timedelta(hours=settings.reset_token_hours),
-            created_at=now,
-        )
-    )
+    lifetime = timedelta(hours=settings.reset_token_hours)
+    token = await replace_link(db, user.id, RESET_PURPOSE, lifetime, now)
     await db.commit()
     return user, token
 
 
 async def _usable_token(db: AsyncSession, token: str, *, lock: bool) -> EmailToken:
-    query = select(EmailToken).where(
-        EmailToken.token_hash == hash_token(token), EmailToken.purpose == RESET_PURPOSE
-    )
+    query = link_query(token, RESET_PURPOSE)
     record = await db.scalar(query.with_for_update() if lock else query)
     if record is None or not record.is_usable(utcnow()):
         raise InvalidResetTokenError
@@ -91,11 +75,7 @@ async def reset_password(db: AsyncSession, token: str, password: str, ip: str | 
 
     record.used_at = now
     user.password_hash = hash_password(password)
-    await db.execute(
-        update(RefreshToken)
-        .where(RefreshToken.user_id == user.id, RefreshToken.revoked_at.is_(None))
-        .values(revoked_at=now)
-    )
+    await revoke_all_sessions(db, user.id, now)
     db.add(LoginAttempt(email=user.email, ip=ip, attempted_at=now, succeeded=True))
     await db.commit()
     return user
