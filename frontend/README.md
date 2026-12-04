@@ -154,7 +154,7 @@ Not done yet: sending a new student to onboarding straight after their first log
 
 ## Profile address (#15)
 
-Profile has an optional **Address** section (`src/components/ProfileAddress.jsx`). With no
+Profile has an optional **Address** section (`src/profile/ProfileAddress.jsx`). With no
 address it says "I don't have an address yet", with the helper "Used to find the nearest office
 and directions. Never shown to anyone else." The field is a combobox: from the 3rd character (after
 a 250 ms pause in typing) it asks for up to five suggestions near Halifax. Pick one with the mouse,
@@ -202,7 +202,7 @@ onboarding, Log out, Notification settings and Emergency numbers sit under the r
   group, struck through.
 - Ticking a row updates the bar at once, saves, then reloads the list so unlocks show. Unticking
   puts back the previous status. Ticking a locked task is allowed, with a warning.
-- Next-step toast (#61, `src/components/NextStepToast.jsx`): when a tick unlocks tasks (the
+- Next-step toast (#61, `src/task/NextStepToast.jsx`): when a tick unlocks tasks (the
   `unlocked` list in the status response), a white card with a teal check floats above the bottom
   bar: "You finished Get a SIN", "You can now start:" and one row per unlocked task (a › link to
   `/tasks/<id>`). It stays until
@@ -310,7 +310,7 @@ PRD, Q14):
 - **Where to go**, only when the task is linked to a Place (Q10): office, address, phone (tap to
   call), today's hours in Halifax time ("Closed today (Remembrance Day)" on a holiday) and the
   next three holiday closures. Beside the main column on screens 900 px and wider.
-- **Was this helpful?** (#59, `src/components/TaskFeedback.jsx`): thumbs up/down at the bottom of library tasks
+- **Was this helpful?** (#59, `src/task/TaskFeedback.jsx`): thumbs up/down at the bottom of library tasks
   only, comment of up to 500 characters after choosing. The backend is built
   (`GET`/`PUT /api/v1/checklist/tasks/{id}/feedback`, contract in `src/api/httpChecklistApi.js`).
   **Yes** / **No** save straight away and say "Thanks — we review feedback every week."; the
@@ -351,7 +351,7 @@ PRD, Q14):
 
 ## Report a problem and the report queue (#48)
 
-- Student (#111, `src/components/ReportProblem.jsx`): a **Report a problem** link, the very last
+- Student (#111, `src/task/ReportProblem.jsx`): a **Report a problem** link, the very last
   thing on library task pages, under Was this helpful? (never on personal tasks). It opens a form:
   **What's wrong?** with Wrong information, Scam, Spam, Harassment and Other (none chosen), and a
   comment of up to 1000 characters with a count, **(required)** for Other and optional otherwise.

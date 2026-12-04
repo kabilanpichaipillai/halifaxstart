@@ -126,14 +126,23 @@ backend/
 docs/erd.md      full ERD (mermaid, 4 sections = waves 1–4); source of truth for table/column names
 frontend/        React + Vite student web app (npm; see frontend/README.md)
   src/api/         student clients: http*Api.js (real contract, all via request.js) + mock*Api.js (default);
-                   index.js picks mock or real. src/pages, src/auth, src/hooks, src/ask (the Ask screen's parts),
-                   src/task and src/profile (the task page's and Edit my answers' parts, #180)
+                   index.js picks mock or real. src/pages, src/auth (session, guards and the sign-in UI:
+                   GoogleButton, VerifyEmailBanner, the resend hooks), src/hooks, src/ask (the Ask screen's parts),
+                   src/task (task UI: checklist rows/groups, status selector, place details, feedback, report,
+                   Add a task, the task page's parts) and src/profile (Edit my answers' parts, ProfileAddress)
+  src/components/  shared presentational parts only (fields, dialogs, layout); imports nothing of ours but
+                   src/utils (#181). A part that needs the API, the session, a hook or checklist rules goes
+                   in its feature folder (src/task, src/profile, src/auth), and AppLayout gets the verify
+                   banner as a prop from App.jsx. Otherwise the folder-level unstable-dependency/cycle
+                   smells come back
+  src/utils/, src/data/  plain helpers (incl. phone.js, links.js) and static data (countries.json,
+                   generalContacts.js); they import nothing of ours but utils
   src/admin-api/   admin clients, same pattern; admin screens import them from admin-api/index.js (#181)
   src/admin-pages/ admin screens and AdminLayout/AdminIcons. Admin code lives here, not in src/pages or
                    src/components, which keeps each folder under 30 modules (God component, #181)
   src/admin/       admin helpers and the parts admin pages share (ListParts, FormParts, useAdminForm; #179;
                    useAdminList, #180). Split long components inside their own file first: a new module
-                   counts toward its folder, and pages/components are at 28 of 30 (God component).
+                   counts toward its folder, and src/pages is at 28 of 30 (God component; src/components 17).
                    Must not import src/components: src/admin-api imports src/admin, so that closes a folder cycle
   public/sw.js     Service Worker (production builds only) for the offline Emergency page
   nginx.conf, Dockerfile   production image: Vite build served by nginx, /api proxied to `api:8000`
