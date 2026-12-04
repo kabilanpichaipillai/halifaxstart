@@ -1,38 +1,42 @@
 import { ApiError } from './ApiError';
 import { isValidEmail, isValidPassword, normalizeEmail } from '../validation/signup';
-import { readStorage, removeStorage, writeStorage } from '../utils/storage';
 import { acceptMockInvite, findUsableMockInvite } from './mockInvites';
 import {
   DISPLAY_NAME_MAX_LENGTH,
   LOCKOUT_MINUTES,
   LOGIN_ATTEMPT_LIMIT,
   LOGIN_ATTEMPT_WINDOW_MINUTES,
-  REMEMBER_ME_DAYS,
   RESEND_COOLDOWN_SECONDS,
   RESET_LINK_HOURS,
   VERIFICATION_LINK_HOURS,
 } from './constants';
 import { BAD_REQUEST, CONFLICT, FORBIDDEN, TOO_MANY_REQUESTS, UNAUTHORIZED, UNPROCESSABLE } from './statusCodes';
-import { DAY_MS, HOUR_MS, MINUTE_MS, MS_PER_SECOND, SECONDS_PER_MINUTE } from '../utils/time';
-
-const HEX = 16;
-const SALT_BYTES = 16;
-const TOKEN_BYTES = 16;
-const HASH_BITS = 256;
-// #158: a demo admin for the mock (the real backend uses users.is_admin). Demo-only credentials.
-const ADMIN_EMAIL = 'admin@dal.ca';
-const ADMIN_PASSWORD = 'Admin-demo-pass1!';
+import { HOUR_MS, MINUTE_MS, MS_PER_SECOND, SECONDS_PER_MINUTE } from '../utils/time';
+import {
+  clearAuthStore,
+  createAccount,
+  currentSessionEmail,
+  endSession,
+  FAILED_LOGINS_KEY,
+  hashPassword,
+  loadAccounts,
+  randomToken,
+  readJson,
+  RESET_TOKENS_KEY,
+  saveAccounts,
+  startSession,
+  TOKENS_KEY,
+  writeJson,
+} from './mockAuthStore';
 
 /*
  * In-browser stand-in for the FastAPI auth endpoints until they are merged.
- * It mirrors the HTTP contract in httpAuthApi.js. Passwords are never stored in plain text: only a
- * salted PBKDF2 hash is kept (the real backend uses Argon2id/bcrypt). The session stands in for the
- * backend's cookies: localStorage for 30 days with "Remember me", sessionStorage (ends with the
- * browser) without it.
+ * It mirrors the HTTP contract in httpAuthApi.js. What it keeps in the browser (accounts, tokens,
+ * the session) is in mockAuthStore.js (#179).
  */
 
-export const SEEDED_EMAIL = 'existing@example.com';
-export const SEEDED_PASSWORD = 'abcd1234';
+// Other mocks and the tests read these from here, as before the split.
+export { currentSessionEmail, SEEDED_EMAIL, SEEDED_PASSWORD } from './mockAuthStore';
 // #10: the Google accounts offered by the mock account chooser (/mock-google), which stands in
 // for Google's own "Choose an account" screen while the app runs on the mock API.
 export const MOCK_GOOGLE_EMAIL = 'google.student@gmail.com';
@@ -42,74 +46,11 @@ export const MOCK_GOOGLE_ACCOUNTS = [
 ];
 export const MOCK_GOOGLE_PATH = '/mock-google';
 
-const ACCOUNTS_KEY = 'hfx.mock.accounts';
-const TOKENS_KEY = 'hfx.mock.verificationTokens';
-const RESET_TOKENS_KEY = 'hfx.mock.resetTokens';
-const FAILED_LOGINS_KEY = 'hfx.mock.failedLogins';
-const SESSION_KEY = 'hfx.mock.session';
-
 const LATENCY_MS = import.meta.env.MODE === 'test' ? 0 : BAD_REQUEST;
 const lastResendAt = new Map();
 
-function readJson(storage, key, fallback) {
-  try {
-    return JSON.parse(readStorage(storage, key)) ?? fallback;
-  } catch {
-    return fallback;
-  }
-}
-
-function writeJson(storage, key, value) {
-  writeStorage(storage, key, JSON.stringify(value));
-}
-
 async function simulateLatency() {
   if (LATENCY_MS) await new Promise((resolve) => setTimeout(resolve, LATENCY_MS));
-}
-
-function toHex(buffer) {
-  return [...new Uint8Array(buffer)].map((byte) => byte.toString(HEX).padStart(2, '0')).join('');
-}
-
-function randomHex(bytes) {
-  return toHex(crypto.getRandomValues(new Uint8Array(bytes)));
-}
-
-async function hashPassword(password, salt) {
-  const key = await crypto.subtle.importKey(
-    'raw',
-    new TextEncoder().encode(password),
-    'PBKDF2',
-    false,
-    ['deriveBits'],
-  );
-  const bits = await crypto.subtle.deriveBits(
-    { name: 'PBKDF2', hash: 'SHA-256', salt: new TextEncoder().encode(salt), iterations: 10_000 },
-    key,
-    HASH_BITS,
-  );
-  return toHex(bits);
-}
-
-async function createAccount(password, isVerified) {
-  const salt = randomHex(SALT_BYTES);
-  return { salt, passwordHash: await hashPassword(password, salt), isVerified };
-}
-
-async function loadAccounts() {
-  const accounts = readJson(localStorage, ACCOUNTS_KEY, null);
-  if (accounts) return accounts;
-  // A verified account so the duplicate-email message and log in can be tried straight away.
-    const seeded = {
-    [SEEDED_EMAIL]: await createAccount(SEEDED_PASSWORD, true),
-    [ADMIN_EMAIL]: { ...(await createAccount(ADMIN_PASSWORD, true)), isAdmin: true },
-  };
-  writeJson(localStorage, ACCOUNTS_KEY, seeded);
-  return seeded;
-}
-
-function saveAccounts(accounts) {
-  writeJson(localStorage, ACCOUNTS_KEY, accounts);
 }
 
 function toUser(email, account) {
@@ -123,38 +64,12 @@ function toUser(email, account) {
   return saved.isAdmin ? { ...user, is_admin: true } : user;
 }
 
-function startSession(email, rememberMe) {
-  endSession();
-  if (rememberMe) {
-    const expiresAt = Date.now() + REMEMBER_ME_DAYS * DAY_MS;
-    writeJson(localStorage, SESSION_KEY, { email, expiresAt });
-  } else {
-    writeJson(sessionStorage, SESSION_KEY, { email });
-  }
-}
-
-function endSession() {
-  removeStorage(localStorage, SESSION_KEY);
-  removeStorage(sessionStorage, SESSION_KEY);
-}
-
-export function currentSessionEmail() {
-  const session =
-    readJson(sessionStorage, SESSION_KEY, null) ?? readJson(localStorage, SESSION_KEY, null);
-  if (!session?.email) return null;
-  if (session.expiresAt && session.expiresAt <= Date.now()) {
-    endSession();
-    return null;
-  }
-  return session.email;
-}
-
 function sendVerificationEmail(email, verb) {
   // A new link replaces any earlier one; each link works once and expires after 24 hours.
   const tokens = Object.fromEntries(
     Object.entries(readJson(localStorage, TOKENS_KEY, {})).filter(([, t]) => t.email !== email),
   );
-  const token = randomHex(TOKEN_BYTES);
+  const token = randomToken();
   tokens[token] = { email, expiresAt: Date.now() + VERIFICATION_LINK_HOURS * HOUR_MS };
   writeJson(localStorage, TOKENS_KEY, tokens);
   console.info(
@@ -378,7 +293,7 @@ export async function requestPasswordReset(email) {
       ([, t]) => t.email !== normalized,
     ),
   );
-  const token = randomHex(TOKEN_BYTES);
+  const token = randomToken();
   tokens[token] = { email: normalized, expiresAt: Date.now() + RESET_LINK_HOURS * HOUR_MS };
   writeJson(localStorage, RESET_TOKENS_KEY, tokens);
   console.info(
@@ -427,8 +342,5 @@ export async function resetPassword({ token, password }) {
 /** Test helper: forget accounts, tokens, sessions, failed logins and resend timestamps. */
 export function resetMockAuth() {
   lastResendAt.clear();
-  for (const key of [ACCOUNTS_KEY, TOKENS_KEY, RESET_TOKENS_KEY, FAILED_LOGINS_KEY]) {
-    removeStorage(localStorage, key);
-  }
-  endSession();
+  clearAuthStore();
 }
