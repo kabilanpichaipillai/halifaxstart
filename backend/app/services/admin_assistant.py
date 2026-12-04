@@ -14,7 +14,7 @@ from app.services.assistant_usage import (
 )
 
 # A rough guess in Canadian dollars for one answered question. It is an estimate, not a bill.
-ESTIMATED_COST_PER_QUESTION_CAD = 0.01
+COST_PER_QUESTION_CAD = 0.01
 # Dollars and cents.
 CENT_DIGITS = 2
 
@@ -47,7 +47,7 @@ async def summary(db: AsyncSession, now: datetime | None = None) -> dict:
     return {
         "today_asked": asked,
         "today_unanswered": await db.scalar(open_today),
-        "estimated_cost_cad": round(int(asked) * ESTIMATED_COST_PER_QUESTION_CAD, CENT_DIGITS),
+        "estimated_cost_cad": round(int(asked) * COST_PER_QUESTION_CAD, CENT_DIGITS),
         "daily_limit": await daily_question_limit(db),
     }
 
