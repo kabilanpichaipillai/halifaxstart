@@ -12,6 +12,7 @@ from app.core.clock import utcnow
 from app.models import Place, School, Task, User
 from app.models.task import task_dependencies
 from app.schemas.admin_tasks import OfficialLink, TaskAdminOut, TaskCreate, TaskIn
+from app.services.editors import with_editor_email
 from app.services.slugs import free_slug, slugify
 from app.services.task_graph import find_cycle
 
@@ -89,12 +90,7 @@ async def list_tasks(
     db: AsyncSession, q: str | None, category: str | None, active: bool | None
 ) -> list[TaskAdminOut]:
     """Every library task, active or not, with who last changed it."""
-    query = (
-        select(Task, User.email)
-        .outerjoin(User, Task.updated_by == User.id)
-        .options(*_with_links())
-        .order_by(Task.title)
-    )
+    query = with_editor_email(Task).options(*_with_links()).order_by(Task.title)
     if q:
         like = f"%{q.lower()}%"
         query = query.where(
@@ -112,14 +108,8 @@ async def list_tasks(
 
 
 async def _load(db: AsyncSession, task_id: int) -> tuple[Task, str | None]:
-    row = (
-        await db.execute(
-            select(Task, User.email)
-            .outerjoin(User, Task.updated_by == User.id)
-            .options(*_with_links())
-            .where(Task.id == task_id)
-        )
-    ).first()
+    query = with_editor_email(Task).options(*_with_links()).where(Task.id == task_id)
+    row = (await db.execute(query)).first()
     if row is None:
         raise TaskNotFound
     return row[0], row[1]

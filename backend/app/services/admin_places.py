@@ -10,6 +10,7 @@ from sqlalchemy.orm import selectinload
 from app.core.clock import utcnow
 from app.models import Place, School, User
 from app.schemas.admin_places import PlaceAdminOut, PlaceIn
+from app.services.editors import with_editor_email
 from app.services.slugs import free_slug, slugify
 
 
@@ -106,12 +107,8 @@ def _apply(place: Place, data: PlaceIn, schools: list[School]) -> None:
 
 async def list_places(db: AsyncSession) -> list[PlaceAdminOut]:
     """Every place by name, turned off ones included."""
-    rows = await db.execute(
-        select(Place, User.email)
-        .outerjoin(User, Place.updated_by == User.id)
-        .options(selectinload(Place.schools))
-        .order_by(Place.name)
-    )
+    query = with_editor_email(Place).options(selectinload(Place.schools))
+    rows = await db.execute(query.order_by(Place.name))
     return [to_out(place, email) for place, email in rows]
 
 

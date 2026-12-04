@@ -10,6 +10,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.clock import utcnow
 from app.models import Consulate, User
 from app.schemas.admin_consulates import ConsulateAdminOut, ConsulateCreate, ConsulateIn
+from app.services.editors import with_editor_email
 
 
 class ConsulateNotFound(Exception):
@@ -49,11 +50,7 @@ def _stamp(consulate: Consulate, admin: User, verified: bool) -> None:
 
 async def list_consulates(db: AsyncSession) -> list[ConsulateAdminOut]:
     """Every consulate by country name, turned off ones included."""
-    rows = await db.execute(
-        select(Consulate, User.email)
-        .outerjoin(User, Consulate.updated_by == User.id)
-        .order_by(Consulate.country_name)
-    )
+    rows = await db.execute(with_editor_email(Consulate).order_by(Consulate.country_name))
     return [_to_out(consulate, email) for consulate, email in rows]
 
 
