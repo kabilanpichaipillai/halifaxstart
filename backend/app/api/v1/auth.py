@@ -89,8 +89,8 @@ async def _auth_user(db: AsyncSession, user: User) -> AuthUser:
     response_model=SessionResponse,
     status_code=status.HTTP_201_CREATED,
     responses={
-        400: {"description": INVALID_INVITE},
-        409: {"description": EMAIL_UNAVAILABLE},
+        status.HTTP_400_BAD_REQUEST: {"description": INVALID_INVITE},
+        status.HTTP_409_CONFLICT: {"description": EMAIL_UNAVAILABLE},
     },
 )
 async def signup(
@@ -122,7 +122,7 @@ async def signup(
 @router.post(
     "/invite/check",
     response_model=InviteCheckResponse,
-    responses={400: {"description": INVALID_INVITE}},
+    responses={status.HTTP_400_BAD_REQUEST: {"description": INVALID_INVITE}},
 )
 async def check_invite(body: InviteCheckRequest, db: DbSession) -> InviteCheckResponse:
     """Whether an organisation invite link can still be used (#114), so the sign-up page can say
@@ -139,8 +139,10 @@ async def check_invite(body: InviteCheckRequest, db: DbSession) -> InviteCheckRe
     "/login",
     response_model=SessionResponse,
     responses={
-        401: {"description": INVALID_CREDENTIALS},
-        429: {"description": f"{TOO_MANY_ATTEMPTS}; see the Retry-After header"},
+        status.HTTP_401_UNAUTHORIZED: {"description": INVALID_CREDENTIALS},
+        status.HTTP_429_TOO_MANY_REQUESTS: {
+            "description": f"{TOO_MANY_ATTEMPTS}; see the Retry-After header"
+        },
     },
 )
 async def login(
@@ -168,7 +170,7 @@ async def login(
 @router.post(
     "/refresh",
     response_model=SessionResponse,
-    responses={401: {"description": SESSION_EXPIRED}},
+    responses={status.HTTP_401_UNAUTHORIZED: {"description": SESSION_EXPIRED}},
 )
 async def refresh(
     response: Response, db: DbSession, refresh_cookie: RefreshCookie = None
@@ -194,13 +196,21 @@ async def logout(response: Response, db: DbSession, refresh_cookie: RefreshCooki
     clear_session_cookies(response)
 
 
-@router.get("/me", response_model=AuthUser, responses={401: {"description": "Not signed in"}})
+@router.get(
+    "/me",
+    response_model=AuthUser,
+    responses={status.HTTP_401_UNAUTHORIZED: {"description": "Not signed in"}},
+)
 async def me(user: Annotated[User, Depends(get_current_user)], db: DbSession) -> AuthUser:
     """The signed-in student; `is_verified` is false until the email link is clicked."""
     return await _auth_user(db, user)
 
 
-@router.patch("/me", response_model=AuthUser, responses={403: {"description": "Not verified"}})
+@router.patch(
+    "/me",
+    response_model=AuthUser,
+    responses={status.HTTP_403_FORBIDDEN: {"description": "Not verified"}},
+)
 async def update_me(body: ProfileUpdate, user: VerifiedUser, db: DbSession) -> AuthUser:
     """#14: save the display name from the Profile page (blank clears it)."""
     return await _auth_user(db, await profile_service.set_display_name(db, user, body.display_name))
@@ -211,9 +221,11 @@ async def update_me(body: ProfileUpdate, user: VerifiedUser, db: DbSession) -> A
     response_model=MessageResponse,
     status_code=status.HTTP_202_ACCEPTED,
     responses={
-        401: {"description": "Not signed in"},
-        409: {"description": "Email already verified"},
-        429: {"description": "Cooldown active; see the Retry-After header"},
+        status.HTTP_401_UNAUTHORIZED: {"description": "Not signed in"},
+        status.HTTP_409_CONFLICT: {"description": "Email already verified"},
+        status.HTTP_429_TOO_MANY_REQUESTS: {
+            "description": "Cooldown active; see the Retry-After header"
+        },
     },
 )
 async def resend_verification(
@@ -241,7 +253,7 @@ async def resend_verification(
 @router.post(
     "/verify-email",
     response_model=AuthUser,
-    responses={400: {"description": INVALID_LINK}},
+    responses={status.HTTP_400_BAD_REQUEST: {"description": INVALID_LINK}},
 )
 async def verify_email(body: VerifyEmailRequest, db: DbSession) -> AuthUser:
     """Mark the account verified. Works signed out, so the link can be opened on any device."""
@@ -274,7 +286,7 @@ async def forgot_password(
 @router.post(
     "/reset-password/check",
     status_code=status.HTTP_204_NO_CONTENT,
-    responses={400: {"description": INVALID_LINK}},
+    responses={status.HTTP_400_BAD_REQUEST: {"description": INVALID_LINK}},
 )
 async def check_reset_password_link(body: ResetTokenRequest, db: DbSession) -> None:
     """Whether the reset link still works, so the page can show the form or "no longer works"."""
@@ -287,7 +299,7 @@ async def check_reset_password_link(body: ResetTokenRequest, db: DbSession) -> N
 @router.post(
     "/reset-password",
     response_model=SessionResponse,
-    responses={400: {"description": INVALID_LINK}},
+    responses={status.HTTP_400_BAD_REQUEST: {"description": INVALID_LINK}},
 )
 async def reset_password(
     body: ResetPasswordRequest, request: Request, response: Response, db: DbSession
@@ -322,7 +334,9 @@ def _clear_google_flow_cookie(response: Response) -> None:
     "/google/start",
     response_class=RedirectResponse,
     status_code=status.HTTP_302_FOUND,
-    responses={302: {"description": "To Google, or back with ?google_error=unavailable"}},
+    responses={
+        status.HTTP_302_FOUND: {"description": "To Google, or back with ?google_error=unavailable"}
+    },
 )
 async def google_start(
     remember_me: bool = False,
@@ -358,7 +372,7 @@ async def google_start(
     response_class=RedirectResponse,
     status_code=status.HTTP_302_FOUND,
     responses={
-        302: {
+        status.HTTP_302_FOUND: {
             "description": "Signed in: to /check-email until the account is activated, then "
             "/onboarding (new account) or /checklist. Otherwise "
             "back to /login or /signup with ?google_error=cancelled|unverified|conflict|"

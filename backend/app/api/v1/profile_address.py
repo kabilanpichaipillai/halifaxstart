@@ -7,6 +7,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.deps import VerifiedUser
+from app.api.v1.errors import UNPROCESSABLE, unprocessable
 from app.core.db import get_db
 from app.schemas.address import AddressIn, AddressOut, AddressQuery, AddressSuggestions
 from app.services import student_address as service
@@ -28,7 +29,10 @@ async def get_address(user: VerifiedUser, db: Db) -> AddressOut:
 @router.put(
     "",
     response_model=AddressOut,
-    responses={409: {"description": "Onboarding not started"}, 422: {"description": "Refused"}},
+    responses={
+        status.HTTP_409_CONFLICT: {"description": "Onboarding not started"},
+        UNPROCESSABLE: {"description": "Refused"},
+    },
 )
 async def save_address(body: AddressIn, user: VerifiedUser, db: Db) -> AddressOut:
     try:
@@ -36,7 +40,7 @@ async def save_address(body: AddressIn, user: VerifiedUser, db: Db) -> AddressOu
     except service.ProfileNotStarted:
         raise HTTPException(status.HTTP_409_CONFLICT, "Finish onboarding first") from None
     except service.AddressRefused as error:
-        raise HTTPException(422, str(error)) from None
+        raise unprocessable(error) from None
 
 
 @router.delete("", response_model=AddressOut)
@@ -47,7 +51,9 @@ async def clear_address(user: VerifiedUser, db: Db) -> AddressOut:
 
 
 @router.get(
-    "/suggestions", response_model=AddressSuggestions, responses={422: {"description": "Refused"}}
+    "/suggestions",
+    response_model=AddressSuggestions,
+    responses={UNPROCESSABLE: {"description": "Refused"}},
 )
 async def suggest_addresses(
     q: Annotated[AddressQuery, Query()], user: VerifiedUser, search: Search
@@ -57,7 +63,7 @@ async def suggest_addresses(
     try:
         service.refuse_sin(q)
     except service.AddressRefused as error:
-        raise HTTPException(422, str(error)) from None
+        raise unprocessable(error) from None
     try:
         return AddressSuggestions(suggestions=await search.suggest(q))
     except AddressSearchUnavailable as error:

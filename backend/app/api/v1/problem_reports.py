@@ -26,7 +26,9 @@ admin_router = APIRouter(prefix="/admin/reports", tags=["admin"])
     "/{task_id}/report",
     response_model=ProblemReportOut,
     status_code=status.HTTP_201_CREATED,
-    responses={200: {"description": "The student's open report on this task was updated"}},
+    responses={
+        status.HTTP_200_OK: {"description": "The student's open report on this task was updated"}
+    },
 )
 async def report_problem(
     task_id: int, body: ProblemReportIn, user: VerifiedUser, db: Db, response: Response

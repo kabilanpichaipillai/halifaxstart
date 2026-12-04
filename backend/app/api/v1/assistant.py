@@ -4,6 +4,7 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.deps import VerifiedUser
+from app.api.v1.errors import unprocessable
 from app.core.config import get_settings
 from app.core.db import get_db
 from app.schemas.assistant import AskIn, AskOut, ConversationOut
@@ -40,8 +41,10 @@ async def get_conversation(user: VerifiedUser, db: Db) -> ConversationOut:
     response_model=AskOut,
     status_code=status.HTTP_201_CREATED,
     responses={
-        429: {"description": f"{DAILY_LIMIT_REACHED} Retry-After: seconds to Halifax midnight"},
-        503: {"description": ASSISTANT_UNAVAILABLE},
+        status.HTTP_429_TOO_MANY_REQUESTS: {
+            "description": f"{DAILY_LIMIT_REACHED} Retry-After: seconds to Halifax midnight"
+        },
+        status.HTTP_503_SERVICE_UNAVAILABLE: {"description": ASSISTANT_UNAVAILABLE},
     },
 )
 async def ask_question(body: AskIn, user: VerifiedUser, db: Db, answerer: AnswererDep) -> AskOut:
@@ -51,7 +54,7 @@ async def ask_question(body: AskIn, user: VerifiedUser, db: Db, answerer: Answer
         return await service.ask(db, user, body.question, answerer)
     except service.QuestionRejected as error:
         # A plain 422: Starlette renamed the constant between versions.
-        raise HTTPException(422, str(error)) from error
+        raise unprocessable(error) from error
     except DailyLimitReached as error:
         headers = {"Retry-After": str(error.retry_after)}
         raise HTTPException(

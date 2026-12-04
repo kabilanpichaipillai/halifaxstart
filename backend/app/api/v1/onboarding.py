@@ -1,9 +1,10 @@
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.deps import VerifiedUser
+from app.api.v1.errors import unprocessable
 from app.core.db import get_db
 from app.schemas.onboarding import OnboardingState, OnboardingUpdate
 from app.services import onboarding as service
@@ -11,11 +12,6 @@ from app.services import onboarding as service
 router = APIRouter(prefix="/onboarding", tags=["onboarding"])
 
 Db = Annotated[AsyncSession, Depends(get_db)]
-
-
-def _unprocessable(error: service.InvalidAnswer) -> HTTPException:
-    # A plain 422: Starlette renamed the constant between versions.
-    return HTTPException(status_code=422, detail=str(error))
 
 
 @router.get("", response_model=OnboardingState)
@@ -31,7 +27,7 @@ async def save_onboarding(body: OnboardingUpdate, user: VerifiedUser, db: Db) ->
     try:
         return await service.save_answers(db, user, body.answers, body.current_step)
     except service.InvalidAnswer as error:
-        raise _unprocessable(error) from error
+        raise unprocessable(error) from error
 
 
 @router.post("/complete", response_model=OnboardingState)
@@ -40,4 +36,4 @@ async def complete_onboarding(user: VerifiedUser, db: Db) -> OnboardingState:
     try:
         return await service.complete_onboarding(db, user)
     except service.InvalidAnswer as error:
-        raise _unprocessable(error) from error
+        raise unprocessable(error) from error

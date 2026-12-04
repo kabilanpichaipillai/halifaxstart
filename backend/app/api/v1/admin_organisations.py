@@ -11,6 +11,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.background_email import Mailer
 from app.api.deps import AdminUser
+from app.api.v1.errors import unprocessable
 from app.core.clock import utcnow
 from app.core.db import get_db
 from app.models.organisations import Organisation, OrganisationInvite
@@ -60,7 +61,7 @@ async def get_org(db: AsyncSession, org_id: int) -> Organisation:
 async def get_school(db: AsyncSession, school_id: int) -> School:
     school = await db.get(School, school_id)
     if school is None:
-        raise HTTPException(422, "Choose a school")
+        raise unprocessable("Choose a school")
     return school
 
 

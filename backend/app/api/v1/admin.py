@@ -14,8 +14,10 @@ router = APIRouter(prefix="/admin", tags=["admin"])
     "/login",
     response_model=SessionResponse,
     responses={
-        401: {"description": INVALID_CREDENTIALS},
-        429: {"description": f"{TOO_MANY_ATTEMPTS}; see the Retry-After header"},
+        status.HTTP_401_UNAUTHORIZED: {"description": INVALID_CREDENTIALS},
+        status.HTTP_429_TOO_MANY_REQUESTS: {
+            "description": f"{TOO_MANY_ATTEMPTS}; see the Retry-After header"
+        },
     },
 )
 async def admin_login(

@@ -6,6 +6,7 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.deps import AdminUser
+from app.api.v1.errors import unprocessable
 from app.core.db import get_db
 from app.schemas.admin_guides import (
     GuideActiveIn,
@@ -22,11 +23,6 @@ router = APIRouter(prefix="/admin/guides", tags=["admin"])
 Db = Annotated[AsyncSession, Depends(get_db)]
 
 NOT_FOUND = HTTPException(status.HTTP_404_NOT_FOUND, "Guide not found")
-
-
-def _refused(error: GuideContentError) -> HTTPException:
-    # The rule that failed, naming the step, so the editor can say what to fix.
-    return HTTPException(422, str(error))
 
 
 @router.get("", response_model=list[GuideAdminRow])
@@ -52,7 +48,8 @@ async def create_guide(body: GuideCreate, admin: AdminUser, db: Db) -> GuideAdmi
     except service.TaskHasGuide:
         raise HTTPException(status.HTTP_409_CONFLICT, "That task already has a guide") from None
     except GuideContentError as error:
-        raise _refused(error) from None
+        # The rule that failed names the step, so the editor can say what to fix.
+        raise unprocessable(error) from None
 
 
 @router.put("/{guide_id}", response_model=GuideAdminOut)
@@ -63,7 +60,8 @@ async def update_guide(guide_id: int, body: GuideIn, admin: AdminUser, db: Db) -
     except service.AdminGuideNotFound:
         raise NOT_FOUND from None
     except GuideContentError as error:
-        raise _refused(error) from None
+        # The rule that failed names the step, so the editor can say what to fix.
+        raise unprocessable(error) from None
 
 
 @router.patch("/{guide_id}/active", response_model=GuideAdminOut)
