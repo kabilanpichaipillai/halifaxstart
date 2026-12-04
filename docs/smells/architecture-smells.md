@@ -131,6 +131,21 @@ We decided against it:
    loader and nearly every test would change, for no change in behaviour, and it would conflict
    with every open merge request.
 
+## Second pass (#202), 3 Dec 2026: manual review
+
+DPy 0.0.7 (CI) has no architecture analysis, and the local 1.8.0 download is now quarantined by
+Windows Defender, so the four rows above could not be re-measured. They are kept as they are. We
+reviewed the layering by hand instead and found two violations, plus one duplication. All three
+are fixed:
+
+| Finding | Fix |
+|---|---|
+| `api/v1/admin_schools.py` and `api/v1/admin_organisations.py` queried, stamped and committed in the route handlers, skipping the service layer | Logic moved to `services/admin_schools.py` and `services/admin_organisations.py`, which raise domain errors; the handlers only map them (`e37d7eb`) |
+| The same slug code was copied into three admin services | One `services/slugs.py` (`1dee4b2` → `46d202f`) |
+
+After the fix, the only database access left in `app.api` is `deps.py` loading the signed-in user.
+The details are in [design-smells.md](design-smells.md#second-pass-202-dpy-007-in-ci-3-dec-2026).
+
 ## Re-running
 
 After adding a feature, run DPy 1.8.0 as above and compare `dpy-out/app_arch_smells.json` with
