@@ -498,10 +498,10 @@ Both test jobs measure line coverage and **fail if it drops below 75 %** (the co
 for more than 75 %). The percentage shows on the pipeline and the merge request, and the merge
 request diff marks each changed line as covered or not (GitLab Cobertura `coverage_report`).
 
-| | Measured on `develop` (3 Dec 2026) | Settings | Run locally |
+| | Measured on `develop` (4 Dec 2026) | Settings | Run locally |
 |---|---|---|---|
-| Backend | **98 %** of lines in `backend/app` (1509 tests) | `[tool.coverage]` in `backend/pyproject.toml` | from `backend/`: `pytest --cov` |
-| Frontend | **98.35 %** of lines, 92.4 % of branches in `frontend/src` (1449 tests) | `test.coverage` in `frontend/vite.config.js` | from `frontend/`: `npm run test:coverage` |
+| Backend | **98.55 %** of lines in `backend/app` (1539 tests) | `[tool.coverage]` in `backend/pyproject.toml` | from `backend/`: `pytest --cov` |
+| Frontend | **98.36 %** of lines, 92.4 % of branches in `frontend/src` (1449 tests) | `test.coverage` in `frontend/vite.config.js` | from `frontend/`: `npm run test:coverage` |
 
 - Plain `pytest` and `npm test` don't measure coverage, so they run as fast as before.
 - Backend: `concurrency = ["greenlet", "thread"]` is required. SQLAlchemy's async session runs
@@ -697,3 +697,93 @@ Unit tests cover the pure rules underneath, e.g. [test_checklist_rules.py](backe
 The tests use in-memory SQLite, so CI needs no database service. Code that only works on MariaDB is
 kept out of the code paths under test (see the coding conventions in [CLAUDE.md](CLAUDE.md)), and
 the migration tests render the MariaDB DDL to catch dialect problems.
+
+### Test best practices (#205)
+
+We avoid the test smells from the Unit Testing lecture: each test checks one behaviour, sets up
+its own data, never waits on the real clock or the network, and gives the same result every run.
+The numbers below were measured on `develop` on 4 Dec 2026 (backend: 914 test functions, 1539
+cases once parametrized; frontend: 110 test files, 1449 tests).
+
+| Practice | How we follow it | Evidence |
+|---|---|---|
+| No shared state | Every backend test gets a **fresh in-memory database** (`session_factory` in [conftest.py](backend/tests/conftest.py)). The frontend resets the mock API, `localStorage`, `sessionStorage`, timers and mocks after every test ([src/test/setup.js](frontend/src/test/setup.js)) | Any test file passes when run on its own |
+| No sleepy tests, no wall clock | Backend tests move time by **ageing stored rows** (`age_tokens`, `age_login_attempts` in [helpers.py](backend/tests/helpers.py)) or passing `today=` / `now=` to the rule under test. Frontend tests use Vitest **fake timers** | 0 `time.sleep` or real waits. The one `asyncio.sleep(60)` is a fake slow model that the test cuts off after 0.05 s |
+| No real network or email | Emails go to an in-memory `Outbox` fixture; Google, OpenRouter and address search are replaced with `httpx.MockTransport` or `monkeypatch`; frontend client tests stub `fetch` | CI needs no database, mail server or API keys |
+| No duplicate tests | Cases that differ only in their data are **parametrized** instead of copied | 163 `@pytest.mark.parametrize` (backend), 88 `it.each` / `describe.each` (frontend). jscpd finds **0 clones** of 10+ lines across the frontend test files |
+| Every test asserts something | Each test ends in an `assert`, `pytest.raises` or `expect` | 0 of 914 backend tests without an assertion |
+| Nothing switched off | No skipped, `xfail`, `.only`, `print` or `console.log` tests | 0 of each in both suites |
+| Border conditions | Limits are tested on both sides | See the examples below and [Integration tests](#integration-tests) |
+| Descriptive names | A test's name is the behaviour it checks | `test_nine_failures_do_not_lock_out`, `it('forgets failures older than 15 minutes')` |
+
+**Examples**
+
+A border condition as one parametrized test, instead of three copies
+([test_task_feedback.py](backend/tests/test_task_feedback.py)):
+
+```python
+@pytest.mark.parametrize(("length", "status"), [(499, 200), (500, 200), (501, 422)])
+async def test_comment_is_at_most_500_characters(
+    student: AsyncClient, db: AsyncSession, length: int, status: int
+) -> None:
+    response = await answer(student, await task_id(db), is_helpful=True, comment="a" * length)
+
+    assert response.status_code == status
+```
+
+Time is injected, so the test gives the same result on any day
+([test_onboarding.py](backend/tests/test_onboarding.py)):
+
+```python
+def test_arrival_range_bounds_are_exclusive() -> None:
+    today = date(2026, 10, 21)
+
+    assert is_arrival_in_range(date(2027, 10, 20), today)
+    assert not is_arrival_in_range(date(2027, 10, 21), today)
+```
+
+Moving time without waiting: stored tokens are aged instead of sleeping for 24 hours
+([helpers.py](backend/tests/helpers.py)), and the frontend advances fake timers
+([mockAuthApi.test.js](frontend/src/api/mockAuthApi.test.js)):
+
+```python
+async def age_tokens(db: AsyncSession, by: timedelta) -> None:
+    """Move every verification token back in time, as if it was sent `by` ago."""
+    for record in await db.scalars(select(EmailToken)):
+        record.created_at -= by
+        record.expires_at -= by
+    await db.commit()
+```
+
+```js
+it('forgets failures older than 15 minutes', async () => {
+  vi.useFakeTimers({ toFake: ['Date'] });
+  const attempt = () => logIn({ email: SEEDED_EMAIL, password: 'wrong1234', rememberMe: false });
+
+  for (let i = 0; i < 9; i += 1) await attempt().catch(() => {});
+  vi.advanceTimersByTime(16 * 60 * 1000);
+
+  await expect(attempt()).rejects.toMatchObject({ status: 401 });
+});
+```
+
+**Known minor smells, kept on purpose**
+
+- The "401 when signed out / 403 for a student" access checks are repeated in six admin test
+  files. Each file checks its own route list, so a failure names the admin area it belongs to.
+- 14 backend tests loop over seeded rows (e.g. every seeded consulate has complete details). The
+  loop is the check itself, so splitting it would mean one test per row of seed data.
+- 10 auth tests have 8 to 11 asserts, because one sign-in sets the cookie, the user row and the
+  email together, and checking them apart would repeat the same sign-in.
+- Flakiness: CI is the reference run. On a slow machine (our OneDrive checkout) the slowest admin
+  page tests can pass the 15 s limit under coverage, so `npm run test:coverage` allows 30 s, and
+  each of those files passes when run alone.
+
+**Check it yourself**
+
+| Check | Command |
+|---|---|
+| Sleeps, skips, `.only` and prints | from the repo root: `grep -rnE "time\.sleep\|mark\.skip\|xfail\|^\s*print\(" backend/tests` and `grep -rnE "\.only\(\|\.skip\(\|console\.log" frontend/src --include=*.test.js --include=*.test.jsx` |
+| Parametrized tests | `grep -rc "pytest.mark.parametrize" backend/tests` and `grep -rcE "(it\|describe)\.each" frontend/src` |
+| Duplicated frontend test code | copy the `*.test.js(x)` files to an empty folder and run `npx jscpd <folder> --min-lines 10 --min-tokens 80` (the project's `.jscpd.json` leaves test files out) |
+| Order independence | from `backend/`: `pytest tests/test_auth_login.py` (any file passes alone) |
