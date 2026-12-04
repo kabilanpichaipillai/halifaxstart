@@ -626,3 +626,51 @@ then the code that makes it pass (`feat(#NN): ...`). **The red and green commit 
 cycle are listed in [docs/tdd.md](docs/tdd.md)**, one row per merge request: issue, behaviour,
 red commit, green commit, refactor commit (or `n/a`) and author. Add your row when your MR merges.
 A single-commit bug fix may have `n/a` in the red column.
+
+### Integration tests
+
+Most of our tests are integration tests: they exercise several layers together instead of one
+function in isolation. Every backend route is called by at least one of them.
+
+| Kind | Where | What runs for real | Count |
+|---|---|---|---|
+| Backend API tests | `backend/tests/test_*.py` that use the `client`, `signed_in`, `admin_client` or `student` fixtures ([conftest.py](backend/tests/conftest.py)) | HTTP request → FastAPI routing → auth cookies and the verified-user / admin checks → services → SQLAlchemy → a fresh database for each test | 580 of 914 test functions (more cases once parametrized) |
+| Migration chain | [test_migrations.py](backend/tests/test_migrations.py) | Every Alembic migration upgraded and rolled back on a real database, plus the MariaDB DDL rendered offline | 1 file |
+| Frontend flows | `frontend/src/**/*.test.jsx` that render the app or a page with the router and the mock API | Pages, routing, the auth context, hooks and API clients together, driven like a user with Testing Library | 43 files |
+| Frontend API clients | `frontend/src/api/http*.test.js`, `frontend/src/admin-api/http*.test.js` | Each client against its endpoint contract: method, URL, body and status-code handling | 18 files |
+
+Unit tests cover the pure rules underneath, e.g. [test_checklist_rules.py](backend/tests/test_checklist_rules.py)
+(visibility, due dates, locks) and [test_guide_flow.py](backend/tests/test_guide_flow.py) (guide branching).
+
+**Examples**
+
+- **Sign-in lockout** ([test_auth_login.py](backend/tests/test_auth_login.py)): `test_nine_failures_do_not_lock_out`
+  and `test_eleventh_failed_attempt_in_15_minutes_is_locked_out` test the 10-failures border through
+  `POST /api/v1/auth/login`, and `test_lockout_ends_after_15_minutes` ages the stored login attempts
+  to check that the lockout ends.
+- **Prerequisite locks** ([test_checklist_api.py](backend/tests/test_checklist_api.py)):
+  `test_bank_account_is_locked_until_sin_is_finished` loads the seeded task library, onboards an
+  international student and checks `GET /api/v1/checklist` names SIN as the blocker;
+  `test_hidden_prerequisite_never_locks` checks that a prerequisite the student can't see never locks.
+- **Guide branching and unlocks** ([test_guides_api.py](backend/tests/test_guides_api.py)):
+  `test_will_not_finish_without_a_study_permit` shows the server refuses (409) to finish the SIN guide
+  on the "no study permit" branch; `test_finishing_marks_sin_applied_and_unlocks_what_waits_on_it`
+  finishes it and checks SIN becomes Applied and Bank account and File taxes come back as unlocked.
+- **Migrations** ([test_migrations.py](backend/tests/test_migrations.py)): `test_migrations_roll_back_and_reapply`
+  runs the chain up, down and up again; `test_mysql_downgrade_never_drops_an_index_a_foreign_key_needs`
+  guards a MariaDB-only failure (#152).
+- **Sign-up to onboarding in the browser** ([CheckEmailPage.test.jsx](frontend/src/pages/CheckEmailPage.test.jsx)):
+  `has no way past it until the activation link is opened` and
+  `notices the link was opened in another tab when the student comes back` render the whole app,
+  sign up, open the verification link and land on the first onboarding screen.
+
+**Running them**
+
+| | Command |
+|---|---|
+| Backend (from `backend/`) | `pytest` runs unit and integration tests together; `pytest tests/test_checklist_api.py` runs one area |
+| Frontend (from `frontend/`) | `npm test`; `npx vitest run src/pages/CheckEmailPage.test.jsx` runs one file |
+
+The tests use in-memory SQLite, so CI needs no database service. Code that only works on MariaDB is
+kept out of the code paths under test (see the coding conventions in [CLAUDE.md](CLAUDE.md)), and
+the migration tests render the MariaDB DDL to catch dialect problems.
