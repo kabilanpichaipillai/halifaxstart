@@ -642,6 +642,29 @@ why the rest is justified, as the backend pages do.
 | [Design](docs/smells/frontend-design-smells.md) ([CSV](docs/smells/frontend-design-smells.csv)) | 36 (34 fixed, 2 justified) | Duplicate abstraction 27 and Insufficient modularization 7, all fixed (#179, #180); Hub-like modularization 2, justified (the mock/real switches `src/api/index.js` and `src/admin-api/index.js`) |
 | [Implementation](docs/smells/frontend-implementation-smells.md) ([CSV](docs/smells/frontend-implementation-smells.csv)) | 426 (423 fixed, 3 justified) | Magic number 264 (2 justified), Complex method 97 (1 justified), Long statement 32, Long method 28, Complex conditional 4, Long parameter list 1; the rest fixed (#179, #180) |
 
+## Design principles
+
+### Frontend (#198)
+
+**[docs/design-principles-frontend.md](docs/design-principles-frontend.md)** explains how
+`frontend/src` follows SOLID, cohesion and coupling, the package coupling principles and the four
+object-oriented principles, with metric values and code examples for each:
+
+| Principle | How | Metric |
+|---|---|---|
+| Single responsibility | Screens lay out sections; hooks hold state and calls; one fetch wrapper (`api/request.js`) | Function length mean 8.5 lines, module mean 81; 0 % duplication |
+| Open/closed | New client = new file + one line in `api/index.js`; validation as rule tables | Cyclomatic complexity mean 1.95, 1 of 2,034 functions over 6 |
+| Liskov substitution | Every mock client has every call of its real `http*` client | 18 client pairs, 0 calls missing |
+| Interface segregation | 9 student and 10 admin clients instead of one API object | Mean 1.3 parameters (functions that take any), max 4 |
+| Dependency inversion | Screens use `api/index.js` / `admin-api/index.js`, never a mock or http file (enforced by dependency-cruiser) | 0 layer violations, 0 module cycles |
+| Cohesion / coupling | Feature folders; dependencies point towards stable folders (ADP, SDP) | Folder instability from 0.00 (`utils`) to 0.85 (`pages`); 0 cycles; max 30 modules per folder |
+| Coupling types | Mostly data coupling; stamp coupling of `task` inside the task page; one control flag (`AppLayout variant`); no content coupling | One common-coupling instance (mock auth storage keys), listed as a trade-off |
+| Stable abstractions | Stable folders are pure functions extended by new modules; the mock/real call signatures are the abstraction | `utils` (I = 0.00): 8 files added, 3 edited in a month vs 124 commits to `pages` |
+| Abstraction, encapsulation, modularization, hierarchy | Hooks and `request.js` hide state and transport; feature folders; `ApiError extends Error` is the one substitutable hierarchy, composition elsewhere | See the document's table |
+
+LCOM does not apply to the frontend (no classes besides `ApiError`); the document says what is
+measured instead.
+
 ## Test-driven development
 
 New behaviour is written test-first: the failing test is committed on its own (`test(#NN): ...`),
