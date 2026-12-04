@@ -1,4 +1,4 @@
-import { MONTHS_PER_YEAR } from './time';
+import { DAY_MS, MONTHS_PER_YEAR } from './time';
 
 // YYYY-MM-DD and YYYY-MM-DDTHH:MM:SS: toISOString() cut to the date, or to whole seconds with no zone.
 export const ISO_DATE_LENGTH = 10;
@@ -63,4 +63,20 @@ export function parseDisplayDate(text) {
   const [day, month, year] = match.slice(1).map(Number);
   if (month < 1 || month > MONTHS_PER_YEAR || day < 1 || day > daysInMonth(year, month)) return null;
   return toIsoDate(year, month, day);
+}
+
+function toUtc(iso) {
+  const { year, month, day } = parseIsoDate(iso);
+  return Date.UTC(year, month - 1, day);
+}
+
+/** "2026-08-24" + 7 → "2026-08-31" */
+export function addDays(iso, days) {
+  const date = new Date(toUtc(iso) + days * DAY_MS);
+  return toIsoDate(date.getUTCFullYear(), date.getUTCMonth() + 1, date.getUTCDate());
+}
+
+/** Whole days from `fromIso` to `toIso`: negative when `toIso` is earlier. */
+export function daysBetween(fromIso, toIso) {
+  return Math.round((toUtc(toIso) - toUtc(fromIso)) / DAY_MS);
 }

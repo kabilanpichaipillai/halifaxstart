@@ -20,6 +20,7 @@ venv/
 .coverage
 htmlcov/
 junit.xml
+coverage.xml
 
 # Local configuration and secrets
 .env

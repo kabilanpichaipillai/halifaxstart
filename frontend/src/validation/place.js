@@ -1,19 +1,10 @@
+import { PLACE_TYPES } from '../utils/choices';
 import { ISO_DATE_LENGTH } from '../utils/dates';
 // #56 (A2): the same rules as backend/app/schemas/admin_places.py, so most mistakes are caught
 // before saving. The limits are the database column lengths.
 
-export const PLACE_TYPES = [
-  { value: 'service_canada', label: 'Service Canada' },
-  { value: 'access_nova_scotia', label: 'Access Nova Scotia' },
-  { value: 'bank', label: 'Bank' },
-  { value: 'clinic', label: 'Clinic' },
-  { value: 'school_office', label: 'School office' },
-  { value: 'tax_clinic', label: 'Tax clinic' },
-  { value: 'campus', label: 'Campus' },
-  { value: 'grocery', label: 'Grocery' },
-  { value: 'pharmacy', label: 'Pharmacy' },
-  { value: 'other', label: 'Other' },
-];
+// #181: the list lives in src/utils/choices.js; the forms still get it from here.
+export { PLACE_TYPES };
 
 export const DAYS = [
   { key: 'mon', label: 'Monday' },

@@ -3,6 +3,7 @@ import { MOCK_GOOGLE_PATH, USE_MOCK_API } from './api';
 import { GuestOnly, RequireAdmin, RequireAuth } from './auth/RouteGuards';
 import MockGooglePage from './pages/MockGooglePage';
 import AppLayout from './components/AppLayout';
+import VerifyEmailBanner from './auth/VerifyEmailBanner';
 import SignUpPage from './pages/SignUpPage';
 import CheckEmailPage from './pages/CheckEmailPage';
 import LoginPage from './pages/LoginPage';
@@ -47,6 +48,9 @@ import PlacePage from './pages/PlacePage';
 // Opt in to React Router v7 behaviour now so the upgrade is a no-op.
 export const ROUTER_FUTURE_FLAGS = { v7_startTransition: true, v7_relativeSplatPath: true };
 
+// #181: the shell's verify banner, passed in so src/components doesn't import src/auth.
+const VERIFY_BANNER = <VerifyEmailBanner />;
+
 export default function App() {
   return (
     <Routes>
@@ -67,17 +71,17 @@ export default function App() {
       {/* #186: an email's unsubscribe link works signed in or out. */}
       <Route path="/unsubscribe" element={<UnsubscribePage />} />
       {/* #63: no sign-in needed, so the page still opens offline when the session can't be checked. */}
-      <Route element={<AppLayout />}>
+      <Route element={<AppLayout banner={VERIFY_BANNER} />}>
         <Route path="/emergency" element={<EmergencyPage />} />
       </Route>
 
       <Route element={<RequireAuth />}>
-        <Route element={<AppLayout variant="focused" />}>
+        <Route element={<AppLayout variant="focused" banner={VERIFY_BANNER} />}>
           <Route path="/onboarding/:step?" element={<OnboardingPage />} />
           {/* #24: the guide is one step at a time with no bottom navigation (wireframes pp. 30–35). */}
           <Route path="/tasks/:taskId/guide/*" element={<GuidePage />} />
         </Route>
-        <Route element={<AppLayout />}>
+        <Route element={<AppLayout banner={VERIFY_BANNER} />}>
           <Route path="/admin/not-allowed" element={<NotAllowedPage />} />
           <Route path="/checklist" element={<ChecklistPage />} />
           <Route path="/tasks/personal/:taskId" element={<PersonalTaskPage />} />

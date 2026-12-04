@@ -51,13 +51,21 @@ backend-test:
   extends: .backend
   stage: test
   # Tests use in-memory SQLite and a fake mail outbox, so the job needs no MySQL or SMTP.
+  # #203: --cov measures line coverage with the [tool.coverage] settings in pyproject.toml, and the
+  # job fails below 75 % (fail_under).
   script:
-    - pytest -q --junitxml=junit.xml
+    - pytest -q --junitxml=junit.xml --cov --cov-report=term --cov-report=xml:coverage.xml
+  # The TOTAL line's percentage shows on the pipeline and the merge request.
+  coverage: '/^TOTAL.+?(\d+(?:\.\d+)?)%$/'
   # Test results show in the pipeline's Tests tab and on merge requests.
   artifacts:
     when: always
     reports:
       junit: backend/junit.xml
+      # Covered and uncovered lines show in the merge request diff.
+      coverage_report:
+        coverage_format: cobertura
+        path: backend/coverage.xml
     expire_in: 1 week
 
 # #175: DPy (Designite for Python) code smell report for backend/app. Report-only, like the Code
@@ -180,13 +188,21 @@ frontend-test:
   extends: .frontend
   stage: test
   needs: [frontend-install]
+  # #203: test:coverage is `vitest run --coverage` with the coverage settings in vite.config.js, and
+  # the job fails below 75 % line coverage.
   script:
-    - npm test -- --reporter=default --reporter=junit --outputFile.junit=junit.xml
+    - npm run test:coverage -- --reporter=default --reporter=junit --outputFile.junit=junit.xml
+  # The text summary's Lines percentage shows on the pipeline and the merge request.
+  coverage: '/^Lines\s*:\s*(\d+(?:\.\d+)?)%/'
   # Test results show in the pipeline's Tests tab and on merge requests.
   artifacts:
     when: always
     reports:
       junit: frontend/junit.xml
+      # Covered and uncovered lines show in the merge request diff.
+      coverage_report:
+        coverage_format: cobertura
+        path: frontend/coverage/cobertura-coverage.xml
     expire_in: 1 week
 
 frontend-build:

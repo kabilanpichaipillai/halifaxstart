@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { safeWebsiteUrl, toMailtoHref } from './consulate';
+import { safeWebsiteUrl, toMailtoHref } from './links';
 
 describe('safeWebsiteUrl', () => {
   it.each([

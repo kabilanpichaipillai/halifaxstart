@@ -1,14 +1,8 @@
+import { REPORT_REASONS } from '../utils/choices';
 import { cleanComment, containsSin, FEEDBACK_SIN_REFUSAL } from './taskFeedback';
 
-// #111: the reasons a student can pick, in the order the form lists them. The values are the
-// backend's (app/schemas/reports.py ReportReason).
-export const REPORT_REASONS = [
-  { value: 'wrong_information', label: 'Wrong information' },
-  { value: 'scam', label: 'Scam' },
-  { value: 'spam', label: 'Spam' },
-  { value: 'harassment', label: 'Harassment' },
-  { value: 'other', label: 'Other' },
-];
+// #181: the list lives in src/utils/choices.js; the forms still get it from here.
+export { REPORT_REASONS };
 
 // Same limit as the backend (app/models/problem_report.py REPORT_COMMENT_MAX_LENGTH).
 export const REPORT_COMMENT_MAX_LENGTH = 1000;

@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { emergencyApi } from '../api';
 import { setMockHomeCountry } from '../api/mockConsulates';
 import { logIn, SEEDED_EMAIL, SEEDED_PASSWORD, signUp } from '../api/mockAuthApi';
-import { CONSULATE_DIRECTORY_URL } from '../emergency/consulate';
+import { CONSULATE_DIRECTORY_URL } from '../utils/links';
 import { renderApp } from '../test/renderApp';
 
 const consulateSection = () => screen.getByRole('region', { name: 'Consulate' });

@@ -126,16 +126,25 @@ backend/
 docs/erd.md      full ERD (mermaid, 4 sections = waves 1–4); source of truth for table/column names
 frontend/        React + Vite student web app (npm; see frontend/README.md)
   src/api/         student clients: http*Api.js (real contract, all via request.js) + mock*Api.js (default);
-                   index.js picks mock or real. src/pages, src/auth, src/hooks, src/ask (the Ask screen's parts),
-                   src/task and src/profile (the task page's and Edit my answers' parts, #180)
+                   index.js picks mock or real. src/pages, src/auth (session, guards and the sign-in UI:
+                   GoogleButton, VerifyEmailBanner, the resend hooks), src/hooks, src/ask (the Ask screen's parts),
+                   src/task (task UI: checklist rows/groups, status selector, place details, feedback, report,
+                   Add a task, the task page's parts) and src/profile (Edit my answers' parts, ProfileAddress)
+  src/components/  shared presentational parts only (fields, dialogs, layout); imports nothing of ours but
+                   src/utils (#181). A part that needs the API, the session, a hook or checklist rules goes
+                   in its feature folder (src/task, src/profile, src/auth), and AppLayout gets the verify
+                   banner as a prop from App.jsx. Otherwise the folder-level unstable-dependency/cycle
+                   smells come back
+  src/utils/, src/data/  plain helpers (incl. phone.js, links.js) and static data (countries.json,
+                   generalContacts.js); they import nothing of ours but utils
   src/admin-api/   admin clients, same pattern; admin screens import them from admin-api/index.js (#181)
   src/admin-pages/ admin screens and AdminLayout/AdminIcons. Admin code lives here, not in src/pages or
                    src/components, which keeps each folder under 30 modules (God component, #181)
   src/admin/       admin helpers and the parts admin pages share (ListParts, FormParts, useAdminForm; #179;
                    useAdminList, #180). Split long components inside their own file first: a new module
-                   counts toward its folder, and pages/components are at 28 of 30 and src/api at 30 of 30
-                   (God component; #179 split mockAuthApi/mockChecklistApi into mockAuthStore,
-                   mockChecklistState and mockPersonalTasksApi).
+                   counts toward its folder, and src/pages is at 28 of 30 and src/api at 30 of 30
+                   (God component; src/components 17; #179 split mockAuthApi/mockChecklistApi into
+                   mockAuthStore, mockChecklistState and mockPersonalTasksApi).
                    Must not import src/components: src/admin-api imports src/admin, so that closes a folder cycle
   public/sw.js     Service Worker (production builds only) for the offline Emergency page
   nginx.conf, Dockerfile   production image: Vite build served by nginx, /api proxied to `api:8000`
@@ -485,13 +494,17 @@ its own ERD box.
   mock and real with `VITE_USE_MOCK_API`; screens import clients and contract constants only from them.
 - **Still missing (owner), 29 Nov:** every story's endpoints are built (the address, #15, last).
   Left: frontend smell fixes (#179-#181, unassigned; the scan and baseline reports are #182),
-  frontend coverage (no issue yet), A11 beyond the
+  A11 beyond the
   daily limit and A8 roles (no stories; PRD defaults), real task/place content (#108, Q13), and
   the guide editor recording who saved (guides keep only `version`).
 - **CI:** `backend-lint`, `backend-code-quality`, `backend-test`, `backend-smells` (DPy 0.0.7,
   report-only), frontend install/lint/code-quality/test/build, `frontend-smells` (#182,
   report-only), and `docs-links`, which runs on
   every pipeline so a docs-only MR still gets one (#104). Pipelines must succeed before merging.
+  `backend-test` and `frontend-test` measure line coverage and fail below 75 % (#203; settings in
+  `[tool.coverage]` of `backend/pyproject.toml` and `test.coverage` of `frontend/vite.config.js`;
+  run locally with `pytest --cov` and `npm run test:coverage`). Keep the backend's
+  `concurrency = ["greenlet", "thread"]`: without it SQLAlchemy async code reads as uncovered.
 - **TDD evidence:** `docs/tdd.md` (6 columns: Issue, Behaviour, Red, Green, Refactor, Author). Add
   your row in the MR, at the end of the table. Every open MR appends there, so the second to merge
   usually needs a one-line conflict fix (keep both rows). If you rebase, update the hashes in your
@@ -534,10 +547,9 @@ scores well on every line below; when a change affects one of them, keep the evi
 **Gaps as of 27 Nov 2026** (`develop` @ 634d269):
 - Done: Code Quality jobs (#161), DPy smell job (#175), smell reports with justifications in
   `docs/smells/` (#176–#178), docs link check (#104), TDD log with refactor column (#163),
-  frontend smell scan + `frontend-smells` job + baseline reports (#182).
-- No coverage measurement or threshold yet (#164 backend; frontend has no issue yet): e.g.
-  `pytest --cov=app --cov-report=term --cov-fail-under=75` with a Cobertura report, and
-  `@vitest/coverage-v8` on the frontend.
+  frontend smell scan + `frontend-smells` job + baseline reports (#182), line coverage in both
+  test jobs with a 75 % threshold and Cobertura reports (#203; 3 Dec: backend 98 %, frontend
+  98.35 %; README "Test coverage (#203)").
 - No backend build stage (only `frontend-build`); a `docker build` of `backend/` would cover it.
 - README still lacks the design-principles section with metric values (e.g. LCOM from DPy's
   metrics output) and code examples; without it design principles score 0.

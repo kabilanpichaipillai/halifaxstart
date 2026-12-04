@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import Loader from '../components/Loader';
-import PlaceDetails from '../components/PlaceDetails';
+import PlaceDetails from '../task/PlaceDetails';
 import { directionsUrl } from '../checklist/places';
 import { usePlace } from '../hooks/usePlace';
 import { todayInHalifax } from '../utils/dates';

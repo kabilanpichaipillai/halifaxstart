@@ -32,9 +32,9 @@ Main libraries, installed by `pip install -e ".[dev]"` and `npm ci`:
 |---|---|
 | FastAPI 0.115+, Uvicorn | React 18.3, React Router 6.28 |
 | SQLAlchemy 2.0 (async, `aiomysql`), Alembic 1.13+ | Vite 5.4 |
-| Pydantic 2, pydantic-settings | Vitest 2.1, Testing Library |
+| Pydantic 2, pydantic-settings | Vitest 2.1, Testing Library, @vitest/coverage-v8 2.1 (#203) |
 | Argon2 (passwords), PyJWT, httpx | ESLint 9, eslint-plugin-sonarjs, dependency-cruiser, jscpd |
-| pytest, pytest-asyncio, aiosqlite, Ruff (dev) | |
+| pytest, pytest-asyncio, aiosqlite, Ruff (dev), pytest-cov (dev, #203) | |
 
 ## Quick start for the demo (no Docker)
 
@@ -469,7 +469,7 @@ when `frontend/` changes (both when the CI file itself changes):
 | lint | `backend-lint`: `ruff check .`, `ruff format --check .` | `frontend-lint`: `npm run lint` |
 | lint | `backend-code-quality` | `frontend-code-quality` |
 | lint | `backend-smells` (DPy, below) | `frontend-smells` (below) |
-| test | `backend-test`: `pytest` (JUnit report) | `frontend-test`: `npm test` (JUnit report) |
+| test | `backend-test`: `pytest` (JUnit report) with line coverage, [below](#test-coverage-203) | `frontend-test`: `npm test` (JUnit report) with line coverage via `npm run test:coverage`, [below](#test-coverage-203) |
 | build | | `frontend-build`: `npm run build` |
 
 **Code Quality (#161).** The two `*-code-quality` jobs upload GitLab `codequality` reports, which
@@ -491,6 +491,27 @@ To see the same findings locally: `python -m ruff check . --extend-select C90,PL
 GitLab's `Jobs/Code-Quality.gitlab-ci.yml` template was tried first. Docker-in-Docker works on the
 course runner, but the Code Climate engine images the template pulls are no longer on Docker Hub,
 and GitLab has deprecated the template in favour of running scanners directly, as above.
+
+### Test coverage (#203)
+
+Both test jobs measure line coverage and **fail if it drops below 75 %** (the course rubric asks
+for more than 75 %). The percentage shows on the pipeline and the merge request, and the merge
+request diff marks each changed line as covered or not (GitLab Cobertura `coverage_report`).
+
+| | Measured on `develop` (3 Dec 2026) | Settings | Run locally |
+|---|---|---|---|
+| Backend | **98 %** of lines in `backend/app` (1509 tests) | `[tool.coverage]` in `backend/pyproject.toml` | from `backend/`: `pytest --cov` |
+| Frontend | **98.35 %** of lines, 92.4 % of branches in `frontend/src` (1449 tests) | `test.coverage` in `frontend/vite.config.js` | from `frontend/`: `npm run test:coverage` |
+
+- Plain `pytest` and `npm test` don't measure coverage, so they run as fast as before.
+- Backend: `concurrency = ["greenlet", "thread"]` is required. SQLAlchemy's async session runs
+  database calls in greenlets, and without it coverage loses track of a coroutine after its first
+  `await` (it reports about 86 % instead of 98 %).
+- Frontend: `src/main.jsx` (it only mounts the app) and the test files are left out. The coverage
+  script allows 30 s per test instead of 15 s, because V8 coverage makes the slowest admin page
+  tests about three times slower.
+- Integration tests count toward these numbers: most backend tests call the API through the
+  `client` fixture in `backend/tests/conftest.py` (real routing, services and database).
 
 ## Code smells (DPy)
 
@@ -611,13 +632,15 @@ the scan and the CSVs as artifacts for a week.
 
 Baseline on `develop` (30 Nov 2026), then fixed or justified one by one (#179–#181), as the backend
 reports are. A fixed smell stays in its CSV as `fixed (<commit>)` with what changed; `smells:docs`
-only writes the smells it still finds, so add those rows back by hand after running it.
+only writes the smells it still finds, so add those rows back by hand after running it. Each
+report's page explains how it was measured, what was fixed (with commits and code examples) and
+why the rest is justified, as the backend pages do.
 
 | Report | Smells | Breakdown |
 |---|---|---|
-| [Architecture](docs/smells/frontend-architecture-smells.csv) | 18 (12 fixed, 2 justified, 4 open) | Layer violation 9 (all fixed, #181: screens import clients and contract constants only through `src/api/index.js` and `src/admin-api/index.js`), God component 3 (all fixed, #181: admin code in `src/admin-pages` and `src/admin-api`, the Ask parts in `src/ask`), Unstable dependency 5 (2 justified), Cyclic dependency 1. Three Unstable dependency rows are no longer reported because folder instability shifted (`validation` -> `emergency` in #180; `auth` -> `api`, `components` -> `api` in #181): they dropped off, they were not fixed |
-| [Design](docs/smells/frontend-design-smells.csv) | 36 (34 fixed, 2 justified) | Duplicate abstraction 27 (all fixed, #179: one fetch wrapper in `src/api/request.js`, shared list and form parts in `src/admin`, one sign-in form in `src/auth`), Insufficient modularization 7 (all fixed; #180: the task and place editors' parts in sibling files, the task page's parts in `src/task`, Edit my answers' in `src/profile`; #179: the guide editor's steps in `AdminGuideStepEditor.jsx` and fields in `AdminGuideFields.jsx`, the mock auth storage in `src/api/mockAuthStore.js`, the mock personal tasks in `src/api/mockPersonalTasksApi.js` with the state they share in `src/api/mockChecklistState.js`), Hub-like modularization 2 (both justified: the mock/real switches `src/api/index.js` and, since #181, `src/admin-api/index.js`) |
-| [Implementation](docs/smells/frontend-implementation-smells.csv) | 426 (423 fixed, 3 justified) | Magic number 264 (262 fixed, 2 justified; #180: HTTP statuses in `src/api/statusCodes.js`, time units in `src/utils/time.js`, the rest named where they are used), Complex method 97 (96 fixed, 1 justified; #180: the mock APIs, validation helpers, guide flow and task order split into small named rules, often a rule table checked in order; the shared components and hooks into row parts and module-level rules; the pages into views, load screens and tables, with `SavedNote`, `LoadError` and `LoadState` shared in `src/admin/ListParts.jsx`), Long statement 32 (all fixed, #180: long objects one property per line, long strings and SVG paths split into pieces joined with `+`), Long method 28 (all fixed, #180: the admin pages and editors, the student screens, AuthProvider and the mock Google page split into hooks and small components), Complex conditional 4 (all fixed, #180: the admin list filters combine named checks from `src/admin/filters.js`), Long parameter list 1 (fixed, #180: `openReport` in the mock report queue takes one object) |
+| [Architecture](docs/smells/frontend-architecture-smells.md) ([CSV](docs/smells/frontend-architecture-smells.csv)) | 18 (18 fixed) | Layer violation 9, God component 3, Cyclic dependency 1, Unstable dependency 5, all fixed (#181). The report also has each folder's coupling (Ca, Ce, instability) |
+| [Design](docs/smells/frontend-design-smells.md) ([CSV](docs/smells/frontend-design-smells.csv)) | 36 (34 fixed, 2 justified) | Duplicate abstraction 27 and Insufficient modularization 7, all fixed (#179, #180); Hub-like modularization 2, justified (the mock/real switches `src/api/index.js` and `src/admin-api/index.js`) |
+| [Implementation](docs/smells/frontend-implementation-smells.md) ([CSV](docs/smells/frontend-implementation-smells.csv)) | 426 (423 fixed, 3 justified) | Magic number 264 (2 justified), Complex method 97 (1 justified), Long statement 32, Long method 28, Complex conditional 4, Long parameter list 1; the rest fixed (#179, #180) |
 
 ## Design principles
 
@@ -646,3 +669,51 @@ then the code that makes it pass (`feat(#NN): ...`). **The red and green commit 
 cycle are listed in [docs/tdd.md](docs/tdd.md)**, one row per merge request: issue, behaviour,
 red commit, green commit, refactor commit (or `n/a`) and author. Add your row when your MR merges.
 A single-commit bug fix may have `n/a` in the red column.
+
+### Integration tests
+
+Most of our tests are integration tests: they exercise several layers together instead of one
+function in isolation. Every backend route is called by at least one of them.
+
+| Kind | Where | What runs for real | Count |
+|---|---|---|---|
+| Backend API tests | `backend/tests/test_*.py` that use the `client`, `signed_in`, `admin_client` or `student` fixtures ([conftest.py](backend/tests/conftest.py)) | HTTP request → FastAPI routing → auth cookies and the verified-user / admin checks → services → SQLAlchemy → a fresh database for each test | 580 of 914 test functions (more cases once parametrized) |
+| Migration chain | [test_migrations.py](backend/tests/test_migrations.py) | Every Alembic migration upgraded and rolled back on a real database, plus the MariaDB DDL rendered offline | 1 file |
+| Frontend flows | `frontend/src/**/*.test.jsx` that render the app or a page with the router and the mock API | Pages, routing, the auth context, hooks and API clients together, driven like a user with Testing Library | 43 files |
+| Frontend API clients | `frontend/src/api/http*.test.js`, `frontend/src/admin-api/http*.test.js` | Each client against its endpoint contract: method, URL, body and status-code handling | 18 files |
+
+Unit tests cover the pure rules underneath, e.g. [test_checklist_rules.py](backend/tests/test_checklist_rules.py)
+(visibility, due dates, locks) and [test_guide_flow.py](backend/tests/test_guide_flow.py) (guide branching).
+
+**Examples**
+
+- **Sign-in lockout** ([test_auth_login.py](backend/tests/test_auth_login.py)): `test_nine_failures_do_not_lock_out`
+  and `test_eleventh_failed_attempt_in_15_minutes_is_locked_out` test the 10-failures border through
+  `POST /api/v1/auth/login`, and `test_lockout_ends_after_15_minutes` ages the stored login attempts
+  to check that the lockout ends.
+- **Prerequisite locks** ([test_checklist_api.py](backend/tests/test_checklist_api.py)):
+  `test_bank_account_is_locked_until_sin_is_finished` loads the seeded task library, onboards an
+  international student and checks `GET /api/v1/checklist` names SIN as the blocker;
+  `test_hidden_prerequisite_never_locks` checks that a prerequisite the student can't see never locks.
+- **Guide branching and unlocks** ([test_guides_api.py](backend/tests/test_guides_api.py)):
+  `test_will_not_finish_without_a_study_permit` shows the server refuses (409) to finish the SIN guide
+  on the "no study permit" branch; `test_finishing_marks_sin_applied_and_unlocks_what_waits_on_it`
+  finishes it and checks SIN becomes Applied and Bank account and File taxes come back as unlocked.
+- **Migrations** ([test_migrations.py](backend/tests/test_migrations.py)): `test_migrations_roll_back_and_reapply`
+  runs the chain up, down and up again; `test_mysql_downgrade_never_drops_an_index_a_foreign_key_needs`
+  guards a MariaDB-only failure (#152).
+- **Sign-up to onboarding in the browser** ([CheckEmailPage.test.jsx](frontend/src/pages/CheckEmailPage.test.jsx)):
+  `has no way past it until the activation link is opened` and
+  `notices the link was opened in another tab when the student comes back` render the whole app,
+  sign up, open the verification link and land on the first onboarding screen.
+
+**Running them**
+
+| | Command |
+|---|---|
+| Backend (from `backend/`) | `pytest` runs unit and integration tests together; `pytest tests/test_checklist_api.py` runs one area |
+| Frontend (from `frontend/`) | `npm test`; `npx vitest run src/pages/CheckEmailPage.test.jsx` runs one file |
+
+The tests use in-memory SQLite, so CI needs no database service. Code that only works on MariaDB is
+kept out of the code paths under test (see the coding conventions in [CLAUDE.md](CLAUDE.md)), and
+the migration tests render the MariaDB DDL to catch dialect problems.

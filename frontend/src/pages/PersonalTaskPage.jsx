@@ -1,10 +1,10 @@
 import { useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { checklistApi } from '../api';
-import AddTaskDialog from '../components/AddTaskDialog';
+import AddTaskDialog from '../task/AddTaskDialog';
 import BackLink from '../components/BackToChecklist';
 import ConfirmDialog from '../components/ConfirmDialog';
-import StatusSelector from '../components/StatusSelector';
+import StatusSelector from '../task/StatusSelector';
 import Loader from '../components/Loader';
 import { usePersonalTask } from '../hooks/usePersonalTask';
 import { deadlineState, formatDue, STATUS_LABELS } from '../checklist/rules';

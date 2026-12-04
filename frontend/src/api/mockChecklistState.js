@@ -1,7 +1,7 @@
 import { ApiError } from './ApiError';
 import { currentSessionEmail } from './mockAuthApi';
 import { readStorage, removeStorage, writeStorage } from '../utils/storage';
-import { STATUSES } from '../checklist/rules';
+import { STATUSES } from '../utils/taskStatus';
 import { UNAUTHORIZED, UNPROCESSABLE } from './statusCodes';
 import { latency } from './mockLatency';
 

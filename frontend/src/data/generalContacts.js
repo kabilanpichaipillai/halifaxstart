@@ -2,6 +2,7 @@
  * #63: the numbers that are the same for every student. They ship with the app so the Emergency page
  * always has something to dial, even on a first visit with no connection. Campus rows (security,
  * counselling, health centre, walk-in clinics) come from the API because they change with the school.
+ * #181: static data like countries.json, so it lives in src/data (it was in src/emergency).
  */
 export const GENERAL_CONTACTS = [
   { id: '911', section: 'emergency', name: 'Police, Fire, Ambulance', phone: '911' },
