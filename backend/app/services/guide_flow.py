@@ -90,3 +90,13 @@ def valid_answers(steps: list[Step], answers: dict[str, Any]) -> bool:
 def _offers(question: Step, value: Any) -> bool:
     """The question has an option with this value."""
     return any(option["value"] == value for option in question["options"])
+
+
+def fits(steps: list[Step], step_id: str, answers: dict[str, Any]) -> bool:
+    """Saved progress still fits the guide: its answers are valid and lead to its step."""
+    return valid_answers(steps, answers) and can_reach(steps, step_id, answers)
+
+
+def status_after(steps: list[Step], step_id: str, answers: dict[str, Any]) -> str:
+    """'paused' when the answers stop the guide at this step, else 'in_progress'."""
+    return "paused" if next_step(steps, step_id, answers) == PAUSED else "in_progress"

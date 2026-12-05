@@ -18,7 +18,14 @@ from app.services.checklist import (
     load_student_checklist,
     update_task_status,
 )
-from app.services.guide_flow import PAUSED, Step, can_finish, can_reach, next_step, valid_answers
+from app.services.guide_flow import (
+    Step,
+    can_finish,
+    can_reach,
+    fits,
+    status_after,
+    valid_answers,
+)
 from app.services.task_page import visible_task
 
 
@@ -54,11 +61,7 @@ class _StudentGuide:
         """The saved progress, or a fresh start when there is none or the content has changed so
         that it no longer fits (e.g. the saved step was removed)."""
         row = self.row
-        if (
-            row is None
-            or not valid_answers(self.steps, row.responses)
-            or not can_reach(self.steps, row.current_step, row.responses)
-        ):
+        if row is None or not fits(self.steps, row.current_step, row.responses):
             return GuideProgress(step=self.steps[0]["id"], answers={}, status="not_started")
         return GuideProgress(step=row.current_step, answers=row.responses, status=row.status)
 
@@ -79,17 +82,27 @@ class _StudentGuide:
         return TaskRef(id=task.id, title=task.title) if task else None
 
 
-async def _load(db: AsyncSession, user: User, task_id: int) -> _StudentGuide:
-    checklist = await load_student_checklist(db, user)
-    task = visible_task(checklist, task_id)
-    its_guide = (GuidedApplication.task_id == task.id) & GuidedApplication.is_active
+async def _active_guide(db: AsyncSession, task_id: int) -> GuidedApplication:
+    """The task's active guide with its steps; GuideNotFound when there is none (or it's empty)."""
+    its_guide = (GuidedApplication.task_id == task_id) & GuidedApplication.is_active
     with_steps = select(GuidedApplication).options(selectinload(GuidedApplication.steps))
     guide = await db.scalar(with_steps.where(its_guide))
     if guide is None or not guide.steps:
         raise GuideNotFound
+    return guide
+
+
+async def _saved_progress(
+    db: AsyncSession, user: User, guide: GuidedApplication
+) -> StudentGuideProgress | None:
     theirs = (StudentGuideProgress.user_id == user.id) & (StudentGuideProgress.guide_id == guide.id)
-    progress = await db.scalar(select(StudentGuideProgress).where(theirs))
-    return _StudentGuide(checklist, guide, progress)
+    return await db.scalar(select(StudentGuideProgress).where(theirs))
+
+
+async def _load(db: AsyncSession, user: User, task_id: int) -> _StudentGuide:
+    checklist = await load_student_checklist(db, user)
+    guide = await _active_guide(db, visible_task(checklist, task_id).id)
+    return _StudentGuide(checklist, guide, await _saved_progress(db, user, guide))
 
 
 async def get_guide(db: AsyncSession, user: User, task_id: int) -> GuideOut:
@@ -123,7 +136,7 @@ async def save_progress(
         db.add(row)
     row.current_step = step
     row.responses = answers
-    row.status = "paused" if next_step(loaded.steps, step, answers) == PAUSED else "in_progress"
+    row.status = status_after(loaded.steps, step, answers)
     await db.commit()
     return GuideProgress(step=step, answers=answers, status=row.status)
 
