@@ -11,7 +11,7 @@ from app.core.clock import utcnow
 from app.models import Place, School, User
 from app.schemas.admin_places import PlaceAdminOut, PlaceIn
 from app.services.editors import with_editor_email
-from app.services.slugs import free_slug, slugify
+from app.services.slugs import unique_slug
 
 
 class PlaceNotFound(Exception):
@@ -112,7 +112,7 @@ async def create_place(db: AsyncSession, data: PlaceIn, admin: User) -> PlaceAdm
     """An admin typing the details in has just checked them, so it starts verified."""
     await _check_not_duplicate(db, data, own_id=None)
     schools = await _schools(db, data.school_ids)
-    slug = await free_slug(db, Place.slug, slugify(data.name, fallback="place"))
+    slug = await unique_slug(db, Place.slug, data.name, fallback="place")
     place = Place(slug=slug, is_active=True)
     _apply(place, data, schools)
     _stamp(place, admin, verified=True)

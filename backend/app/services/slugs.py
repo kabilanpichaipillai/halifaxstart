@@ -28,3 +28,12 @@ async def free_slug(db: AsyncSession, column: InstrumentedAttribute[str], base: 
         number += 1
         slug = f"{base}-{number}"
     return slug
+
+
+async def unique_slug(
+    db: AsyncSession, column: InstrumentedAttribute[str], text: str, fallback: str = ""
+) -> str | None:
+    """A slug from `text` that no row in `column`'s table uses yet."""
+    # None when `text` has no letters or numbers and there is no fallback.
+    base = slugify(text, fallback)
+    return await free_slug(db, column, base) if base else None
