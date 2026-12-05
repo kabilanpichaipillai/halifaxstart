@@ -592,6 +592,16 @@ and similar, each justified in the CSV
 |---|---|---|---|---|
 | [Implementation: Long statement](docs/smells/implementation-smells.md#third-pass-177-dpy-180-long-statements-4-dec-2026) | 197 | 144 | 53 | 144 |
 
+**Fourth pass (#176, 5 Dec 2026), DPy 1.8.0 locally: Feature envy.** The 36 instances not yet in
+the CSV were triaged and the clear ones fixed, test-first: shared `DialablePhone` / `HttpsUrl`
+field types, `slugs.unique_slug`, guide rules in `guide_flow`, and `security.new_token` for every
+link token. Moves that only made DPy flag another function were reverted
+([details](docs/smells/design-smells.md#fourth-pass-176-5-dec-2026-feature-envy)).
+
+| Category (1.8.0) | Before | After | Fixed | Justified |
+|---|---|---|---|---|
+| [Design: Feature envy](docs/smells/design-smells.md#fourth-pass-176-5-dec-2026-feature-envy) | 61 | 53 | 8 | 53 |
+
 ## Frontend code smells
 
 There is no DPy for JavaScript, so `frontend/src` is checked by three npm tools (#182). They are
