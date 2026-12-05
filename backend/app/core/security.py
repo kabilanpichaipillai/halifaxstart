@@ -43,6 +43,12 @@ def hash_token(token: str) -> str:
     return hashlib.sha256(token.encode()).hexdigest()
 
 
+def new_token() -> tuple[str, str]:
+    """(raw, hash): a new link token to send, and the hash to store."""
+    token = generate_url_token()
+    return token, hash_token(token)
+
+
 def _create_jwt(user_id: int, token_type: str, lifetime: timedelta) -> str:
     now = datetime.now(UTC)
     payload = {

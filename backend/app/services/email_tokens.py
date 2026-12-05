@@ -6,7 +6,7 @@ from datetime import datetime, timedelta
 from sqlalchemy import ColumnElement, Select, delete, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.security import generate_url_token, hash_token
+from app.core.security import hash_token, new_token
 from app.models import EmailToken
 
 
@@ -19,8 +19,8 @@ async def replace_link(
 ) -> str:
     """A new link in place of any earlier one with this purpose. Returns the raw token."""
     await db.execute(delete(EmailToken).where(_of(user_id, purpose)))
-    token = generate_url_token()
-    link = EmailToken(user_id=user_id, token_hash=hash_token(token), purpose=purpose)
+    token, token_hash = new_token()
+    link = EmailToken(user_id=user_id, token_hash=token_hash, purpose=purpose)
     link.created_at, link.expires_at = now, now + lifetime
     db.add(link)
     return token
