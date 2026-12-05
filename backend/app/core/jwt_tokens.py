@@ -1,46 +1,17 @@
-"""Password hashing, one-time tokens and JWTs. Nothing here logs secrets."""
+"""Signed access tokens (JWT, HS256 with SECRET_KEY). Split out of core/security.py (#199).
 
-import hashlib
-import secrets
+Nothing here logs secrets.
+"""
+
 import uuid
 from datetime import UTC, datetime, timedelta
 
 import jwt
-from argon2 import PasswordHasher
-from argon2.exceptions import InvalidHashError, VerificationError
 
 from app.core.config import get_settings
 
-# argon2-cffi defaults to Argon2id with the RFC 9106 low-memory profile.
-_password_hasher = PasswordHasher()
-
 JWT_ALGORITHM = "HS256"
 ACCESS_TOKEN_TYPE = "access"
-
-
-def hash_password(password: str) -> str:
-    return _password_hasher.hash(password)
-
-
-def verify_password(password: str, password_hash: str) -> bool:
-    try:
-        return _password_hasher.verify(password_hash, password)
-    except (VerificationError, InvalidHashError):
-        return False
-
-
-# 32 random bytes = 256 bits: unguessable, and 43 characters once URL-safe encoded.
-URL_TOKEN_BYTES = 32
-
-
-def generate_url_token() -> str:
-    """Random token for emailed links and one-time values (256 bits, URL-safe)."""
-    return secrets.token_urlsafe(URL_TOKEN_BYTES)
-
-
-def hash_token(token: str) -> str:
-    """SHA-256 hex digest; only this is stored, so a database leak gives no working links."""
-    return hashlib.sha256(token.encode()).hexdigest()
 
 
 def _create_jwt(user_id: int, token_type: str, lifetime: timedelta) -> str:

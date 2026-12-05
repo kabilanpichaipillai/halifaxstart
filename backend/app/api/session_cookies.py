@@ -12,7 +12,7 @@ from fastapi import Response
 from app.api.deps import ACCESS_COOKIE, REFRESH_COOKIE
 from app.core.clock import utcnow
 from app.core.config import get_settings
-from app.core.security import create_access_token
+from app.core.jwt_tokens import create_access_token
 from app.schemas.auth import SessionResponse
 from app.services.sessions import IssuedSession
 
