@@ -474,7 +474,7 @@ its own ERD box.
     errors) → models; the only DB access left in `api/` is `deps.py` loading the signed-in user (#202).
   - Shared helpers (#202): `api/v1/errors.py` (`unprocessable()` for 422, the `CHECKLIST_ERRORS`
     table), `services/slugs.py` (`slugify`, `free_slug` for admin-created rows),
-    `core.security.generate_url_token()` for every emailed/URL token. Status codes in handlers use
+    `core.url_tokens.generate_url_token()` for every emailed/URL token (#199 split `core/security.py` into `passwords`, `url_tokens` and `jwt_tokens`). Status codes in handlers use
     `fastapi.status` names, not literals (DPy magic numbers).
 - **Auth:** short-lived access JWT (15 min) + rotating refresh token, both HttpOnly cookies;
   Remember me = 30-day refresh. `app/api/deps.py`: `CurrentUser` (401), `VerifiedUser` (also 403

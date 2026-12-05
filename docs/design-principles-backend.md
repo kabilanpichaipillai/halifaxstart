@@ -5,7 +5,7 @@ principles* lecture: high cohesion (measured with LCOM), low coupling (the six c
 package coupling principles (acyclic dependencies, stable dependencies, stable abstractions), the
 four object-oriented principles (abstraction, encapsulation, modularization, hierarchy) and SOLID.
 Each claim comes with the metric that backs it and an example from the code. Measured on 4 Dec
-2026 over the 146 modules in `backend/app` (`develop` at `04da60c` plus the #199 refactor below);
+2026 over the 148 modules in `backend/app` (`develop` at `04da60c` plus the two #199 refactors below);
 tests, Alembic migrations and scripts are left out. [Reproduce the numbers](#reproducing-the-numbers)
 at the end.
 
@@ -21,7 +21,7 @@ app/services/         business rules (checklist engine, deadlines, DAG, guides, 
 app/jobs/, app/seed/  scheduled jobs and the content loader; they call services like a route does
 app/schemas/          Pydantic request/response shapes (the API contract)
 app/models/           SQLAlchemy tables
-app/core/             settings, database session, security helpers (import nothing of ours)
+app/core/             settings, database session, passwords, URL tokens, JWTs (import nothing of ours)
 ```
 
 Three rules keep the layers apart, and all three hold today:
@@ -39,7 +39,7 @@ Three rules keep the layers apart, and all three hold today:
 | Cyclomatic complexity per function | mean **1.76**, median 1, 90th percentile 3, max 9; 2 of 563 functions over 6, none over 10 | 10 (CI `C901`), 6 (DPy) | ruff `C901` |
 | Function length (lines) | mean **7.9**, median 6, 90th percentile 16, max 49 | | `scripts/design_metrics.py` |
 | Class LCOM4 (1 = cohesive) | every one of the 8 classes with behaviour = **1**; the 9 above 1 are settings and request schemas (see [Cohesion](#cohesion-lcom)) | 1 | `scripts/design_metrics.py` |
-| Module LCOM4 | 55 of 74 modules = **1**, mean 1.45, median 1, max 5 | 1 | `scripts/design_metrics.py` |
+| Module LCOM4 | 57 of 76 modules = **1**, mean 1.41, median 1, max 5 | 1 | `scripts/design_metrics.py` |
 | Cycles between packages | **0** | 0 | `scripts/design_metrics.py` |
 | Package dependencies against stability | **0** | 0 | `scripts/design_metrics.py` |
 | Line coverage | 98 % | 75 % | pytest-cov (`backend-test`) |
@@ -67,14 +67,13 @@ classes, linked by a shared module-level name or by one using the other.
 | `PlaceIn` 4, `SignupRequest` 4, `ConsulateIn` 3, `OpeningHours`, `TaskIn`, `ForgotPasswordRequest`, `EmergencyContactIn`, `ProblemReportIn` 2 | 2-4 | Pydantic request schemas: each `@field_validator` checks one field and never reads another, so each validator is its own group. That is the right design for validation, not low cohesion |
 | `Settings` | 5 | One field per environment variable. Kept as one class on purpose (justified in [design-smells.md](smells/design-smells.md)): it is the single place settings are read |
 
-**Modules.** 55 of the 74 modules with two or more functions score 1. The rest are one concept
+**Modules.** 57 of the 76 modules with two or more functions score 1. The rest are one concept
 whose operations each go to the database for their own rows, so they share imported models rather
 than module-level names, which LCOM4 cannot see:
 
 | Module | LCOM4 | What it holds |
 |---|---|---|
 | `services/organisations` | 5 | Invite checks and acceptance, organisation membership (54 lines; justified in [design-smells.md](smells/design-smells.md)) |
-| `core/security` | 4 | Password hashing, URL tokens, JWTs. Kept together: one module to review for everything secret, 70 lines |
 | `services/admin_assistant`, `notification_settings`, `weekly_summary_rules` | 4 | The A7 monitor's operations; a student's three switches and unsubscribe; the weekly summary's date rules |
 | `services/assistant`, `checklist_rules`, `api/deps` | 3 | The ask flow; the per-task checklist rules; the four access levels |
 
@@ -98,6 +97,22 @@ raised by `answerers.py`) and `start_new_conversation`, which only shares import
 the rest. All three are about the conversation, so we stop there. The 237 assistant tests passed
 before and after the move with only their import lines changed.
 
+**Refactored in #199: `core/security.py`.** One module held three unrelated facets: password
+hashing (Argon2), one-time tokens for emailed links, and signed access tokens (JWT). They share no
+code or state, and each changes for its own reason (a new hashing profile, a new link type, a new
+token claim). They are now three modules, moved unchanged; the 15 files that used them only changed
+their import line, and all 1,546 backend tests passed before and after:
+
+| | Before | After |
+|---|---|---|
+| `core/security.py` | 72 lines, LCOM4 **4** | removed |
+| [`core/passwords.py`](../backend/app/core/passwords.py) | | `hash_password`, `verify_password`; LCOM4 **1** |
+| [`core/jwt_tokens.py`](../backend/app/core/jwt_tokens.py) | | `create_access_token`, `decode_token`; LCOM4 **1** |
+| [`core/url_tokens.py`](../backend/app/core/url_tokens.py) | | `generate_url_token`, `hash_token`; LCOM4 2 |
+
+`url_tokens` reads 2 because its two functions never call each other: one makes a token, the other
+hashes it for storage. Callers always use them as a pair, so they stay together.
+
 ## Coupling
 
 > *The degree to which two modules are connected to each other.*
@@ -110,7 +125,7 @@ From worst to best, as in the lecture:
 |---|---|
 | **Content** (one module uses another's internal data) | None. No module imports or calls another module's `_private` names (checked with `grep`), and handlers reach the database only through services |
 | **Common** (shared writable global data) | None. There are no `global` statements in `app/`. The only module-level cache is `@lru_cache` on `get_settings()`, which is read-only |
-| **External** (dependence on an outside protocol or device) | Each outside system is behind one module: SMTP (`services/email.py`), OpenRouter (`services/openrouter.py`), Google OAuth (`services/google_auth.py`), Photon address search (`services/address_search.py`), Argon2 and JWT (`core/security.py`). Four of them also sit behind a `Protocol`, so the rest of the code never sees the protocol |
+| **External** (dependence on an outside protocol or device) | Each outside system is behind one module: SMTP (`services/email.py`), OpenRouter (`services/openrouter.py`), Google OAuth (`services/google_auth.py`), Photon address search (`services/address_search.py`), Argon2 (`core/passwords.py`) and JWT (`core/jwt_tokens.py`). Four of them also sit behind a `Protocol`, so the rest of the code never sees the protocol |
 | **Control** (a what-to-do flag) | None in services. `decode_token(token, expected_type)` takes the token type as data to compare against, not as a branch selector, and `build_answerer(settings)` reads `LLM_PROVIDER` once at the composition root |
 | **Stamp** (a whole structure passed when part is used) | Present, on purpose: `SmtpEmailSender(settings)` and `build_answerer(settings)` take the whole `Settings` and read only their own fields. They are the factories that read configuration, so passing `Settings` keeps their signatures stable when a setting is added |
 | **Data** (only what is used, as parameters) | The norm. Handlers pass a schema and the user; services return schemas or plain values, e.g. `find_cycle(graph) -> list[str] | None`, `deadline_state(due, today)` |
@@ -123,7 +138,7 @@ types**, distance from the main sequence **D = |A + I - 1|**.
 
 | Package | Modules | Ca | Ce | I | A | D | Depends on |
 |---|---|---|---|---|---|---|---|
-| `core` | 6 | 55 | 0 | 0.00 | 0.00 | 1.00 | nothing |
+| `core` | 8 | 55 | 0 | 0.00 | 0.00 | 1.00 | nothing |
 | `models` | 21 | 48 | 2 | 0.04 | 0.00 (0 / 29) | 0.96 | `core` |
 | `schemas` | 21 | 54 | 3 | 0.05 | 0.00 (0 / 113) | 0.95 | `core`, `models` |
 | `services` | 57 | 31 | 25 | 0.45 | 0.05 (4 / 87) | 0.51 | `core`, `models`, `schemas` |
@@ -149,7 +164,7 @@ types**, distance from the main sequence **D = |A + I - 1|**.
 | Principle | Where |
 |---|---|
 | **Abstraction** | `Protocol`s name what a collaborator does, not how: `EmailSender.send`, `Answerer.answer`, `ChatModel`, `AddressSearch`. A service sees "send this email", never SMTP |
-| **Encapsulation** | Secrets never leave their module in plain form: passwords and emailed tokens are stored as hashes (`core/security.py`: `hash_password`, `hash_token`), refresh tokens as hashes, the student's address encrypted with Fernet (#15). `_create_jwt` is private; callers get `create_access_token` and `decode_token` |
+| **Encapsulation** | Secrets never leave their module in plain form: passwords and emailed tokens are stored as hashes (`core/passwords.py` `hash_password`, `core/url_tokens.py` `hash_token`), refresh tokens as hashes, the student's address encrypted with Fernet (#15). `_create_jwt` is private; callers get `create_access_token` and `decode_token` |
 | **Modularization** | The layered packages above; one service module per domain area (`checklist`, `deadlines`, `task_graph`, `guides`, `visit_pack`, `admin_*`), each with its own domain errors |
 | **Hierarchy** | Real IS-A families only: the four `GoogleSignInError` subclasses, `DependencyCycleError(SeedError)`, the 28 models under `Base`, and response schemas that extend their parent (a task page is a checklist row plus details). Everything else uses composition, e.g. `CannedAnswerer` wraps another answerer |
 
@@ -258,17 +273,24 @@ def get_email_sender() -> EmailSender:
 `ModelAnswerer` follow the same pattern, and the database session arrives the same way
 (`Annotated[AsyncSession, Depends(get_db)]`), never as a module-level engine.
 
-## Known trade-offs and open items
+## Known trade-offs: accepted and justified on purpose
 
-- **Zone of pain** for `core`, `models`, `schemas` (D ≈ 1): accepted, see the SAP bullet above.
-- **`Settings` LCOM4 5 and stamp coupling to `Settings`** in the two factories: one place reads the
-  environment, and the variable names are shared with `docker-compose.yml` and the VM's `.env`.
-- **`core/security.py` (LCOM4 4):** could split into passwords, URL tokens and JWTs. Kept together
-  because it is small (72 lines) and is the one module to audit for anything secret.
-- **`services/assistant.py` (LCOM4 3)** after the #199 split: the remaining groups all belong to
-  the conversation.
-- **`find_cycle` (complexity 9):** the recursion is clearer in one place than spread over helpers
-  that share `path` and `on_path`.
+Two findings were fixed in #199 (the `canned_answers` and `core/security` splits above). Every other
+reading that is not ideal is listed here with the reason we keep it:
+
+| # | Principle | Finding | Metric | Why it is accepted |
+|---|---|---|---|---|
+| 1 | Stable abstractions | `core`, `models`, `schemas` are stable but fully concrete (zone of pain) | D = 1.00, 0.96, 0.95 | They hold settings, tables and API shapes with no behaviour to swap; interfaces with one implementation would themselves be a design smell. They change only through a migration or a contract update, so stability is intended |
+| 2 | Cohesion | `Settings` | LCOM4 5 | The single place environment variables are read; splitting it would rename the variables `docker-compose.yml` and the VM's `.env` rely on |
+| 3 | Coupling (stamp) | `SmtpEmailSender(settings)` and `build_answerer(settings)` take the whole `Settings` | 2 factories | They are the factories that read configuration; stamp coupling is the lecture's second-best type, and the signatures stay stable when a setting is added |
+| 4 | Cohesion | Pydantic request schemas (`PlaceIn`, `SignupRequest`, `ConsulateIn` and 5 more) | LCOM4 2-4 | Each validator checks one field and never reads another, which is correct validation design; the metric reads it as low cohesion |
+| 5 | Cohesion | `services/organisations.py` | LCOM4 5 | 54 lines about one concept, organisation invites and membership (also justified in [design-smells.md](smells/design-smells.md)) |
+| 6 | Cohesion | `admin_assistant`, `notification_settings`, `weekly_summary_rules` | LCOM4 4 | One feature each; the functions work on the same tables through imported models, which LCOM4 cannot see. Splitting would scatter one feature across files |
+| 7 | Cohesion | `checklist_rules`, `api/deps` | LCOM4 3 | The per-task checklist rules and the four access levels: one concept each, made of independent functions |
+| 8 | Cohesion | `services/assistant.py` after the #199 split | LCOM4 3 | The remaining groups (ask flow, `AssistantUnavailable`, `start_new_conversation`) all belong to the conversation |
+| 9 | Cohesion | `core/url_tokens.py` after the #199 split | LCOM4 2 | One function makes a token, the other hashes it for storage; callers always use them together |
+| 10 | Simple methods | `find_cycle` | complexity 9 | Under the CI limit of 10 and not flagged by DPy; the recursion is clearer in one place than spread over helpers that share `path` and `on_path` |
+| 11 | Simple methods | `sign_in_with_google` | complexity 7 | Under the CI limit of 10 and not flagged by DPy; it holds the link-or-create rules for a Google account in one place |
 
 ## Reproducing the numbers
 
