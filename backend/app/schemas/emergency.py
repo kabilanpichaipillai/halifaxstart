@@ -1,8 +1,9 @@
-import re
 from datetime import datetime
 from typing import Literal, get_args
 
 from pydantic import BaseModel, ConfigDict, Field, StrictBool, field_validator
+
+from app.schemas.validators import DialablePhone
 
 # The five sections of the Emergency page, in display order (#63).
 EmergencySection = Literal["emergency", "campus_security", "mental_health", "health", "police"]
@@ -55,10 +56,6 @@ class EmergencyResponse(BaseModel):
 
 # --- A10 admin (#118/#162) ---
 
-# Tap-to-dial numbers: digits with the usual separators, from 3-digit lines (911, 811, 988) up.
-PHONE_PATTERN = re.compile(r"^\+?[0-9][0-9 ().-]*$")
-MIN_PHONE_DIGITS = 3
-
 
 class EmergencyContactIn(BaseModel):
     """What an admin saves for one row of the Emergency page."""
@@ -67,7 +64,7 @@ class EmergencyContactIn(BaseModel):
 
     section: EmergencySection
     name: str = Field(max_length=255)
-    phone: str = Field(max_length=30)
+    phone: DialablePhone = Field(max_length=30)
     # null = every student sees it (911, 811, ...); otherwise one school's campus row.
     school_id: int | None = None
     sort_order: int = Field(default=0, ge=0, le=10_000)
@@ -81,15 +78,6 @@ class EmergencyContactIn(BaseModel):
         if not name:
             raise ValueError("Name is required")
         return name
-
-    @field_validator("phone")
-    @classmethod
-    def phone_is_dialable(cls, phone: str) -> str:
-        phone = phone.strip()
-        digits = sum(char.isdigit() for char in phone)
-        if not PHONE_PATTERN.match(phone) or digits < MIN_PHONE_DIGITS:
-            raise ValueError("Enter a phone number of at least 3 digits")
-        return phone
 
 
 class EmergencyContactActiveIn(BaseModel):
