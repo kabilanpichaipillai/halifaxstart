@@ -208,13 +208,8 @@ async def add_personal_task(
 
 
 async def _own_personal_task(db: AsyncSession, user: User, task_id: int) -> StudentTaskState:
-    state = await db.scalar(
-        select(StudentTaskState).where(
-            StudentTaskState.id == task_id,
-            StudentTaskState.user_id == user.id,
-            StudentTaskState.is_personal.is_(True),
-        )
-    )
+    theirs = (StudentTaskState.user_id == user.id) & StudentTaskState.is_personal.is_(True)
+    state = await db.scalar(select(StudentTaskState).where(StudentTaskState.id == task_id, theirs))
     if state is None:
         raise TaskNotFound
     return state

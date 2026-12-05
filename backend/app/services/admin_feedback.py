@@ -7,7 +7,7 @@ feedback (task_feedback only points at library tasks), so they can never appear.
 from dataclasses import dataclass
 from decimal import ROUND_HALF_UP, Decimal
 
-from sqlalchemy import case, func, or_, select
+from sqlalchemy import ColumnElement, case, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models import Task, TaskFeedback
@@ -73,15 +73,22 @@ def rank(rows: list[FeedbackRow]) -> FeedbackRanking:
 
 # A comment that is only spaces counts as none (the student API already stores it as null).
 _HAS_COMMENT = func.trim(func.coalesce(TaskFeedback.comment, "")) != ""
+_HELPFUL = TaskFeedback.is_helpful.is_(True)
+# Comments newest first, by when the answer was last saved.
+_NEWEST_FIRST = (TaskFeedback.updated_at.desc(), TaskFeedback.id.desc())
+
+
+def _how_many(condition: ColumnElement[bool]) -> ColumnElement[int]:
+    return func.sum(case((condition, 1), else_=0))
+
+
+def _how_many_not(condition: ColumnElement[bool]) -> ColumnElement[int]:
+    return func.sum(case((condition, 0), else_=1))
 
 
 async def _counts(db: AsyncSession, task_id: int | None = None) -> dict[int, Counts]:
-    query = select(
-        TaskFeedback.task_id,
-        func.sum(case((TaskFeedback.is_helpful.is_(True), 1), else_=0)),
-        func.sum(case((TaskFeedback.is_helpful.is_(True), 0), else_=1)),
-        func.sum(case((_HAS_COMMENT, 1), else_=0)),
-    ).group_by(TaskFeedback.task_id)
+    totals = (_how_many(_HELPFUL), _how_many_not(_HELPFUL), _how_many(_HAS_COMMENT))
+    query = select(TaskFeedback.task_id, *totals).group_by(TaskFeedback.task_id)
     if task_id is not None:
         query = query.where(TaskFeedback.task_id == task_id)
     rows = await db.execute(query)
@@ -93,12 +100,11 @@ async def feedback_ranking(db: AsyncSession) -> FeedbackRanking:
     counts = await _counts(db)
     shown = or_(Task.is_active.is_(True), Task.id.in_(counts.keys()))
     tasks = await db.execute(select(Task.id, Task.title, Task.is_active).where(shown))
-    return rank(
-        [
-            _row(TaskRef(id=tid, title=title), is_active, counts.get(tid, Counts()))
-            for tid, title, is_active in tasks
-        ]
-    )
+    rows = [
+        _row(TaskRef(id=tid, title=title), active, counts.get(tid, Counts()))
+        for tid, title, active in tasks
+    ]
+    return rank(rows)
 
 
 async def task_feedback_detail(db: AsyncSession, task_id: int) -> TaskFeedbackDetail:
@@ -107,11 +113,8 @@ async def task_feedback_detail(db: AsyncSession, task_id: int) -> TaskFeedbackDe
     if task is None:
         raise FeedbackTaskNotFound
     counts = (await _counts(db, task_id)).get(task_id, Counts())
-    rows = await db.scalars(
-        select(TaskFeedback)
-        .where(TaskFeedback.task_id == task_id, _HAS_COMMENT)
-        .order_by(TaskFeedback.updated_at.desc(), TaskFeedback.id.desc())
-    )
+    commented = select(TaskFeedback).where(TaskFeedback.task_id == task_id, _HAS_COMMENT)
+    rows = await db.scalars(commented.order_by(*_NEWEST_FIRST))
     comments = [
         FeedbackComment(is_helpful=r.is_helpful, comment=r.comment, updated_at=r.updated_at)
         for r in rows

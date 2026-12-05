@@ -10,6 +10,7 @@ from sqlalchemy.orm import selectinload
 from app.core.clock import utcnow
 from app.models import Place, School, User
 from app.schemas.admin_places import PlaceAdminOut, PlaceIn
+from app.services.editors import with_editor_email
 from app.services.slugs import free_slug, slugify
 
 
@@ -47,22 +48,18 @@ def to_out(place: Place, email: str | None) -> PlaceAdminOut:
 
 
 async def _load(db: AsyncSession, place_id: int) -> Place:
-    place = await db.scalar(
-        select(Place)
-        .where(Place.id == place_id)
-        .options(selectinload(Place.schools))
-        .execution_options(populate_existing=True)
-    )
+    # populate_existing: reload the schools even when the place is already in the session.
+    query = select(Place).where(Place.id == place_id).options(selectinload(Place.schools))
+    place = await db.scalar(query.execution_options(populate_existing=True))
     if place is None:
         raise PlaceNotFound
     return place
 
 
 async def _check_not_duplicate(db: AsyncSession, data: PlaceIn, own_id: int | None) -> None:
-    query = select(Place.id).where(
-        func.lower(Place.name) == data.name.lower(),
-        func.lower(Place.address) == data.address.lower(),
-    )
+    same_name = func.lower(Place.name) == data.name.lower()
+    same_address = func.lower(Place.address) == data.address.lower()
+    query = select(Place.id).where(same_name, same_address)
     if own_id is not None:
         query = query.where(Place.id != own_id)
     if await db.scalar(query.limit(1)) is not None:
@@ -106,12 +103,8 @@ def _apply(place: Place, data: PlaceIn, schools: list[School]) -> None:
 
 async def list_places(db: AsyncSession) -> list[PlaceAdminOut]:
     """Every place by name, turned off ones included."""
-    rows = await db.execute(
-        select(Place, User.email)
-        .outerjoin(User, Place.updated_by == User.id)
-        .options(selectinload(Place.schools))
-        .order_by(Place.name)
-    )
+    query = with_editor_email(Place).options(selectinload(Place.schools))
+    rows = await db.execute(query.order_by(Place.name))
     return [to_out(place, email) for place, email in rows]
 
 

@@ -3,7 +3,7 @@
 
 from datetime import date, timedelta
 
-from sqlalchemy import delete, select
+from sqlalchemy import ColumnElement, delete, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models import GuidedApplication, School, Task, User, UserDocumentTick
@@ -36,14 +36,15 @@ def visible_task(checklist: StudentChecklist, task_id: int) -> Task:
     return task
 
 
+def _ticks_of(user: User, task: Task) -> ColumnElement[bool]:
+    """The student's document ticks on this task."""
+    return (UserDocumentTick.user_id == user.id) & (UserDocumentTick.task_id == task.id)
+
+
 async def _ticked_documents(db: AsyncSession, user: User, task: Task) -> list[str]:
     """Ticked names still on the task's list, in the list's order."""
     ticked = set(
-        await db.scalars(
-            select(UserDocumentTick.document_name).where(
-                UserDocumentTick.user_id == user.id, UserDocumentTick.task_id == task.id
-            )
-        )
+        await db.scalars(select(UserDocumentTick.document_name).where(_ticks_of(user, task)))
     )
     return [name for name in task.required_documents if name in ticked]
 
@@ -63,11 +64,8 @@ async def _place(db: AsyncSession, task: Task) -> PlaceOut | None:
 
 async def _has_guide(db: AsyncSession, task: Task) -> bool:
     """#23: whether "Start guided application" shows (an active guide exists for the task)."""
-    guide_id = await db.scalar(
-        select(GuidedApplication.id).where(
-            GuidedApplication.task_id == task.id, GuidedApplication.is_active
-        )
-    )
+    its_guide = (GuidedApplication.task_id == task.id) & GuidedApplication.is_active
+    guide_id = await db.scalar(select(GuidedApplication.id).where(its_guide))
     return guide_id is not None
 
 
@@ -96,12 +94,9 @@ async def set_document_tick(
     task = visible_task(await load_student_checklist(db, user), task_id)
     if document not in task.required_documents:
         raise StatusNotAllowed("Not one of this task's documents")
+    this_document = UserDocumentTick.document_name == document
     existing = await db.scalar(
-        select(UserDocumentTick.id).where(
-            UserDocumentTick.user_id == user.id,
-            UserDocumentTick.task_id == task.id,
-            UserDocumentTick.document_name == document,
-        )
+        select(UserDocumentTick.id).where(_ticks_of(user, task), this_document)
     )
     if ticked and existing is None:
         db.add(UserDocumentTick(user_id=user.id, task_id=task.id, document_name=document))

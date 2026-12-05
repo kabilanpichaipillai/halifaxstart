@@ -10,6 +10,7 @@ from app.core.clock import utcnow
 from app.models.schools import School
 from app.models.user import User
 from app.schemas.schools import SchoolAdminOut, SchoolIn
+from app.services.editors import with_editor_email
 
 
 class SchoolNotFound(LookupError):
@@ -59,11 +60,7 @@ def _copy(school: School, body: SchoolIn) -> None:
 
 async def list_schools(db: AsyncSession) -> list[SchoolAdminOut]:
     """Every school, active or not, with who last changed it."""
-    rows = await db.execute(
-        select(School, User.email)
-        .outerjoin(User, School.updated_by == User.id)
-        .order_by(School.name)
-    )
+    rows = await db.execute(with_editor_email(School).order_by(School.name))
     return [to_out(school, email) for school, email in rows.all()]
 
 

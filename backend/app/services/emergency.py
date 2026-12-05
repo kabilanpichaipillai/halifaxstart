@@ -14,11 +14,8 @@ async def get_consulate(db: AsyncSession, country_code: str | None) -> Consulate
     """#64: the active consulate for a home country, or None (the client shows the directory)."""
     if not country_code:
         return None
-    result = await db.execute(
-        select(Consulate).where(
-            Consulate.country_code == country_code.upper(), Consulate.is_active.is_(True)
-        )
-    )
+    for_country = Consulate.country_code == country_code.upper()
+    result = await db.execute(select(Consulate).where(for_country, Consulate.is_active.is_(True)))
     return result.scalar_one_or_none()
 
 
@@ -47,11 +44,8 @@ async def get_emergency_info(
     for_school = EmergencyContact.school_id.is_(None)
     if school is not None:
         for_school = or_(for_school, EmergencyContact.school_id == school.id)
-    result = await db.execute(
-        select(EmergencyContact)
-        .where(EmergencyContact.is_active.is_(True), for_school)
-        .order_by(EmergencyContact.sort_order, EmergencyContact.id)
-    )
+    shown = select(EmergencyContact).where(EmergencyContact.is_active.is_(True), for_school)
+    result = await db.execute(shown.order_by(EmergencyContact.sort_order, EmergencyContact.id))
     consulate = await get_consulate(db, home_country)
     return EmergencyResponse(
         school=SchoolSummary(short_name=school.short_name, name=school.name) if school else None,

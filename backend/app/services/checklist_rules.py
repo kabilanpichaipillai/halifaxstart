@@ -70,9 +70,8 @@ def blocked_by(task: Task, visible_ids: set[int], statuses: Mapping[int, str]) -
     A prerequisite outside `visible_ids` (another school's, or international-only for a domestic
     student) never blocks: the student could never finish it.
     """
-    return [
-        prerequisite
-        for prerequisite in task.prerequisites
-        if prerequisite.id in visible_ids
-        and not is_finished(statuses.get(prerequisite.id, "not_started"))
-    ]
+
+    def still_open(prerequisite: Task) -> bool:
+        return not is_finished(statuses.get(prerequisite.id, "not_started"))
+
+    return [p for p in task.prerequisites if p.id in visible_ids and still_open(p)]

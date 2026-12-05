@@ -20,9 +20,8 @@ async def _visible_task_id(db: AsyncSession, user: User, task_id: int) -> int:
 
 
 async def _row(db: AsyncSession, user: User, task_id: int) -> TaskFeedback | None:
-    return await db.scalar(
-        select(TaskFeedback).where(TaskFeedback.user_id == user.id, TaskFeedback.task_id == task_id)
-    )
+    theirs = (TaskFeedback.user_id == user.id) & (TaskFeedback.task_id == task_id)
+    return await db.scalar(select(TaskFeedback).where(theirs))
 
 
 def _out(row: TaskFeedback) -> TaskFeedbackOut:
