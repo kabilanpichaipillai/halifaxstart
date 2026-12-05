@@ -29,8 +29,8 @@ from app.services.assistant import (
     Answer,
     Answerer,
     AssistantUnavailable,
-    CannedAnswerer,
 )
+from app.services.canned_answers import CannedAnswerer
 from app.services.guardrails import ADVICE_ANSWER, remove_links
 from app.services.knowledge import KnowledgeItem, best_sentences, load_knowledge, rank
 from app.services.llm import ChatModel, ModelUnavailable

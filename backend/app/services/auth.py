@@ -9,7 +9,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.clock import utcnow
 from app.core.config import get_settings
-from app.core.security import hash_password
+from app.core.passwords import hash_password
 from app.models import User
 from app.services import organisations as org_service
 from app.services.email_tokens import last_sent, link_query, replace_link

@@ -5,7 +5,7 @@ from httpx import AsyncClient, Response
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.security import hash_token
+from app.core.url_tokens import hash_token
 from app.models import EmailToken, User
 from app.services.email import OutgoingEmail
 from tests.conftest import Outbox

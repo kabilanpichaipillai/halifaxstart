@@ -5,7 +5,7 @@ from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.db import get_db
-from app.core.security import ACCESS_TOKEN_TYPE, decode_token
+from app.core.jwt_tokens import ACCESS_TOKEN_TYPE, decode_token
 from app.models import User
 
 ACCESS_COOKIE = "access_token"

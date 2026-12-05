@@ -14,7 +14,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.clock import utcnow
 from app.core.db import SessionLocal, engine
-from app.core.security import hash_password
+from app.core.passwords import hash_password
 from app.models.user import User
 
 

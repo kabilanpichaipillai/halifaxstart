@@ -2,7 +2,7 @@
 
 Moved out of the route handlers (#202) so this follows the same handler → service → model layers
 as every other admin area: these functions raise domain errors, never HTTP ones. The invite
-token comes from core.security like every other emailed link, and only its hash is stored."""
+token comes from core.url_tokens like every other emailed link, and only its hash is stored."""
 
 from dataclasses import dataclass
 from datetime import datetime, timedelta
@@ -11,7 +11,7 @@ from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.clock import utcnow
-from app.core.security import generate_url_token, hash_token
+from app.core.url_tokens import generate_url_token, hash_token
 from app.models.organisations import Organisation, OrganisationInvite
 from app.models.schools import School
 from app.models.user import User
