@@ -25,9 +25,8 @@ from app.services.assistant import (
     FALLBACK_ANSWER,
     Answer,
     AssistantUnavailable,
-    CannedAnswerer,
-    canned_answer_for,
 )
+from app.services.canned_answers import CannedAnswerer, canned_answer_for
 from app.services.knowledge import load_knowledge
 from app.services.llm import ModelUnavailable
 from app.services.onboarding import today_in_halifax
