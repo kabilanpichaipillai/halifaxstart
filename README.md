@@ -564,7 +564,7 @@ pass" section has the details.
 
 | Report | Reported | Justified | Open | Earlier 1.8.0 rows marked fixed |
 |---|---|---|---|---|
-| [Architecture smells](docs/smells/architecture-smells.md#fourth-pass-6-dec-2026-csv-rebuilt-from-dpy-180) ([CSV](docs/smells/architecture-smells.csv)) | 4 | 3 | 1 (God component, `app.services`) | 1 no longer reported |
+| [Architecture smells](docs/smells/architecture-smells.md#fourth-pass-6-dec-2026-csv-rebuilt-from-dpy-180) ([CSV](docs/smells/architecture-smells.csv)) | 4 | 4 | 0 | 1 no longer reported |
 | [Design smells](docs/smells/design-smells.md#fourth-pass-6-dec-2026-csv-rebuilt-from-dpy-180) ([CSV](docs/smells/design-smells.csv)) | 124 | 124 | 0 | 2 |
 | [Implementation smells](docs/smells/implementation-smells.md#fourth-pass-6-dec-2026-csv-rebuilt-from-dpy-180) ([CSV](docs/smells/implementation-smells.csv)) | 156 | 156 (2 partly refactored) | 0 | 68 |
 
