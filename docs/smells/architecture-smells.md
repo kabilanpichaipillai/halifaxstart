@@ -162,6 +162,32 @@ implementations. It is listed as `open` in [architecture-smells.csv](architectur
 splitting the package into feature subpackages changes most imports in the backend, so it needs
 a team decision and its own merge request.
 
+## Fourth pass, 6 Dec 2026: CSV rebuilt from DPy 1.8.0
+
+DPy 1.8.0 (licensed) ran again on `develop` `094c514`, after #199 and #202, with the command
+above. [architecture-smells.csv](architecture-smells.csv) now holds exactly what it reports, plus
+the `app.services` Feature concentration row kept as "no longer reported (df0d9e7)":
+
+| Package | Smell | LCC | Independent groups | Status |
+|---|---|---|---|---|
+| `app.api.v1` | Feature concentration | 0.48 | 13 | justified |
+| `app.schemas` | Feature concentration | 0.65 | 13 | justified |
+| `app.core` | Feature concentration | 0.71 | 5 | justified |
+| `app.services` | God component | | 54 classes | open |
+
+- **`app.api.v1`:** cohesion went up (LCC 0.73 → 0.48). The student and admin handlers now share
+  `errors.py` (`checklist_http_errors`, `unprocessable`, #202), so most of them form one group.
+- **`app.core`:** #199 split `core/security.py` into `passwords`, `url_tokens` and `jwt_tokens`,
+  which change for different reasons, so DPy now lists them as separate groups. That separation
+  is the point of the split.
+- **`app.schemas`:** new schema modules (address, feedback, notifications, reports) since the first
+  pass; each screen's contract is still its own module.
+- **`app.services` God component:** 54 classes, up from 51, after #199 and #202 split modules out
+  (`canned_answers`, `admin_schools`, `admin_organisations`). Still `open` for the reason above.
+
+The 1.8.0 run on all of `backend/` (instead of `-i app`) also flags `alembic.versions` and
+`tests`; those are outside the reports' scope.
+
 ## Re-running
 
 After adding a feature, run DPy 1.8.0 as above and compare `dpy-out/app_arch_smells.json` with

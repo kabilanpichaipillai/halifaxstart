@@ -164,9 +164,10 @@ We measured again after the December features. This pass uses CI's **`backend-sm
 DPy 0.0.7, because the local 1.8.0 download is quarantined by Windows Defender. Before: develop at
 `452d8efb` (pipeline 470506). After: `e37d7eb` (pipeline 470804).
 
-0.0.7 has no feature envy or deficient encapsulation checks. The first-pass rows for those still
-stand. The new rows are at the end of [design-smells.csv](design-smells.csv), with `tool` =
-`DPy 0.0.7 (CI, #202)`.
+0.0.7 has no feature envy or deficient encapsulation checks. The 0.0.7 rows were in
+[design-smells.csv](design-smells.csv) with `tool` = `DPy 0.0.7 (CI, #202)` until the fourth pass
+(below) rebuilt the CSV from DPy 1.8.0 alone; they are in its git history (`git show 094c514:docs/smells/design-smells.csv`).
+The counts and fixes below still describe that pass.
 
 | Design smell (0.0.7) | Before | After | Fixed | Justified |
 |---|---|---|---|---|
@@ -244,10 +245,46 @@ moved one Feature envy instance: `sessions.revoke_session` is no longer reported
 the token with `app.core.security` as the two functions it replaced did. Both rows are in
 [design-smells.csv](design-smells.csv).
 
-The same 1.8.0 run reports 61 Feature envy instances in all; 36 of them are not in the CSV yet.
-Most are thin route handlers added since then, which use `deps` (`VerifiedUser`, `Db`) more than
-their own module, the same pattern as the 20 justified above. They are not yet triaged in the
-CSV; that is the next design-smell pass.
+The same 1.8.0 run reports 61 Feature envy instances in all; 36 of them were not in the CSV yet.
+The fourth pass triaged them.
+
+## Fourth pass, 6 Dec 2026: CSV rebuilt from DPy 1.8.0
+
+The CSV mixed three runs: the first 1.8.0 pass, the 0.0.7 CI pass (#202) and the 1.8.0 rerun
+(#177). They count differently, so one smell could appear twice and the totals didn't add up.
+DPy 1.8.0 (licensed) ran again on `develop` `094c514`, after #199 and #202, with the command
+above (`-i app` from `backend/`; running it on all of `backend/` gives different feature envy
+results). [design-smells.csv](design-smells.csv) now has exactly one row for each smell that run
+reports, `tool` = `DPy 1.8.0 (local, 6 Dec 2026)`, plus the two earlier 1.8.0 rows marked fixed.
+A row that matched an earlier one (same smell, file and function) kept its justification.
+
+| Design smell (1.8.0) | Reported | Justified |
+|---|---|---|
+| Feature envy | 61 | 61 |
+| Broken hierarchy | 43 | 43 |
+| Multifaceted abstraction | 17 | 17 |
+| Broken modularization | 2 | 2 |
+| Wide hierarchy | 1 | 1 |
+| **Total** | **124** | **124** |
+
+- **Feature envy (61).**
+  - **30 are route handlers.** DPy says they belong in `deps` because their parameters are the
+    FastAPI dependencies (`VerifiedUser`, `AdminUser`, `Db`). Each one calls one service and maps
+    its domain errors to HTTP. Two (`update_task_status`, `finish_guide`) also pass the result to
+    `background_email.email_next_step`, so the services stay free of mail transport.
+  - **27 are services joining their collaborators.** Examples: `checklist.item` and
+    `guides.save_progress` use pure rule modules (`checklist_rules`, `guide_flow`) that are kept
+    free of ORM types on purpose. `admin_tasks._task_slug` and `admin_emergency._free_slug` use
+    the shared `services/slugs.py` (#202). `admin_organisations.create_invite` uses
+    `core.url_tokens` (#199).
+  - **4 others:** three functions in the seed command-line entry points and one Pydantic
+    validator (`PlaceIn.phone_is_dialable`).
+- **Broken hierarchy (43), Wide hierarchy (1), Multifaceted abstraction (17), Broken modularization
+  (2).** The same instances, and reasons, as the second pass above, now as reported by 1.8.0.
+
+Implementation and architecture smells were rebuilt the same way
+([implementation-smells.md](implementation-smells.md#fourth-pass-6-dec-2026-csv-rebuilt-from-dpy-180),
+[architecture-smells.md](architecture-smells.md#fourth-pass-6-dec-2026-csv-rebuilt-from-dpy-180)).
 
 ## Re-running
 

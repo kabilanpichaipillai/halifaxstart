@@ -155,10 +155,12 @@ yet, and redirect back with `?google_error=unavailable` when Google sign-in isn'
 By December the guide editor, address, assistant monitor, notifications and organisations work had
 landed, so we measured again. The local 1.8.0 copy could no longer be run (Windows Defender
 quarantines the download), so this pass uses CI's **`backend-smells`** job (DPy 0.0.7). Before:
-develop at `452d8efb` (pipeline 470506). After: `e37d7eb` (pipeline 470804). The rows are at the end
-of [implementation-smells.csv](implementation-smells.csv), with `tool` = `DPy 0.0.7 (CI, #202)`.
-0.0.7 counts differently from 1.8.0 (it flags every HTTP status literal, for example), so compare
-each tool's numbers only with themselves.
+develop at `452d8efb` (pipeline 470506). After: `e37d7eb` (pipeline 470804). 0.0.7 counts
+differently from 1.8.0 (it flags every HTTP status literal, for example), so compare each tool's
+numbers only with themselves. Its rows (`tool` = `DPy 0.0.7 (CI, #202)`) were in
+[implementation-smells.csv](implementation-smells.csv) until the fourth pass (below) rebuilt the
+CSV from DPy 1.8.0 alone; they are in its git history
+(`git show 094c514:docs/smells/implementation-smells.csv`). The fixes below are all in the code.
 
 | Implementation smell (0.0.7) | Before | After | Fixed | Justified |
 |---|---|---|---|---|
@@ -342,6 +344,64 @@ dated and looked up `EmailToken` rows) and for revoking refresh tokens (`passwor
 - **Feature concentration (architecture):** `app.services` is no longer reported after
   `df0d9e7`, because the new shared modules connect the auth services to the rest. That is a side
   effect, recorded in [architecture-smells.csv](architecture-smells.csv), not a change of design.
+
+## Fourth pass, 6 Dec 2026: CSV rebuilt from DPy 1.8.0
+
+The CSV mixed rows from DPy 0.0.7 (CI, 100-character limit) and DPy 1.8.0 (120-character
+limit), so one long statement could be listed twice with different lengths. DPy 1.8.0 (licensed)
+ran again on `develop` `094c514`, after #199 and #202, with the command above, and again after the
+two refactors below; the CSV's line numbers are from that last run.
+[implementation-smells.csv](implementation-smells.csv) now has exactly one row for each smell
+that run reports, `tool` = `DPy 1.8.0 (local, 6 Dec 2026)`, followed by the 68 earlier 1.8.0 rows
+marked fixed (first and third passes), which keep their tool and commit. A row that matched an
+earlier one (same smell, file and function) kept its justification.
+
+| Implementation smell (1.8.0) | Reported | Justified |
+|---|---|---|
+| Long statement | 148 | 148 (2 of them partly refactored) |
+| Empty catch block | 8 | 8 |
+| **Total** | **156** | **156** |
+
+- **Long statement (148), 4 more than the third pass.** The four are module docstrings of the
+  modules #199 split out: `core/jwt_tokens.py`, `core/passwords.py`, `core/url_tokens.py` and
+  `services/canned_answers.py`. 35 rows carried a catch-all justification ("one statement
+  formatted over several lines"). This pass read each one and either fixed it or gave the specific
+  reason:
+
+  | Kind | Count | Example |
+  |---|---|---|
+  | Docstrings | 92 | `checklist_rules.blocked_by`: marked fixed in `25f59b5` when DPy pointed at the statement after it; DPy now reports the docstring's last line instead |
+  | Responses and rows built field by field | 26 | `admin_tasks.to_out` (`TaskAdminOut`), `onboarding.to_state` |
+  | Calls configured by keyword arguments | 12 | `set_cookie(...)` with HttpOnly, Secure and SameSite, `PydanticCustomError(code, message, values)` |
+  | Constants and tables | 11 | `ALL_CONSULATES_BOX_COUNTRIES`, `CHECKLIST_ERRORS` |
+  | Association tables | 3 | `task_schools`, `task_dependencies` |
+  | Emails | 3 | `email.send_password_reset_email`: the subject and body the student reads, as one message |
+  | Ordering that is the rule | 1 | `admin_assistant.list_unanswered` |
+
+  **Refactored (2, still reported).** `task_page.get_task_detail` and `emergency.get_emergency_info`
+  awaited database queries and made decisions in the middle of building the response. They now
+  read everything first and then build the response, which does no I/O, as `f46383a` did for the
+  assistant summary:
+
+  ```python
+  # services/task_page.py, before
+  return TaskDetail(..., ticked_documents=await _ticked_documents(db, user, task),
+                    has_guide=await _has_guide(db, task), place=await _place(db, task))
+  # after
+  ticked = await _ticked_documents(db, user, task)
+  has_guide = await _has_guide(db, task)
+  place = await _place(db, task)
+  return TaskDetail(..., ticked_documents=ticked, has_guide=has_guide, place=place)
+  ```
+
+  The statements went from 477 to 330 and from 445 to 261 characters. They are still above
+  1.8.0's limit of 120, because what is left is a response built field by field, so the CSV
+  marks them `justified (partly refactored)`. The tests for both endpoints
+  (`test_task_detail.py`, `test_visit_pack.py`, `test_emergency*.py`, `test_guides_api.py`) pass
+  unchanged.
+- **Empty catch block (8).** The same eight as before, each returning a documented fallback. Three
+  moved with #199: `decode_token` to `core/jwt_tokens.py`, `verify_password` to
+  `core/passwords.py` and `_task_sources` to `services/canned_answers.py`.
 
 ## Re-running
 

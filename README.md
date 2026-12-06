@@ -553,6 +553,25 @@ Measured locally with DPy 1.8.0 on `backend/app`. Each `.md` explains what was f
 rest is kept, with code examples; each `.csv` lists every instance with its status and
 justification.
 
+**Current state (6 Dec 2026, DPy 1.8.0 on `develop` `094c514`).** The CSVs hold one row for each
+smell this run reports, then the earlier 1.8.0 rows marked fixed. Rows from the 0.0.7 CI pass were
+removed, because the two versions count differently (0.0.7 uses a 100-character limit and flags
+magic numbers, while 1.8.0 adds feature envy and architecture smells), so the same smell could
+be listed twice. 35 rows with a catch-all justification were re-read: two
+(`task_page.get_task_detail`, `emergency.get_emergency_info`) were refactored so the response is
+built after the database reads, and the rest got their specific reason. Each report's "Fourth
+pass" section has the details.
+
+| Report | Reported | Justified | Open | Earlier 1.8.0 rows marked fixed |
+|---|---|---|---|---|
+| [Architecture smells](docs/smells/architecture-smells.md#fourth-pass-6-dec-2026-csv-rebuilt-from-dpy-180) ([CSV](docs/smells/architecture-smells.csv)) | 4 | 3 | 1 (God component, `app.services`) | 1 no longer reported |
+| [Design smells](docs/smells/design-smells.md#fourth-pass-6-dec-2026-csv-rebuilt-from-dpy-180) ([CSV](docs/smells/design-smells.csv)) | 124 | 124 | 0 | 2 |
+| [Implementation smells](docs/smells/implementation-smells.md#fourth-pass-6-dec-2026-csv-rebuilt-from-dpy-180) ([CSV](docs/smells/implementation-smells.csv)) | 156 | 156 (2 partly refactored) | 0 | 68 |
+
+The passes before it, for the history of what was fixed:
+
+**First pass (#176-#178, 24-25 Nov 2026), DPy 1.8.0.**
+
 | Report | Before | After | Fixed | Justified |
 |---|---|---|---|---|
 | [Architecture smells](docs/smells/architecture-smells.md) ([CSV](docs/smells/architecture-smells.csv)) | 4 | 4 | 0 | 4 |
@@ -561,9 +580,9 @@ justification.
 
 **Second pass (#202, 3 Dec 2026), DPy 0.0.7 in CI.** By December the local 1.8.0 download was
 quarantined by Windows Defender, so the backend was measured again with the `backend-smells` job:
-before on develop `452d8efb`, after on `e37d7eb`. Every instance is in the same CSVs, with
-`tool` = `DPy 0.0.7 (CI, #202)`, and each report has a "Second pass" section. The architecture
-report adds a manual review, because 0.0.7 has no architecture analysis.
+before on develop `452d8efb`, after on `e37d7eb`. Each report has a "Second pass" section; the
+0.0.7 rows themselves are in the CSVs' git history (`git show 094c514:docs/smells/<report>.csv`).
+The architecture report adds a manual review, because 0.0.7 has no architecture analysis.
 
 | Category (0.0.7) | Before | After | Fixed | Justified |
 |---|---|---|---|---|
