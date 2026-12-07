@@ -229,14 +229,15 @@ that hash but pass at the green hash.
 | #176 | One Google sign-in error (!155): `GoogleSignInError(code)` carries the code sent back as `?google_error=` (`failed` by default; `unavailable`, `cancelled`, `unverified`, `conflict`) instead of a subclass per code | `359dba7` | `b391695` | | Kabilan Chinnaiyan Pichai Pillai |
 | #177 | `editors.admin_view(schema, row, **fields)` (!156) fills a response from the row's columns of the same name, a given field replaces the column, and a field that is neither is an error | `4cd2662` | `ef69771` | | Kabilan Chinnaiyan Pichai Pillai |
 | #177 | `session_cookies.cookie_flags()` (!156): every cookie is HttpOnly and SameSite=Lax, and Secure exactly when `cookie_secure` is set | `4cd2662` | `9f032e1` | | Kabilan Chinnaiyan Pichai Pillai |
+| #177 | `PersonalTaskIn` (!157): one schema to add or edit a personal task; the title is trimmed and required (up to 255), notes up to 1000, and any other field is refused | `afb3eb9` | `5acf919` | | Kabilan Chinnaiyan Pichai Pillai |
 | #196 | Bug fix (!126): the admin assistant summary's estimated cost turns the summed question count into an int before multiplying, so it works when MariaDB returns the sum as a Decimal (SQLite tests return an int, so no failing test was possible) | n/a | `63a2a26` | | Ifeyinwa Jide-Ebeogu |
 
 n/a in the Red column: the tests were committed together with the code in the Green commit.
 
-**Breakdown (#206, `develop` @ `7632d5f` plus the #196 row):** 209 rows. 100 are red → green
+**Breakdown (#206, `develop` @ `aa6d9ee` plus the #196 row):** 210 rows. 101 are red → green
 cycles with the failing test committed first, 45 have `n/a` in the Red column, and 64 are
 refactor-only rows (no new behaviour, so no red step; their tests pass before and after). Of the
-145 rows that add or change behaviour, 100 (about 69 %) were test-first.
+146 rows that add or change behaviour, 101 (about 69 %) were test-first.
 
 An MR number after the behaviour means that cycle was still in review when it was recorded; its
 hashes don't change when the MR merges, because we merge with merge commits (no squash or rebase).

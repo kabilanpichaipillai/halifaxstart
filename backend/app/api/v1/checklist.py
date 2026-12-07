@@ -11,9 +11,8 @@ from app.core.db import get_db
 from app.schemas.checklist import (
     ChecklistItem,
     ChecklistOut,
-    PersonalTaskCreate,
+    PersonalTaskIn,
     PersonalTaskOut,
-    PersonalTaskUpdate,
     StatusResult,
     StatusUpdate,
 )
@@ -46,7 +45,7 @@ async def update_task_status(
 
 
 @router.post("/personal-tasks", response_model=ChecklistItem, status_code=status.HTTP_201_CREATED)
-async def add_personal_task(body: PersonalTaskCreate, user: VerifiedUser, db: Db) -> ChecklistItem:
+async def add_personal_task(body: PersonalTaskIn, user: VerifiedUser, db: Db) -> ChecklistItem:
     """#21: a private task only its owner ever sees."""
     return await service.add_personal_task(db, user, body)
 
@@ -65,7 +64,7 @@ async def update_personal_task_status(
 
 @router.put("/personal-tasks/{task_id}", response_model=PersonalTaskOut)
 async def update_personal_task(
-    task_id: int, body: PersonalTaskUpdate, user: VerifiedUser, db: Db
+    task_id: int, body: PersonalTaskIn, user: VerifiedUser, db: Db
 ) -> PersonalTaskOut:
     """#21: edit title, due date and notes; 404 for a task that isn't the student's."""
     return await _http_errors(service.update_personal_task(db, user, task_id, body))
