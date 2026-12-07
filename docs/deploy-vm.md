@@ -129,7 +129,7 @@ Then in a browser on the Dal network:
 ```bash
 cd ~/group02
 git fetch --tags
-git switch --detach v0.2.1      # the new tag
+git switch --detach v0.3.0      # the new tag
 docker compose -f docker-compose.vm.yml --profile mail-catcher up -d --build
 ```
 
