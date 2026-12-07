@@ -232,13 +232,14 @@ that hash but pass at the green hash.
 | #177 | `PersonalTaskIn` (!157): one schema to add or edit a personal task; the title is trimmed and required (up to 255), notes up to 1000, and any other field is refused | `afb3eb9` | `5acf919` | | Kabilan Chinnaiyan Pichai Pillai |
 | #202 | Refactor only, no behaviour change (!153): DPy 1.8.0 CSV rebuild. `task_page.get_task_detail` and `emergency.get_emergency_info` read from the database before building the response instead of awaiting inside it (long statements 477 -> 330 and 445 -> 261 characters, still reported). The task page, visit pack, guide and emergency tests (85) pass unchanged, so not a red/green cycle | — | — | `69fdff1` | Daryl Narh |
 | #196 | Bug fix (!126): the admin assistant summary's estimated cost turns the summed question count into an int before multiplying, so it works when MariaDB returns the sum as a Decimal (SQLite tests return an int, so no failing test was possible) | n/a | `63a2a26` | | Ifeyinwa Jide-Ebeogu |
+| #177 | Bad input keeps its quiet fallback (!159): a wrong password or broken hash does not match, a bad, expired or malformed token or Google flow cookie gives nothing, an unreadable address is no address, the assistant knows no tasks before onboarding, `add_years` keeps the day or falls back to 28 February, and `google_auth.is_enabled()` needs both Google credentials | `c3383d0` | `60678f6`, `a571756` | | Kabilan Chinnaiyan Pichai Pillai |
 
 n/a in the Red column: the tests were committed together with the code in the Green commit.
 
-**Breakdown (#206, `develop` @ `bd97885` plus the #196 row):** 211 rows. 101 are red → green
-cycles with the failing test committed first, 45 have `n/a` in the Red column, and 65 are
-refactor-only rows (no new behaviour, so no red step; their tests pass before and after). Of the
-146 rows that add or change behaviour, 101 (about 69 %) were test-first.
+**Breakdown (#206, `develop` @ `bd97885` plus the #196 and !159 rows):** 212 rows. 102 are
+red → green cycles with the failing test committed first, 45 have `n/a` in the Red column, and 65
+are refactor-only rows (no new behaviour, so no red step; their tests pass before and after). Of the
+147 rows that add or change behaviour, 102 (about 69 %) were test-first.
 
 An MR number after the behaviour means that cycle was still in review when it was recorded; its
 hashes don't change when the MR merges, because we merge with merge commits (no squash or rebase).

@@ -340,13 +340,12 @@ async def google_start(
     `origin` is the page the button was on, so an error comes back to that page. `remember_me`
     comes from the Sign in checkbox; sign-up has none, so that session ends with the browser.
     """
-    flow = google_service.new_flow(remember_me, origin)
-    try:
-        url = google_service.authorization_url(flow)
-    except google_service.GoogleSignInError as exc:  # only raised when Google is not set up
-        return RedirectResponse(f"/{origin}?google_error={exc.code}", status.HTTP_302_FOUND)
+    if not google_service.is_enabled():
+        unavailable = f"/{origin}?google_error={google_service.UNAVAILABLE}"
+        return RedirectResponse(unavailable, status.HTTP_302_FOUND)
 
-    response = RedirectResponse(url, status.HTTP_302_FOUND)
+    flow = google_service.new_flow(remember_me, origin)
+    response = RedirectResponse(google_service.authorization_url(flow), status.HTTP_302_FOUND)
     # SameSite=Lax still sends it on Google's top-level redirect back to the callback.
     lifetime, value = (
         int(google_service.FLOW_LIFETIME.total_seconds()),

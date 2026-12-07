@@ -561,13 +561,14 @@ smell could be listed twice. Each reported row kept the justification of the mos
 row for the same smell and function, and every smell no longer reported has a fixed row with its
 commit. Two long statements (`task_page.get_task_detail`, `emergency.get_emergency_info`) were
 refactored so the response is built after the database reads (`69fdff1`). Each report's "Current
-CSV (#202)" section has the details.
+CSV (#202)" section has the details. Since then the fifth implementation pass (#177, below) fixed
+all 8 empty catch blocks, so the implementation report went from 140 to 132.
 
 | Report | Reported | Justified | Open | Earlier 1.8.0 rows marked fixed |
 |---|---|---|---|---|
 | [Architecture smells](docs/smells/architecture-smells.md#current-csv-202-7-dec-2026-rebuilt-from-one-dpy-180-run) ([CSV](docs/smells/architecture-smells.csv)) | 4 | 4 | 0 | 1 no longer reported |
 | [Design smells](docs/smells/design-smells.md#current-csv-202-7-dec-2026-rebuilt-from-one-dpy-180-run) ([CSV](docs/smells/design-smells.csv)) | 95 | 95 (5 partly refactored) | 0 | 31 |
-| [Implementation smells](docs/smells/implementation-smells.md#current-csv-202-7-dec-2026-rebuilt-from-one-dpy-180-run) ([CSV](docs/smells/implementation-smells.csv)) | 140 | 140 (2 partly refactored) | 0 | 78 |
+| [Implementation smells](docs/smells/implementation-smells.md#current-csv-202-7-dec-2026-rebuilt-from-one-dpy-180-run) ([CSV](docs/smells/implementation-smells.csv)) | 132 | 132 (2 partly refactored) | 0 | 86 (8 from the [empty catch block pass](docs/smells/implementation-smells.md#fifth-pass-177-empty-catch-blocks-7-dec-2026)) |
 
 The passes before it, for the history of what was fixed:
 
@@ -660,6 +661,18 @@ and Pydantic are meant to be used
 |---|---|---|---|---|
 | [Design: Broken hierarchy](docs/smells/design-smells.md#seventh-pass-177-7-dec-2026-broken-and-wide-hierarchy) | 39 | 38 | 1 | 38 |
 | [Design: Wide hierarchy](docs/smells/design-smells.md#seventh-pass-177-7-dec-2026-broken-and-wide-hierarchy) | 1 | 1 | 0 | 1 |
+
+**Fifth implementation pass (#177, 7 Dec 2026), DPy 1.8.0 locally: Empty catch block.** DPy calls
+an `except` whose only statement is a `return` empty. The password, token, Google flow and address
+fallbacks now use `contextlib.suppress(...)`, the assistant asks
+`checklist.checklist_if_onboarded()` instead of catching `OnboardingIncomplete`, `add_years`
+clamps the day instead of catching 29 February, and Continue with Google checks it is set up
+before starting. This was done test-first, with every fallback unchanged
+([details](docs/smells/implementation-smells.md#fifth-pass-177-empty-catch-blocks-7-dec-2026)).
+
+| Category (1.8.0) | Before | After | Fixed | Justified |
+|---|---|---|---|---|
+| [Implementation: Empty catch block](docs/smells/implementation-smells.md#fifth-pass-177-empty-catch-blocks-7-dec-2026) | 8 | 0 | 8 | 0 |
 
 ## Frontend code smells
 
@@ -773,9 +786,9 @@ cycle are listed in [docs/tdd.md](docs/tdd.md)**, one row per merge request: iss
 red commit, green commit, refactor commit (or `n/a`) and author. Add your row when your MR merges.
 A single-commit bug fix may have `n/a` in the red column.
 
-As of #206 the log has 211 rows: 101 red → green cycles, 45 with the tests committed alongside
-the code (`n/a`) and 65 refactor-only rows. So about 69 % of the changes that add or change
-behaviour were test-first ([breakdown](docs/tdd.md#cycles)).
+As of #206 (plus !159) the log has 212 rows: 102 red → green cycles, 45 with the tests committed
+alongside the code (`n/a`) and 65 refactor-only rows. So about 69 % of the changes that add or
+change behaviour were test-first ([breakdown](docs/tdd.md#cycles)).
 
 ### Integration tests
 

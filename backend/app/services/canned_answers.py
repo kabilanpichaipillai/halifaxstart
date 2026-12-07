@@ -13,7 +13,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.models import Place, User
 from app.schemas.assistant import SourceRef
 from app.services.assistant import FALLBACK_ANSWER, Answer, Answerer
-from app.services.checklist import OnboardingIncomplete, load_student_checklist
+from app.services.checklist import checklist_if_onboarded
 
 __all__ = ["CannedAnswer", "CannedAnswerer", "canned_answer_for"]
 
@@ -83,9 +83,8 @@ async def _task_sources(db: AsyncSession, user: User, slugs: tuple[str, ...]) ->
     # Library tasks only: personal tasks are private and never a source.
     if not slugs:
         return []
-    try:
-        checklist = await load_student_checklist(db, user)
-    except OnboardingIncomplete:
+    checklist = await checklist_if_onboarded(db, user)
+    if checklist is None:
         return []
     by_slug = {task.slug: task for task in checklist.tasks}
     return [

@@ -1,6 +1,7 @@
 """#17 checklist: the student's visible library tasks with computed dates, locks and statuses,
 plus their private personal tasks (#21). The rules themselves live in checklist_rules."""
 
+from contextlib import suppress
 from datetime import UTC, date, datetime
 
 from sqlalchemy import select
@@ -124,6 +125,14 @@ async def load_student_checklist(db: AsyncSession, user: User) -> StudentCheckli
     if profile is None or profile.onboarding_completed_at is None:
         raise OnboardingIncomplete
     return StudentChecklist(profile, await load_task_library(db), await _states(db, user.id))
+
+
+async def checklist_if_onboarded(db: AsyncSession, user: User) -> StudentChecklist | None:
+    """The checklist, or None before onboarding is finished."""
+    # For the assistant, which still answers then, just without the student's tasks.
+    with suppress(OnboardingIncomplete):
+        return await load_student_checklist(db, user)
+    return None
 
 
 async def load_task_library(db: AsyncSession) -> list[Task]:

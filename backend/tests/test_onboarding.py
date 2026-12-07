@@ -203,8 +203,21 @@ def test_arrival_range_bounds_are_exclusive() -> None:
     assert not is_arrival_in_range(date(2025, 10, 21), today)
 
 
-def test_add_years_handles_leap_day() -> None:
-    assert add_years(date(2028, 2, 29), 1) == date(2029, 2, 28)
+@pytest.mark.parametrize(
+    ("day", "years", "expected"),
+    [
+        (date(2028, 2, 29), 1, date(2029, 2, 28)),
+        (date(2028, 2, 29), -1, date(2027, 2, 28)),
+        (date(2028, 2, 29), 4, date(2032, 2, 29)),
+        (date(2027, 2, 28), 1, date(2028, 2, 28)),
+        (date(2026, 12, 31), 1, date(2027, 12, 31)),
+    ],
+    ids=["leap-day-forward", "leap-day-back", "leap-to-leap", "28-feb", "ordinary"],
+)
+def test_add_years_keeps_the_day_or_falls_back_to_28_february(
+    day: date, years: int, expected: date
+) -> None:
+    assert add_years(day, years) == expected
 
 
 # --- completing ---
