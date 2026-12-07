@@ -343,6 +343,68 @@ dated and looked up `EmailToken` rows) and for revoking refresh tokens (`passwor
   `df0d9e7`, because the new shared modules connect the auth services to the rest. That is a side
   effect, recorded in [architecture-smells.csv](architecture-smells.csv), not a change of design.
 
+## Fourth pass (#177): long statements again, 7 Dec 2026
+
+DPy 1.8.0 locally, on !155 (after the #176 passes and #199). It reported **147 long statements**:
+142 justified, and 5 new docstrings from #199's split modules. Three kinds were worth fixing,
+because the shorter statement is also clearer code. Long statements went from **147 to 132**,
+with no new smell of any kind. DPy was rerun after every commit:
+
+| Commit | What changed | Long statements | Fixed |
+|---|---|---|---|
+| `ab9b888` (!155) | Before | 147 | |
+| `4cd2662` → `ef69771` | Test first, then `editors.admin_view(schema, row, **fields)` fills an admin response from the row's columns of the same name; the task, place, emergency, guide and organisation views pass only the fields that are not columns | 141 | 6 |
+| `4cd2662` → `9f032e1` | Test first, then `session_cookies.cookie_flags()` gives every cookie HttpOnly, SameSite=Lax and Secure as configured; the session, refresh and Google flow cookies use it | 137 | 4 |
+| `33204f8` | The five #199 docstrings become one line, with the detail in a comment (as the third pass did for its own helpers) | 132 | 5 |
+| **Total** | | **132** | **15** |
+
+Every admin response is unchanged: 18 of them (task, place, emergency, guide and organisation
+lists, pages and saves) were saved before the refactor and compared after it, byte for byte.
+
+Before (`services/admin_tasks.py`, 900 characters as one statement):
+
+```python
+def to_out(task: Task, email: str | None) -> TaskAdminOut:
+    return TaskAdminOut(
+        id=task.id,
+        slug=task.slug,
+        title=task.title,
+        # ... 17 more fields copied one by one
+        updated_by_email=email,
+    )
+```
+
+After:
+
+```python
+def to_out(task: Task, email: str | None) -> TaskAdminOut:
+    schools, prerequisites = (
+        sorted(t.id for t in task.schools),
+        sorted(t.id for t in task.prerequisites),
+    )
+    return admin_view(
+        TaskAdminOut, task, school_ids=schools, prerequisite_ids=prerequisites, updated_by_email=email
+    )
+```
+
+A first version also added `editors.ids_of()` for the sorted ids. DPy then reported Feature envy on
+two `to_out` functions and Multifaceted abstraction on `editors`, so it was dropped before
+committing.
+
+### Why the other 132 are kept
+
+- **Docstrings (84):** shortening them, or turning them into comments, only to satisfy DPy would
+  break the docstring convention (PEP 257), and a route handler's docstring is its endpoint
+  description in `/docs`.
+- **Responses whose fields are computed (17):** `checklist.item`, `task_page.get_task_detail`,
+  `get_visit_pack`, `emergency.get_emergency_info` and others. Most fields are worked out, not
+  copied from a row, so `admin_view` does not apply; splitting them would only add temporaries.
+- **Constants, tables and text (16):** `errors.CHECKLIST_ERRORS`, `SYSTEM_PROMPT`,
+  `models.__all__`, the association tables. Each is one definition.
+- **Single calls with keyword arguments (15):** the three `OutgoingEmail(...)`, `jwt.decode`,
+  `client.post`, `add_middleware`, `raise PydanticCustomError(...)` and similar. Ruff already puts
+  one argument per line.
+
 ## Re-running
 
 After a change in `backend/app`, check the `backend-smells` job (DPy 0.0.7) on the merge request, or run DPy 1.8.0 as above, and compare

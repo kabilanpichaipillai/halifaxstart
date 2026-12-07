@@ -1,7 +1,6 @@
-"""Signed access tokens (JWT, HS256 with SECRET_KEY). Split out of core/security.py (#199).
+"""Signed access tokens (JWT, HS256 with SECRET_KEY). Nothing here logs secrets."""
 
-Nothing here logs secrets.
-"""
+# Split out of core/security.py (#199).
 
 import uuid
 from datetime import UTC, datetime, timedelta

@@ -6,6 +6,7 @@ encapsulation").
 """
 
 from datetime import timedelta
+from typing import Any
 
 from fastapi import Response
 
@@ -18,6 +19,11 @@ from app.services.sessions import IssuedSession
 
 ACCESS_COOKIE_PATH = "/api"
 REFRESH_COOKIE_PATH = "/api/v1/auth"
+
+
+def cookie_flags() -> dict[str, Any]:
+    """Every cookie we set (#5, #10): HttpOnly, SameSite=Lax, and Secure when served over https."""
+    return {"httponly": True, "secure": get_settings().cookie_secure, "samesite": "lax"}
 
 
 def set_session_cookies(
@@ -37,23 +43,13 @@ def set_session_cookies(
         refresh_max_age = max(0, int((session.expires_at - utcnow()).total_seconds()))
     else:
         access_max_age = refresh_max_age = None
+    flags = cookie_flags()
     response.set_cookie(
-        ACCESS_COOKIE,
-        access_token,
-        max_age=access_max_age,
-        path=ACCESS_COOKIE_PATH,
-        httponly=True,
-        secure=settings.cookie_secure,
-        samesite="lax",
+        ACCESS_COOKIE, access_token, max_age=access_max_age, path=ACCESS_COOKIE_PATH, **flags
     )
+    refresh = session.refresh_token
     response.set_cookie(
-        REFRESH_COOKIE,
-        session.refresh_token,
-        max_age=refresh_max_age,
-        path=REFRESH_COOKIE_PATH,
-        httponly=True,
-        secure=settings.cookie_secure,
-        samesite="lax",
+        REFRESH_COOKIE, refresh, max_age=refresh_max_age, path=REFRESH_COOKIE_PATH, **flags
     )
     return SessionResponse(
         id=session.user.id,
@@ -67,6 +63,5 @@ def set_session_cookies(
 
 
 def clear_session_cookies(response: Response) -> None:
-    secure = get_settings().cookie_secure
     for name, path in ((ACCESS_COOKIE, ACCESS_COOKIE_PATH), (REFRESH_COOKIE, REFRESH_COOKIE_PATH)):
-        response.delete_cookie(name, path=path, httponly=True, secure=secure, samesite="lax")
+        response.delete_cookie(name, path=path, **cookie_flags())

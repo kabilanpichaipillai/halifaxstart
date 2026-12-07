@@ -9,7 +9,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
-from app.models import GuidedApplication, Task
+from app.models import GuidedApplication, GuideStep, Task
 from app.schemas.admin_guides import (
     GuideAdminOut,
     GuideAdminRow,
@@ -18,6 +18,7 @@ from app.schemas.admin_guides import (
     GuideStepAdmin,
 )
 from app.schemas.checklist import TaskRef
+from app.services.editors import admin_view
 from app.services.guide_content import check_guide, guide_steps
 
 GUIDE_FIELDS = ("title", "back_label", "finished_message", "finished_title", "finished_body")
@@ -70,34 +71,20 @@ async def _task_ref(db: AsyncSession, task_id: int) -> TaskRef:
     return TaskRef(id=task.id, title=task.title)
 
 
-def _row(guide: GuidedApplication, task: TaskRef) -> dict[str, Any]:
-    return {
-        "id": guide.id,
-        "slug": guide.slug,
-        "task": task,
-        "title": guide.title,
-        "step_count": len(guide.steps),
-        "is_active": guide.is_active,
-        "version": guide.version,
-        "updated_at": guide.updated_at,
-    }
+def _row(guide: GuidedApplication, task: TaskRef) -> GuideAdminRow:
+    return admin_view(GuideAdminRow, guide, task=task, step_count=len(guide.steps))
+
+
+def _step(step: GuideStep) -> GuideStepAdmin:
+    return GuideStepAdmin.model_validate(
+        {"id": step.step_key, "type": step.step_type, **step.content_payload}
+    )
 
 
 async def _out(db: AsyncSession, guide: GuidedApplication) -> GuideAdminOut:
     await db.refresh(guide, ["updated_at"])
-    return GuideAdminOut(
-        **_row(guide, await _task_ref(db, guide.task_id)),
-        back_label=guide.back_label,
-        finished_message=guide.finished_message,
-        finished_title=guide.finished_title,
-        finished_body=guide.finished_body,
-        steps=[
-            GuideStepAdmin.model_validate(
-                {"id": step.step_key, "type": step.step_type, **step.content_payload}
-            )
-            for step in guide.steps
-        ],
-    )
+    task, steps = await _task_ref(db, guide.task_id), [_step(step) for step in guide.steps]
+    return admin_view(GuideAdminOut, guide, task=task, step_count=len(steps), steps=steps)
 
 
 async def _apply(db: AsyncSession, guide: GuidedApplication, body: GuideIn) -> None:
@@ -112,10 +99,7 @@ async def _apply(db: AsyncSession, guide: GuidedApplication, body: GuideIn) -> N
 async def list_guides(db: AsyncSession) -> list[GuideAdminRow]:
     guides = await db.scalars(_WITH_STEPS.order_by(GuidedApplication.title))
     titles = dict((await db.execute(select(Task.id, Task.title))).all())
-    return [
-        GuideAdminRow(**_row(guide, TaskRef(id=guide.task_id, title=titles[guide.task_id])))
-        for guide in guides
-    ]
+    return [_row(guide, TaskRef(id=guide.task_id, title=titles[guide.task_id])) for guide in guides]
 
 
 async def get_guide(db: AsyncSession, guide_id: int) -> GuideAdminOut:

@@ -1,8 +1,7 @@
-"""Password hashing (Argon2id). Nothing here logs secrets.
+"""Password hashing (Argon2id). Nothing here logs secrets."""
 
-Split out of core/security.py (#199) with the URL tokens (core/url_tokens.py) and the JWTs
-(core/jwt_tokens.py): the three change for different reasons and share nothing.
-"""
+# Split out of core/security.py (#199) with the URL tokens (core/url_tokens.py) and the JWTs
+# (core/jwt_tokens.py): the three change for different reasons and share nothing.
 
 from argon2 import PasswordHasher
 from argon2.exceptions import InvalidHashError, VerificationError

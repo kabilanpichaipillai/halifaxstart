@@ -11,8 +11,8 @@ from sqlalchemy.orm import selectinload
 from app.core.clock import utcnow
 from app.models import Place, School, Task, User
 from app.models.task import task_dependencies
-from app.schemas.admin_tasks import OfficialLink, TaskAdminOut, TaskCreate, TaskIn
-from app.services.editors import with_editor_email
+from app.schemas.admin_tasks import TaskAdminOut, TaskCreate, TaskIn
+from app.services.editors import admin_view, with_editor_email
 from app.services.slugs import unique_slug
 from app.services.task_graph import find_cycle
 
@@ -47,29 +47,15 @@ class TaskRuleError(ValueError):
 
 
 def to_out(task: Task, email: str | None) -> TaskAdminOut:
-    return TaskAdminOut(
-        id=task.id,
-        slug=task.slug,
-        title=task.title,
-        short_description=task.short_description,
-        full_description=task.full_description,
-        category=task.category,
-        priority_group=task.priority_group,  # type: ignore[arg-type]
-        estimated_time_minutes=task.estimated_time_minutes,
-        is_international_only=task.is_international_only,
-        is_application=task.is_application,
-        place_id=task.place_id,
-        deadline_type=task.deadline_type,  # type: ignore[arg-type]
-        deadline_days_offset=task.deadline_days_offset,
-        fixed_deadline_date=task.fixed_deadline_date,
-        required_documents=list(task.required_documents or []),
-        official_links=[OfficialLink(**link) for link in task.official_links or []],
-        source_url=task.source_url,
-        last_verified_at=task.last_verified_at,
-        is_active=task.is_active,
-        school_ids=sorted(school.id for school in task.schools),
-        prerequisite_ids=sorted(p.id for p in task.prerequisites),
-        updated_at=task.updated_at,
+    schools, prerequisites = (
+        sorted(t.id for t in task.schools),
+        sorted(t.id for t in task.prerequisites),
+    )
+    return admin_view(
+        TaskAdminOut,
+        task,
+        school_ids=schools,
+        prerequisite_ids=prerequisites,
         updated_by_email=email,
     )
 

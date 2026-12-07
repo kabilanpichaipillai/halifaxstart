@@ -592,6 +592,15 @@ and similar, each justified in the CSV
 |---|---|---|---|---|
 | [Implementation: Long statement](docs/smells/implementation-smells.md#third-pass-177-dpy-180-long-statements-4-dec-2026) | 197 | 144 | 53 | 144 |
 
+**Fourth pass (#177, 7 Dec 2026), DPy 1.8.0 locally.** Admin responses are filled from the saved
+row by `editors.admin_view`, every cookie takes its flags from `cookie_flags()`, and the #199
+docstrings became one line, test-first, with every admin response unchanged
+([details](docs/smells/implementation-smells.md#fourth-pass-177-long-statements-again-7-dec-2026)).
+
+| Category (1.8.0) | Before | After | Fixed | Justified |
+|---|---|---|---|---|
+| [Implementation: Long statement](docs/smells/implementation-smells.md#fourth-pass-177-long-statements-again-7-dec-2026) | 147 | 132 | 15 | 132 |
+
 **Fourth pass (#176, 5 Dec 2026), DPy 1.8.0 locally: Feature envy.** The 36 instances not yet in
 the CSV were triaged and the clear ones fixed, test-first: shared `DialablePhone` / `HttpsUrl`
 field types, `slugs.unique_slug`, guide rules in `guide_flow`, and `url_tokens.new_token` for every
@@ -611,6 +620,15 @@ every error answer unchanged ([details](docs/smells/design-smells.md#fifth-pass-
 |---|---|---|---|---|
 | [Design: Multifaceted abstraction](docs/smells/design-smells.md#fifth-pass-176-7-dec-2026-multifaceted-abstraction) | 15 | 9 | 6 | 9 |
 | Design: Feature envy (side effect) | 53 | 45 | 8 | 44, plus 1 from #199 (`canned_answers`) not yet triaged |
+
+**Sixth pass (#176, 7 Dec 2026), DPy 1.8.0 locally: Broken hierarchy.** The four Google sign-in
+error subclasses only changed the code sent back to the web app, so one `GoogleSignInError(code)`
+replaces them, test-first, with every redirect unchanged
+([details](docs/smells/design-smells.md#sixth-pass-176-7-dec-2026-broken-hierarchy)).
+
+| Category (1.8.0) | Before | After | Fixed | Justified |
+|---|---|---|---|---|
+| [Design: Broken hierarchy](docs/smells/design-smells.md#sixth-pass-176-7-dec-2026-broken-hierarchy) | 43 | 39 | 4 | 39 |
 
 ## Frontend code smells
 

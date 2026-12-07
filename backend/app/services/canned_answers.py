@@ -1,10 +1,9 @@
-"""#57/#170 fixed answers to the Ask page's starter questions.
+"""#57/#170 fixed answers to the Ask page's starter questions."""
 
-Split out of app/services/assistant.py (#199), which keeps the conversation and the ask flow:
-this module only knows the starter questions and which tasks and places their answers cite.
-`CannedAnswerer` wraps another `Answerer` for every other question (open/closed: a new answerer
-needs no change here).
-"""
+# Split out of app/services/assistant.py (#199), which keeps the conversation and the ask flow:
+# this module only knows the starter questions and which tasks and places their answers cite.
+# `CannedAnswerer` wraps another `Answerer` for every other question (open/closed: a new
+# answerer needs no change here).
 
 from dataclasses import dataclass
 
@@ -80,8 +79,8 @@ class CannedAnswerer:
 
 
 async def _task_sources(db: AsyncSession, user: User, slugs: tuple[str, ...]) -> list[SourceRef]:
-    """Only tasks on the student's checklist (#19), so a source never opens a task that doesn't
-    apply to them. Library tasks only: personal tasks are private and never a source."""
+    """Only tasks on the student's checklist (#19): a source never opens one that doesn't apply."""
+    # Library tasks only: personal tasks are private and never a source.
     if not slugs:
         return []
     try:
