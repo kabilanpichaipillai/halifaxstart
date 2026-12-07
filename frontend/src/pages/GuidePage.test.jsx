@@ -87,7 +87,9 @@ describe('SIN guide (#24, wireframes pp. 30–35)', () => {
     expect(screen.getByText(/free/)).toBeInTheDocument();
     const due = formatShortDate(addDays(todayInHalifax(), 7), todayInHalifax());
     expect(screen.getByText(`Your deadline is ${due}.`)).toBeInTheDocument();
-    expect(screen.getByText(/Last checked/)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Service Canada' })).toBeInTheDocument();
+    // The source's last-checked date stays in the guide's data but is hidden on these pages.
+    expect(screen.queryByText(/Last checked/)).not.toBeInTheDocument();
     expect(button('Back')).toBeDisabled();
     expect(button('Save and finish later')).toBeEnabled();
   });
@@ -208,9 +210,9 @@ describe('SIN guide (#24, wireframes pp. 30–35)', () => {
     await next(user, TITLES.paused);
 
     expect(screen.getByText('Paused at step 2')).toBeInTheDocument();
-    const office = screen.getByRole('link', { name: 'Contact your international student office' });
-    expect(office).toHaveAttribute('href', expect.stringMatching(/^https:\/\//));
-    expect(office).toHaveAttribute('target', '_blank');
+    const conditions = screen.getByRole('link', { name: 'Check your study permit conditions' });
+    expect(conditions).toHaveAttribute('href', expect.stringMatching(/^https:\/\/www\.canada\.ca\//));
+    expect(conditions).toHaveAttribute('target', '_blank');
     expect(screen.getByRole('link', { name: 'Go to Check your study permit' })).toHaveAttribute(
       'href',
       '/tasks/4',

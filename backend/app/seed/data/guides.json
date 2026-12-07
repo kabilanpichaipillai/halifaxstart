@@ -19,7 +19,7 @@
         ],
         "source": {
           "label": "Service Canada",
-          "url": "https://example.org/service-canada/sin",
+          "url": "https://www.canada.ca/en/employment-social-development/services/sin.html",
           "last_verified_at": "2026-10-01"
         }
       },
@@ -42,8 +42,8 @@
                 "Come back to this guide once you have it and you'll pick up from here."
               ],
               "link": {
-                "label": "Contact your international student office",
-                "url": "https://example.org/international-student-office"
+                "label": "Check your study permit conditions",
+                "url": "https://www.canada.ca/en/immigration-refugees-citizenship/services/study-canada/study-permit/while-you-study/study-permit-conditions.html"
               },
               "task": "study-permit"
             }
@@ -51,7 +51,7 @@
         ],
         "source": {
           "label": "Immigration, Refugees and Citizenship Canada",
-          "url": "https://example.org/ircc/study-permit",
+          "url": "https://www.canada.ca/en/immigration-refugees-citizenship/services/study-canada/study-permit/while-you-study/study-permit-conditions.html",
           "last_verified_at": "2026-10-01"
         }
       },
@@ -68,7 +68,7 @@
         ],
         "source": {
           "label": "Service Canada",
-          "url": "https://example.org/service-canada/sin",
+          "url": "https://www.canada.ca/en/employment-social-development/services/sin.html",
           "last_verified_at": "2026-10-01"
         }
       },
@@ -95,7 +95,7 @@
         },
         "source": {
           "label": "Service Canada",
-          "url": "https://example.org/service-canada/sin",
+          "url": "https://www.canada.ca/en/employment-social-development/services/sin.html",
           "last_verified_at": "2026-10-01"
         }
       },
@@ -111,7 +111,7 @@
             "body": ["The official page opens in a new tab. Come back here when you’re done."],
             "link": {
               "label": "Open the official page",
-              "url": "https://example.org/service-canada/sin-apply"
+              "url": "https://www.canada.ca/en/employment-social-development/services/sin/apply.html"
             }
           },
           "in_person": {
@@ -123,13 +123,13 @@
             "showsPlace": true,
             "link": {
               "label": "Find another Service Canada office",
-              "url": "https://example.org/service-canada/offices"
+              "url": "https://offices.service.canada.ca/en"
             }
           }
         },
         "source": {
           "label": "Service Canada",
-          "url": "https://example.org/service-canada/sin",
+          "url": "https://www.canada.ca/en/employment-social-development/services/sin.html",
           "last_verified_at": "2026-10-01"
         }
       },
@@ -144,7 +144,7 @@
         "finish": true,
         "source": {
           "label": "Service Canada",
-          "url": "https://example.org/service-canada/sin",
+          "url": "https://www.canada.ca/en/employment-social-development/services/sin.html",
           "last_verified_at": "2026-10-01"
         }
       }
