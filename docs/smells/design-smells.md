@@ -417,6 +417,28 @@ replaced by plain constants before committing.
 | 10 Pydantic schemas | Each is its parent plus fields (`TaskDetail(ChecklistItem)`, `SessionResponse(AuthUser)`, `TaskCreate(TaskIn)`, the admin `*Out` shapes, `PersonalTaskUpdate`). Composition would nest the JSON and break the web app's contract; copying fields would let the shapes drift |
 | `DependencyCycleError(SeedError)` | A real specialisation: it carries the cycle path, and the tests catch it on its own |
 
+## Seventh pass (#177), 7 Dec 2026: Broken and wide hierarchy
+
+DPy 1.8.0 locally, on `develop` `7632d5f` (after !152, !154, !155 and !156). Broken hierarchy went
+from **39 to 38**, with no new instance. Wide hierarchy stays at 1.
+
+| Commit | Change | No longer reported |
+|---|---|---|
+| `afb3eb9` → `5acf919` | Test first, then `PersonalTaskIn` serves both adding and editing a personal task (#21). `PersonalTaskUpdate` was an empty subclass of `PersonalTaskCreate`: same three fields, same limits | `PersonalTaskUpdate` |
+
+The request bodies are unchanged. Diffing the OpenAPI document before and after shows only the
+schema name: `PersonalTaskCreate` and `PersonalTaskUpdate` become one `PersonalTaskIn`, with the
+same fields, limits and `additionalProperties: false`. The web app's clients are written by hand, so
+nothing there changes.
+
+### Why the other 38, and the wide hierarchy, are kept
+
+| Instances | Reason |
+|---|---|
+| 28 SQLAlchemy models (Broken hierarchy) and `Base` with 28 direct subclasses (Wide hierarchy) | A mapped table must subclass the declarative `Base`, which holds the one metadata and naming convention Alembic uses. Grouping bases (e.g. `AuthBase`) between `Base` and the tables would do nothing, and DPy would then report each table and each grouping base as Broken hierarchy: one Wide hierarchy traded for more Broken hierarchy |
+| 9 Pydantic schemas | A real IS-A: create = edit + key (`TaskCreate`, `GuideCreate`, `ConsulateCreate`), detail = row + more (`TaskDetail`, `GuideAdminOut`, `TaskFeedbackDetail`), admin view = student view + admin fields (`ConsulateAdminOut`, `SchoolAdminOut`), `SessionResponse(AuthUser)`. Composition would nest the JSON and break the web app's contract; copying fields would let the shapes drift |
+| `DependencyCycleError(SeedError)` | A real specialisation: it carries the cycle path, and the tests catch it on its own |
+
 ## Re-running
 
 After a change in `backend/app`, check the `backend-smells` job (DPy 0.0.7) on the merge request, or run DPy 1.8.0 as above, and compare

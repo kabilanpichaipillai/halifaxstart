@@ -630,6 +630,17 @@ replaces them, test-first, with every redirect unchanged
 |---|---|---|---|---|
 | [Design: Broken hierarchy](docs/smells/design-smells.md#sixth-pass-176-7-dec-2026-broken-hierarchy) | 43 | 39 | 4 | 39 |
 
+**Seventh pass (#177, 7 Dec 2026), DPy 1.8.0 locally: Broken and wide hierarchy.** Adding and
+editing a personal task share one `PersonalTaskIn` instead of an empty subclass, test-first, with
+the request bodies unchanged. The other 38, and the wide hierarchy of `Base`, are how SQLAlchemy
+and Pydantic are meant to be used
+([details](docs/smells/design-smells.md#seventh-pass-177-7-dec-2026-broken-and-wide-hierarchy)).
+
+| Category (1.8.0) | Before | After | Fixed | Justified |
+|---|---|---|---|---|
+| [Design: Broken hierarchy](docs/smells/design-smells.md#seventh-pass-177-7-dec-2026-broken-and-wide-hierarchy) | 39 | 38 | 1 | 38 |
+| [Design: Wide hierarchy](docs/smells/design-smells.md#seventh-pass-177-7-dec-2026-broken-and-wide-hierarchy) | 1 | 1 | 0 | 1 |
+
 ## Frontend code smells
 
 There is no DPy for JavaScript, so `frontend/src` is checked by three npm tools (#182). They are
