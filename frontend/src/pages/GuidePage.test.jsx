@@ -87,7 +87,9 @@ describe('SIN guide (#24, wireframes pp. 30–35)', () => {
     expect(screen.getByText(/free/)).toBeInTheDocument();
     const due = formatShortDate(addDays(todayInHalifax(), 7), todayInHalifax());
     expect(screen.getByText(`Your deadline is ${due}.`)).toBeInTheDocument();
-    expect(screen.getByText(/Last checked/)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Service Canada' })).toBeInTheDocument();
+    // The source's last-checked date stays in the guide's data but is hidden on these pages.
+    expect(screen.queryByText(/Last checked/)).not.toBeInTheDocument();
     expect(button('Back')).toBeDisabled();
     expect(button('Save and finish later')).toBeEnabled();
   });
