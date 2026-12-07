@@ -37,28 +37,21 @@ FLOW_LIFETIME = timedelta(minutes=10)
 Origin = Literal["login", "signup"]
 
 
+# What the web app is told as ?google_error=, so it can say what went wrong.
+GoogleErrorCode = Literal["failed", "unavailable", "cancelled", "unverified", "conflict"]
+FAILED: GoogleErrorCode = "failed"
+UNAVAILABLE: GoogleErrorCode = "unavailable"  # Google sign-in is not configured
+CANCELLED: GoogleErrorCode = "cancelled"  # the student pressed Cancel at Google
+UNVERIFIED: GoogleErrorCode = "unverified"  # Google has not verified the email
+CONFLICT: GoogleErrorCode = "conflict"  # the email's account is linked to another Google account
+
+
 class GoogleSignInError(Exception):
-    """Any way the round trip can fail; `code` goes back to the web app as ?google_error=."""
+    """Any way the round trip can fail. #176: one type with a code, not a subclass per code."""
 
-    code = "failed"
-
-
-class GoogleUnavailableError(GoogleSignInError):
-    code = "unavailable"
-
-
-class GoogleCancelledError(GoogleSignInError):
-    code = "cancelled"
-
-
-class GoogleEmailUnverifiedError(GoogleSignInError):
-    code = "unverified"
-
-
-class GoogleAccountConflictError(GoogleSignInError):
-    """The email's account is already linked to a different Google account."""
-
-    code = "conflict"
+    def __init__(self, code: GoogleErrorCode = FAILED) -> None:
+        super().__init__(code)
+        self.code = code
 
 
 @dataclass
@@ -134,7 +127,7 @@ def decode_flow(token: str | None) -> GoogleFlow | None:
 def authorization_url(flow: GoogleFlow) -> str:
     settings = get_settings()
     if not settings.google_enabled:
-        raise GoogleUnavailableError
+        raise GoogleSignInError(UNAVAILABLE)
     challenge = (
         base64.urlsafe_b64encode(hashlib.sha256(flow.code_verifier.encode()).digest())
         .rstrip(b"=")
@@ -159,7 +152,7 @@ async def exchange_code(code: str, flow: GoogleFlow) -> GoogleIdentity:
     """Swap the authorization code for an ID token and read the student's Google identity."""
     settings = get_settings()
     if not settings.google_enabled:
-        raise GoogleUnavailableError
+        raise GoogleSignInError(UNAVAILABLE)
     try:
         async with httpx.AsyncClient(timeout=GOOGLE_HTTP_TIMEOUT_SECONDS) as client:
             response = await client.post(
@@ -233,7 +226,7 @@ async def sign_in_with_google(
     account with that email, or a new account (no password) is created.
     """
     if not identity.email_verified:
-        raise GoogleEmailUnverifiedError
+        raise GoogleSignInError(UNVERIFIED)
 
     user = await db.scalar(select(User).where(User.google_sub == identity.sub))
     if user is not None:
@@ -244,7 +237,7 @@ async def sign_in_with_google(
     if user is not None:
         if user.google_sub is not None:
             await db.rollback()
-            raise GoogleAccountConflictError
+            raise GoogleSignInError(CONFLICT)
         user.google_sub = identity.sub
         token = None
         if not user.is_verified:

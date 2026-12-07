@@ -350,7 +350,7 @@ async def google_start(
     flow = google_service.new_flow(remember_me, origin)
     try:
         url = google_service.authorization_url(flow)
-    except google_service.GoogleUnavailableError as exc:
+    except google_service.GoogleSignInError as exc:  # only raised when Google is not set up
         return RedirectResponse(f"/{origin}?google_error={exc.code}", status.HTTP_302_FOUND)
 
     response = RedirectResponse(url, status.HTTP_302_FOUND)
@@ -413,7 +413,7 @@ def _check_google_callback(
     if flow is None or not state or not secrets.compare_digest(state, flow.state):
         raise google_service.GoogleSignInError
     if callback.error == "access_denied":
-        raise google_service.GoogleCancelledError
+        raise google_service.GoogleSignInError(google_service.CANCELLED)
     if callback.error or not callback.code:
         raise google_service.GoogleSignInError
 
