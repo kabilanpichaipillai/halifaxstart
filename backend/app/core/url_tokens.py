@@ -1,7 +1,6 @@
-"""One-time tokens for emailed links (verify, reset, invites, unsubscribe) and their stored hash.
+"""One-time tokens for emailed links and the hash that is stored. Nothing here logs secrets."""
 
-Split out of core/security.py (#199). Nothing here logs secrets.
-"""
+# Used for verify, reset, invite and unsubscribe links. Split out of core/security.py (#199).
 
 import hashlib
 import secrets
