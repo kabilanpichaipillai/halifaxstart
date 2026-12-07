@@ -439,6 +439,56 @@ nothing there changes.
 | 9 Pydantic schemas | A real IS-A: create = edit + key (`TaskCreate`, `GuideCreate`, `ConsulateCreate`), detail = row + more (`TaskDetail`, `GuideAdminOut`, `TaskFeedbackDetail`), admin view = student view + admin fields (`ConsulateAdminOut`, `SchoolAdminOut`), `SessionResponse(AuthUser)`. Composition would nest the JSON and break the web app's contract; copying fields would let the shapes drift |
 | `DependencyCycleError(SeedError)` | A real specialisation: it carries the cycle path, and the tests catch it on its own |
 
+## Current CSV (#202), 7 Dec 2026: rebuilt from one DPy 1.8.0 run
+
+Until this pass the CSV mixed runs that count differently: the first 1.8.0 pass, the 0.0.7 CI pass
+(#202, which flags magic numbers and complex methods but no feature envy) and the 1.8.0 passes of
+#176 and #177. The same smell could appear twice, and the totals didn't add up to any one run.
+DPy 1.8.0 ran again on `develop` `aa6d9ee` (after #176 and #177: !152, !154-!157) merged with
+!153, with the command above (`-i app` from `backend/`). [design-smells.csv](design-smells.csv) now has:
+
+- **one row for each smell that run reports**, `tool` = `DPy 1.8.0 (local, 7 Dec 2026)`. Each row
+  kept the justification of the most recent earlier 1.8.0 row for the same smell, file and
+  function (#176/#177 on 7 Dec first, then the 6 Dec rebuild, then older passes);
+- **then the earlier 1.8.0 rows marked fixed**, with their own tool and commit (31 rows).
+
+Rows from the 0.0.7 CI pass were removed; they are in the CSV's history
+(`git show 094c514:docs/smells/design-smells.csv`). Every smell the 6 Dec rebuild listed and this
+run no longer reports has a fixed row with its commit: 13 by `732cf25` (one error wrapper per admin
+route module), 4 by `b391695` (one Google sign-in error), 3 each by `d0dc078` (`url_tokens.new_token`)
+and `a563712` (shared phone and website types), 2 each by `0d8c597` (`slugs.unique_slug`) and
+`92f9382` (guide rules in `guide_flow`), 1 each by `e759113` (shared auth field types) and
+`5acf919` (one `PersonalTaskIn`, seventh pass above).
+
+| Design smell (1.8.0, 7 Dec) | Reported | Justified | Open | 6 Dec rebuild |
+|---|---|---|---|---|
+| Feature envy | 45 | 45 (5 partly refactored) | 0 | 61 |
+| Broken hierarchy | 38 | 38 | 0 | 43 |
+| Multifaceted abstraction | 9 | 9 | 0 | 17 |
+| Broken modularization | 2 | 2 | 0 | 2 |
+| Wide hierarchy | 1 | 1 | 0 | 1 |
+| **Total** | **95** | **95** | **0** | **124** |
+
+- **Feature envy (45).**
+  - **22 in `api/`:** route handlers and `deps`. DPy says they belong in `deps` because their
+    parameters are the FastAPI dependencies (`VerifiedUser`, `AdminUser`, `Db`). Each one calls one
+    service and maps its domain errors to HTTP.
+  - **20 in `services/`:** services joining their collaborators, mostly the pure rule modules
+    (`checklist_rules`, `guide_flow`) kept free of ORM types on purpose. Five (`auth`,
+    `organisations`, `password_reset`) are marked partly refactored: #177 moved their shared
+    queries into `email_tokens` and `editors`, and DPy now points at those helpers.
+  - **3 in `seed/`:** the command-line entry points (`seed/__main__.main`,
+    `create_admin.create_admin` and `main`), which only wire the loaders together.
+- **Multifaceted abstraction (9):** six handler modules and `deps` (DPy treats a module of
+  independent functions as one class, so LCOM is 1 by construction) plus `Settings` and
+  `services/organisations`.
+- **Broken hierarchy (38), Wide hierarchy (1), Broken modularization (2):** the reasons in the
+  sixth and seventh passes above.
+
+Implementation and architecture smells were rebuilt from the same run
+([implementation-smells.md](implementation-smells.md#current-csv-202-7-dec-2026-rebuilt-from-one-dpy-180-run),
+[architecture-smells.md](architecture-smells.md#current-csv-202-7-dec-2026-rebuilt-from-one-dpy-180-run)).
+
 ## Re-running
 
 After a change in `backend/app`, check the `backend-smells` job (DPy 0.0.7) on the merge request, or run DPy 1.8.0 as above, and compare

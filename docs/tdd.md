@@ -230,6 +230,7 @@ that hash but pass at the green hash.
 | #177 | `editors.admin_view(schema, row, **fields)` (!156) fills a response from the row's columns of the same name, a given field replaces the column, and a field that is neither is an error | `4cd2662` | `ef69771` | | Kabilan Chinnaiyan Pichai Pillai |
 | #177 | `session_cookies.cookie_flags()` (!156): every cookie is HttpOnly and SameSite=Lax, and Secure exactly when `cookie_secure` is set | `4cd2662` | `9f032e1` | | Kabilan Chinnaiyan Pichai Pillai |
 | #177 | `PersonalTaskIn` (!157): one schema to add or edit a personal task; the title is trimmed and required (up to 255), notes up to 1000, and any other field is refused | `afb3eb9` | `5acf919` | | Kabilan Chinnaiyan Pichai Pillai |
+| #202 | Refactor only, no behaviour change (!153): DPy 1.8.0 CSV rebuild. `task_page.get_task_detail` and `emergency.get_emergency_info` read from the database before building the response instead of awaiting inside it (long statements 477 -> 330 and 445 -> 261 characters, still reported). The task page, visit pack, guide and emergency tests (85) pass unchanged, so not a red/green cycle | — | — | `69fdff1` | Daryl Narh |
 
 n/a in the Red column: the tests were committed together with the code in the Green commit.
 
