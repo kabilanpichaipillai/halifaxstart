@@ -742,6 +742,10 @@ cycle are listed in [docs/tdd.md](docs/tdd.md)**, one row per merge request: iss
 red commit, green commit, refactor commit (or `n/a`) and author. Add your row when your MR merges.
 A single-commit bug fix may have `n/a` in the red column.
 
+As of #206 the log has 209 rows: 100 red → green cycles, 45 with the tests committed alongside
+the code (`n/a`) and 64 refactor-only rows. So about 69 % of the changes that add or change
+behaviour were test-first ([breakdown](docs/tdd.md#cycles)).
+
 ### Integration tests
 
 Most of our tests are integration tests: they exercise several layers together instead of one
