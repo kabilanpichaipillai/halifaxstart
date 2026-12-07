@@ -129,7 +129,9 @@ async def test_reads_a_guide_in_the_shape_it_is_saved_in(
 
 
 async def test_an_unknown_guide_is_a_404(admin_client: AsyncClient) -> None:
-    assert (await admin_client.get(f"{URL}/9999")).status_code == 404
+    response = await admin_client.get(f"{URL}/9999")
+
+    assert (response.status_code, response.json()["detail"]) == (404, "Guide not found")
 
 
 # --- edit (AC1-AC4) ---
@@ -290,12 +292,13 @@ async def test_a_task_has_one_guide_at_most(admin_client: AsyncClient, db: Async
     )
 
     assert response.status_code == 409
+    assert response.json()["detail"] == "That task already has a guide"
 
 
 async def test_creating_for_an_unknown_task_is_a_404(admin_client: AsyncClient) -> None:
     response = await admin_client.post(URL, json={"task_id": 9999, **two_step_guide()})
 
-    assert response.status_code == 404
+    assert (response.status_code, response.json()["detail"]) == (404, "Task not found")
 
 
 async def test_turning_a_guide_off_hides_it_from_students(
@@ -408,4 +411,4 @@ async def test_changing_an_unknown_guide_is_a_404(
 
     response = await admin_client.request(method, f"{URL}{path}", json=payload)
 
-    assert response.status_code == 404
+    assert (response.status_code, response.json()["detail"]) == (404, "Guide not found")
