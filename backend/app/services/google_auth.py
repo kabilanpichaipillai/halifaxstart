@@ -125,9 +125,14 @@ def decode_flow(token: str | None) -> GoogleFlow | None:
     return None
 
 
+def is_enabled() -> bool:
+    """Google sign-in works only once both GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET are set."""
+    return get_settings().google_enabled
+
+
 def authorization_url(flow: GoogleFlow) -> str:
     settings = get_settings()
-    if not settings.google_enabled:
+    if not is_enabled():
         raise GoogleSignInError(UNAVAILABLE)
     challenge = (
         base64.urlsafe_b64encode(hashlib.sha256(flow.code_verifier.encode()).digest())
