@@ -6,11 +6,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models import Place, School, Task, User
 from app.schemas.assistant import SourceRef
-from app.services.checklist import (
-    OnboardingIncomplete,
-    StudentChecklist,
-    load_student_checklist,
-)
+from app.services.checklist import checklist_if_onboarded
 
 INTERNATIONAL, DOMESTIC, UNKNOWN = "international", "domestic", "unknown"
 
@@ -35,7 +31,7 @@ class Fallback:
 
 async def fallback_for(db: AsyncSession, user: User) -> Fallback:
     """The fallback for this student: their office, by school and international or not."""
-    checklist = await _checklist(db, user)
+    checklist = await checklist_if_onboarded(db, user)
     if checklist is None:
         return Fallback(FALLBACK_ANSWER)
     school = await _named_school(db, checklist.profile.school_id)
@@ -47,15 +43,6 @@ async def fallback_for(db: AsyncSession, user: User) -> Fallback:
     if place is not None:
         sources.append(_source("place", place.id, place.name))
     return Fallback(_international_office(school, place), sources, INTERNATIONAL)
-
-
-async def _checklist(db: AsyncSession, user: User) -> StudentChecklist | None:
-    """None before onboarding is finished: there is no school or student type yet."""
-    try:
-        checklist = await load_student_checklist(db, user)
-    except OnboardingIncomplete:
-        checklist = None
-    return checklist
 
 
 async def _named_school(db: AsyncSession, school_id: int | None) -> School | None:
