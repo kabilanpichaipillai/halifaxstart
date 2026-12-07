@@ -305,7 +305,7 @@ export default function GuidePage() {
         onChoose={actions.choose}
         onTick={actions.handleTick}
       />
-      <SourceLine source={step.source} today={today} />
+      <SourceLine source={step.source} />
       {error && (
         <p className="alert alert--error" role="alert">
           {error}

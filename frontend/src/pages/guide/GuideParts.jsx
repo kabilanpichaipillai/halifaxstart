@@ -1,6 +1,5 @@
 import RadioCardGroup from '../../components/RadioCardGroup';
 import { hoursToday } from '../../checklist/places';
-import { formatShortDate } from '../../checklist/rules';
 import { PERCENT } from '../../utils/numbers';
 
 export const STEP_TITLE_ID = 'guide-step-title';
@@ -38,15 +37,17 @@ export function Paragraphs({ lines }) {
   ));
 }
 
-/** Every step says where its facts come from and when they were last checked (#24). */
-export function SourceLine({ source, today }) {
+/**
+ * Every step says where its facts come from (#24). The source's last_verified_at stays in the
+ * guide's data and the admin editor, but the guide pages don't show it.
+ */
+export function SourceLine({ source }) {
   return (
     <p className="guide__source">
       Source:{' '}
       <a className="link" href={source.url} target="_blank" rel="noreferrer">
         {source.label}
       </a>
-      {' · '}Last checked {formatShortDate(source.last_verified_at, today)}
     </p>
   );
 }
