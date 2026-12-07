@@ -133,7 +133,7 @@ async def test_the_documents_step_is_the_tasks_own_list_with_wording_per_method(
     assert not any("5 MB" in line for line in documents["variants"]["in_person"]["body"])
 
 
-async def test_the_no_permit_pause_links_the_permit_task_and_the_international_office(
+async def test_the_no_permit_pause_links_the_permit_task_and_the_permit_conditions(
     student: AsyncClient, db: AsyncSession
 ) -> None:
     pause = option(await get_guide(student, db), "study-permit", "no")["pause"]
@@ -142,7 +142,11 @@ async def test_the_no_permit_pause_links_the_permit_task_and_the_international_o
         "id": await task_id(db, "study-permit"),
         "title": "Check your study permit",
     }
-    assert pause["link"]["label"] == "Contact your international student office"
+    # #108: the guide has one link for every school, so it points at IRCC, not one school's office.
+    assert pause["link"] == {
+        "label": "Check your study permit conditions",
+        "url": "https://www.canada.ca/en/immigration-refugees-citizenship/services/study-canada/study-permit/while-you-study/study-permit-conditions.html",
+    }
 
 
 async def test_a_task_without_a_guide_is_a_404(student: AsyncClient, db: AsyncSession) -> None:

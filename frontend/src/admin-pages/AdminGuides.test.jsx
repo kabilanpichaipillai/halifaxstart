@@ -153,7 +153,7 @@ describe('Admin guide editor (#23b, A9)', () => {
     expect(permit.options[1].pause).toMatchObject({
       title: 'Get your study permit first',
       task: 'study-permit',
-      link: { label: 'Contact your international student office' },
+      link: { label: 'Check your study permit conditions' },
     });
   });
 
