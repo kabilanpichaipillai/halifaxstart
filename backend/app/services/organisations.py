@@ -4,7 +4,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.clock import utcnow
-from app.core.security import hash_token
+from app.core.url_tokens import hash_token
 from app.models.organisations import Organisation, OrganisationInvite, OrganisationMember
 from app.models.user import User
 

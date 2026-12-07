@@ -1,7 +1,7 @@
 """#176: every link token (email links, refresh tokens, organisation invites) is made the same
 way: a random raw token to send, and only its hash to store."""
 
-from app.core.security import hash_token, new_token
+from app.core.url_tokens import hash_token, new_token
 
 
 def test_the_stored_hash_belongs_to_the_raw_token() -> None:

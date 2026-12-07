@@ -6,7 +6,7 @@ from datetime import datetime, timedelta
 from sqlalchemy import ColumnElement, Select, delete, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.security import hash_token, new_token
+from app.core.url_tokens import hash_token, new_token
 from app.models import EmailToken
 
 

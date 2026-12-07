@@ -12,12 +12,13 @@ from app.api.v1.assistant import get_answerer
 from app.core.config import Settings
 from app.main import app
 from app.models import AssistantDailyUsage, Message, User
-from app.services.assistant import AssistantUnavailable, CannedAnswerer, ask
+from app.services.assistant import AssistantUnavailable, ask
 from app.services.assistant_usage import (
     DailyLimitReached,
     seconds_until_midnight,
     set_daily_question_limit,
 )
+from app.services.canned_answers import CannedAnswerer
 from app.services.onboarding import today_in_halifax
 
 MESSAGES = "/api/v1/assistant/conversation/messages"

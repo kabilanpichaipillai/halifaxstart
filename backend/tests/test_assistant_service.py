@@ -2,7 +2,8 @@
 
 import pytest
 
-from app.services.assistant import canned_answer_for, contains_sin
+from app.services.assistant import contains_sin
+from app.services.canned_answers import canned_answer_for
 
 
 @pytest.mark.parametrize(

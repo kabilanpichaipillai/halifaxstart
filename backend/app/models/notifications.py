@@ -4,7 +4,7 @@ from sqlalchemy import Date, DateTime, ForeignKey, String, UniqueConstraint, fun
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.core.clock import utcnow
-from app.core.security import generate_url_token
+from app.core.url_tokens import generate_url_token
 from app.models.base import Base
 
 UNSUBSCRIBE_TOKEN_LENGTH = 64

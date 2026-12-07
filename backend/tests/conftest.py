@@ -12,7 +12,7 @@ from app.main import app
 from app.models import Base, User
 from app.services.address_search import NoAddressSearch, get_address_search
 from app.services.answerers import KeywordAnswerer
-from app.services.assistant import CannedAnswerer
+from app.services.canned_answers import CannedAnswerer
 from app.services.email import OutgoingEmail, get_email_sender
 from tests.helpers import log_in, sign_up, token_from, verify
 

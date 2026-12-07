@@ -260,7 +260,7 @@ in [design-smells.csv](design-smells.csv) with `tool` = `DPy 1.8.0 (local, #176,
 | `7510a77` → `a563712` | Test first, then the phone and website rules are types (`DialablePhone`, `HttpsUrl` in `schemas/validators.py`), used by places, consulates and emergency numbers instead of three copied validators | `admin_places.phone_is_dialable` (also Multifaceted abstraction on `ConsulateIn` and `PlaceIn`) |
 | `af93cc3` → `0d8c597` | Test first, then `slugs.unique_slug(db, column, text, fallback)`; the two wrappers around `slugify` + `free_slug` are gone | `admin_tasks._task_slug`, `admin_emergency._free_slug` (also one long statement) |
 | `d99a7f6` → `92f9382` | Test first, then `guide_flow.fits` (saved progress still fits the guide) and `guide_flow.status_after`; `guides._load` split into `_active_guide` and `_saved_progress` | `guides.progress`, `guides._load` |
-| `47fcaef` → `d0dc078` | Test first, then `security.new_token()` returns a new token and its hash, used for email links, refresh tokens and organisation invites | `admin_organisations.create_invite`, `email_tokens.replace_link`, `sessions._add_refresh_token` |
+| `47fcaef` → `d0dc078` | Test first, then `url_tokens.new_token()` (in `core/security.py` until #199 split it) returns a new token and its hash, used for email links, refresh tokens and organisation invites | `admin_organisations.create_invite`, `email_tokens.replace_link`, `sessions._add_refresh_token` |
 
 Before, the place and consulate schemas each carried the same validator (places borrowed the
 consulates schema's pattern to do it):

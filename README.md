@@ -594,7 +594,7 @@ and similar, each justified in the CSV
 
 **Fourth pass (#176, 5 Dec 2026), DPy 1.8.0 locally: Feature envy.** The 36 instances not yet in
 the CSV were triaged and the clear ones fixed, test-first: shared `DialablePhone` / `HttpsUrl`
-field types, `slugs.unique_slug`, guide rules in `guide_flow`, and `security.new_token` for every
+field types, `slugs.unique_slug`, guide rules in `guide_flow`, and `url_tokens.new_token` for every
 link token. Moves that only made DPy flag another function were reverted
 ([details](docs/smells/design-smells.md#fourth-pass-176-5-dec-2026-feature-envy)).
 
@@ -686,6 +686,25 @@ object-oriented principles, with metric values and code examples for each:
 
 LCOM does not apply to the frontend (no classes besides `ApiError`); the document says what is
 measured instead.
+
+### Backend (#199)
+
+**[docs/design-principles-backend.md](docs/design-principles-backend.md)** explains how
+`backend/app` follows SOLID, cohesion (LCOM) and coupling, the package coupling principles and the
+four object-oriented principles, with metric values and code examples for each:
+
+| Principle | How | Metric |
+|---|---|---|
+| Single responsibility | Thin handlers map domain errors to status codes; rules live in services; #199 split the starter answers out of the ask flow and `core/security.py` into passwords, URL tokens and JWTs | 0 services import FastAPI, 0 queries in handlers; function length mean 7.9 lines |
+| Open/closed | `CannedAnswerer(otherwise=...)` wraps any `Answerer`; new providers are new classes | Cyclomatic complexity mean 1.76, none over 10 |
+| Liskov substitution | Tests swap email, answerer, address search and DB through `dependency_overrides`; `GoogleSignInError` subclasses handled as the base | 4 overrides, routes unchanged |
+| Interface segregation | One-method `Protocol`s; `OptionalUser` / `CurrentUser` / `VerifiedUser` / `AdminUser` | 4 protocols, 1 method each |
+| Dependency inversion | Services depend on `EmailSender`, `Answerer`, `AddressSearch`, `ChatModel`; factories pick the implementation | 4 of 87 service types abstract (A = 0.05) |
+| Cohesion | LCOM4 per class and module | Every behaviour class LCOM4 1; 57 of 76 modules 1 (mean 1.41) |
+| Coupling (ADP, SDP, SAP) | `core` ← `models` ← `schemas` ← `services` ← `api` | 0 package cycles; instability 0.00 (`core`) to 0.98 (`api`); `core`/`models`/`schemas` in the zone of pain, justified |
+| Coupling types | Data coupling throughout; outside systems behind one module each; no common or content coupling | 0 `global` statements; stamp coupling to `Settings` in two factories, justified |
+
+Reproduce with `python scripts/design_metrics.py .` from `backend/`.
 
 ## Test-driven development
 

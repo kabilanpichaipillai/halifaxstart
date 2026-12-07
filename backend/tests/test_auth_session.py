@@ -4,7 +4,7 @@ from httpx import AsyncClient
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.security import hash_token
+from app.core.url_tokens import hash_token
 from app.models import RefreshToken
 from tests.helpers import close_browser, log_in, me, refresh, set_cookie_header, sign_up
 

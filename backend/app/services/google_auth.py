@@ -21,7 +21,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.clock import utcnow
 from app.core.config import get_settings
-from app.core.security import JWT_ALGORITHM, generate_url_token
+from app.core.jwt_tokens import JWT_ALGORITHM
+from app.core.url_tokens import generate_url_token
 from app.models import User
 from app.services.auth import issue_verification_token
 from app.services.sessions import revoke_all_sessions

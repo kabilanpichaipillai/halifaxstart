@@ -2,7 +2,7 @@ from httpx import AsyncClient
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
-from app.core.security import hash_password
+from app.core.passwords import hash_password
 from app.models.user import User
 from app.seed.create_admin import create_admin
 

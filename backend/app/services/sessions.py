@@ -10,12 +10,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.clock import utcnow
 from app.core.config import get_settings
-from app.core.security import (
-    hash_password,
-    hash_token,
-    new_token,
-    verify_password,
-)
+from app.core.passwords import hash_password, verify_password
+from app.core.url_tokens import hash_token, new_token
 from app.models import LoginAttempt, RefreshToken, User
 
 
