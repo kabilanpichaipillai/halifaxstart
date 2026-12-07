@@ -61,7 +61,9 @@ class StatusResult(BaseModel):
     unlocked: list[TaskRef]
 
 
-class PersonalTaskCreate(BaseModel):
+class PersonalTaskIn(BaseModel):
+    """#21 add and edit: title, optional due date and notes. Editing leaves the status alone."""
+
     model_config = ConfigDict(extra="forbid")
 
     title: str = Field(max_length=255)
@@ -75,10 +77,6 @@ class PersonalTaskCreate(BaseModel):
         if not title:
             raise ValueError("Title is required")
         return title
-
-
-class PersonalTaskUpdate(PersonalTaskCreate):
-    """#21 edit: the same three fields and limits as adding one; the status is left alone."""
 
 
 class PersonalTaskOut(BaseModel):
