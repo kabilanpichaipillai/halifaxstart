@@ -229,7 +229,7 @@ that hash but pass at the green hash.
 | #176 | One Google sign-in error (!155): `GoogleSignInError(code)` carries the code sent back as `?google_error=` (`failed` by default; `unavailable`, `cancelled`, `unverified`, `conflict`) instead of a subclass per code | `359dba7` | `b391695` | | Kabilan Chinnaiyan Pichai Pillai |
 | #177 | `editors.admin_view(schema, row, **fields)` (!156) fills a response from the row's columns of the same name, a given field replaces the column, and a field that is neither is an error | `4cd2662` | `ef69771` | | Kabilan Chinnaiyan Pichai Pillai |
 | #177 | `session_cookies.cookie_flags()` (!156): every cookie is HttpOnly and SameSite=Lax, and Secure exactly when `cookie_secure` is set | `4cd2662` | `9f032e1` | | Kabilan Chinnaiyan Pichai Pillai |
-| #177 | `PersonalTaskIn`: one schema to add or edit a personal task; the title is trimmed and required (up to 255), notes up to 1000, and any other field is refused | `afb3eb9` | `5acf919` | | Kabilan Chinnaiyan Pichai Pillai |
+| #177 | `PersonalTaskIn` (!157): one schema to add or edit a personal task; the title is trimmed and required (up to 255), notes up to 1000, and any other field is refused | `afb3eb9` | `5acf919` | | Kabilan Chinnaiyan Pichai Pillai |
 
 n/a in the Red column: the tests were committed together with the code in the Green commit.
 
