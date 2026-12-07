@@ -224,8 +224,8 @@ that hash but pass at the green hash.
 | #176 | `slugs.unique_slug` (!152) makes a free slug straight from the text, uses the fallback when the text has no letters, and is None without one. Replaces the task and emergency-number slug wrappers | `af93cc3` | `0d8c597` | | Kabilan Chinnaiyan Pichai Pillai |
 | #176 | Guide rules (!152): `fits` (saved progress has valid answers that reach its step) and `status_after` (paused only when the answer stops the guide) in `guide_flow`; `guides._load` split | `d99a7f6` | `92f9382` | | Kabilan Chinnaiyan Pichai Pillai |
 | #176 | `url_tokens.new_token` (!152) returns a new link token and the hash to store, for email links, refresh tokens and organisation invites | `47fcaef` | `d0dc078` | | Kabilan Chinnaiyan Pichai Pillai |
-| #176 | Shared auth field types: `NormalisedEmail` (trimmed, checked, lowercased) and `NewPassword` (at least 8 characters, at most 128, a letter and a number), used by sign-up, Forgot password and Reset password | `d204ef2` | `e759113` | | Kabilan Chinnaiyan Pichai Pillai |
-| #176 | Refactor only, no behaviour change: every admin tasks, guides and places error keeps its status and message (pinned by `01bad39` first, passing before and after) while each route module maps its errors once in `_http_errors()` | — | `01bad39` | `732cf25` | Kabilan Chinnaiyan Pichai Pillai |
+| #176 | Shared auth field types (!154): `NormalisedEmail` (trimmed, checked, lowercased) and `NewPassword` (at least 8 characters, at most 128, a letter and a number), used by sign-up, Forgot password and Reset password | `d204ef2` | `e759113` | | Kabilan Chinnaiyan Pichai Pillai |
+| #176 | Refactor only, no behaviour change (!154): every admin tasks, guides and places error keeps its status and message (pinned by `01bad39` first, passing before and after) while each route module maps its errors once in `_http_errors()` | — | `01bad39` | `732cf25` | Kabilan Chinnaiyan Pichai Pillai |
 
 n/a in the Red column: the tests were committed together with the code in the Green commit.
 
