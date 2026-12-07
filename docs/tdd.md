@@ -226,6 +226,7 @@ that hash but pass at the green hash.
 | #176 | `url_tokens.new_token` (!152) returns a new link token and the hash to store, for email links, refresh tokens and organisation invites | `47fcaef` | `d0dc078` | | Kabilan Chinnaiyan Pichai Pillai |
 | #176 | Shared auth field types (!154): `NormalisedEmail` (trimmed, checked, lowercased) and `NewPassword` (at least 8 characters, at most 128, a letter and a number), used by sign-up, Forgot password and Reset password | `d204ef2` | `e759113` | | Kabilan Chinnaiyan Pichai Pillai |
 | #176 | Refactor only, no behaviour change (!154): every admin tasks, guides and places error keeps its status and message (pinned by `01bad39` first, passing before and after) while each route module maps its errors once in `_http_errors()` | — | `01bad39` | `732cf25` | Kabilan Chinnaiyan Pichai Pillai |
+| #176 | One Google sign-in error: `GoogleSignInError(code)` carries the code sent back as `?google_error=` (`failed` by default; `unavailable`, `cancelled`, `unverified`, `conflict`) instead of a subclass per code | `359dba7` | `b391695` | | Kabilan Chinnaiyan Pichai Pillai |
 
 n/a in the Red column: the tests were committed together with the code in the Green commit.
 

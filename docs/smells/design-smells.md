@@ -106,7 +106,8 @@ how the framework is meant to be used:
   create and edit forms drift apart.
 - **Exception families (5):** `GoogleCancelledError`, `GoogleUnavailableError` and others subclass
   `GoogleSignInError`, so the route can catch every Google sign-in failure in one place, or one
-  specific case. `DependencyCycleError(SeedError)` follows the same pattern.
+  specific case. `DependencyCycleError(SeedError)` follows the same pattern. (The four Google
+  subclasses were removed in the [sixth pass](#sixth-pass-176-7-dec-2026-broken-hierarchy).)
 
 ### Low-cohesion readings: Multifaceted abstraction (8)
 
@@ -372,6 +373,49 @@ and message, and each service only raises errors its routes already answered.
 | `deps` | Four independent FastAPI dependencies |
 | `core/config.Settings` | One field per environment variable; splitting it would rename the variables docker-compose and the VM use |
 | `services/organisations` | One small concept, organisation invites and membership |
+
+## Sixth pass (#176), 7 Dec 2026: Broken hierarchy
+
+DPy 1.8.0 locally, on !154. DPy reports Broken hierarchy when a class inherits from one of ours
+and uses nothing it inherits. Broken hierarchy went from **43 to 39**, with no new instance.
+
+| Commit | Change | No longer reported |
+|---|---|---|
+| `359dba7` → `b391695` | Test first, then one `GoogleSignInError(code)` replaces the four subclasses that only set a different `code`. The codes are module constants with a `Literal` type (`UNAVAILABLE`, `CANCELLED`, `UNVERIFIED`, `CONFLICT`, default `FAILED`) | `GoogleUnavailableError`, `GoogleCancelledError`, `GoogleEmailUnverifiedError`, `GoogleAccountConflictError` |
+
+Before, a class per code, and nothing else differed:
+
+```python
+class GoogleCancelledError(GoogleSignInError):
+    code = "cancelled"
+
+raise GoogleCancelledError
+```
+
+After, the code is a value:
+
+```python
+class GoogleSignInError(Exception):
+    def __init__(self, code: GoogleErrorCode = FAILED) -> None:
+        super().__init__(code)
+        self.code = code
+
+raise GoogleSignInError(CANCELLED)
+```
+
+Every redirect is unchanged (`?google_error=unavailable|cancelled|unverified|conflict|failed`,
+pinned by `test_auth_google.py`). `/auth/google/start` now catches `GoogleSignInError`, which there
+can only mean Google is not set up. A first version used a `StrEnum` for the codes; DPy then
+reported the enum (Broken modularization) and two functions that use it (Feature envy), so it was
+replaced by plain constants before committing.
+
+### Why the other 39 are kept
+
+| Instances | Reason |
+|---|---|
+| 28 SQLAlchemy models | A mapped table must subclass the declarative `Base`, which holds the metadata and naming convention Alembic uses. Imperative mapping would rewrite every model for no design gain |
+| 10 Pydantic schemas | Each is its parent plus fields (`TaskDetail(ChecklistItem)`, `SessionResponse(AuthUser)`, `TaskCreate(TaskIn)`, the admin `*Out` shapes, `PersonalTaskUpdate`). Composition would nest the JSON and break the web app's contract; copying fields would let the shapes drift |
+| `DependencyCycleError(SeedError)` | A real specialisation: it carries the cycle path, and the tests catch it on its own |
 
 ## Re-running
 
