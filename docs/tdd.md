@@ -230,6 +230,7 @@ that hash but pass at the green hash.
 | #177 | `editors.admin_view(schema, row, **fields)` (!156) fills a response from the row's columns of the same name, a given field replaces the column, and a field that is neither is an error | `4cd2662` | `ef69771` | | Kabilan Chinnaiyan Pichai Pillai |
 | #177 | `session_cookies.cookie_flags()` (!156): every cookie is HttpOnly and SameSite=Lax, and Secure exactly when `cookie_secure` is set | `4cd2662` | `9f032e1` | | Kabilan Chinnaiyan Pichai Pillai |
 | #177 | `PersonalTaskIn` (!157): one schema to add or edit a personal task; the title is trimmed and required (up to 255), notes up to 1000, and any other field is refused | `afb3eb9` | `5acf919` | | Kabilan Chinnaiyan Pichai Pillai |
+| #177 | Bad input keeps its quiet fallback: a wrong password or broken hash does not match, a bad, expired or malformed token or Google flow cookie gives nothing, an unreadable address is no address, the assistant knows no tasks before onboarding, `add_years` keeps the day or falls back to 28 February, and `google_auth.is_enabled()` needs both Google credentials | `c3383d0` | `60678f6`, `a571756` | | Kabilan Chinnaiyan Pichai Pillai |
 
 n/a in the Red column: the tests were committed together with the code in the Green commit.
 

@@ -641,6 +641,18 @@ and Pydantic are meant to be used
 | [Design: Broken hierarchy](docs/smells/design-smells.md#seventh-pass-177-7-dec-2026-broken-and-wide-hierarchy) | 39 | 38 | 1 | 38 |
 | [Design: Wide hierarchy](docs/smells/design-smells.md#seventh-pass-177-7-dec-2026-broken-and-wide-hierarchy) | 1 | 1 | 0 | 1 |
 
+**Fifth implementation pass (#177, 7 Dec 2026), DPy 1.8.0 locally: Empty catch block.** DPy calls
+an `except` whose only statement is a `return` empty. The password, token, Google flow and address
+fallbacks now use `contextlib.suppress(...)`, the assistant asks
+`checklist.checklist_if_onboarded()` instead of catching `OnboardingIncomplete`, `add_years`
+clamps the day instead of catching 29 February, and Continue with Google checks it is set up
+before starting. This was done test-first, with every fallback unchanged
+([details](docs/smells/implementation-smells.md#fifth-pass-177-empty-catch-blocks-7-dec-2026)).
+
+| Category (1.8.0) | Before | After | Fixed | Justified |
+|---|---|---|---|---|
+| [Implementation: Empty catch block](docs/smells/implementation-smells.md#fifth-pass-177-empty-catch-blocks-7-dec-2026) | 8 | 0 | 8 | 0 |
+
 ## Frontend code smells
 
 There is no DPy for JavaScript, so `frontend/src` is checked by three npm tools (#182). They are
