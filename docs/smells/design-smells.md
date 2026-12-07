@@ -313,6 +313,66 @@ phone: DialablePhone | None = Field(default=None, max_length=30)
 Eight more rows changed only the module DPy suggests (e.g. `auth.verify_email` now points to
 `clock` instead of `email_tokens`). They are the same functions, justified as before.
 
+## Fifth pass (#176), 7 Dec 2026: Multifaceted abstraction
+
+DPy 1.8.0 locally, on !152 after develop was merged in (`9847aee`). DPy reports Multifaceted
+abstraction when a class or module has three or more functions and LCOM 1: none of them calls
+another. A shared constant does not count; a shared private function does. That is why
+`admin_schools`, `admin_emergency` and `admin_organisations`, which route errors through a local
+`_http_errors()`, were never reported. Multifaceted abstraction went from **15 to 9**, and Feature
+envy from **53 to 45** as a side effect, with no new instance. Every error answer is unchanged: the
+OpenAPI document is identical before and after, and the auth schemas give the same value or the
+same errors (type, `loc`, message) for 520 inputs.
+
+| Commit | Change | No longer reported |
+|---|---|---|
+| `d204ef2` → `e759113` | Test first, then `NormalisedEmail` (trimmed, checked, lowercased) and `NewPassword` (the #6 rules) are types in `schemas/auth.py`, used by sign-up, Forgot password and Reset password instead of copied validators | Multifaceted abstraction on `SignupRequest` |
+| `01bad39` → `732cf25` | Tests first that pin the status and message of every admin tasks, guides and places error, then one `_http_errors()` per module maps its service errors, as `admin_schools` already did | Multifaceted abstraction on `admin_tasks`, `admin_places`, `admin_guides`, `admin_consulates`, `onboarding`; Feature envy on `create_task`, `update_task`, `create_place`, `update_place`, `create_guide`, `update_guide`, `save_onboarding`, `complete_onboarding` |
+
+Before, each route repeated the mapping for the errors it could meet:
+
+```python
+async def update_task(task_id: int, body: TaskIn, admin: AdminUser, db: Db) -> TaskAdminOut:
+    try:
+        return await service.update_task(db, task_id, body, admin)
+    except service.TaskNotFound:
+        raise NOT_FOUND from None
+    except service.TaskRuleError as exc:
+        raise unprocessable(exc) from None
+```
+
+After, the module states each answer once and every route goes through it:
+
+```python
+async def _http_errors(call: Awaitable[T]) -> T:
+    try:
+        return await call
+    except service.TaskNotFound:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Task not found") from None
+    except service.SlugTaken:
+        raise HTTPException(status.HTTP_409_CONFLICT, "That slug is already used") from None
+    except service.TaskRuleError as exc:
+        raise unprocessable(exc) from None
+
+
+async def update_task(task_id: int, body: TaskIn, admin: AdminUser, db: Db) -> TaskAdminOut:
+    return await _http_errors(service.update_task(db, task_id, body, admin))
+```
+
+One wrapper per module is safe because, in each module, an error type always has the same status
+and message, and each service only raises errors its routes already answered.
+
+### Why the other 9 are kept
+
+| Instance | Reason |
+|---|---|
+| `checklist`, `guides`, `task_page` | Their routes already share the error mapping, through `errors.checklist_http_errors`. A local wrapper around it would only move the metric |
+| `admin_assistant`, `assistant` | One try block each: there is no repeated mapping to share |
+| `profile_address` | Each route answers different errors (409 before onboarding, 422 for a refused address, no suggestions when the search is down) |
+| `deps` | Four independent FastAPI dependencies |
+| `core/config.Settings` | One field per environment variable; splitting it would rename the variables docker-compose and the VM use |
+| `services/organisations` | One small concept, organisation invites and membership |
+
 ## Re-running
 
 After a change in `backend/app`, check the `backend-smells` job (DPy 0.0.7) on the merge request, or run DPy 1.8.0 as above, and compare

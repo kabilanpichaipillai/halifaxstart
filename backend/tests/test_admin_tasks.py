@@ -192,6 +192,7 @@ async def test_create_with_a_slug_that_is_taken_gets_409(
     response = await admin_client.post(URL, json=BODY | {"slug": "bank"})
 
     assert response.status_code == 409
+    assert response.json()["detail"] == "That slug is already used"
 
 
 async def test_create_saves_every_field(
@@ -389,6 +390,15 @@ async def test_verify_stamps_the_check_date(
     assert response.json()["last_verified_at"] is not None
     assert (await get_task(session_factory, task_id)).last_verified_at is not None
     assert (await admin_client.post(f"{URL}/999/verify")).status_code == 404
+
+
+@pytest.mark.parametrize(("method", "path", "body"), [r for r in ROUTES if "/1" in r[1]])
+async def test_every_route_says_which_task_was_not_found(
+    admin_client: AsyncClient, method: str, path: str, body: object
+) -> None:
+    response = await admin_client.request(method, path.replace("/1", "/999"), json=body)
+
+    assert (response.status_code, response.json()["detail"]) == (404, "Task not found")
 
 
 async def test_a_title_with_no_letters_or_numbers_cannot_make_a_slug(

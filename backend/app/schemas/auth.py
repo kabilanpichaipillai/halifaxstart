@@ -1,7 +1,10 @@
 import re
+from typing import Annotated
 
 from pydantic import (
+    AfterValidator,
     BaseModel,
+    BeforeValidator,
     ConfigDict,
     EmailStr,
     Field,
@@ -35,31 +38,27 @@ def check_password_rules(value: str) -> str:
     return value
 
 
+def _strip(value: object) -> object:
+    return value.strip() if isinstance(value, str) else value
+
+
+# #176: one rule each, shared by the forms that need it instead of a validator copied into each.
+# Sign-up and Forgot password read an email the same way: trimmed, checked, then lowercased.
+NormalisedEmail = Annotated[EmailStr, BeforeValidator(_strip), AfterValidator(str.lower)]
+# A password being chosen (sign-up, Reset password); logging in checks no rules (#5).
+NewPassword = Annotated[str, AfterValidator(check_password_rules)]
+
+
 class SignupRequest(BaseModel):
     """Sign-up form (#6). Validation errors come back as 422 with the field name in `loc`."""
 
     model_config = ConfigDict(populate_by_name=True)
 
-    email: EmailStr = Field(max_length=255)
-    password: str
+    email: NormalisedEmail = Field(max_length=255)
+    password: NewPassword
     confirm_password: str = Field(alias="confirmPassword")
     # #114: the token from an organisation invite link (/signup?invite=...), if there was one.
     invite: str | None = Field(default=None, max_length=255)
-
-    @field_validator("email", mode="before")
-    @classmethod
-    def _strip_email(cls, value: object) -> object:
-        return value.strip() if isinstance(value, str) else value
-
-    @field_validator("email")
-    @classmethod
-    def _lowercase_email(cls, value: str) -> str:
-        return value.lower()
-
-    @field_validator("password")
-    @classmethod
-    def _check_password_rules(cls, value: str) -> str:
-        return check_password_rules(value)
 
     @field_validator("confirm_password")
     @classmethod
@@ -93,17 +92,7 @@ class VerifyEmailRequest(BaseModel):
 class ForgotPasswordRequest(BaseModel):
     """Forgot password form (#9). The answer is the same whether or not the email has an account."""
 
-    email: EmailStr = Field(max_length=255)
-
-    @field_validator("email", mode="before")
-    @classmethod
-    def _strip_email(cls, value: object) -> object:
-        return value.strip() if isinstance(value, str) else value
-
-    @field_validator("email")
-    @classmethod
-    def _lowercase_email(cls, value: str) -> str:
-        return value.lower()
+    email: NormalisedEmail = Field(max_length=255)
 
 
 class ResetTokenRequest(BaseModel):
@@ -116,12 +105,7 @@ class ResetPasswordRequest(BaseModel):
     """Set new password (#9): same rule as sign-up. The web app checks the confirm field."""
 
     token: str = Field(min_length=1, max_length=255)
-    password: str
-
-    @field_validator("password")
-    @classmethod
-    def _check_password_rules(cls, value: str) -> str:
-        return check_password_rules(value)
+    password: NewPassword
 
 
 class AuthUser(BaseModel):
