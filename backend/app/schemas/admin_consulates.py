@@ -1,16 +1,11 @@
-import re
 from datetime import datetime
 
 from pydantic import BaseModel, ConfigDict, EmailStr, Field, StrictBool, field_validator
 
 from app.core.countries import COUNTRY_CODES
 from app.schemas.emergency import ConsulateOut
+from app.schemas.validators import DialablePhone, HttpsUrl
 
-# Tap-to-dial numbers: digits with the usual separators.
-PHONE_PATTERN = re.compile(r"\+?[0-9][0-9 ().-]*")
-MIN_PHONE_DIGITS = 3
-# https only, so a saved link is always safe for the student page to open.
-WEBSITE_PATTERN = re.compile(r"https://[^\s/]+\.[^\s]+")
 # Canadian students have no foreign consulate, so the page hides the section for them.
 DOMESTIC_COUNTRY_CODE = "CA"
 
@@ -24,9 +19,9 @@ class ConsulateIn(BaseModel):
     office_name: str = Field(min_length=1, max_length=255)
     city: str = Field(min_length=1, max_length=100)
     address: str = Field(min_length=1, max_length=255)
-    phone: str = Field(max_length=30)
+    phone: DialablePhone = Field(max_length=30)
     email: EmailStr | None = Field(default=None, max_length=255)
-    official_url: str = Field(max_length=500)
+    official_url: HttpsUrl = Field(max_length=500)
     # "Save & Mark Verified" on edit. A new consulate is always saved as verified.
     mark_verified: bool = False
 
@@ -34,21 +29,6 @@ class ConsulateIn(BaseModel):
     @classmethod
     def blank_email_is_none(cls, email: object) -> object:
         return None if isinstance(email, str) and not email.strip() else email
-
-    @field_validator("phone")
-    @classmethod
-    def phone_is_dialable(cls, phone: str) -> str:
-        digits = sum(char.isdigit() for char in phone)
-        if not PHONE_PATTERN.fullmatch(phone) or digits < MIN_PHONE_DIGITS:
-            raise ValueError("Enter a phone number of at least 3 digits")
-        return phone
-
-    @field_validator("official_url")
-    @classmethod
-    def website_is_https(cls, url: str) -> str:
-        if not WEBSITE_PATTERN.fullmatch(url):
-            raise ValueError("Website must start with https://")
-        return url
 
 
 class ConsulateCreate(ConsulateIn):

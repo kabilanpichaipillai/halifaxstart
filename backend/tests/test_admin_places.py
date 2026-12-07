@@ -397,6 +397,7 @@ async def test_edit_refuses_the_name_and_address_of_another_place_but_not_its_ow
     )
 
     assert clash.status_code == 409
+    assert clash.json()["detail"] == "A place with that name and address already exists"
     assert own.status_code == 200
 
 

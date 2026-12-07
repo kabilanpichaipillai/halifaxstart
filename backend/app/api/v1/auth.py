@@ -18,8 +18,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.background_email import Mailer
 from app.api.deps import REFRESH_COOKIE, VerifiedUser, get_current_user
-from app.api.session_cookies import clear_session_cookies, set_session_cookies
-from app.core.config import get_settings
+from app.api.session_cookies import clear_session_cookies, cookie_flags, set_session_cookies
 from app.core.db import get_db
 from app.models import User
 from app.schemas.auth import (
@@ -321,13 +320,7 @@ async def reset_password(
 
 
 def _clear_google_flow_cookie(response: Response) -> None:
-    response.delete_cookie(
-        GOOGLE_FLOW_COOKIE,
-        path=GOOGLE_FLOW_COOKIE_PATH,
-        httponly=True,
-        secure=get_settings().cookie_secure,
-        samesite="lax",
-    )
+    response.delete_cookie(GOOGLE_FLOW_COOKIE, path=GOOGLE_FLOW_COOKIE_PATH, **cookie_flags())
 
 
 @router.get(
@@ -350,19 +343,17 @@ async def google_start(
     flow = google_service.new_flow(remember_me, origin)
     try:
         url = google_service.authorization_url(flow)
-    except google_service.GoogleUnavailableError as exc:
+    except google_service.GoogleSignInError as exc:  # only raised when Google is not set up
         return RedirectResponse(f"/{origin}?google_error={exc.code}", status.HTTP_302_FOUND)
 
     response = RedirectResponse(url, status.HTTP_302_FOUND)
     # SameSite=Lax still sends it on Google's top-level redirect back to the callback.
-    response.set_cookie(
-        GOOGLE_FLOW_COOKIE,
+    lifetime, value = (
+        int(google_service.FLOW_LIFETIME.total_seconds()),
         google_service.encode_flow(flow),
-        max_age=int(google_service.FLOW_LIFETIME.total_seconds()),
-        path=GOOGLE_FLOW_COOKIE_PATH,
-        httponly=True,
-        secure=get_settings().cookie_secure,
-        samesite="lax",
+    )
+    response.set_cookie(
+        GOOGLE_FLOW_COOKIE, value, max_age=lifetime, path=GOOGLE_FLOW_COOKIE_PATH, **cookie_flags()
     )
     return response
 
@@ -413,7 +404,7 @@ def _check_google_callback(
     if flow is None or not state or not secrets.compare_digest(state, flow.state):
         raise google_service.GoogleSignInError
     if callback.error == "access_denied":
-        raise google_service.GoogleCancelledError
+        raise google_service.GoogleSignInError(google_service.CANCELLED)
     if callback.error or not callback.code:
         raise google_service.GoogleSignInError
 

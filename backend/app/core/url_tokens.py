@@ -1,7 +1,6 @@
-"""One-time tokens for emailed links (verify, reset, invites, unsubscribe) and their stored hash.
+"""One-time tokens for emailed links and the hash that is stored. Nothing here logs secrets."""
 
-Split out of core/security.py (#199). Nothing here logs secrets.
-"""
+# Used for verify, reset, invite and unsubscribe links. Split out of core/security.py (#199).
 
 import hashlib
 import secrets
@@ -18,3 +17,9 @@ def generate_url_token() -> str:
 def hash_token(token: str) -> str:
     """SHA-256 hex digest; only this is stored, so a database leak gives no working links."""
     return hashlib.sha256(token.encode()).hexdigest()
+
+
+def new_token() -> tuple[str, str]:
+    """(raw, hash): a new link token to send, and the hash to store."""
+    token = generate_url_token()
+    return token, hash_token(token)

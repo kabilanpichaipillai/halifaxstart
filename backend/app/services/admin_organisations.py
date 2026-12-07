@@ -11,12 +11,12 @@ from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.clock import utcnow
-from app.core.url_tokens import generate_url_token, hash_token
+from app.core.url_tokens import new_token
 from app.models.organisations import Organisation, OrganisationInvite
 from app.models.schools import School
 from app.models.user import User
 from app.schemas.organisations import OrganisationAdminOut, OrganisationIn
-from app.services.editors import with_editor_email
+from app.services.editors import admin_view, with_editor_email
 
 # An invite link works for a week (#114).
 INVITE_DAYS = 7
@@ -44,16 +44,7 @@ class NewInvite:
 
 
 def to_out(org: Organisation, school_name: str, email: str | None) -> OrganisationAdminOut:
-    return OrganisationAdminOut(
-        id=org.id,
-        name=org.name,
-        school_id=org.school_id,
-        school_name=school_name,
-        type=org.type,
-        is_verified=org.is_verified,
-        updated_at=org.updated_at,
-        updated_by_email=email,
-    )
+    return admin_view(OrganisationAdminOut, org, school_name=school_name, updated_by_email=email)
 
 
 def _stamp(org: Organisation, admin: User) -> None:
@@ -130,15 +121,10 @@ async def update_organisation(
 async def create_invite(db: AsyncSession, org_id: int, email: str) -> NewInvite:
     """A sign-up link tied to the organisation, valid for INVITE_DAYS. Stores only the hash."""
     org = await _organisation(db, org_id)
-    token = generate_url_token()
+    token, token_hash = new_token()
     expires_at = utcnow() + timedelta(days=INVITE_DAYS)
-    db.add(
-        OrganisationInvite(
-            organisation_id=org.id,
-            email=email,
-            token_hash=hash_token(token),
-            expires_at=expires_at,
-        )
-    )
+    invite = OrganisationInvite(organisation_id=org.id, email=email, token_hash=token_hash)
+    invite.expires_at = expires_at
+    db.add(invite)
     await db.commit()
     return NewInvite(organisation_name=org.name, token=token, expires_at=expires_at)

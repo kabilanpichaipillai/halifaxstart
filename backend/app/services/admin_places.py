@@ -10,8 +10,8 @@ from sqlalchemy.orm import selectinload
 from app.core.clock import utcnow
 from app.models import Place, School, User
 from app.schemas.admin_places import PlaceAdminOut, PlaceIn
-from app.services.editors import with_editor_email
-from app.services.slugs import free_slug, slugify
+from app.services.editors import admin_view, with_editor_email
+from app.services.slugs import unique_slug
 
 
 class PlaceNotFound(Exception):
@@ -27,24 +27,13 @@ class PlaceRuleError(ValueError):
 
 
 def to_out(place: Place, email: str | None) -> PlaceAdminOut:
-    return PlaceAdminOut(
-        id=place.id,
-        slug=place.slug,
-        name=place.name,
-        type=place.type,
-        address=place.address,
-        phone=place.phone,
-        website=place.website,
-        operating_hours=place.operating_hours or {},
-        holiday_closures=place.holiday_closures or [],
-        typical_wait_minutes=place.typical_wait_minutes,
-        school_ids=sorted(school.id for school in place.schools),
-        notes=place.notes,
-        last_verified_at=place.last_verified_at,
-        is_active=place.is_active,
-        updated_at=place.updated_at,
-        updated_by_email=email,
-    )
+    # Both JSON columns are empty (null) for a place the seed gave no hours or closures.
+    hours = {
+        "operating_hours": place.operating_hours or {},
+        "holiday_closures": place.holiday_closures or [],
+    }
+    schools = sorted(school.id for school in place.schools)
+    return admin_view(PlaceAdminOut, place, **hours, school_ids=schools, updated_by_email=email)
 
 
 async def _load(db: AsyncSession, place_id: int) -> Place:
@@ -112,7 +101,7 @@ async def create_place(db: AsyncSession, data: PlaceIn, admin: User) -> PlaceAdm
     """An admin typing the details in has just checked them, so it starts verified."""
     await _check_not_duplicate(db, data, own_id=None)
     schools = await _schools(db, data.school_ids)
-    slug = await free_slug(db, Place.slug, slugify(data.name, fallback="place"))
+    slug = await unique_slug(db, Place.slug, data.name, fallback="place")
     place = Place(slug=slug, is_active=True)
     _apply(place, data, schools)
     _stamp(place, admin, verified=True)

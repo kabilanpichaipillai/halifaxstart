@@ -1,6 +1,7 @@
 """#121: admin Tasks endpoints. List, view, create, edit, turn on or off and mark verified."""
 
-from typing import Annotated
+from collections.abc import Awaitable
+from typing import Annotated, TypeVar
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -21,8 +22,19 @@ from app.services import admin_tasks as service
 router = APIRouter(prefix="/admin/tasks", tags=["admin"])
 
 Db = Annotated[AsyncSession, Depends(get_db)]
+T = TypeVar("T")
 
-NOT_FOUND = HTTPException(status.HTTP_404_NOT_FOUND, "Task not found")
+
+async def _http_errors(call: Awaitable[T]) -> T:
+    """Each task error as one answer, whichever route raised it (#176)."""
+    try:
+        return await call
+    except service.TaskNotFound:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Task not found") from None
+    except service.SlugTaken:
+        raise HTTPException(status.HTTP_409_CONFLICT, "That slug is already used") from None
+    except service.TaskRuleError as exc:
+        raise unprocessable(exc) from None
 
 
 @router.get("", response_model=list[TaskAdminOut])
@@ -39,46 +51,27 @@ async def list_all_tasks(
 
 @router.get("/{task_id}", response_model=TaskAdminOut)
 async def get_task(task_id: int, admin: AdminUser, db: Db) -> TaskAdminOut:
-    try:
-        return await service.get_task(db, task_id)
-    except service.TaskNotFound:
-        raise NOT_FOUND from None
+    return await _http_errors(service.get_task(db, task_id))
 
 
 @router.post("", response_model=TaskAdminOut, status_code=status.HTTP_201_CREATED)
 async def create_task(body: TaskCreate, admin: AdminUser, db: Db) -> TaskAdminOut:
-    try:
-        return await service.create_task(db, body, admin)
-    except service.SlugTaken:
-        raise HTTPException(status.HTTP_409_CONFLICT, "That slug is already used") from None
-    except service.TaskRuleError as exc:
-        raise unprocessable(exc) from None
+    return await _http_errors(service.create_task(db, body, admin))
 
 
 @router.put("/{task_id}", response_model=TaskAdminOut)
 async def update_task(task_id: int, body: TaskIn, admin: AdminUser, db: Db) -> TaskAdminOut:
-    try:
-        return await service.update_task(db, task_id, body, admin)
-    except service.TaskNotFound:
-        raise NOT_FOUND from None
-    except service.TaskRuleError as exc:
-        raise unprocessable(exc) from None
+    return await _http_errors(service.update_task(db, task_id, body, admin))
 
 
 @router.patch("/{task_id}/active", response_model=TaskAdminOut)
 async def set_task_active(
     task_id: int, body: TaskActiveIn, admin: AdminUser, db: Db
 ) -> TaskAdminOut:
-    try:
-        return await service.set_active(db, task_id, body.is_active, admin)
-    except service.TaskNotFound:
-        raise NOT_FOUND from None
+    return await _http_errors(service.set_active(db, task_id, body.is_active, admin))
 
 
 @router.post("/{task_id}/verify", response_model=TaskAdminOut)
 async def verify_task(task_id: int, admin: AdminUser, db: Db) -> TaskAdminOut:
     """The admin has checked the content: stamps last_verified_at."""
-    try:
-        return await service.mark_verified(db, task_id, admin)
-    except service.TaskNotFound:
-        raise NOT_FOUND from None
+    return await _http_errors(service.mark_verified(db, task_id, admin))

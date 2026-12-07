@@ -553,20 +553,21 @@ Measured locally with DPy 1.8.0 on `backend/app`. Each `.md` explains what was f
 rest is kept, with code examples; each `.csv` lists every instance with its status and
 justification.
 
-**Current state (6 Dec 2026, DPy 1.8.0 on `develop` `094c514`).** The CSVs hold one row for each
-smell this run reports, then the earlier 1.8.0 rows marked fixed. Rows from the 0.0.7 CI pass were
-removed, because the two versions count differently (0.0.7 uses a 100-character limit and flags
-magic numbers, while 1.8.0 adds feature envy and architecture smells), so the same smell could
-be listed twice. 35 rows with a catch-all justification were re-read: two
-(`task_page.get_task_detail`, `emergency.get_emergency_info`) were refactored so the response is
-built after the database reads, and the rest got their specific reason. Each report's "Fourth
-pass" section has the details.
+**Current state (7 Dec 2026, DPy 1.8.0 on `develop` `7632d5f` merged with !153).** The CSVs hold
+one row for each smell this run reports, then the earlier 1.8.0 rows marked fixed. Rows from the
+0.0.7 CI pass were removed, because the two versions count differently (0.0.7 uses a 100-character
+limit and flags magic numbers, while 1.8.0 adds feature envy and architecture smells), so the same
+smell could be listed twice. Each reported row kept the justification of the most recent earlier
+row for the same smell and function, and every smell no longer reported has a fixed row with its
+commit. Two long statements (`task_page.get_task_detail`, `emergency.get_emergency_info`) were
+refactored so the response is built after the database reads (`69fdff1`). Each report's "Current
+CSV (#202)" section has the details.
 
 | Report | Reported | Justified | Open | Earlier 1.8.0 rows marked fixed |
 |---|---|---|---|---|
-| [Architecture smells](docs/smells/architecture-smells.md#fourth-pass-6-dec-2026-csv-rebuilt-from-dpy-180) ([CSV](docs/smells/architecture-smells.csv)) | 4 | 4 | 0 | 1 no longer reported |
-| [Design smells](docs/smells/design-smells.md#fourth-pass-6-dec-2026-csv-rebuilt-from-dpy-180) ([CSV](docs/smells/design-smells.csv)) | 124 | 124 | 0 | 2 |
-| [Implementation smells](docs/smells/implementation-smells.md#fourth-pass-6-dec-2026-csv-rebuilt-from-dpy-180) ([CSV](docs/smells/implementation-smells.csv)) | 156 | 156 (2 partly refactored) | 0 | 68 |
+| [Architecture smells](docs/smells/architecture-smells.md#current-csv-202-7-dec-2026-rebuilt-from-one-dpy-180-run) ([CSV](docs/smells/architecture-smells.csv)) | 4 | 4 | 0 | 1 no longer reported |
+| [Design smells](docs/smells/design-smells.md#current-csv-202-7-dec-2026-rebuilt-from-one-dpy-180-run) ([CSV](docs/smells/design-smells.csv)) | 96 | 96 (5 partly refactored) | 0 | 30 |
+| [Implementation smells](docs/smells/implementation-smells.md#current-csv-202-7-dec-2026-rebuilt-from-one-dpy-180-run) ([CSV](docs/smells/implementation-smells.csv)) | 140 | 140 (2 partly refactored) | 0 | 78 |
 
 The passes before it, for the history of what was fixed:
 
@@ -610,6 +611,44 @@ and similar, each justified in the CSV
 | Category (1.8.0) | Before | After | Fixed | Justified |
 |---|---|---|---|---|
 | [Implementation: Long statement](docs/smells/implementation-smells.md#third-pass-177-dpy-180-long-statements-4-dec-2026) | 197 | 144 | 53 | 144 |
+
+**Fourth pass (#177, 7 Dec 2026), DPy 1.8.0 locally.** Admin responses are filled from the saved
+row by `editors.admin_view`, every cookie takes its flags from `cookie_flags()`, and the #199
+docstrings became one line, test-first, with every admin response unchanged
+([details](docs/smells/implementation-smells.md#fourth-pass-177-long-statements-again-7-dec-2026)).
+
+| Category (1.8.0) | Before | After | Fixed | Justified |
+|---|---|---|---|---|
+| [Implementation: Long statement](docs/smells/implementation-smells.md#fourth-pass-177-long-statements-again-7-dec-2026) | 147 | 132 | 15 | 132 |
+
+**Fourth pass (#176, 5 Dec 2026), DPy 1.8.0 locally: Feature envy.** The 36 instances not yet in
+the CSV were triaged and the clear ones fixed, test-first: shared `DialablePhone` / `HttpsUrl`
+field types, `slugs.unique_slug`, guide rules in `guide_flow`, and `url_tokens.new_token` for every
+link token. Moves that only made DPy flag another function were reverted
+([details](docs/smells/design-smells.md#fourth-pass-176-5-dec-2026-feature-envy)).
+
+| Category (1.8.0) | Before | After | Fixed | Justified |
+|---|---|---|---|---|
+| [Design: Feature envy](docs/smells/design-smells.md#fourth-pass-176-5-dec-2026-feature-envy) | 61 | 53 | 8 | 53 |
+
+**Fifth pass (#176, 7 Dec 2026), DPy 1.8.0 locally: Multifaceted abstraction.** The sign-up,
+Forgot password and Reset password forms share `NormalisedEmail` / `NewPassword` types, and each
+admin route module (and onboarding) maps its errors once in `_http_errors()`, test-first, with
+every error answer unchanged ([details](docs/smells/design-smells.md#fifth-pass-176-7-dec-2026-multifaceted-abstraction)).
+
+| Category (1.8.0) | Before | After | Fixed | Justified |
+|---|---|---|---|---|
+| [Design: Multifaceted abstraction](docs/smells/design-smells.md#fifth-pass-176-7-dec-2026-multifaceted-abstraction) | 15 | 9 | 6 | 9 |
+| Design: Feature envy (side effect) | 53 | 45 | 8 | 44, plus 1 from #199 (`canned_answers`) not yet triaged |
+
+**Sixth pass (#176, 7 Dec 2026), DPy 1.8.0 locally: Broken hierarchy.** The four Google sign-in
+error subclasses only changed the code sent back to the web app, so one `GoogleSignInError(code)`
+replaces them, test-first, with every redirect unchanged
+([details](docs/smells/design-smells.md#sixth-pass-176-7-dec-2026-broken-hierarchy)).
+
+| Category (1.8.0) | Before | After | Fixed | Justified |
+|---|---|---|---|---|
+| [Design: Broken hierarchy](docs/smells/design-smells.md#sixth-pass-176-7-dec-2026-broken-hierarchy) | 43 | 39 | 4 | 39 |
 
 ## Frontend code smells
 

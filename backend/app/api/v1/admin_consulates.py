@@ -1,6 +1,7 @@
 """#64 (A4): admin Consulates endpoints. List, add, edit and turn on or off."""
 
-from typing import Annotated
+from collections.abc import Awaitable
+from typing import Annotated, TypeVar
 
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -18,8 +19,19 @@ from app.services import admin_consulates as service
 router = APIRouter(prefix="/admin/consulates", tags=["admin"])
 
 Db = Annotated[AsyncSession, Depends(get_db)]
+T = TypeVar("T")
 
-NOT_FOUND = HTTPException(status.HTTP_404_NOT_FOUND, "Consulate not found")
+
+async def _http_errors(call: Awaitable[T]) -> T:
+    """Each consulate error as one answer, whichever route raised it (#176)."""
+    try:
+        return await call
+    except service.ConsulateNotFound:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Consulate not found") from None
+    except service.CountryTaken:
+        raise HTTPException(
+            status.HTTP_409_CONFLICT, "That country already has a consulate"
+        ) from None
 
 
 @router.get("", response_model=list[ConsulateAdminOut])
@@ -30,22 +42,14 @@ async def list_consulates(admin: AdminUser, db: Db) -> list[ConsulateAdminOut]:
 
 @router.post("", response_model=ConsulateAdminOut, status_code=status.HTTP_201_CREATED)
 async def create_consulate(body: ConsulateCreate, admin: AdminUser, db: Db) -> ConsulateAdminOut:
-    try:
-        return await service.create_consulate(db, body, admin)
-    except service.CountryTaken:
-        raise HTTPException(
-            status.HTTP_409_CONFLICT, "That country already has a consulate"
-        ) from None
+    return await _http_errors(service.create_consulate(db, body, admin))
 
 
 @router.put("/{consulate_id}", response_model=ConsulateAdminOut)
 async def update_consulate(
     consulate_id: int, body: ConsulateIn, admin: AdminUser, db: Db
 ) -> ConsulateAdminOut:
-    try:
-        return await service.update_consulate(db, consulate_id, body, admin)
-    except service.ConsulateNotFound:
-        raise NOT_FOUND from None
+    return await _http_errors(service.update_consulate(db, consulate_id, body, admin))
 
 
 @router.patch("/{consulate_id}/active", response_model=ConsulateAdminOut)
@@ -53,7 +57,4 @@ async def set_consulate_active(
     consulate_id: int, body: ConsulateActiveIn, admin: AdminUser, db: Db
 ) -> ConsulateAdminOut:
     """A turned off consulate leaves the student page at once (AC4)."""
-    try:
-        return await service.set_active(db, consulate_id, body.is_active, admin)
-    except service.ConsulateNotFound:
-        raise NOT_FOUND from None
+    return await _http_errors(service.set_active(db, consulate_id, body.is_active, admin))

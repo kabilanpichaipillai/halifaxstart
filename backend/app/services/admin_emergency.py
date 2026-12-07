@@ -15,7 +15,8 @@ from app.schemas.emergency import (
     EmergencyContactIn,
     EmergencySection,
 )
-from app.services.slugs import free_slug, slugify
+from app.services.editors import admin_view
+from app.services.slugs import unique_slug
 
 
 class ContactNotFound(Exception):
@@ -24,13 +25,6 @@ class ContactNotFound(Exception):
 
 class UnknownSchool(ValueError):
     """The row names a school that doesn't exist (422)."""
-
-
-async def _free_slug(db: AsyncSession, name: str, school: School | None) -> str:
-    """A slug no other row has, so the seed loader (which matches on slug) never takes it over.
-    A campus number starts with its school, e.g. smu-campus-security."""
-    base = slugify(f"{school.short_name} {name}" if school else name, fallback="contact")
-    return await free_slug(db, EmergencyContact.slug, base)
 
 
 async def _school(db: AsyncSession, school_id: int | None) -> School | None:
@@ -53,19 +47,10 @@ async def _contact(db: AsyncSession, contact_id: int) -> EmergencyContact:
 
 async def _out(db: AsyncSession, contact: EmergencyContact) -> EmergencyContactAdminOut:
     editor = await db.get(User, contact.updated_by) if contact.updated_by else None
-    return EmergencyContactAdminOut(
-        id=contact.id,
-        slug=contact.slug,
-        section=contact.section,
-        name=contact.name,
-        phone=contact.phone,
-        school_id=contact.school_id,
-        school_short_name=contact.school.short_name if contact.school else None,
-        sort_order=contact.sort_order,
-        last_verified_at=contact.last_verified_at,
-        is_active=contact.is_active,
-        updated_at=contact.updated_at,
-        updated_by_email=editor.email if editor else None,
+    school = contact.school.short_name if contact.school else None
+    email = editor.email if editor else None
+    return admin_view(
+        EmergencyContactAdminOut, contact, school_short_name=school, updated_by_email=email
     )
 
 
@@ -109,8 +94,12 @@ async def create_contact(
 ) -> EmergencyContactAdminOut:
     """AC3: an admin typing a number in has just checked it, so it starts verified."""
     school = await _school(db, data.school_id)
+    # A slug no other row has, so the seed loader (which matches on slug) never takes it over.
+    # A campus number starts with its school, e.g. smu-campus-security.
+    named = f"{school.short_name} {data.name}" if school else data.name
+    slug = await unique_slug(db, EmergencyContact.slug, named, fallback="contact")
     contact = EmergencyContact(
-        slug=await _free_slug(db, data.name, school),
+        slug=slug,
         section=data.section,
         name=data.name,
         phone=data.phone,

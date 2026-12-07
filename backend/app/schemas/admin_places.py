@@ -11,7 +11,7 @@ from pydantic import (
     model_validator,
 )
 
-from app.schemas.admin_consulates import MIN_PHONE_DIGITS, PHONE_PATTERN, WEBSITE_PATTERN
+from app.schemas.validators import DialablePhone, HttpsUrl
 
 PlaceType = Literal[
     "service_canada",
@@ -93,8 +93,8 @@ class PlaceIn(BaseModel):
     name: str = Field(min_length=1, max_length=255)
     type: PlaceType
     address: str = Field(min_length=1, max_length=255)
-    phone: str | None = Field(default=None, max_length=30)
-    website: str | None = Field(default=None, max_length=500)
+    phone: DialablePhone | None = Field(default=None, max_length=30)
+    website: HttpsUrl | None = Field(default=None, max_length=500)
     operating_hours: OpeningHours = Field(default_factory=OpeningHours)
     holiday_closures: list[Closure] = Field(default_factory=list, max_length=MAX_HOLIDAYS)
     typical_wait_minutes: int | None = Field(default=None, ge=0, le=MAX_WAIT_MINUTES)
@@ -107,23 +107,6 @@ class PlaceIn(BaseModel):
     @classmethod
     def blank_is_none(cls, value: object) -> object:
         return None if isinstance(value, str) and not value.strip() else value
-
-    @field_validator("phone")
-    @classmethod
-    def phone_is_dialable(cls, phone: str | None) -> str | None:
-        if phone is None:
-            return phone
-        digits = sum(char.isdigit() for char in phone)
-        if not PHONE_PATTERN.fullmatch(phone) or digits < MIN_PHONE_DIGITS:
-            raise ValueError("Enter a phone number of at least 3 digits")
-        return phone
-
-    @field_validator("website")
-    @classmethod
-    def website_is_https(cls, url: str | None) -> str | None:
-        if url is not None and not WEBSITE_PATTERN.fullmatch(url):
-            raise ValueError("Website must start with https://")
-        return url
 
     @field_validator("holiday_closures")
     @classmethod

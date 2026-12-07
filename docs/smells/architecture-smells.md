@@ -162,16 +162,18 @@ implementations. It was listed as `open` (justified in the fourth pass, below) i
 splitting the package into feature subpackages changes most imports in the backend, so it needs
 a team decision and its own merge request.
 
-## Fourth pass, 6 Dec 2026: CSV rebuilt from DPy 1.8.0
+## Current CSV (#202), 7 Dec 2026: rebuilt from one DPy 1.8.0 run
 
-DPy 1.8.0 (licensed) ran again on `develop` `094c514`, after #199 and #202, with the command
-above. [architecture-smells.csv](architecture-smells.csv) now holds exactly what it reports, plus
-the `app.services` Feature concentration row kept as "no longer reported (df0d9e7)":
+DPy 1.8.0 (licensed) ran on `develop` `094c514` on 6 Dec, after #199 and #202, and again on
+7 Dec on `develop` `7632d5f` (after #176 and #177: !152, !154, !155, !156) merged with !153, with
+the command above. [architecture-smells.csv](architecture-smells.csv) holds exactly what the
+7 Dec run reports, plus the `app.services` Feature concentration row kept as "no longer reported
+(df0d9e7)". Between the two runs only the `app.schemas` LCC changed (0.65 → 0.62):
 
 | Package | Smell | LCC | Independent groups | Status |
 |---|---|---|---|---|
 | `app.api.v1` | Feature concentration | 0.48 | 13 | justified |
-| `app.schemas` | Feature concentration | 0.65 | 13 | justified |
+| `app.schemas` | Feature concentration | 0.62 | 13 | justified |
 | `app.core` | Feature concentration | 0.71 | 5 | justified |
 | `app.services` | God component | | 54 classes | justified |
 
@@ -181,7 +183,10 @@ the `app.services` Feature concentration row kept as "no longer reported (df0d9e
   which change for different reasons, so DPy now lists them as separate groups. That separation
   is the point of the split.
 - **`app.schemas`:** new schema modules (address, feedback, notifications, reports) since the first
-  pass; each screen's contract is still its own module.
+  pass; each screen's contract is still its own module. On 7 Dec the LCC went down from 0.65 to
+  0.62 because #176 moved the phone and website rules into `schemas/validators.py`
+  (`DialablePhone`, `HttpsUrl`), which joins `admin_places`, `admin_consulates` and `emergency`
+  into one group.
 - **`app.services` God component: justified (6 Dec 2026).** 54 classes, up from 51, after #199
   and #202 split modules out (`canned_answers`, `admin_schools`, `admin_organisations`). DPy
   counts classes, not responsibilities. Most of them are small domain errors, one per failure,

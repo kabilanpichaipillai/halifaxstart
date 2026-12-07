@@ -108,10 +108,11 @@ their import line, and all 1,546 backend tests passed before and after:
 | `core/security.py` | 72 lines, LCOM4 **4** | removed |
 | [`core/passwords.py`](../backend/app/core/passwords.py) | | `hash_password`, `verify_password`; LCOM4 **1** |
 | [`core/jwt_tokens.py`](../backend/app/core/jwt_tokens.py) | | `create_access_token`, `decode_token`; LCOM4 **1** |
-| [`core/url_tokens.py`](../backend/app/core/url_tokens.py) | | `generate_url_token`, `hash_token`; LCOM4 2 |
+| [`core/url_tokens.py`](../backend/app/core/url_tokens.py) | | `generate_url_token`, `hash_token`, `new_token`; LCOM4 **1** |
 
-`url_tokens` reads 2 because its two functions never call each other: one makes a token, the other
-hashes it for storage. Callers always use them as a pair, so they stay together.
+`url_tokens` read 2 at first because its two functions never call each other: one makes a token,
+the other hashes it for storage. #176 added `new_token()`, which returns both, so the module now
+reads 1.
 
 ## Coupling
 
