@@ -15,6 +15,7 @@ from app.schemas.emergency import (
     EmergencyContactIn,
     EmergencySection,
 )
+from app.services.editors import admin_view
 from app.services.slugs import unique_slug
 
 
@@ -46,19 +47,10 @@ async def _contact(db: AsyncSession, contact_id: int) -> EmergencyContact:
 
 async def _out(db: AsyncSession, contact: EmergencyContact) -> EmergencyContactAdminOut:
     editor = await db.get(User, contact.updated_by) if contact.updated_by else None
-    return EmergencyContactAdminOut(
-        id=contact.id,
-        slug=contact.slug,
-        section=contact.section,
-        name=contact.name,
-        phone=contact.phone,
-        school_id=contact.school_id,
-        school_short_name=contact.school.short_name if contact.school else None,
-        sort_order=contact.sort_order,
-        last_verified_at=contact.last_verified_at,
-        is_active=contact.is_active,
-        updated_at=contact.updated_at,
-        updated_by_email=editor.email if editor else None,
+    school = contact.school.short_name if contact.school else None
+    email = editor.email if editor else None
+    return admin_view(
+        EmergencyContactAdminOut, contact, school_short_name=school, updated_by_email=email
     )
 
 

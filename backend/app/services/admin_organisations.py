@@ -16,7 +16,7 @@ from app.models.organisations import Organisation, OrganisationInvite
 from app.models.schools import School
 from app.models.user import User
 from app.schemas.organisations import OrganisationAdminOut, OrganisationIn
-from app.services.editors import with_editor_email
+from app.services.editors import admin_view, with_editor_email
 
 # An invite link works for a week (#114).
 INVITE_DAYS = 7
@@ -44,16 +44,7 @@ class NewInvite:
 
 
 def to_out(org: Organisation, school_name: str, email: str | None) -> OrganisationAdminOut:
-    return OrganisationAdminOut(
-        id=org.id,
-        name=org.name,
-        school_id=org.school_id,
-        school_name=school_name,
-        type=org.type,
-        is_verified=org.is_verified,
-        updated_at=org.updated_at,
-        updated_by_email=email,
-    )
+    return admin_view(OrganisationAdminOut, org, school_name=school_name, updated_by_email=email)
 
 
 def _stamp(org: Organisation, admin: User) -> None:

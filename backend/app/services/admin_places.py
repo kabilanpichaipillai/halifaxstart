@@ -10,7 +10,7 @@ from sqlalchemy.orm import selectinload
 from app.core.clock import utcnow
 from app.models import Place, School, User
 from app.schemas.admin_places import PlaceAdminOut, PlaceIn
-from app.services.editors import with_editor_email
+from app.services.editors import admin_view, with_editor_email
 from app.services.slugs import unique_slug
 
 
@@ -27,24 +27,13 @@ class PlaceRuleError(ValueError):
 
 
 def to_out(place: Place, email: str | None) -> PlaceAdminOut:
-    return PlaceAdminOut(
-        id=place.id,
-        slug=place.slug,
-        name=place.name,
-        type=place.type,
-        address=place.address,
-        phone=place.phone,
-        website=place.website,
-        operating_hours=place.operating_hours or {},
-        holiday_closures=place.holiday_closures or [],
-        typical_wait_minutes=place.typical_wait_minutes,
-        school_ids=sorted(school.id for school in place.schools),
-        notes=place.notes,
-        last_verified_at=place.last_verified_at,
-        is_active=place.is_active,
-        updated_at=place.updated_at,
-        updated_by_email=email,
-    )
+    # Both JSON columns are empty (null) for a place the seed gave no hours or closures.
+    hours = {
+        "operating_hours": place.operating_hours or {},
+        "holiday_closures": place.holiday_closures or [],
+    }
+    schools = sorted(school.id for school in place.schools)
+    return admin_view(PlaceAdminOut, place, **hours, school_ids=schools, updated_by_email=email)
 
 
 async def _load(db: AsyncSession, place_id: int) -> Place:
