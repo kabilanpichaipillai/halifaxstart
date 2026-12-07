@@ -46,15 +46,21 @@ async def get_emergency_info(
         for_school = or_(for_school, EmergencyContact.school_id == school.id)
     shown = select(EmergencyContact).where(EmergencyContact.is_active.is_(True), for_school)
     result = await db.execute(shown.order_by(EmergencyContact.sort_order, EmergencyContact.id))
+    contacts = [EmergencyContactOut.model_validate(row) for row in result.scalars()]
     consulate = await get_consulate(db, home_country)
+    consulates = [ConsulateOut.model_validate(row) for row in await list_consulates(db)]
     return EmergencyResponse(
-        school=SchoolSummary(short_name=school.short_name, name=school.name) if school else None,
-        contacts=[EmergencyContactOut.model_validate(row) for row in result.scalars()],
+        school=_school_summary(school),
+        contacts=contacts,
         home_country=home_country,
         consulate=ConsulateOut.model_validate(consulate) if consulate else None,
-        consulates=[ConsulateOut.model_validate(row) for row in await list_consulates(db)],
+        consulates=consulates,
         featured_country_codes=sorted(ALL_CONSULATES_BOX_COUNTRIES),
     )
+
+
+def _school_summary(school: School | None) -> SchoolSummary | None:
+    return SchoolSummary(short_name=school.short_name, name=school.name) if school else None
 
 
 async def get_emergency_info_for(db: AsyncSession, user: User | None) -> EmergencyResponse:

@@ -405,10 +405,55 @@ committing.
   `client.post`, `add_middleware`, `raise PydanticCustomError(...)` and similar. Ruff already puts
   one argument per line.
 
+## Current CSV (#202), 7 Dec 2026: rebuilt from one DPy 1.8.0 run
+
+The CSV mixed rows from DPy 0.0.7 (CI, 100-character limit) and DPy 1.8.0 (120-character limit),
+so one long statement could be listed twice with different lengths. DPy 1.8.0 ran again on
+`develop` `aa6d9ee` (after #176 and #177: !152, !154-!157) merged with !153, with the command
+above. [implementation-smells.csv](implementation-smells.csv) now has one row for each smell that
+run reports, `tool` = `DPy 1.8.0 (local, 7 Dec 2026)`, followed by the 78 earlier 1.8.0 rows
+marked fixed, which keep their tool and commit. Each new row kept the justification of the most
+recent earlier 1.8.0 row for the same function (paired by the character count DPy reports when a
+function has more than one). The 0.0.7 rows are in the CSV's history
+(`git show 094c514:docs/smells/implementation-smells.csv`).
+
+| Implementation smell (1.8.0, 7 Dec) | Reported | Justified | Open | 6 Dec rebuild |
+|---|---|---|---|---|
+| Long statement | 132 | 132 (2 partly refactored) | 0 | 148 |
+| Empty catch block | 8 | 8 | 0 | 8 |
+| **Total** | **140** | **140** | **0** | **156** |
+
+The 16 long statements the 6 Dec rebuild listed and this run no longer reports are the ones the
+fourth pass above fixed (`9f032e1`, `33204f8`, `ef69771`) and `0d8c597` (#176); each has a fixed
+row. One justification was corrected: the second statement in `google_auth.read_id_token` is the
+`jwt.decode(...)` call with keyword arguments, not a docstring as the 6 Dec row said.
+
+**Refactored, still reported (2, `69fdff1`).** `task_page.get_task_detail` and
+`emergency.get_emergency_info` awaited database queries in the middle of building the response.
+They now read everything first and then build the response, which does no I/O, as `f46383a` did
+for the assistant summary:
+
+```python
+# services/task_page.py, before
+return TaskDetail(..., ticked_documents=await _ticked_documents(db, user, task),
+                  has_guide=await _has_guide(db, task), place=await _place(db, task))
+# after
+ticked = await _ticked_documents(db, user, task)
+has_guide = await _has_guide(db, task)
+place = await _place(db, task)
+return TaskDetail(..., ticked_documents=ticked, has_guide=has_guide, place=place)
+```
+
+The statements went from 477 to 330 and from 445 to 261 characters, still above 1.8.0's limit of
+120 because what is left is a response built field by field, so the CSV marks them
+`justified (partly refactored)`. The task page, visit pack, guide and emergency tests pass
+unchanged.
+
 ## Fifth pass (#177): empty catch blocks, 7 Dec 2026
 
-DPy 1.8.0 locally, on `develop` `aa6d9ee`. Earlier passes justified the empty catch blocks,
-because none of them is really empty: each `except` returns a deliberate fallback. A probe run
+DPy 1.8.0 locally, on `develop` `aa6d9ee`, after the CSV rebuild above. Earlier passes justified
+the empty catch blocks, because none of them is really empty: each `except` returns a deliberate
+fallback. A probe run
 showed exactly what DPy counts. It flags an `except` whose **only statement is a `return`**, but
 not `contextlib.suppress(...)` followed by the return, and not an `except` that assigns the
 fallback. All 8 could therefore be written so the fallback is visible without a one-line handler.
@@ -451,6 +496,9 @@ def add_years(day: date, years: int) -> date:
 Behaviour is unchanged: the new tests pass before and after (except `is_enabled`, which is new),
 and so does the rest of the suite. A two-line docstring on `checklist_if_onboarded` was reported as
 a long statement, so it became one line with a comment before committing.
+
+In [implementation-smells.csv](implementation-smells.csv) the 8 `justified` empty catch block rows
+of the rebuild became `fixed` rows (with the commit above), listed after the other fixed rows.
 
 ## Re-running
 
