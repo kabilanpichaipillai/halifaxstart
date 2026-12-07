@@ -158,9 +158,48 @@ design: the package is still organised by layer, as above.
 
 1.8.0 also reports one smell the first pass didn't: **God component** for `app.services`, which
 now holds 51 classes (DPy's limit is 30), mostly the small domain errors and the Protocol
-implementations. It is listed as `open` in [architecture-smells.csv](architecture-smells.csv):
+implementations. It was listed as `open` (justified in the fourth pass, below) in [architecture-smells.csv](architecture-smells.csv):
 splitting the package into feature subpackages changes most imports in the backend, so it needs
 a team decision and its own merge request.
+
+## Current CSV (#202), 7 Dec 2026: rebuilt from one DPy 1.8.0 run
+
+DPy 1.8.0 (licensed) ran on `develop` `094c514` on 6 Dec, after #199 and #202, and again on
+7 Dec on `develop` `aa6d9ee` (after #176 and #177: !152, !154-!157) merged with !153, with
+the command above. [architecture-smells.csv](architecture-smells.csv) holds exactly what the
+7 Dec run reports, plus the `app.services` Feature concentration row kept as "no longer reported
+(df0d9e7)". Between the two runs only the `app.schemas` LCC changed (0.65 → 0.62):
+
+| Package | Smell | LCC | Independent groups | Status |
+|---|---|---|---|---|
+| `app.api.v1` | Feature concentration | 0.48 | 13 | justified |
+| `app.schemas` | Feature concentration | 0.62 | 13 | justified |
+| `app.core` | Feature concentration | 0.71 | 5 | justified |
+| `app.services` | God component | | 54 classes | justified |
+
+- **`app.api.v1`:** cohesion went up (LCC 0.73 → 0.48). The student and admin handlers now share
+  `errors.py` (`checklist_http_errors`, `unprocessable`, #202), so most of them form one group.
+- **`app.core`:** #199 split `core/security.py` into `passwords`, `url_tokens` and `jwt_tokens`,
+  which change for different reasons, so DPy now lists them as separate groups. That separation
+  is the point of the split.
+- **`app.schemas`:** new schema modules (address, feedback, notifications, reports) since the first
+  pass; each screen's contract is still its own module. On 7 Dec the LCC went down from 0.65 to
+  0.62 because #176 moved the phone and website rules into `schemas/validators.py`
+  (`DialablePhone`, `HttpsUrl`), which joins `admin_places`, `admin_consulates` and `emergency`
+  into one group.
+- **`app.services` God component: justified (6 Dec 2026).** 54 classes, up from 51, after #199
+  and #202 split modules out (`canned_answers`, `admin_schools`, `admin_organisations`). DPy
+  counts classes, not responsibilities. Most of them are small domain errors, one per failure,
+  each defined next to the service that raises it and mapped to an HTTP status code in the
+  handler. Most of the rest are frozen value types. About a dozen carry behaviour, and most of
+  those implement the `Answerer`, `EmailSender`, `AddressSearch` and `ChatModel` Protocols. Each
+  module is one feature's service, so a change still touches one file. Splitting the package
+  into feature subpackages would change most imports in the backend, for no change in
+  behaviour or coupling, so the team kept one services layer, consistent with the layering
+  above.
+
+The 1.8.0 run on all of `backend/` (instead of `-i app`) also flags `alembic.versions` and
+`tests`; those are outside the reports' scope.
 
 ## Re-running
 

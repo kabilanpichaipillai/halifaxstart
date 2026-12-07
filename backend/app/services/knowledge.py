@@ -20,7 +20,7 @@ from sqlalchemy.orm import selectinload
 
 from app.models import GuidedApplication, GuideStep, Place, Task, User
 from app.schemas.assistant import SourceRef
-from app.services.checklist import OnboardingIncomplete, load_student_checklist
+from app.services.checklist import checklist_if_onboarded
 from app.services.checklist_rules import due_date
 from app.services.onboarding import today_in_halifax
 
@@ -200,9 +200,8 @@ async def load_knowledge(
     tasks point to.
     `today` (Halifax time by default) decides which holiday closures are upcoming."""
     today = today or today_in_halifax()
-    try:
-        checklist = await load_student_checklist(db, user)
-    except OnboardingIncomplete:
+    checklist = await checklist_if_onboarded(db, user)
+    if checklist is None:
         return []
     arrival = checklist.profile.arrival_date
     guides = await _active_guides(db, [t.id for t in checklist.tasks])

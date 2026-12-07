@@ -74,16 +74,22 @@ async def get_task_detail(
 ) -> TaskDetail:
     checklist = await load_student_checklist(db, user)
     task = visible_task(checklist, task_id)
+    # Read everything first, then build: the response itself does no I/O.
+    row = checklist.item(task, today or today_in_halifax())
+    ticked = await _ticked_documents(db, user, task)
+    has_guide = await _has_guide(db, task)
+    place = await _place(db, task)
+    verified = task.last_verified_at
     return TaskDetail(
-        **checklist.item(task, today or today_in_halifax()).model_dump(),
+        **row.model_dump(),
         full_description=task.full_description or task.short_description,
         required_documents=task.required_documents,
-        ticked_documents=await _ticked_documents(db, user, task),
+        ticked_documents=ticked,
         official_links=task.official_links,
         source_url=task.source_url,
-        last_verified_at=task.last_verified_at.date() if task.last_verified_at else None,
-        has_guide=await _has_guide(db, task),
-        place=await _place(db, task),
+        last_verified_at=verified.date() if verified else None,
+        has_guide=has_guide,
+        place=place,
     )
 
 

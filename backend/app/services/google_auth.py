@@ -8,6 +8,7 @@ so nothing is stored in the database until Google sends the student back to /aut
 import base64
 import hashlib
 import secrets
+from contextlib import suppress
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from typing import Literal
@@ -108,7 +109,8 @@ def decode_flow(token: str | None) -> GoogleFlow | None:
     """The flow from the cookie, or None when it is missing, tampered with or older than 10 min."""
     if not token:
         return None
-    try:
+    # The callback treats a missing flow as a cancelled sign-in.
+    with suppress(jwt.PyJWTError, KeyError):
         payload = jwt.decode(token, get_settings().secret_key, algorithms=[JWT_ALGORITHM])
         if payload.get("type") != FLOW_TOKEN_TYPE:
             return None
@@ -120,13 +122,17 @@ def decode_flow(token: str | None) -> GoogleFlow | None:
             remember_me=bool(payload["rm"]),
             origin=origin,
         )
-    except (jwt.PyJWTError, KeyError):
-        return None
+    return None
+
+
+def is_enabled() -> bool:
+    """Google sign-in works only once both GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET are set."""
+    return get_settings().google_enabled
 
 
 def authorization_url(flow: GoogleFlow) -> str:
     settings = get_settings()
-    if not settings.google_enabled:
+    if not is_enabled():
         raise GoogleSignInError(UNAVAILABLE)
     challenge = (
         base64.urlsafe_b64encode(hashlib.sha256(flow.code_verifier.encode()).digest())

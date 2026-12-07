@@ -6,6 +6,7 @@ The key is derived from SECRET_KEY, so there is no second secret to manage. If S
 old addresses can't be read; they then count as "no address" and the student adds it again."""
 
 import base64
+from contextlib import suppress
 
 from cryptography.fernet import Fernet, InvalidToken
 from cryptography.hazmat.primitives import hashes
@@ -44,10 +45,10 @@ def encrypt_address(address: str, secret: str | None = None) -> str:
 def decrypt_address(stored: str | None, secret: str | None = None) -> str | None:
     if not stored:
         return None
-    try:
+    # Unreadable (SECRET_KEY changed, or tampered with) counts as no address; see the docstring.
+    with suppress(InvalidToken):
         return _fernet(secret).decrypt(stored.encode()).decode()
-    except InvalidToken:
-        return None
+    return None
 
 
 def refuse_sin(text: str) -> None:
