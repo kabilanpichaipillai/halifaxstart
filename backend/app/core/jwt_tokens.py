@@ -3,6 +3,7 @@
 # Split out of core/security.py (#199).
 
 import uuid
+from contextlib import suppress
 from datetime import UTC, datetime, timedelta
 
 import jwt
@@ -33,10 +34,9 @@ def create_access_token(user_id: int) -> str:
 
 def decode_token(token: str, expected_type: str) -> int | None:
     """Return the user id from a valid, unexpired JWT of the expected type, else None."""
-    try:
+    # A bad, expired or malformed token is no user, which the auth dependencies turn into 401.
+    with suppress(jwt.PyJWTError, KeyError, ValueError):
         payload = jwt.decode(token, get_settings().secret_key, algorithms=[JWT_ALGORITHM])
-        if payload.get("type") != expected_type:
-            return None
-        return int(payload["sub"])
-    except (jwt.PyJWTError, KeyError, ValueError):
-        return None
+        if payload.get("type") == expected_type:
+            return int(payload["sub"])
+    return None
