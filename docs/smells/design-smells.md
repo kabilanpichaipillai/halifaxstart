@@ -417,35 +417,57 @@ replaced by plain constants before committing.
 | 10 Pydantic schemas | Each is its parent plus fields (`TaskDetail(ChecklistItem)`, `SessionResponse(AuthUser)`, `TaskCreate(TaskIn)`, the admin `*Out` shapes, `PersonalTaskUpdate`). Composition would nest the JSON and break the web app's contract; copying fields would let the shapes drift |
 | `DependencyCycleError(SeedError)` | A real specialisation: it carries the cycle path, and the tests catch it on its own |
 
+## Seventh pass (#177), 7 Dec 2026: Broken and wide hierarchy
+
+DPy 1.8.0 locally, on `develop` `7632d5f` (after !152, !154, !155 and !156). Broken hierarchy went
+from **39 to 38**, with no new instance. Wide hierarchy stays at 1.
+
+| Commit | Change | No longer reported |
+|---|---|---|
+| `afb3eb9` → `5acf919` | Test first, then `PersonalTaskIn` serves both adding and editing a personal task (#21). `PersonalTaskUpdate` was an empty subclass of `PersonalTaskCreate`: same three fields, same limits | `PersonalTaskUpdate` |
+
+The request bodies are unchanged. Diffing the OpenAPI document before and after shows only the
+schema name: `PersonalTaskCreate` and `PersonalTaskUpdate` become one `PersonalTaskIn`, with the
+same fields, limits and `additionalProperties: false`. The web app's clients are written by hand, so
+nothing there changes.
+
+### Why the other 38, and the wide hierarchy, are kept
+
+| Instances | Reason |
+|---|---|
+| 28 SQLAlchemy models (Broken hierarchy) and `Base` with 28 direct subclasses (Wide hierarchy) | A mapped table must subclass the declarative `Base`, which holds the one metadata and naming convention Alembic uses. Grouping bases (e.g. `AuthBase`) between `Base` and the tables would do nothing, and DPy would then report each table and each grouping base as Broken hierarchy: one Wide hierarchy traded for more Broken hierarchy |
+| 9 Pydantic schemas | A real IS-A: create = edit + key (`TaskCreate`, `GuideCreate`, `ConsulateCreate`), detail = row + more (`TaskDetail`, `GuideAdminOut`, `TaskFeedbackDetail`), admin view = student view + admin fields (`ConsulateAdminOut`, `SchoolAdminOut`), `SessionResponse(AuthUser)`. Composition would nest the JSON and break the web app's contract; copying fields would let the shapes drift |
+| `DependencyCycleError(SeedError)` | A real specialisation: it carries the cycle path, and the tests catch it on its own |
+
 ## Current CSV (#202), 7 Dec 2026: rebuilt from one DPy 1.8.0 run
 
 Until this pass the CSV mixed runs that count differently: the first 1.8.0 pass, the 0.0.7 CI pass
 (#202, which flags magic numbers and complex methods but no feature envy) and the 1.8.0 passes of
 #176 and #177. The same smell could appear twice, and the totals didn't add up to any one run.
-DPy 1.8.0 ran again on `develop` `7632d5f` (after #176 and #177: !152, !154, !155, !156)
-merged with !153, with the command
-above (`-i app` from `backend/`). [design-smells.csv](design-smells.csv) now has:
+DPy 1.8.0 ran again on `develop` `aa6d9ee` (after #176 and #177: !152, !154-!157) merged with
+!153, with the command above (`-i app` from `backend/`). [design-smells.csv](design-smells.csv) now has:
 
 - **one row for each smell that run reports**, `tool` = `DPy 1.8.0 (local, 7 Dec 2026)`. Each row
   kept the justification of the most recent earlier 1.8.0 row for the same smell, file and
   function (#176/#177 on 7 Dec first, then the 6 Dec rebuild, then older passes);
-- **then the earlier 1.8.0 rows marked fixed**, with their own tool and commit (30 rows).
+- **then the earlier 1.8.0 rows marked fixed**, with their own tool and commit (31 rows).
 
 Rows from the 0.0.7 CI pass were removed; they are in the CSV's history
 (`git show 094c514:docs/smells/design-smells.csv`). Every smell the 6 Dec rebuild listed and this
 run no longer reports has a fixed row with its commit: 13 by `732cf25` (one error wrapper per admin
 route module), 4 by `b391695` (one Google sign-in error), 3 each by `d0dc078` (`url_tokens.new_token`)
 and `a563712` (shared phone and website types), 2 each by `0d8c597` (`slugs.unique_slug`) and
-`92f9382` (guide rules in `guide_flow`), 1 by `e759113` (shared auth field types).
+`92f9382` (guide rules in `guide_flow`), 1 each by `e759113` (shared auth field types) and
+`5acf919` (one `PersonalTaskIn`, seventh pass above).
 
 | Design smell (1.8.0, 7 Dec) | Reported | Justified | Open | 6 Dec rebuild |
 |---|---|---|---|---|
 | Feature envy | 45 | 45 (5 partly refactored) | 0 | 61 |
-| Broken hierarchy | 39 | 39 | 0 | 43 |
+| Broken hierarchy | 38 | 38 | 0 | 43 |
 | Multifaceted abstraction | 9 | 9 | 0 | 17 |
 | Broken modularization | 2 | 2 | 0 | 2 |
 | Wide hierarchy | 1 | 1 | 0 | 1 |
-| **Total** | **96** | **96** | **0** | **124** |
+| **Total** | **95** | **95** | **0** | **124** |
 
 - **Feature envy (45).**
   - **22 in `api/`:** route handlers and `deps`. DPy says they belong in `deps` because their
@@ -460,8 +482,8 @@ and `a563712` (shared phone and website types), 2 each by `0d8c597` (`slugs.uniq
 - **Multifaceted abstraction (9):** six handler modules and `deps` (DPy treats a module of
   independent functions as one class, so LCOM is 1 by construction) plus `Settings` and
   `services/organisations`.
-- **Broken hierarchy (39), Wide hierarchy (1), Broken modularization (2):** the reasons in the
-  sixth pass above.
+- **Broken hierarchy (38), Wide hierarchy (1), Broken modularization (2):** the reasons in the
+  sixth and seventh passes above.
 
 Implementation and architecture smells were rebuilt from the same run
 ([implementation-smells.md](implementation-smells.md#current-csv-202-7-dec-2026-rebuilt-from-one-dpy-180-run),

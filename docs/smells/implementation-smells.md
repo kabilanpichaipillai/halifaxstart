@@ -409,7 +409,7 @@ committing.
 
 The CSV mixed rows from DPy 0.0.7 (CI, 100-character limit) and DPy 1.8.0 (120-character limit),
 so one long statement could be listed twice with different lengths. DPy 1.8.0 ran again on
-`develop` `7632d5f` (after #176 and #177: !152, !154, !155, !156) merged with !153, with the command
+`develop` `aa6d9ee` (after #176 and #177: !152, !154-!157) merged with !153, with the command
 above. [implementation-smells.csv](implementation-smells.csv) now has one row for each smell that
 run reports, `tool` = `DPy 1.8.0 (local, 7 Dec 2026)`, followed by the 78 earlier 1.8.0 rows
 marked fixed, which keep their tool and commit. Each new row kept the justification of the most

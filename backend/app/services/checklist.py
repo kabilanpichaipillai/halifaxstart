@@ -11,9 +11,8 @@ from app.models import StudentProfile, StudentTaskState, Task, User
 from app.schemas.checklist import (
     ChecklistItem,
     ChecklistOut,
-    PersonalTaskCreate,
+    PersonalTaskIn,
     PersonalTaskOut,
-    PersonalTaskUpdate,
     Progress,
     StatusResult,
     TaskRef,
@@ -192,7 +191,7 @@ async def update_task_status(
 
 
 async def add_personal_task(
-    db: AsyncSession, user: User, data: PersonalTaskCreate, today: date | None = None
+    db: AsyncSession, user: User, data: PersonalTaskIn, today: date | None = None
 ) -> ChecklistItem:
     state = StudentTaskState(
         user_id=user.id,
@@ -230,7 +229,7 @@ async def get_personal_task(db: AsyncSession, user: User, task_id: int) -> Perso
 
 
 async def update_personal_task(
-    db: AsyncSession, user: User, task_id: int, data: PersonalTaskUpdate
+    db: AsyncSession, user: User, task_id: int, data: PersonalTaskIn
 ) -> PersonalTaskOut:
     """#21: replaces title, due date and notes; the status stays as it is."""
     state = await _own_personal_task(db, user, task_id)

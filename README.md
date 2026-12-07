@@ -553,7 +553,7 @@ Measured locally with DPy 1.8.0 on `backend/app`. Each `.md` explains what was f
 rest is kept, with code examples; each `.csv` lists every instance with its status and
 justification.
 
-**Current state (7 Dec 2026, DPy 1.8.0 on `develop` `7632d5f` merged with !153).** The CSVs hold
+**Current state (7 Dec 2026, DPy 1.8.0 on `develop` `aa6d9ee` merged with !153).** The CSVs hold
 one row for each smell this run reports, then the earlier 1.8.0 rows marked fixed. Rows from the
 0.0.7 CI pass were removed, because the two versions count differently (0.0.7 uses a 100-character
 limit and flags magic numbers, while 1.8.0 adds feature envy and architecture smells), so the same
@@ -566,7 +566,7 @@ CSV (#202)" section has the details.
 | Report | Reported | Justified | Open | Earlier 1.8.0 rows marked fixed |
 |---|---|---|---|---|
 | [Architecture smells](docs/smells/architecture-smells.md#current-csv-202-7-dec-2026-rebuilt-from-one-dpy-180-run) ([CSV](docs/smells/architecture-smells.csv)) | 4 | 4 | 0 | 1 no longer reported |
-| [Design smells](docs/smells/design-smells.md#current-csv-202-7-dec-2026-rebuilt-from-one-dpy-180-run) ([CSV](docs/smells/design-smells.csv)) | 96 | 96 (5 partly refactored) | 0 | 30 |
+| [Design smells](docs/smells/design-smells.md#current-csv-202-7-dec-2026-rebuilt-from-one-dpy-180-run) ([CSV](docs/smells/design-smells.csv)) | 95 | 95 (5 partly refactored) | 0 | 31 |
 | [Implementation smells](docs/smells/implementation-smells.md#current-csv-202-7-dec-2026-rebuilt-from-one-dpy-180-run) ([CSV](docs/smells/implementation-smells.csv)) | 140 | 140 (2 partly refactored) | 0 | 78 |
 
 The passes before it, for the history of what was fixed:
@@ -649,6 +649,17 @@ replaces them, test-first, with every redirect unchanged
 | Category (1.8.0) | Before | After | Fixed | Justified |
 |---|---|---|---|---|
 | [Design: Broken hierarchy](docs/smells/design-smells.md#sixth-pass-176-7-dec-2026-broken-hierarchy) | 43 | 39 | 4 | 39 |
+
+**Seventh pass (#177, 7 Dec 2026), DPy 1.8.0 locally: Broken and wide hierarchy.** Adding and
+editing a personal task share one `PersonalTaskIn` instead of an empty subclass, test-first, with
+the request bodies unchanged. The other 38, and the wide hierarchy of `Base`, are how SQLAlchemy
+and Pydantic are meant to be used
+([details](docs/smells/design-smells.md#seventh-pass-177-7-dec-2026-broken-and-wide-hierarchy)).
+
+| Category (1.8.0) | Before | After | Fixed | Justified |
+|---|---|---|---|---|
+| [Design: Broken hierarchy](docs/smells/design-smells.md#seventh-pass-177-7-dec-2026-broken-and-wide-hierarchy) | 39 | 38 | 1 | 38 |
+| [Design: Wide hierarchy](docs/smells/design-smells.md#seventh-pass-177-7-dec-2026-broken-and-wide-hierarchy) | 1 | 1 | 0 | 1 |
 
 ## Frontend code smells
 

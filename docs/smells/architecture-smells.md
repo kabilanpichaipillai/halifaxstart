@@ -165,7 +165,7 @@ a team decision and its own merge request.
 ## Current CSV (#202), 7 Dec 2026: rebuilt from one DPy 1.8.0 run
 
 DPy 1.8.0 (licensed) ran on `develop` `094c514` on 6 Dec, after #199 and #202, and again on
-7 Dec on `develop` `7632d5f` (after #176 and #177: !152, !154, !155, !156) merged with !153, with
+7 Dec on `develop` `aa6d9ee` (after #176 and #177: !152, !154-!157) merged with !153, with
 the command above. [architecture-smells.csv](architecture-smells.csv) holds exactly what the
 7 Dec run reports, plus the `app.services` Feature concentration row kept as "no longer reported
 (df0d9e7)". Between the two runs only the `app.schemas` LCC changed (0.65 → 0.62):
