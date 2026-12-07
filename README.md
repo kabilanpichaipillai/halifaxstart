@@ -602,6 +602,16 @@ link token. Moves that only made DPy flag another function were reverted
 |---|---|---|---|---|
 | [Design: Feature envy](docs/smells/design-smells.md#fourth-pass-176-5-dec-2026-feature-envy) | 61 | 53 | 8 | 53 |
 
+**Fifth pass (#176, 7 Dec 2026), DPy 1.8.0 locally: Multifaceted abstraction.** The sign-up,
+Forgot password and Reset password forms share `NormalisedEmail` / `NewPassword` types, and each
+admin route module (and onboarding) maps its errors once in `_http_errors()`, test-first, with
+every error answer unchanged ([details](docs/smells/design-smells.md#fifth-pass-176-7-dec-2026-multifaceted-abstraction)).
+
+| Category (1.8.0) | Before | After | Fixed | Justified |
+|---|---|---|---|---|
+| [Design: Multifaceted abstraction](docs/smells/design-smells.md#fifth-pass-176-7-dec-2026-multifaceted-abstraction) | 15 | 9 | 6 | 9 |
+| Design: Feature envy (side effect) | 53 | 45 | 8 | 44, plus 1 from #199 (`canned_answers`) not yet triaged |
+
 ## Frontend code smells
 
 There is no DPy for JavaScript, so `frontend/src` is checked by three npm tools (#182). They are
