@@ -4,6 +4,12 @@ stages:
   - test
   - build
 
+# The instance runner that took our untagged jobs (#962, autoscale-runner) went offline on 5 Dec
+# 2026. Every job asks for this tag instead, which #962 and docker.cs.dal.ca (#29) both carry, so
+# jobs run on whichever of them is online.
+default:
+  tags: [dalfcs_gitlab_docker_ci]
+
 # #161 Code Quality: the backend-code-quality and frontend-code-quality jobs below scan the code
 # directly and upload `codequality` reports, which GitLab shows on pipelines and merge requests.
 # GitLab's Jobs/Code-Quality.gitlab-ci.yml template was tried and dropped: Docker-in-Docker works

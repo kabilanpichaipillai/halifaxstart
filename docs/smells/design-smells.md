@@ -244,10 +244,74 @@ moved one Feature envy instance: `sessions.revoke_session` is no longer reported
 the token with `app.core.security` as the two functions it replaced did. Both rows are in
 [design-smells.csv](design-smells.csv).
 
-The same 1.8.0 run reports 61 Feature envy instances in all; 36 of them are not in the CSV yet.
-Most are thin route handlers added since then, which use `deps` (`VerifiedUser`, `Db`) more than
-their own module, the same pattern as the 20 justified above. They are not yet triaged in the
-CSV; that is the next design-smell pass.
+The same 1.8.0 run reports 61 Feature envy instances in all, 36 of them not yet in the CSV. The
+next section triages and fixes them.
+
+## Fourth pass (#176), 5 Dec 2026: Feature envy
+
+DPy 1.8.0 locally, on `develop` `04da60c` (after #177). DPy flags a function when it uses more
+names from other modules than from its own, and names the module it seems to belong in. Feature
+envy went from **61 to 53**, with no new instance. DPy was rerun after every commit, and a move
+that only made DPy flag a different function was reverted. The 36 rows that weren't triaged are
+in [design-smells.csv](design-smells.csv) with `tool` = `DPy 1.8.0 (local, #176, 5 Dec 2026)`.
+
+| Commit | Change | Feature envy no longer reported |
+|---|---|---|
+| `7510a77` → `a563712` | Test first, then the phone and website rules are types (`DialablePhone`, `HttpsUrl` in `schemas/validators.py`), used by places, consulates and emergency numbers instead of three copied validators | `admin_places.phone_is_dialable` (also Multifaceted abstraction on `ConsulateIn` and `PlaceIn`) |
+| `af93cc3` → `0d8c597` | Test first, then `slugs.unique_slug(db, column, text, fallback)`; the two wrappers around `slugify` + `free_slug` are gone | `admin_tasks._task_slug`, `admin_emergency._free_slug` (also one long statement) |
+| `d99a7f6` → `92f9382` | Test first, then `guide_flow.fits` (saved progress still fits the guide) and `guide_flow.status_after`; `guides._load` split into `_active_guide` and `_saved_progress` | `guides.progress`, `guides._load` |
+| `47fcaef` → `d0dc078` | Test first, then `url_tokens.new_token()` (in `core/security.py` until #199 split it) returns a new token and its hash, used for email links, refresh tokens and organisation invites | `admin_organisations.create_invite`, `email_tokens.replace_link`, `sessions._add_refresh_token` |
+
+Before, the place and consulate schemas each carried the same validator (places borrowed the
+consulates schema's pattern to do it):
+
+```python
+@field_validator("phone")
+@classmethod
+def phone_is_dialable(cls, phone: str | None) -> str | None:
+    if phone is None:
+        return phone
+    digits = sum(char.isdigit() for char in phone)
+    if not PHONE_PATTERN.fullmatch(phone) or digits < MIN_PHONE_DIGITS:
+        raise ValueError("Enter a phone number of at least 3 digits")
+    return phone
+```
+
+After, the rule is written once and each schema declares the type:
+
+```python
+# schemas/validators.py
+DialablePhone = Annotated[str, AfterValidator(_dialable)]
+
+# schemas/admin_places.py, admin_consulates.py, emergency.py
+phone: DialablePhone | None = Field(default=None, max_length=30)
+```
+
+### What was tried and reverted
+
+| Function | Attempt | Result |
+|---|---|---|
+| `guides.save_progress` | Move the two checks into a local `_check_move` | DPy flagged `_check_move` instead |
+| `checklist._personal_item` | Move it into `checklist_rules` | DPy flagged `add_personal_task` instead, plus one long statement |
+| `admin_assistant.summary` | Return the day's usage and limit together from `assistant_usage.usage_on` | Still reported; nothing gained |
+
+### Why the other 30 new rows are kept
+
+- **22 route handlers** (`admin_*`, `assistant`, `checklist`, `guides`, `onboarding`,
+  `problem_reports`, `profile_address`, `task_feedback`, `task_page`): each takes its
+  dependencies from `deps` (`VerifiedUser`, `AdminUser`, `Db`, `Mailer`) or the error mapper and
+  makes one service call. That is the thin-handler design described above ("Our layering").
+- **8 service functions**, each with its own reason in the CSV:
+  - `checklist.item` and `_personal_item` call the pure rules that are kept free of the database
+    on purpose.
+  - `guides.save_progress`, `admin_assistant.summary` and `weekly_summary._pending_summaries`
+    combine a rules module with the database.
+  - `assistant._unanswered` would create a cycle if moved.
+  - `assistant_usage.daily_question_limit` is one line.
+  - `next_step.next_step_email` would put email content into the settings module.
+
+Eight more rows changed only the module DPy suggests (e.g. `auth.verify_email` now points to
+`clock` instead of `email_tokens`). They are the same functions, justified as before.
 
 ## Re-running
 

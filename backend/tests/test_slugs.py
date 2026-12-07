@@ -4,7 +4,7 @@ import pytest
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models import Place
-from app.services.slugs import SLUG_MAX, SUFFIX_ROOM, free_slug, slugify
+from app.services.slugs import SLUG_MAX, SUFFIX_ROOM, free_slug, slugify, unique_slug
 
 
 @pytest.mark.parametrize(
@@ -52,3 +52,18 @@ async def test_a_longer_slug_sharing_the_start_does_not_count_as_taken(db: Async
     await db.commit()
 
     assert await free_slug(db, Place.slug, "service-canada") == "service-canada"
+
+
+async def test_unique_slug_makes_a_free_slug_from_the_text(db: AsyncSession) -> None:
+    db.add(place("service-canada"))
+    await db.commit()
+
+    assert await unique_slug(db, Place.slug, "Service Canada") == "service-canada-2"
+
+
+async def test_unique_slug_uses_the_fallback_when_the_text_has_no_letters(db: AsyncSession) -> None:
+    assert await unique_slug(db, Place.slug, "!!!", fallback="place") == "place"
+
+
+async def test_unique_slug_is_none_without_letters_or_a_fallback(db: AsyncSession) -> None:
+    assert await unique_slug(db, Place.slug, "!!!") is None

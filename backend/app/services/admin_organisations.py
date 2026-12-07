@@ -11,7 +11,7 @@ from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.clock import utcnow
-from app.core.url_tokens import generate_url_token, hash_token
+from app.core.url_tokens import new_token
 from app.models.organisations import Organisation, OrganisationInvite
 from app.models.schools import School
 from app.models.user import User
@@ -130,15 +130,10 @@ async def update_organisation(
 async def create_invite(db: AsyncSession, org_id: int, email: str) -> NewInvite:
     """A sign-up link tied to the organisation, valid for INVITE_DAYS. Stores only the hash."""
     org = await _organisation(db, org_id)
-    token = generate_url_token()
+    token, token_hash = new_token()
     expires_at = utcnow() + timedelta(days=INVITE_DAYS)
-    db.add(
-        OrganisationInvite(
-            organisation_id=org.id,
-            email=email,
-            token_hash=hash_token(token),
-            expires_at=expires_at,
-        )
-    )
+    invite = OrganisationInvite(organisation_id=org.id, email=email, token_hash=token_hash)
+    invite.expires_at = expires_at
+    db.add(invite)
     await db.commit()
     return NewInvite(organisation_name=org.name, token=token, expires_at=expires_at)

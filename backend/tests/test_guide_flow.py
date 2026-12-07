@@ -6,7 +6,16 @@ from typing import Any
 
 import pytest
 
-from app.services.guide_flow import FINISH, PAUSED, can_finish, can_reach, next_step, valid_answers
+from app.services.guide_flow import (
+    FINISH,
+    PAUSED,
+    can_finish,
+    can_reach,
+    fits,
+    next_step,
+    status_after,
+    valid_answers,
+)
 
 STEPS: list[dict[str, Any]] = [
     {"id": "about", "type": "info"},
@@ -174,3 +183,30 @@ def test_an_answer_that_loops_back_never_hangs() -> None:
 
     assert not can_reach(looping, "b", {"a": "again"})
     assert not can_finish(looping, {"a": "again"})
+
+
+# #176: whether saved progress still fits the guide, and the status a move leaves it in.
+@pytest.mark.parametrize(
+    ("step", "answers", "expected"),
+    [
+        ("documents", ONLINE, True),
+        ("method", HAS_PERMIT, True),
+        ("documents", HAS_PERMIT, False),  # the method question is still unanswered
+        ("method", {"study-permit": "maybe"}, False),  # not one of the guide's options
+        ("removed-step", ONLINE, False),
+    ],
+)
+def test_progress_fits_only_with_valid_answers_that_reach_the_step(
+    step: str, answers: dict[str, str], expected: bool
+) -> None:
+    assert fits(STEPS, step, answers) is expected
+
+
+@pytest.mark.parametrize(
+    ("step", "answers", "expected"),
+    [("study-permit", NO_PERMIT, "paused"), ("study-permit", HAS_PERMIT, "in_progress")],
+)
+def test_a_move_pauses_the_guide_only_when_the_answer_stops_it(
+    step: str, answers: dict[str, str], expected: str
+) -> None:
+    assert status_after(STEPS, step, answers) == expected

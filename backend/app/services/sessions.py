@@ -11,7 +11,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.clock import utcnow
 from app.core.config import get_settings
 from app.core.passwords import hash_password, verify_password
-from app.core.url_tokens import generate_url_token, hash_token
+from app.core.url_tokens import hash_token, new_token
 from app.models import LoginAttempt, RefreshToken, User
 
 
@@ -99,11 +99,11 @@ async def authenticate(db: AsyncSession, email: str, password: str, ip: str | No
 def _add_refresh_token(
     db: AsyncSession, user_id: int, remember_me: bool, expires_at: datetime, now: datetime
 ) -> str:
-    token = generate_url_token()
+    token, token_hash = new_token()
     db.add(
         RefreshToken(
             user_id=user_id,
-            token_hash=hash_token(token),
+            token_hash=token_hash,
             remember_me=remember_me,
             expires_at=expires_at,
             created_at=now,

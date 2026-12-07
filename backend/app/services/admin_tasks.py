@@ -13,7 +13,7 @@ from app.models import Place, School, Task, User
 from app.models.task import task_dependencies
 from app.schemas.admin_tasks import OfficialLink, TaskAdminOut, TaskCreate, TaskIn
 from app.services.editors import with_editor_email
-from app.services.slugs import free_slug, slugify
+from app.services.slugs import unique_slug
 from app.services.task_graph import find_cycle
 
 # Copied from the request as they are; schools, links and prerequisites need more care.
@@ -44,14 +44,6 @@ class SlugTaken(Exception):
 
 class TaskRuleError(ValueError):
     """The content breaks a rule, e.g. an unknown school or a dependency loop (422)."""
-
-
-async def _task_slug(db: AsyncSession, title: str) -> str:
-    """A slug from the title that no task uses yet."""
-    base = slugify(title)
-    if not base:
-        raise TaskRuleError("The title needs letters or numbers to make a slug from")
-    return await free_slug(db, Task.slug, base)
 
 
 def to_out(task: Task, email: str | None) -> TaskAdminOut:
@@ -187,7 +179,9 @@ def _stamp(task: Task, admin: User) -> None:
 
 async def create_task(db: AsyncSession, data: TaskCreate, admin: User) -> TaskAdminOut:
     if data.slug is None:
-        slug = await _task_slug(db, data.title)
+        slug = await unique_slug(db, Task.slug, data.title)
+        if slug is None:
+            raise TaskRuleError("The title needs letters or numbers to make a slug from")
     elif await db.scalar(select(Task.id).where(Task.slug == data.slug)) is not None:
         raise SlugTaken
     else:

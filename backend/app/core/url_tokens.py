@@ -18,3 +18,9 @@ def generate_url_token() -> str:
 def hash_token(token: str) -> str:
     """SHA-256 hex digest; only this is stored, so a database leak gives no working links."""
     return hashlib.sha256(token.encode()).hexdigest()
+
+
+def new_token() -> tuple[str, str]:
+    """(raw, hash): a new link token to send, and the hash to store."""
+    token = generate_url_token()
+    return token, hash_token(token)
