@@ -1,0 +1,168 @@
+import { useEffect, useState } from 'react';
+import { Link, useNavigate, useParams } from 'react-router-dom';
+import Loader from '../components/Loader';
+import { schoolsAdminApi } from '../admin-api';
+import { useAdminForm } from '../admin/useAdminForm';
+import { LabelledInput, SaveCancel } from '../admin/FormParts';
+
+// #113: add/edit school form (wireframe #50, "Edit school").
+const EMPTY = {
+  name: '',
+  short_name: '',
+  city: '',
+  website: '',
+  includes_transit_pass: false,
+  is_active: true,
+};
+
+function check(form) {
+  const errors = {};
+  if (!form.name.trim()) errors.name = 'Enter a name.';
+  if (!form.short_name.trim()) errors.short_name = 'Enter a short name.';
+  if (!form.city.trim()) errors.city = 'Enter a city.';
+  const site = form.website.trim();
+  if (site && !site.startsWith('https://')) {
+    errors.website = 'Website must start with https://';
+  }
+  return errors;
+}
+
+function toPayload(form) {
+  return {
+    name: form.name.trim(),
+    short_name: form.short_name.trim(),
+    city: form.city.trim(),
+    website: form.website.trim() || null,
+    includes_transit_pass: form.includes_transit_pass,
+    is_active: form.is_active,
+  };
+}
+
+// An edit page finds its school by short name, in any case (/admin/schools/dal).
+function useSchoolData(shortName, isNew, adminForm) {
+  const { setForm, setLoading, setNotFound } = adminForm;
+  const [school, setSchool] = useState(null);
+
+  useEffect(() => {
+    if (isNew) return undefined;
+    let cancelled = false;
+    schoolsAdminApi.listSchools().then((all) => {
+      if (cancelled) return;
+      const found = all.find((s) => s.short_name.toLowerCase() === shortName.toLowerCase());
+      if (!found) {
+        setNotFound(true);
+      } else {
+        setSchool(found);
+        setForm({ ...EMPTY, ...found, city: found.city ?? '', website: found.website ?? '' });
+      }
+      setLoading(false);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [isNew, shortName, setForm, setLoading, setNotFound]);
+
+  return school;
+}
+
+function SchoolFields({ form, setField, errors }) {
+  return (
+    <>
+      <LabelledInput
+        label="Name"
+        value={form.name}
+        error={errors.name}
+        onChange={(value) => setField('name', value)}
+      />
+
+      <div className="admin-form__row">
+        <LabelledInput
+          label="Short name"
+          value={form.short_name}
+          error={errors.short_name}
+          onChange={(value) => setField('short_name', value)}
+        />
+        <LabelledInput
+          label="City"
+          value={form.city}
+          error={errors.city}
+          onChange={(value) => setField('city', value)}
+        />
+      </div>
+
+      <LabelledInput
+        label="Website"
+        value={form.website}
+        error={errors.website}
+        onChange={(value) => setField('website', value)}
+      />
+
+      <label className="admin-form__check">
+        <input
+          type="checkbox"
+          checked={form.includes_transit_pass}
+          onChange={(e) => setField('includes_transit_pass', e.target.checked)}
+        />
+        Includes a transit pass
+      </label>
+
+      <label className="admin-form__check">
+        <input type="checkbox" checked={form.is_active} onChange={(e) => setField('is_active', e.target.checked)} />
+        Active
+      </label>
+    </>
+  );
+}
+
+export default function AdminSchoolFormPage() {
+  const { shortName } = useParams(); // undefined on /admin/schools/new
+  const isNew = shortName === undefined;
+  const navigate = useNavigate();
+  const adminForm = useAdminForm(EMPTY, !isNew);
+  const { form, setField, loading, notFound, errors, setErrors, formError, setFormError, saving, setSaving } =
+    adminForm;
+  const school = useSchoolData(shortName, isNew, adminForm);
+
+  async function handleSubmit(e) {
+    e.preventDefault();
+    const found = check(form);
+    setErrors(found);
+    setFormError('');
+    if (Object.keys(found).length > 0) return;
+
+    setSaving(true);
+    try {
+      if (isNew) {
+        await schoolsAdminApi.createSchool(toPayload(form));
+      } else {
+        await schoolsAdminApi.updateSchool(school.id, toPayload(form));
+      }
+      navigate('/admin/schools');
+    } catch (err) {
+      setFormError(err.message || 'Could not save the school.');
+      setSaving(false);
+    }
+  }
+
+  if (loading) return <Loader label="Loading the school…" />;
+  if (notFound) {
+    return (
+      <div>
+        <Link to="/admin/schools">‹ All schools</Link>
+        <p>School not found.</p>
+      </div>
+    );
+  }
+
+  return (
+    <div>
+      <Link to="/admin/schools">‹ All schools</Link>
+      <h1>{isNew ? 'Add school' : school.name}</h1>
+
+      <form className="admin-form" onSubmit={handleSubmit} noValidate>
+        <SchoolFields form={form} setField={setField} errors={errors} />
+        <SaveCancel saving={saving} error={formError} cancelTo="/admin/schools" />
+      </form>
+    </div>
+  );
+}

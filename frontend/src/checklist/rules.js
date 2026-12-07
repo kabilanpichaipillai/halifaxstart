@@ -1,4 +1,6 @@
-import { parseIsoDate, toIsoDate } from '../utils/dates';
+import { addDays, daysBetween, parseIsoDate } from '../utils/dates';
+import { MINUTES_PER_HOUR } from '../utils/time';
+import { isFinished, STATUSES } from '../utils/taskStatus';
 
 /*
  * #17 checklist rules (wireframe p. 21). Pure functions so the page can regroup and recount the
@@ -20,7 +22,8 @@ export const DO_NOW_WITHIN_DAYS = 7;
 // #22: due within 3 days is shown in orange ("Due in 2 days"); past due in red with "Overdue".
 export const WARNING_WITHIN_DAYS = 3;
 
-export const STATUSES = ['not_started', 'in_progress', 'applied', 'done'];
+// #181: these live in src/utils (shared with the mock API); exported here as before.
+export { addDays, daysBetween, isFinished, STATUSES };
 
 export const STATUS_LABELS = {
   not_started: 'Not started',
@@ -30,28 +33,6 @@ export const STATUS_LABELS = {
 };
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-const DAY_MS = 24 * 60 * 60 * 1000;
-
-function toUtc(iso) {
-  const { year, month, day } = parseIsoDate(iso);
-  return Date.UTC(year, month - 1, day);
-}
-
-/** "2026-08-24" + 7 → "2026-08-31" */
-export function addDays(iso, days) {
-  const date = new Date(toUtc(iso) + days * DAY_MS);
-  return toIsoDate(date.getUTCFullYear(), date.getUTCMonth() + 1, date.getUTCDate());
-}
-
-/** Whole days from `fromIso` to `toIso`: negative when `toIso` is earlier. */
-export function daysBetween(fromIso, toIso) {
-  return Math.round((toUtc(toIso) - toUtc(fromIso)) / DAY_MS);
-}
-
-/** #20: Done and Applied both count as finished, so they unlock the tasks that depend on them. */
-export function isFinished(status) {
-  return status === 'done' || status === 'applied';
-}
 
 /** 'none' (no due date) | 'ok' | 'warning' (≤ 3 days) | 'overdue'. Finished tasks are never late. */
 export function deadlineState(task, today) {
@@ -97,25 +78,33 @@ export function formatDue(task, today) {
 /** 30 → "30 min", 60 → "1 h", 90 → "1 h 30 min"; '' when there is no estimate. */
 export function formatMinutes(minutes) {
   if (!minutes) return '';
-  if (minutes < 60) return `${minutes} min`;
-  const hours = Math.floor(minutes / 60);
-  const rest = minutes % 60;
+  if (minutes < MINUTES_PER_HOUR) return `${minutes} min`;
+  const hours = Math.floor(minutes / MINUTES_PER_HOUR);
+  const rest = minutes % MINUTES_PER_HOUR;
   return rest ? `${hours} h ${rest} min` : `${hours} h`;
 }
 
 /** Earliest due date first, undated after; Done tasks drop to the bottom. Otherwise keeps order. */
+// Done tasks after the rest.
+function byDoneLast(a, b) {
+  const doneA = a.status === 'done';
+  const doneB = b.status === 'done';
+  if (doneA === doneB) return 0;
+  return doneA ? 1 : -1;
+}
+
+// Earliest due date first; undated tasks after every dated one.
+function byDueDate(a, b) {
+  const dueA = a.due_date ?? '9999-12-31';
+  const dueB = b.due_date ?? '9999-12-31';
+  if (dueA === dueB) return 0;
+  return dueA < dueB ? -1 : 1;
+}
+
 export function sortTasks(tasks) {
   return tasks
     .map((task, index) => ({ task, index }))
-    .sort((a, b) => {
-      const doneA = a.task.status === 'done';
-      const doneB = b.task.status === 'done';
-      if (doneA !== doneB) return doneA ? 1 : -1;
-      const dueA = a.task.due_date ?? '9999-12-31';
-      const dueB = b.task.due_date ?? '9999-12-31';
-      if (dueA !== dueB) return dueA < dueB ? -1 : 1;
-      return a.index - b.index;
-    })
+    .sort((a, b) => byDoneLast(a.task, b.task) || byDueDate(a.task, b.task) || a.index - b.index)
     .map(({ task }) => task);
 }
 

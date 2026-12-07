@@ -8,7 +8,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models import Place, Task
 from app.seed.loader import load_all
-from tests.helpers import complete_onboarding
+from tests.helpers import SERVICE_CANADA, WEEKDAY, complete_onboarding
 
 TASKS = "/api/v1/checklist/tasks"
 
@@ -26,6 +26,8 @@ DETAIL_FIELDS = {
     "status",
     "locked",
     "blocked_by",
+    "effective_group",
+    "deadline_state",
     "full_description",
     "required_documents",
     "ticked_documents",
@@ -34,25 +36,6 @@ DETAIL_FIELDS = {
     "last_verified_at",
     "has_guide",
     "place",
-}
-
-WEEKDAY = [{"opens": "08:30", "closes": "16:00"}]
-SERVICE_CANADA = {
-    "slug": "service-canada-halifax",
-    "name": "Service Canada Centre",
-    "type": "government",
-    "address": "1 Test Street, Halifax, NS",
-    "phone": "902-555-0170",
-    "operating_hours": {
-        "mon": WEEKDAY,
-        "tue": WEEKDAY,
-        "wed": WEEKDAY,
-        "thu": WEEKDAY,
-        "fri": WEEKDAY,
-        "sat": [],
-        "sun": [],
-    },
-    "holiday_closures": [{"date": "2026-12-25", "name": "Christmas Day"}],
 }
 
 
@@ -103,14 +86,34 @@ async def test_task_page_has_the_contract_fields(student: AsyncClient, db: Async
     assert body["is_application"] is True
 
 
-async def test_unverified_seed_content_has_no_links_place_or_date(
+async def test_unverified_seed_content_has_no_links_or_date(
     student: AsyncClient, db: AsyncSession
 ) -> None:
     body = await detail(student, db, "sin")
 
     assert body["official_links"] == []
-    assert (body["source_url"], body["last_verified_at"], body["place"]) == (None, None, None)
-    assert body["has_guide"] is False
+    assert (body["source_url"], body["last_verified_at"]) == (None, None)
+
+
+@pytest.mark.parametrize(("slug", "has_guide"), [("sin", True), ("phone-plan", False)])
+async def test_says_whether_the_task_has_a_guided_application(
+    student: AsyncClient, db: AsyncSession, slug: str, has_guide: bool
+) -> None:
+    # #23: "Start guided application" shows only for a task with an active guide (#24: SIN).
+    assert (await detail(student, db, slug))["has_guide"] is has_guide
+
+
+async def test_the_seeded_sin_task_shows_the_halifax_service_canada_office(
+    student: AsyncClient, db: AsyncSession
+) -> None:
+    # Taken from the official office page (offices.service.canada.ca/en/Office/1515); the
+    # task's own text is still unverified seed content, hence no links or date above.
+    place = (await detail(student, db, "sin"))["place"]
+
+    assert place["name"] == "Halifax Service Canada Centre and Passport Services"
+    assert place["address"] == "1800 Argyle Street, Suite 101, Halifax, NS B3J 3N8"
+    assert place["operating_hours"]["mon"] == WEEKDAY
+    assert place["operating_hours"]["sun"] == []
 
 
 async def test_full_description_falls_back_to_the_short_one(

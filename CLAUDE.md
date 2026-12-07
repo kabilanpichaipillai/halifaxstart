@@ -125,9 +125,31 @@ backend/
   pyproject.toml, alembic.ini, Dockerfile, .env.example
 docs/erd.md      full ERD (mermaid, 4 sections = waves 1–4); source of truth for table/column names
 frontend/        React + Vite student web app (npm; see frontend/README.md)
-  src/api/         http*Api.js (real contract) + mock*Api.js (default); src/pages, src/auth, src/hooks
+  src/api/         student clients: http*Api.js (real contract, all via request.js) + mock*Api.js (default);
+                   index.js picks mock or real. src/pages, src/auth (session, guards and the sign-in UI:
+                   GoogleButton, VerifyEmailBanner, the resend hooks), src/hooks, src/ask (the Ask screen's parts),
+                   src/task (task UI: checklist rows/groups, status selector, place details, feedback, report,
+                   Add a task, the task page's parts) and src/profile (Edit my answers' parts, ProfileAddress)
+  src/components/  shared presentational parts only (fields, dialogs, layout); imports nothing of ours but
+                   src/utils (#181). A part that needs the API, the session, a hook or checklist rules goes
+                   in its feature folder (src/task, src/profile, src/auth), and AppLayout gets the verify
+                   banner as a prop from App.jsx. Otherwise the folder-level unstable-dependency/cycle
+                   smells come back
+  src/utils/, src/data/  plain helpers (incl. phone.js, links.js) and static data (countries.json,
+                   generalContacts.js); they import nothing of ours but utils
+  src/admin-api/   admin clients, same pattern; admin screens import them from admin-api/index.js (#181)
+  src/admin-pages/ admin screens and AdminLayout/AdminIcons. Admin code lives here, not in src/pages or
+                   src/components, which keeps each folder under 30 modules (God component, #181)
+  src/admin/       admin helpers and the parts admin pages share (ListParts, FormParts, useAdminForm; #179;
+                   useAdminList, #180). Split long components inside their own file first: a new module
+                   counts toward its folder, and src/pages is at 28 of 30 and src/api at 30 of 30
+                   (God component; src/components 17; #179 split mockAuthApi/mockChecklistApi into
+                   mockAuthStore, mockChecklistState and mockPersonalTasksApi).
+                   Must not import src/components: src/admin-api imports src/admin, so that closes a folder cycle
   public/sw.js     Service Worker (production builds only) for the offline Emergency page
   nginx.conf, Dockerfile   production image: Vite build served by nginx, /api proxied to `api:8000`
+  eslint.smells.config.js, .dependency-cruiser.cjs, .jscpd.json, scripts/smell-report.js
+                   smell scan (#182): `npm run smells`; reports in docs/smells/frontend-*.csv
 docker-compose.yml      local stack: db (mariadb:10.11) + mailpit + api + web; app http://localhost:8080,
                         API docs :8000/docs, caught emails :8025
 docker-compose.vm.yml   course VM: api + web only, DATABASE_URL -> course MariaDB; port 80
@@ -190,7 +212,8 @@ docker-compose.vm.yml   course VM: api + web only, DATABASE_URL -> course MariaD
 
 - One dev machine is Windows (Git Bash + PowerShell); repo lives under OneDrive. `core.autocrlf` converts
   line endings, so expect LF→CRLF warnings; files are stored as LF in the repo.
-- Python 3.14 locally; CI and Docker use 3.12. Keep code compatible with 3.11+ (ruff `target-version = py311`).
+- Python 3.14 locally (3.11 was removed on 18 Nov 2026); CI and Docker use 3.12. Keep code
+  compatible with 3.11+ (ruff `target-version = py311`).
 - Docker is not installed locally yet, so the compose files are untested on this machine. Without
   Docker, point `DATABASE_URL` in `backend/.env` at the course DEVINT database (needs Dal VPN).
 - The API container runs `alembic upgrade head`, then `python -m app.seed` when
@@ -200,9 +223,18 @@ docker-compose.vm.yml   course VM: api + web only, DATABASE_URL -> course MariaD
   sign-up → verify can be demoed from the inbox at http://localhost:8025.
 - `tzdata` is a dependency because Windows has no system tz database for `ZoneInfo("America/Halifax")`.
 - Pre-commit check (from `backend/`): `ruff check . && ruff format --check . && pytest`;
-  from `frontend/`: `npm run lint && npm test`.
-- On this Windows machine ruff/pytest are not on PATH (no venv): use `python -m ruff ...` and
-  `python -m pytest`. Node/npm is installed (`C:\Program Files\nodejs`), so frontend checks run locally too.
+  from `frontend/`: `npm run lint && npm test`. Before committing frontend code, also run
+  `npm run smells` on the branch and on `develop` and compare (#182), as DPy for the backend.
+- On this Windows machine the backend tools live in a git-ignored venv, `backend/.venv` (Python 3.14,
+  `pip install -e ".[dev]"`): from `backend/` run `.venv/Scripts/python -m ruff ...` and
+  `.venv/Scripts/python -m pytest`. The system Python has no backend packages.
+- Git Bash on this machine exports the root `.env` (FRONTEND_URL, DATABASE_URL, SECRET_KEY,
+  GOOGLE_*, SMTP_*, ENVIRONMENT) and `Settings` reads them, so a few auth/email/config tests fail
+  locally while CI is green. Run pytest with them unset (`env -u FRONTEND_URL -u DATABASE_URL ...`).
+- Node 24 / npm 11 are installed (`C:\Program Files
+odejs`, on `PATH` in Git Bash; checked
+  30 Nov 2026), matching CI's `node:24-alpine`. On the OneDrive checkout the full `npm test` can time out a few admin/onboarding page tests; those
+  files pass when run alone, so treat CI as the real check.
 - Alembic autogenerated migrations (`alembic/versions`) are excluded from ruff.
 
 ## 4b. Course infrastructure (VM and databases)
@@ -268,12 +300,18 @@ Wave 3 notifications, feedback/report capture, admin RBAC + A1–A4, A9–A11 �
   last_verified_at), `notification_settings` (3 switches + unsubscribe_token), `reminder_log`,
   `organisation_invites`, `app_settings` (key/value), `audit_log` (entity, action, JSON diff),
   `conversations`/`messages` (JSON sources), `assistant_daily_usage`, `knowledge_chunks` (JSON embedding).
-- **Implemented so far (migrations on develop):** `users`, `email_tokens`, `login_attempts`,
-  `refresh_tokens` (#5), `emergency_contacts`, `consulates`, `schools` (+ audit columns),
-  `student_profiles` (all answers nullable, saved one screen at a time, plus `onboarding_step` /
-  `onboarding_completed_at`), `places`, `tasks`, `task_schools`, `task_dependencies` (#107).
-  In open MRs: `student_task_states` (#138), `emergency_contacts.school_id` (#151),
-  `user_document_ticks` (#154).
+- **Implemented (migrations on develop, 27 Nov 2026):** `users`, `email_tokens`,
+  `login_attempts`, `refresh_tokens`; `schools`, `organisations`, `organisation_invites`,
+  `organisation_members`; `student_profiles` (answers nullable, saved one screen at a time, plus
+  `onboarding_step` / `onboarding_completed_at`); `places` (+ admin fields), `tasks`,
+  `task_schools`, `task_dependencies`, `student_task_states`, `user_document_ticks`;
+  `guided_applications`, `guide_steps`, `student_guide_progress`; `task_feedback`,
+  `problem_reports`; `emergency_contacts` (+ `school_id`, audit columns), `consulates` (+ audit
+  columns); `conversations`, `messages`, `assistant_daily_usage`, `assistant_unanswered_log`,
+  `app_settings`; `notification_settings`, `reminder_log`, `weekly_summary_log`;
+  `student_profiles.address_encrypted` (#15, Fernet with a key derived from `SECRET_KEY`; no
+  lat/lng, so nothing about the address is stored in plain text). Not built yet: `audit_log`,
+  `knowledge_chunks`.
 - MariaDB/InnoDB will not drop an index that a foreign key needs, so a downgrade drops the table
   rather than `drop_index` first. `test_mysql_downgrade_never_drops_an_index_a_foreign_key_needs`
   enforces this (#152, !40 fixes the two old migrations that broke it).
@@ -415,45 +453,67 @@ as built: `emergency_contacts` (#130) uses `section` (the API field) instead of 
 `slug` and `sort_order`; `consulates` (#131) adds `city` and `last_verified_at`. Each MR updates
 its own ERD box.
 
-## 11. Current status (25 Oct 2026, `develop` @ b5d1117; version 0.1.0, no release yet)
+## 11. Current status (27 Nov 2026, `develop` @ 634d269; v0.2.1 on `main`)
 
-- **Backend API on develop** (`/api/v1`): `health`; auth `signup | login | refresh | logout |
-  me | resend-verification | verify-email | forgot-password | reset-password/check |
-  reset-password` plus Google `auth/google/start | callback` (#127, #136, #9, #10); `emergency`
-  (#130/#131); `schools` (seeded DAL, SMU, MSVU, NSCC, Other); `onboarding` GET/PATCH +
-  `onboarding/complete` (#132). Task library tables and loader (#107) with 19 seeded,
-  unverified tasks (no addresses, phones or source links; `places` empty until Q13).
+- **Backend API on develop** (`/api/v1`, every app route needs `VerifiedUser`):
+  - `health`; `auth` (sign-up, verify, login with Remember me and lockout, refresh, logout, me,
+    forgot/reset password, Google `start | callback`); `schools`; `onboarding` GET/PATCH +
+    `complete`; `emergency` (school's campus rows + home-country consulate, offline-cached).
+  - `checklist`: grouped list with server-side urgency and progress (#168), status PATCH with
+    `unlocked`, personal tasks CRUD; `checklist/tasks/{id}` (task page), `/documents` ticks,
+    `/visit-pack` (#55), `/feedback` GET/PUT (#59), `/report` POST (#48), `/guide` GET/PUT +
+    `/guide/finish` (#23/#24); `places/{id}`.
+  - `assistant`: conversation + messages (#170), OpenRouter answers grounded in the student's
+    checklist (#173), daily limit (#115), unanswered log (#189).
+  - `notifications`: settings (#185), deadline reminders and next-step emails (#60/#61), weekly
+    summary (#187); `unsubscribe` one-click (RFC 8058, #186). Jobs run in the compose `scheduler`
+    service (`python -m app.jobs.reminders`).
+  - `admin/*` (403 for students): `tasks` (A1), `places` (A2), `schools`, `organisations` +
+    invites (A3), `consulates` (A4), `reports` queue (A5, `api/v1/admin_reports.py`),
+    `emergency-contacts` (A10). Every admin area goes handler → service (`services/admin_*.py`, domain
+    errors) → models; the only DB access left in `api/` is `deps.py` loading the signed-in user (#202).
+  - Shared helpers (#202): `api/v1/errors.py` (`unprocessable()` for 422, the `CHECKLIST_ERRORS`
+    table), `services/slugs.py` (`slugify`, `free_slug` for admin-created rows),
+    `core.url_tokens.generate_url_token()` for every emailed/URL token (#199 split `core/security.py` into `passwords`, `url_tokens` and `jwt_tokens`). Status codes in handlers use
+    `fastapi.status` names, not literals (DPy magic numbers).
 - **Auth:** short-lived access JWT (15 min) + rotating refresh token, both HttpOnly cookies;
   Remember me = 30-day refresh. `app/api/deps.py`: `CurrentUser` (401), `VerifiedUser` (also 403
-  until the email is verified; used by every app route except auth), and on the #151 branch
-  `OptionalUser` (None for a missing/bad/expired token, for pages that work signed out). Tests
-  sign in with the `signed_in` fixture (sign up, verify via the fake `outbox`, log in);
-  `tests.helpers.complete_onboarding` finishes onboarding (on the #151 branch).
-- **Google sign-in** (#10): server-side OAuth code flow with PKCE; new Google accounts start
-  unverified and get an activation link. Needs `GOOGLE_CLIENT_ID/SECRET`.
-- **Open MRs (Daryl), merge in this order:** !31 #138 checklist API (`GET /checklist`, status
-  PATCH with `unlocked`, personal tasks create/read/status) → !39 #151 emergency page follows
-  the student's school (campus rows; only Dal's corroborated numbers seeded) and home country
-  (consulate) → !42 #154 task page `GET /checklist/tasks/{id}` + document ticks. !41 #153
-  personal task edit/delete is stacked on !31; !40 #152 migration downgrade fix targets develop.
-  Once !31 is in, the frontend checklist reads the backend when `VITE_USE_MOCK_API=false`.
-- **Migration chain:** … student_profiles `e2a7c5b19d44` → task library `a4d8e6f2b1c7` → schools
-  audit `d8d0d54cf4f5` (head on develop) → student_task_states `b9c3f7d2e815` (!31) →
-  emergency school_id `c7e1a9b4d302` (!39) → user_document_ticks `e5b2d8f3a614` (!42).
-  `tests/test_migrations.py` runs the chain up and down on SQLite, so a second head fails CI.
-- **Frontend on develop:** auth (wireframes, forgot/reset, Google), onboarding on the real API,
-  Profile "Edit my answers" (#14), Emergency page (offline) with consulate section, checklist home
-  (#17) with Add a task (#139), task details page with status selector, Mark done/Undo, document
-  ticks and Start guided application (#141), personal task page with edit/delete, admin Schools
-  pages (#113, mock). `src/api/index.js`: auth, emergency, onboarding follow the mock flag; the
-  checklist does too once !31 merges; `schoolsAdminApi` is always the mock.
-- **TDD evidence:** `docs/tdd.md` lists every red/green cycle; add yours when your MR merges.
-- **Incident 21 Oct:** `feature/task-127/signup_backend` was merged into `main` by mistake and
-  reverted (`0cf2d46`). Features target `develop` only; `main` still has no release tag.
-- **Ownership:** auth (#4/#5/#6/#9/#10/#127/#136) Kabilan; schools (#113), #16 story and
-  `is_admin` exposure (#145) Ifeyinwa; frontend checklist/tasks (#17, #21, #139–#141) and
-  emergency UI Sabrina; onboarding UI, profile (#14) and design theme (#143) Kanika; Daryl #2,
-  #107, #130–#132, #138, #151–#154. Real task content (#108) and the VM deploy are still open.
+  until the email is verified), `OptionalUser` (None when signed out), and the admin dependency
+  (403 for students). Tests sign in with the `signed_in` fixture (sign up, verify via the fake
+  `outbox`, log in); `tests.helpers.complete_onboarding` finishes onboarding. Google sign-in (#10)
+  is a server-side code flow with PKCE and needs `GOOGLE_CLIENT_ID/SECRET`.
+- **Migration head:** `d6a2c8e4f173` (student address, #15), after `c4e8a2f6b917`
+  (assistant_unanswered_log). `f6b1a4c8d329` is a merge migration. `tests/test_migrations.py` runs the chain up and down on SQLite, so a second
+  head fails CI: when two open MRs add a migration, the second to merge moves its `down_revision`.
+- **Frontend on develop:** auth, onboarding, Profile + Edit my answers, checklist home, task page
+  (ticks, Where to go, guide button, Was this helpful?), personal tasks, SIN guide player, place
+  page, Ask page, Emergency page (offline) with consulates, notification settings, next-step
+  toast, unsubscribe page; admin Tasks, Places, Schools, Organisations, Consulates, Emergency, Feedback (#49: worst
+  first, fewer than 3 responses listed apart, anonymous comments; `app/services/admin_feedback.py`).
+  `src/api/index.js` (and `src/admin-api/index.js` for the admin clients) switches every client between
+  mock and real with `VITE_USE_MOCK_API`; screens import clients and contract constants only from them.
+- **Still missing (owner), 29 Nov:** every story's endpoints are built (the address, #15, last).
+  Left: frontend smell fixes (#179-#181, unassigned; the scan and baseline reports are #182),
+  A11 beyond the
+  daily limit and A8 roles (no stories; PRD defaults), real task/place content (#108, Q13), and
+  the guide editor recording who saved (guides keep only `version`).
+- **CI:** `backend-lint`, `backend-code-quality`, `backend-test`, `backend-smells` (DPy 0.0.7,
+  report-only), frontend install/lint/code-quality/test/build, `frontend-smells` (#182,
+  report-only), and `docs-links`, which runs on
+  every pipeline so a docs-only MR still gets one (#104). Pipelines must succeed before merging.
+  `backend-test` and `frontend-test` measure line coverage and fail below 75 % (#203; settings in
+  `[tool.coverage]` of `backend/pyproject.toml` and `test.coverage` of `frontend/vite.config.js`;
+  run locally with `pytest --cov` and `npm run test:coverage`). Keep the backend's
+  `concurrency = ["greenlet", "thread"]`: without it SQLAlchemy async code reads as uncovered.
+- **TDD evidence:** `docs/tdd.md` (6 columns: Issue, Behaviour, Red, Green, Refactor, Author). Add
+  your row in the MR, at the end of the table. Every open MR appends there, so the second to merge
+  usually needs a one-line conflict fix (keep both rows). If you rebase, update the hashes in your
+  row.
+- **Ownership:** auth, Ask/assistant, notifications and coverage Kabilan (kcppillai); admin Tasks,
+  Places, Schools, Organisations, Emergency screens and TDD backfill Ifeyinwa (jideebeogu); SIN
+  guide and onboarding/profile UI Kanika (gogna); checklist/task UI, emergency UI, next-step toast,
+  feedback ranking, address Sabrina (shehar); Daryl (narh): checklist/task page/emergency/visit
+  pack/feedback/report backends, CI (#161, #104), and the items marked Daryl above.
 
 ## 12. Grading rubric (CSCI 5308 F26) — how the project is judged
 
@@ -464,7 +524,7 @@ scores well on every line below; when a change affects one of them, keep the evi
 |---|---|---|
 | **Functional demo (6)** | Functionality 4: flawless, covers **100% of the committed story points**. Aesthetics 2: user-centric, consistent look and feel (palette, typography, navigation) | A demo **from a local machine caps functionality at 2/4**, so demo from the course VM. Keep the design tokens (#3) consistent across pages |
 | **Documentation (7)** | Dependencies 2: every dependency **with install/config commands**. Build/deploy 3: detailed, from scratch. Usage scenarios 2: detailed use cases for **all** implemented features | All of it must be in or linked from the root `README.md` (other `.md` files are fine if the README links them). Add a usage scenario whenever a feature ships |
-| **CI/CD (4)** | Build 1: a build stage that succeeds. Test 2: tests run in CI and pass. Code quality 1: **at least GitLab's default Code Quality analysis** | Every job green on `develop`. A backend build stage and a code-quality job are needed (see gaps) |
+| **CI/CD (4)** | Build 1: a build stage that succeeds. Test 2: tests run in CI and pass. Code quality 1: **at least GitLab's default Code Quality analysis** | Every job green on `develop`. Code Quality jobs exist (#161, #175, #182); a backend build stage is still needed (see gaps) |
 | **TDD (8)** | Coverage 3: all scenarios incl. border conditions, **> 75 % line coverage**. Integration tests 2. Test best practices 1: no test smells, duplicate or flaky tests. TDD adherence 2: test-first most of the time | **The README must list commit hashes that show TDD** (failing test committed before the code that passes it), or TDD counts as not followed. Applies to work after the TDD lecture |
 | **Quality (14)** | Design principles 4: SOLID, cohesion, coupling followed throughout. Architecture / design / implementation smells 2 each: almost none. Clean code 4: small methods, comments explain *why*, no double negatives | **The README must explain how design principles are followed, with metric values (e.g. LCOM) and code examples, or design principles score 0.** Provide one smell report CSV per category (architecture, design, implementation), each with an extra column justifying every instance that is not refactored. No DesigniteJava for Python/JS, so use any applicable tool or do it by hand |
 
@@ -484,17 +544,16 @@ scores well on every line below; when a change affects one of them, keep the evi
   services free of FastAPI types (raise domain errors, map them to HTTP in the handler, as
   `app/services/onboarding.py` does) so the README can show it with real examples.
 
-**Deferred until covered in class:** CI build/coverage/code-quality jobs, coverage thresholds,
-smell reports and the design-metrics README section. Do not add them unless the team asks; they
-are listed here so nothing is forgotten when they are taught.
-
-**Gaps as of 23 Oct 2026** (`develop` @ b93c92d):
-- CI has no backend build stage (only frontend `npm run build`), no code-quality job, and no
-  coverage measurement for either side. Options: `pytest --cov=app --cov-fail-under=75` with a
-  Cobertura report, Vitest coverage via `@vitest/coverage-v8`, and a Code Quality report from GitLab's
-  `Jobs/Code-Quality.gitlab-ci.yml` template if this GitLab instance and runner support it, or a
-  `codequality` artifact from `ruff check --output-format=gitlab` / ESLint.
-- README has setup and run sections but no dependency-with-commands list for every tool, no
-  usage scenarios, no design-principles/metrics section, no TDD commit list and no smell reports.
-- Almost no test-first commit history yet: from now on, split test and implementation commits.
+**Gaps as of 27 Nov 2026** (`develop` @ 634d269):
+- Done: Code Quality jobs (#161), DPy smell job (#175), smell reports with justifications in
+  `docs/smells/` (#176–#178), docs link check (#104), TDD log with refactor column (#163),
+  frontend smell scan + `frontend-smells` job + baseline reports (#182), line coverage in both
+  test jobs with a 75 % threshold and Cobertura reports (#203; 3 Dec: backend 98 %, frontend
+  98.35 %; README "Test coverage (#203)").
+- No backend build stage (only `frontend-build`); a `docker build` of `backend/` would cover it.
+- README still lacks the design-principles section with metric values (e.g. LCOM from DPy's
+  metrics output) and code examples; without it design principles score 0.
+- Frontend smells: the baseline in `docs/smells/frontend-*.csv` (#182: 19 architecture, 35
+  design, 425 implementation) is all `open`. Fixing or justifying each instance (#179–#181) is
+  unassigned; the backend reports (#176–#178) show the expected write-up.
 - The demo must run on the course VM (§4b), not a laptop.

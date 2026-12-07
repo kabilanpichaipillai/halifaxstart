@@ -27,6 +27,14 @@ services:
       GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
       GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
       GOOGLE_REDIRECT_URI: ${GOOGLE_REDIRECT_URI:-}
+      # Ask answers (#47) from an OpenRouter model. Without OPENROUTER_API_KEY and ASSISTANT_MODEL
+      # in the root .env, answers come from the checklist by keyword instead.
+      LLM_PROVIDER: ${LLM_PROVIDER:-openrouter}
+      OPENROUTER_BASE_URL: ${OPENROUTER_BASE_URL:-https://openrouter.ai/api/v1}
+      OPENROUTER_API_KEY: ${OPENROUTER_API_KEY:-}
+      ASSISTANT_MODEL: ${ASSISTANT_MODEL:-}
+      # Address suggestions on Profile (#15). Set it empty to turn them off.
+      ADDRESS_SEARCH_URL: ${ADDRESS_SEARCH_URL-https://photon.komoot.io}
     # Not published: the browser reaches the API through nginx on the same origin.
     expose:
       - "8000"
@@ -36,6 +44,30 @@ services:
       timeout: 5s
       retries: 6
       start_period: 20s
+
+  # Deadline reminder emails (#60), every day at REMINDER_HOUR (Halifax time). Uses the same
+  # SMTP settings as the API. Send today's reminders now:
+  #   docker compose -f docker-compose.vm.yml exec scheduler python -m app.jobs.reminders
+  scheduler:
+    build: ./backend
+    restart: unless-stopped
+    command: ["python", "-m", "app.jobs.reminders", "--daily"]
+    environment:
+      ENVIRONMENT: ${ENVIRONMENT:-production}
+      DATABASE_URL: ${DATABASE_URL:?Set DATABASE_URL in .env (see .env.example)}
+      SECRET_KEY: ${SECRET_KEY:?Set SECRET_KEY in .env (see .env.example)}
+      FRONTEND_URL: ${FRONTEND_URL:-http://csci5308-vm2.research.cs.dal.ca}
+      REMINDER_HOUR: ${REMINDER_HOUR:-8}
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_STARTTLS: ${SMTP_STARTTLS:-true}
+      SMTP_USERNAME: ${SMTP_USERNAME:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      EMAIL_FROM: ${EMAIL_FROM:-HfxStart <no-reply@hfxstart.local>}
+    depends_on:
+      # The API container runs the migrations, so wait until it is up.
+      api:
+        condition: service_healthy
 
   web:
     build:

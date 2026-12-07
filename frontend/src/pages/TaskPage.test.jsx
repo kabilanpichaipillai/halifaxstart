@@ -7,7 +7,10 @@ import { completeOnboarding, saveOnboardingAnswers } from '../api/mockOnboarding
 import { MOCK_PLACES } from '../api/mockPlaces';
 import {
   getChecklist,
+  getTaskFeedback,
+  reportProblem,
   resetMockChecklist,
+  saveTaskFeedback,
   setMockTaskLibrary,
   updateTaskStatus,
 } from '../api/mockChecklistApi';
@@ -249,7 +252,10 @@ describe('Task page (#18, wireframe p. 23)', () => {
     expect(start).toHaveAttribute('href', '/tasks/1/guide');
     await user.click(start);
 
-    expect(await screen.findByRole('heading', { name: 'Guided application' })).toBeInTheDocument();
+    // #24: it leaves the task page for the guide (GuidePage.test.jsx covers the guide itself).
+    await waitFor(() =>
+      expect(screen.queryByRole('heading', { name: 'Get a Social Insurance Number (SIN)' })).toBeNull(),
+    );
   });
 
   it('has no Start guided application on a task without a guide', async () => {
@@ -584,9 +590,11 @@ describe('Mark done with Undo (wireframe p. 23)', () => {
     await title('Get a Social Insurance Number (SIN)');
 
     await user.click(markDone());
-    expect(
-      await screen.findByText('Marked as done. Unlocked: Open a bank account.', { exact: false }),
-    ).toBeVisible();
+    // #61: the unlocked titles are links now, so read the message as a whole.
+    const bankLink = await screen.findByRole('link', { name: 'Open a bank account' });
+    expect(bankLink.closest('.task-page__status-message')).toHaveTextContent(
+      'Marked as done. Unlocked: Open a bank account.',
+    );
     expect((await checklistApi.getTask(2)).locked).toBe(false);
 
     await user.click(await undo());
@@ -600,6 +608,20 @@ describe('Mark done with Undo (wireframe p. 23)', () => {
     await user.click(screen.getByRole('link', { name: 'Back to checklist' }));
     const bank = (await screen.findByText('Open a bank account')).closest('li');
     expect(within(bank).getByText('(locked)')).toBeInTheDocument();
+  });
+
+  it('links each task Mark done unlocked, and the link opens it (#61)', async () => {
+    const user = userEvent.setup();
+    await signInOnboarded();
+    renderApp('/tasks/1');
+    await title('Get a Social Insurance Number (SIN)');
+
+    await user.click(markDone());
+    const bankLink = await screen.findByRole('link', { name: 'Open a bank account' });
+    expect(bankLink).toHaveAttribute('href', '/tasks/2');
+
+    await user.click(bankLink);
+    expect(await title('Open a bank account')).toBeInTheDocument();
   });
 
   it("doesn't re-lock anything when the task was already Applied", async () => {
@@ -782,5 +804,279 @@ describe('Task page when signed out', () => {
     renderApp('/tasks/1');
 
     expect(await screen.findByRole('heading', { name: 'Sign in' })).toBeInTheDocument();
+  });
+});
+
+describe('Was this helpful? (#59)', () => {
+  const THANKS = 'Thanks — we review feedback every week.';
+  const feedback = () => screen.getByRole('region', { name: 'Was this helpful?' });
+  const thumb = (name) => within(feedback()).getByRole('button', { name });
+  const commentBox = () => within(feedback()).queryByRole('textbox', { name: /Comment/ });
+
+  async function openPhoneTask() {
+    await signInOnboarded();
+    renderApp('/tasks/3');
+    await title('Get a phone plan');
+    // The earlier answer loads after the task.
+    await waitFor(() => expect(thumb('Yes')).toBeEnabled());
+  }
+
+  it('is the last section of the page, with neither thumb chosen and no comment box', async () => {
+    await openPhoneTask();
+
+    const sections = screen.getAllByRole('region');
+    expect(sections.at(-1)).toBe(feedback());
+    expect(thumb('Yes')).toHaveAttribute('aria-pressed', 'false');
+    expect(thumb('No')).toHaveAttribute('aria-pressed', 'false');
+    expect(commentBox()).toBeNull();
+  });
+
+  it('saves a thumb straight away and thanks the student', async () => {
+    const user = userEvent.setup();
+    await openPhoneTask();
+
+    await user.click(thumb('Yes'));
+
+    expect(thumb('Yes')).toHaveAttribute('aria-pressed', 'true');
+    expect(await within(feedback()).findByText(THANKS)).toBeVisible();
+    expect(await getTaskFeedback(3)).toEqual({ is_helpful: true, comment: null });
+  });
+
+  it('offers an optional comment only after choosing, and saves it with the thumb', async () => {
+    const user = userEvent.setup();
+    await openPhoneTask();
+
+    await user.click(thumb('No'));
+    await user.type(commentBox(), 'The store hours are wrong');
+    await user.click(within(feedback()).getByRole('button', { name: 'Send comment' }));
+
+    expect(await within(feedback()).findByText(THANKS)).toBeVisible();
+    expect(await getTaskFeedback(3)).toEqual({
+      is_helpful: false,
+      comment: 'The store hours are wrong',
+    });
+  });
+
+  it('shows the earlier choice and comment on return', async () => {
+    await signInOnboarded();
+    await saveTaskFeedback(3, { is_helpful: false, comment: 'Missing the address' });
+    renderApp('/tasks/3');
+    await title('Get a phone plan');
+
+    await waitFor(() => expect(thumb('No')).toHaveAttribute('aria-pressed', 'true'));
+    expect(thumb('Yes')).toHaveAttribute('aria-pressed', 'false');
+    expect(commentBox()).toHaveValue('Missing the address');
+    expect(within(feedback()).queryByText(THANKS)).toBeNull();
+  });
+
+  it('changing the thumb replaces the old answer and keeps the saved comment', async () => {
+    const user = userEvent.setup();
+    await signInOnboarded();
+    await saveTaskFeedback(3, { is_helpful: false, comment: 'Missing the address' });
+    renderApp('/tasks/3');
+    await title('Get a phone plan');
+    await waitFor(() => expect(thumb('No')).toHaveAttribute('aria-pressed', 'true'));
+
+    await user.click(thumb('Yes'));
+
+    expect(await within(feedback()).findByText(THANKS)).toBeVisible();
+    expect(thumb('No')).toHaveAttribute('aria-pressed', 'false');
+    expect(await getTaskFeedback(3)).toEqual({ is_helpful: true, comment: 'Missing the address' });
+  });
+
+  it('stops the comment at 500 characters and counts them', async () => {
+    const user = userEvent.setup();
+    await openPhoneTask();
+    await user.click(thumb('Yes'));
+
+    await user.click(commentBox());
+    await user.paste('a'.repeat(501));
+
+    expect(commentBox()).toHaveValue('a'.repeat(500));
+    expect(within(feedback()).getByText('500/500')).toBeInTheDocument();
+  });
+
+  it('never sends a comment holding a SIN', async () => {
+    const user = userEvent.setup();
+    const save = vi.spyOn(checklistApi, 'saveTaskFeedback');
+    await openPhoneTask();
+    await user.click(thumb('Yes'));
+    await waitFor(() => expect(save).toHaveBeenCalledTimes(1));
+
+    await user.type(commentBox(), 'My SIN is 123 456 789');
+    await user.click(within(feedback()).getByRole('button', { name: 'Send comment' }));
+
+    expect(
+      within(feedback()).getByText("Please don't include your SIN (Social Insurance Number)."),
+    ).toBeVisible();
+    expect(save).toHaveBeenCalledTimes(1);
+    expect((await getTaskFeedback(3)).comment).toBeNull();
+  });
+
+  it('puts the thumb back and says so when saving fails', async () => {
+    const user = userEvent.setup();
+    vi.spyOn(checklistApi, 'saveTaskFeedback').mockRejectedValue(new TypeError('Failed to fetch'));
+    await openPhoneTask();
+
+    await user.click(thumb('Yes'));
+
+    expect(
+      await within(feedback()).findByText("We couldn't save that. Please try again."),
+    ).toBeVisible();
+    expect(thumb('Yes')).toHaveAttribute('aria-pressed', 'false');
+    expect(within(feedback()).queryByText(THANKS)).toBeNull();
+  });
+});
+
+describe('Report a problem (#111)', () => {
+  const THANKS = "Thanks, we'll look into it.";
+  const form = () => screen.getByRole('form', { name: 'Report a problem' });
+  const openButton = () => screen.queryByRole('button', { name: 'Report a problem' });
+  const send = () => within(form()).getByRole('button', { name: 'Send report' });
+  const commentBox = () => within(form()).getByRole('textbox', { name: /Comment/ });
+
+  async function openReport(user) {
+    await signInOnboarded();
+    renderApp('/tasks/3');
+    await title('Get a phone plan');
+    await user.click(openButton());
+  }
+
+  it('is a closed link after Was this helpful?, at the very end of the page', async () => {
+    await signInOnboarded();
+    renderApp('/tasks/3');
+    await title('Get a phone plan');
+
+    // The feedback thumbs come before it, and nothing on the page comes after it.
+    const feedback = screen.getByRole('region', { name: 'Was this helpful?' });
+    const buttons = screen.getAllByRole('button');
+    expect(buttons.at(-1)).toBe(openButton());
+    expect(buttons.indexOf(within(feedback).getByRole('button', { name: 'No' }))).toBe(
+      buttons.length - 2,
+    );
+    expect(screen.queryByRole('form', { name: 'Report a problem' })).toBeNull();
+  });
+
+  it('offers the five reasons, none chosen', async () => {
+    const user = userEvent.setup();
+    await openReport(user);
+
+    const reasons = within(form()).getAllByRole('radio');
+    expect(reasons.map((radio) => radio.labels[0].textContent)).toEqual([
+      'Wrong information',
+      'Scam',
+      'Spam',
+      'Harassment',
+      'Other',
+    ]);
+    expect(reasons.every((radio) => !radio.checked)).toBe(true);
+  });
+
+  it('sends the report and confirms it', async () => {
+    const user = userEvent.setup();
+    const report = vi.spyOn(checklistApi, 'reportProblem');
+    await openReport(user);
+
+    await user.click(within(form()).getByRole('radio', { name: 'Wrong information' }));
+    await user.type(commentBox(), 'The store closed');
+    await user.click(send());
+
+    expect(await screen.findByText(THANKS)).toBeVisible();
+    expect(report).toHaveBeenCalledWith(3, {
+      reason: 'wrong_information',
+      comment: 'The store closed',
+    });
+    expect(screen.queryByRole('form', { name: 'Report a problem' })).toBeNull();
+  });
+
+  it('needs a reason before sending', async () => {
+    const user = userEvent.setup();
+    const report = vi.spyOn(checklistApi, 'reportProblem');
+    await openReport(user);
+
+    await user.click(send());
+
+    expect(within(form()).getByText('Choose a reason.')).toBeVisible();
+    expect(report).not.toHaveBeenCalled();
+  });
+
+  it('needs a comment when the reason is Other', async () => {
+    const user = userEvent.setup();
+    const report = vi.spyOn(checklistApi, 'reportProblem');
+    await openReport(user);
+
+    await user.click(within(form()).getByRole('radio', { name: 'Other' }));
+    await user.type(commentBox(), '   ');
+    await user.click(send());
+
+    expect(within(form()).getByText("Tell us what's wrong when the reason is Other.")).toBeVisible();
+    expect(report).not.toHaveBeenCalled();
+  });
+
+  it('stops the comment at 1000 characters and counts them', async () => {
+    const user = userEvent.setup();
+    await openReport(user);
+
+    await user.click(commentBox());
+    await user.paste('a'.repeat(1001));
+
+    expect(commentBox()).toHaveValue('a'.repeat(1000));
+    expect(within(form()).getByText('1000/1000')).toBeInTheDocument();
+  });
+
+  it('never sends a comment holding a SIN', async () => {
+    const user = userEvent.setup();
+    const report = vi.spyOn(checklistApi, 'reportProblem');
+    await openReport(user);
+
+    await user.click(within(form()).getByRole('radio', { name: 'Other' }));
+    await user.type(commentBox(), 'My SIN is 123 456 789');
+    await user.click(send());
+
+    expect(
+      within(form()).getByText("Please don't include your SIN (Social Insurance Number)."),
+    ).toBeVisible();
+    expect(report).not.toHaveBeenCalled();
+  });
+
+  it('reporting again updates the first report', async () => {
+    const user = userEvent.setup();
+    await signInOnboarded();
+    const first = await reportProblem(3, { reason: 'spam' });
+    renderApp('/tasks/3');
+    await title('Get a phone plan');
+    await user.click(openButton());
+
+    await user.click(within(form()).getByRole('radio', { name: 'Scam' }));
+    await user.click(send());
+
+    await screen.findByText(THANKS);
+    expect(await reportProblem(3, { reason: 'scam' })).toMatchObject({ id: first.id });
+  });
+
+  it('keeps the form and says so when sending fails', async () => {
+    const user = userEvent.setup();
+    vi.spyOn(checklistApi, 'reportProblem').mockRejectedValue(new TypeError('Failed to fetch'));
+    await openReport(user);
+
+    await user.click(within(form()).getByRole('radio', { name: 'Spam' }));
+    await user.click(send());
+
+    expect(
+      await within(form()).findByText("We couldn't send that. Please try again."),
+    ).toBeVisible();
+    expect(screen.queryByText(THANKS)).toBeNull();
+  });
+
+  it('Cancel closes the form without sending', async () => {
+    const user = userEvent.setup();
+    const report = vi.spyOn(checklistApi, 'reportProblem');
+    await openReport(user);
+
+    await user.click(within(form()).getByRole('button', { name: 'Cancel' }));
+
+    expect(screen.queryByRole('form', { name: 'Report a problem' })).toBeNull();
+    expect(openButton()).toBeVisible();
+    expect(report).not.toHaveBeenCalled();
   });
 });

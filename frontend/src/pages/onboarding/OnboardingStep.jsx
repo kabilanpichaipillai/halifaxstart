@@ -70,6 +70,16 @@ export default function OnboardingStep({
           </button>
         </div>
       </div>
+
+      {/* #165: Halifax fact cards either side of the question; CSS shows them on wide screens only. */}
+      <aside className="onboarding-facts" aria-label="About Halifax">
+        <p className="onboarding-fact onboarding-fact--start">
+          Founded June 21, 1749. Halifax is now the largest urban area in Atlantic Canada.
+        </p>
+        <p className="onboarding-fact onboarding-fact--end">
+          The stone Citadel on the hill above downtown was built between 1828 and 1856.
+        </p>
+      </aside>
     </form>
   );
 }

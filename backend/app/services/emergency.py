@@ -14,12 +14,24 @@ async def get_consulate(db: AsyncSession, country_code: str | None) -> Consulate
     """#64: the active consulate for a home country, or None (the client shows the directory)."""
     if not country_code:
         return None
-    result = await db.execute(
-        select(Consulate).where(
-            Consulate.country_code == country_code.upper(), Consulate.is_active.is_(True)
-        )
-    )
+    for_country = Consulate.country_code == country_code.upper()
+    result = await db.execute(select(Consulate).where(for_country, Consulate.is_active.is_(True)))
     return result.scalar_one_or_none()
+
+
+# #64: the 15 most common home countries Group 6 named. The "All consulates" box lists only
+# these until the student searches; a search covers every seeded country.
+ALL_CONSULATES_BOX_COUNTRIES = frozenset(
+    {"IN", "CN", "NG", "BD", "PK", "PH", "VN", "NP", "US", "GB", "SA", "KR", "FR", "BR", "MX"}
+)
+
+
+async def list_consulates(db: AsyncSession) -> list[Consulate]:
+    """#64: every active consulate, by country name, so the box's search can find any of them."""
+    result = await db.scalars(
+        select(Consulate).where(Consulate.is_active.is_(True)).order_by(Consulate.country_name)
+    )
+    return list(result)
 
 
 async def get_emergency_info(
@@ -32,18 +44,23 @@ async def get_emergency_info(
     for_school = EmergencyContact.school_id.is_(None)
     if school is not None:
         for_school = or_(for_school, EmergencyContact.school_id == school.id)
-    result = await db.execute(
-        select(EmergencyContact)
-        .where(EmergencyContact.is_active.is_(True), for_school)
-        .order_by(EmergencyContact.sort_order, EmergencyContact.id)
-    )
+    shown = select(EmergencyContact).where(EmergencyContact.is_active.is_(True), for_school)
+    result = await db.execute(shown.order_by(EmergencyContact.sort_order, EmergencyContact.id))
+    contacts = [EmergencyContactOut.model_validate(row) for row in result.scalars()]
     consulate = await get_consulate(db, home_country)
+    consulates = [ConsulateOut.model_validate(row) for row in await list_consulates(db)]
     return EmergencyResponse(
-        school=SchoolSummary(short_name=school.short_name, name=school.name) if school else None,
-        contacts=[EmergencyContactOut.model_validate(row) for row in result.scalars()],
+        school=_school_summary(school),
+        contacts=contacts,
         home_country=home_country,
         consulate=ConsulateOut.model_validate(consulate) if consulate else None,
+        consulates=consulates,
+        featured_country_codes=sorted(ALL_CONSULATES_BOX_COUNTRIES),
     )
+
+
+def _school_summary(school: School | None) -> SchoolSummary | None:
+    return SchoolSummary(short_name=school.short_name, name=school.name) if school else None
 
 
 async def get_emergency_info_for(db: AsyncSession, user: User | None) -> EmergencyResponse:

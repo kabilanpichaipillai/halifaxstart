@@ -1,1 +1,1222 @@
-[]
+[
+  {
+    "country_code": "AF",
+    "country_name": "Afghanistan",
+    "office_name": "Embassy of the Islamic Republic of Afghanistan",
+    "city": "Ottawa",
+    "address": "240 Argyle Avenue, Ottawa, ON K2P 1B9",
+    "phone": "613-563-4223",
+    "email": "contact@afghanembassy.ca",
+    "official_url": "https://www.ottawa.mfa.af"
+  },
+  {
+    "country_code": "AL",
+    "country_name": "Albania",
+    "office_name": "Embassy of the Republic of Albania",
+    "city": "Ottawa",
+    "address": "130 Albert Street, Suite 302, Ottawa, ON K1P 5G4",
+    "phone": "613-236-3053",
+    "email": "embassy.ottawa@mfa.gov.al",
+    "official_url": "https://www.ambasadat.gov.al/canada/en"
+  },
+  {
+    "country_code": "DZ",
+    "country_name": "Algeria",
+    "office_name": "Embassy of the People's Democratic Republic of Algeria",
+    "city": "Ottawa",
+    "address": "500 Wilbrod Street, Ottawa, ON K1N 6N2",
+    "phone": "613-789-8505",
+    "email": "info@embassyalgeria.ca",
+    "official_url": "https://www.ambalgott.com"
+  },
+  {
+    "country_code": "AR",
+    "country_name": "Argentina",
+    "office_name": "Embassy of the Argentine Republic",
+    "city": "Ottawa",
+    "address": "81 Metcalfe Street, 7th Floor, Ottawa, ON K1P 6K7",
+    "phone": "613-236-2351",
+    "email": "ecana@cancilleria.gov.ar",
+    "official_url": "https://ecana.cancilleria.gob.ar"
+  },
+  {
+    "country_code": "AM",
+    "country_name": "Armenia",
+    "office_name": "Embassy of the Republic of Armenia",
+    "city": "Ottawa",
+    "address": "7 Delaware Avenue, Ottawa, ON K2P 0Z2",
+    "phone": "613-234-3710",
+    "email": "armcanadaembassy@mfa.am",
+    "official_url": "https://canada.mfa.am/en"
+  },
+  {
+    "country_code": "AU",
+    "country_name": "Australia",
+    "office_name": "Australian High Commission",
+    "city": "Ottawa",
+    "address": "50 O'Connor Street, Suite 1301, Ottawa, ON K1P 6L2",
+    "phone": "613-236-0841",
+    "email": "ahc.ottawa@dfat.gov.au",
+    "official_url": "https://canada.highcommission.gov.au"
+  },
+  {
+    "country_code": "AT",
+    "country_name": "Austria",
+    "office_name": "Embassy of the Republic of Austria",
+    "city": "Ottawa",
+    "address": "445 Wilbrod Street, Ottawa, ON K1N 6M7",
+    "phone": "613-789-1444",
+    "email": "ottawa-ob@bmeia.gv.at",
+    "official_url": "https://www.bmeia.gv.at"
+  },
+  {
+    "country_code": "AZ",
+    "country_name": "Azerbaijan",
+    "office_name": "Embassy of the Republic of Azerbaijan",
+    "city": "Ottawa",
+    "address": "275 Slater Street, Suite 1203, Ottawa, ON K1P 5H9",
+    "phone": "613-288-0497",
+    "email": "reception@azembassy.ca",
+    "official_url": "https://www.ottawa.mfa.gov.az"
+  },
+  {
+    "country_code": "BD",
+    "country_name": "Bangladesh",
+    "office_name": "High Commission for the People's Republic of Bangladesh",
+    "city": "Ottawa",
+    "address": "350 Sparks Street, Suite 1100, Ottawa, ON K1R 7S8",
+    "phone": "613-236-0138",
+    "email": "mission.ottawa@mofa.gov.bd",
+    "official_url": "https://ottawa.mofa.gov.bd/"
+  },
+  {
+    "country_code": "BB",
+    "country_name": "Barbados",
+    "office_name": "High Commission for Barbados",
+    "city": "Ottawa",
+    "address": "55 Metcalfe Street, Suite 470, Ottawa, ON K1P 6L5",
+    "phone": "613-236-9517",
+    "email": "ottawa@foreign.gov.bb",
+    "official_url": "https://www.foreign.gov.bb"
+  },
+  {
+    "country_code": "BE",
+    "country_name": "Belgium",
+    "office_name": "Embassy of Belgium",
+    "city": "Ottawa",
+    "address": "360 Albert Street, 8th Floor, Suite 820, Ottawa, ON K1R 7X7",
+    "phone": "613-236-7267",
+    "email": "ottawa@diplobel.fed.be",
+    "official_url": "https://canada.diplomatie.belgium.be/en"
+  },
+  {
+    "country_code": "BO",
+    "country_name": "Bolivia",
+    "office_name": "Embassy of the Plurinational State of Bolivia",
+    "city": "Ottawa",
+    "address": "130 Albert Street, Suite 415-416, Ottawa, ON K1P 5G4",
+    "phone": "613-680-5730",
+    "email": "bolivia@bolivianembassy.ca",
+    "official_url": "https://www.bolivianembassy.ca"
+  },
+  {
+    "country_code": "BA",
+    "country_name": "Bosnia and Herzegovina",
+    "office_name": "Embassy of Bosnia and Herzegovina",
+    "city": "Ottawa",
+    "address": "17 Blackburn Avenue, Ottawa, ON K1N 8A2",
+    "phone": "613-780-9090",
+    "email": "info@ambasadabih.ca",
+    "official_url": "https://www.ambasadabih.ca"
+  },
+  {
+    "country_code": "BR",
+    "country_name": "Brazil",
+    "office_name": "Consulate General of Brazil in Montréal",
+    "city": "Montréal",
+    "address": "1 Westmount Square, Suite 1700, Montréal, QC H3Z 2P9",
+    "phone": "514-499-0968",
+    "email": "cg.montreal@itamaraty.gov.br",
+    "official_url": "https://www.gov.br/mre/pt-br/consulado-montreal"
+  },
+  {
+    "country_code": "BN",
+    "country_name": "Brunei",
+    "office_name": "High Commission for Brunei Darussalam",
+    "city": "Ottawa",
+    "address": "395 Laurier Avenue East, Ottawa, ON K1N 6R4",
+    "phone": "613-234-5656",
+    "email": "ottawa.canada@mfa.gov.bn",
+    "official_url": "https://www.mfa.gov.bn/canada-ottawa/Theme/Home2.aspx"
+  },
+  {
+    "country_code": "BG",
+    "country_name": "Bulgaria",
+    "office_name": "Embassy of the Republic of Bulgaria",
+    "city": "Ottawa",
+    "address": "325 Stewart Street, Ottawa, ON K1N 6K5",
+    "phone": "613-789-3215",
+    "email": "embassy.ottawa@mfa.bg",
+    "official_url": "https://www.mfa.bg/en/embassies/canada"
+  },
+  {
+    "country_code": "BF",
+    "country_name": "Burkina Faso",
+    "office_name": "Embassy of Burkina Faso",
+    "city": "Ottawa",
+    "address": "48 Range Road, Ottawa, ON K1N 8J4",
+    "phone": "613-238-4796",
+    "email": "ambassade.burkina@ambabf-ca.org",
+    "official_url": "https://ambabf-ca.org/home-en"
+  },
+  {
+    "country_code": "CM",
+    "country_name": "Cameroon",
+    "office_name": "High Commission for the Republic of Cameroon",
+    "city": "Ottawa",
+    "address": "170 Clemow Avenue, Ottawa, ON K1S 2B4",
+    "phone": "613-236-1522",
+    "email": "cameroun@rogers.com",
+    "official_url": "https://www.hc-cameroon-ottawa.org/en/high-commission"
+  },
+  {
+    "country_code": "TD",
+    "country_name": "Chad",
+    "office_name": "Embassy of the Republic of Chad",
+    "city": "Ottawa",
+    "address": "350 Sparks Street, Suite 802, Ottawa, ON K1R 7S8",
+    "phone": "613-680-3322",
+    "email": "info@chadembassy.ca",
+    "official_url": "https://www.chadembassy.ca"
+  },
+  {
+    "country_code": "CL",
+    "country_name": "Chile",
+    "office_name": "Embassy of the Republic of Chile",
+    "city": "Ottawa",
+    "address": "50 O'Connor Street, Suite 1413, Ottawa, ON K1P 6L2",
+    "phone": "613-235-4402",
+    "email": "ecanada@minrel.gob.cl",
+    "official_url": "https://chile.gob.cl/canada/en"
+  },
+  {
+    "country_code": "CN",
+    "country_name": "China",
+    "office_name": "Embassy of the People's Republic of China",
+    "city": "Ottawa",
+    "address": "515 St. Patrick Street, Ottawa, ON K1N 5H3",
+    "phone": "613-789-3434",
+    "email": "chineseembassy.ca@gmail.com",
+    "official_url": "https://ca.china-embassy.gov.cn/eng/"
+  },
+  {
+    "country_code": "CO",
+    "country_name": "Colombia",
+    "office_name": "Embassy of the Republic of Colombia",
+    "city": "Ottawa",
+    "address": "360 Albert Street, Suite 1002, Ottawa, ON K1R 7X7",
+    "phone": "613-695-0152",
+    "email": "ecanada@cancilleria.gov.co",
+    "official_url": "https://canada.embajada.gov.co"
+  },
+  {
+    "country_code": "CD",
+    "country_name": "Congo (Democratic Republic)",
+    "office_name": "Embassy of the Democratic Republic of the Congo",
+    "city": "Ottawa",
+    "address": "18 Range Road, Ottawa, ON K1N 8J3",
+    "phone": "613-230-6582",
+    "email": "ambardcongocan@rogers.com",
+    "official_url": "https://www.ambardcongocanada.ca"
+  },
+  {
+    "country_code": "CG",
+    "country_name": "Congo (Republic)",
+    "office_name": "Embassy of the Republic of the Congo",
+    "city": "Ottawa",
+    "address": "1400 St. Laurent Blvd., Suite 105, Ottawa, ON K1K 4H4",
+    "phone": "613-790-1416",
+    "email": "info@ambassadecongocanada.org",
+    "official_url": "https://www.ambassadecongocanada.org"
+  },
+  {
+    "country_code": "CR",
+    "country_name": "Costa Rica",
+    "office_name": "Embassy of the Republic of Costa Rica",
+    "city": "Ottawa",
+    "address": "275 Slater Street, Suite 1002, Ottawa, ON K1P 5H9",
+    "phone": "613-562-2855",
+    "email": "embcr-ca@rree.go.cr",
+    "official_url": "https://costaricaembassy.com"
+  },
+  {
+    "country_code": "HR",
+    "country_name": "Croatia",
+    "office_name": "Embassy of the Republic of Croatia",
+    "city": "Ottawa",
+    "address": "229 Chapel Street, Ottawa, ON K1N 7Y6",
+    "phone": "613-562-7820",
+    "email": "croemb.ottawa@mvep.hr",
+    "official_url": "https://ca.mvep.hr"
+  },
+  {
+    "country_code": "CU",
+    "country_name": "Cuba",
+    "office_name": "Embassy of the Republic of Cuba",
+    "city": "Ottawa",
+    "address": "388 Main Street, Ottawa, ON K1S 1E3",
+    "phone": "613-563-0141",
+    "email": "embacuba@embacubacanada.net",
+    "official_url": "https://misiones.cubaminrex.cu/en/canada/embassy-cuba-canada"
+  },
+  {
+    "country_code": "CY",
+    "country_name": "Cyprus",
+    "office_name": "High Commission for the Republic of Cyprus",
+    "city": "Ottawa",
+    "address": "150 Metcalfe Street, Suite 1002, Ottawa, ON K2P 1P1",
+    "phone": "613-563-9763",
+    "email": "ottawahighcom@mfa.gov.cy",
+    "official_url": "https://www.cyprusembassy.net"
+  },
+  {
+    "country_code": "CZ",
+    "country_name": "Czechia",
+    "office_name": "Embassy of the Czech Republic",
+    "city": "Ottawa",
+    "address": "251 Cooper Street, Ottawa, ON K2P 0G2",
+    "phone": "613-562-3875",
+    "email": "ottawa@mzv.gov.cz",
+    "official_url": "https://www.mzv.cz/ottawa/en"
+  },
+  {
+    "country_code": "CI",
+    "country_name": "Côte d'Ivoire",
+    "office_name": "Embassy of the Republic of Côte d'Ivoire",
+    "city": "Ottawa",
+    "address": "2713 Lancaster Road, 201, Ottawa, ON K1B 5R6",
+    "phone": "613-236-9919",
+    "email": "info@canada.diplomatie.gouv.ci",
+    "official_url": "https://www.canada.diplomatie.gouv.ci"
+  },
+  {
+    "country_code": "DK",
+    "country_name": "Denmark",
+    "office_name": "Royal Danish Embassy",
+    "city": "Ottawa",
+    "address": "47 Clarence Street, Suites 450 and 460, Ottawa, ON K1N 9K1",
+    "phone": "613-562-1811",
+    "email": "ottamb@um.dk",
+    "official_url": "https://canada.um.dk"
+  },
+  {
+    "country_code": "DO",
+    "country_name": "Dominican Republic",
+    "office_name": "Embassy of the Dominican Republic",
+    "city": "Ottawa",
+    "address": "130 Albert Street, Suite 1605, Ottawa, ON K1P 5G4",
+    "phone": "613-569-9893",
+    "email": "embadomcanada@mirex.gob.do",
+    "official_url": "https://can.mirex.gob.do"
+  },
+  {
+    "country_code": "EC",
+    "country_name": "Ecuador",
+    "office_name": "Embassy of the Republic of Ecuador",
+    "city": "Ottawa",
+    "address": "99 Bank Street, Suite 230, Ottawa, ON K1P 6B9",
+    "phone": "613-563-8206",
+    "email": "eecucanada@cancilleria.gob.ec",
+    "official_url": "https://www.cancilleria.gob.ec/"
+  },
+  {
+    "country_code": "EG",
+    "country_name": "Egypt",
+    "office_name": "Embassy of the Arab Republic of Egypt",
+    "city": "Ottawa",
+    "address": "454 Laurier Avenue East, Ottawa, ON K1N 6R3",
+    "phone": "613-234-4931",
+    "email": "egyptembottawa@gmail.com",
+    "official_url": "https://www.mfa.gov.eg"
+  },
+  {
+    "country_code": "SV",
+    "country_name": "El Salvador",
+    "office_name": "Embassy of the Republic of El Salvador",
+    "city": "Ottawa",
+    "address": "209 Kent Street, Ottawa, ON K2P 1Z8",
+    "phone": "613-238-2939",
+    "email": "elsalvadorottawa@rree.gob.sv",
+    "official_url": "https://portalcitas.rree.gob.sv"
+  },
+  {
+    "country_code": "EE",
+    "country_name": "Estonia",
+    "office_name": "Embassy of the Republic of Estonia",
+    "city": "Ottawa",
+    "address": "168 Daly Avenue, Ottawa, ON K1N 6E9",
+    "phone": "613-789-4222",
+    "email": "embassy.ottawa@mfa.ee",
+    "official_url": "https://ottawa.mfa.ee"
+  },
+  {
+    "country_code": "ET",
+    "country_name": "Ethiopia",
+    "office_name": "Embassy of the Federal Democratic Republic of Ethiopia",
+    "city": "Ottawa",
+    "address": "350 Sparks Street, Suite 908, Ottawa, ON K1R 7S8",
+    "phone": "343-961-7212",
+    "email": "ottawa.embassy@mfa.gov.et",
+    "official_url": "https://ethioembassycanada.org"
+  },
+  {
+    "country_code": "FI",
+    "country_name": "Finland",
+    "office_name": "Embassy of the Republic of Finland",
+    "city": "Ottawa",
+    "address": "55 Metcalfe Street, Suite 850, Ottawa, ON K1P 6L5",
+    "phone": "613-288-2233",
+    "email": "embassy.ott@gov.fi",
+    "official_url": "https://www.finlandabroad.fi/canada"
+  },
+  {
+    "country_code": "FR",
+    "country_name": "France",
+    "office_name": "Consulate General of France in Moncton and Halifax",
+    "city": "Moncton",
+    "address": "777 Main Street, Suite 700, Moncton, NB E1C 1E9",
+    "phone": "506-857-4191",
+    "email": "info@consulfrance-moncton.org",
+    "official_url": "https://moncton.consulfrance.org/"
+  },
+  {
+    "country_code": "GA",
+    "country_name": "Gabon",
+    "office_name": "High Commission for the Gabonese Republic",
+    "city": "Ottawa",
+    "address": "2283 St. Laurent Boulevard, 103-104, Ottawa, ON K1G 5A2",
+    "phone": "613-232-5301",
+    "email": "info@ambassadegabon.ca",
+    "official_url": "https://www.ambassadegabon.ca"
+  },
+  {
+    "country_code": "GE",
+    "country_name": "Georgia",
+    "office_name": "Embassy of Georgia",
+    "city": "Ottawa",
+    "address": "340 Albert Street, 940, Ottawa, ON K1R 7Y6",
+    "phone": "613-421-0460",
+    "email": "ottawa.emb@mfa.gov.ge",
+    "official_url": "https://canada.mfa.gov.ge/default.aspx?sec_id=398&lang=2"
+  },
+  {
+    "country_code": "DE",
+    "country_name": "Germany",
+    "office_name": "Embassy of the Federal Republic of Germany",
+    "city": "Ottawa",
+    "address": "1 Waverley Street, Ottawa, ON K2P 0T8",
+    "phone": "613-232-1101",
+    "email": "info@ottawa.diplo.de",
+    "official_url": "https://www.canada.diplo.de"
+  },
+  {
+    "country_code": "GH",
+    "country_name": "Ghana",
+    "office_name": "High Commission for the Republic of Ghana",
+    "city": "Ottawa",
+    "address": "1 Clemow Avenue, Ottawa, ON K1S 2A9",
+    "phone": "613-236-0871",
+    "email": "ottawa@mfa.gov.gh",
+    "official_url": "https://ottawa.mfa.gov.gh"
+  },
+  {
+    "country_code": "GR",
+    "country_name": "Greece",
+    "office_name": "Embassy of the Hellenic Republic",
+    "city": "Ottawa",
+    "address": "80 MacLaren Street, Ottawa, ON K2P 0K6",
+    "phone": "613-238-6271",
+    "email": "gremb.otv@mfa.gr",
+    "official_url": "https://www.mfa.gr/canada"
+  },
+  {
+    "country_code": "GT",
+    "country_name": "Guatemala",
+    "office_name": "Embassy of the Republic of Guatemala",
+    "city": "Ottawa",
+    "address": "130 Albert Street, Suite 418, Ottawa, ON K1P 5G4",
+    "phone": "613-233-7188",
+    "email": "embcanada@minex.gob.gt",
+    "official_url": "https://canada.minex.gob.gt/home/home.aspx"
+  },
+  {
+    "country_code": "GN",
+    "country_name": "Guinea",
+    "office_name": "Embassy of the Republic of Guinea",
+    "city": "Ottawa",
+    "address": "483 Wilbrod Street, Ottawa, ON K1N 6N1",
+    "phone": "613-789-8444",
+    "email": "ambagui.canada@maegn.net",
+    "official_url": "https://ca.ambaguinee.org"
+  },
+  {
+    "country_code": "GY",
+    "country_name": "Guyana",
+    "office_name": "High Commission for the Cooperative Republic of Guyana",
+    "city": "Ottawa",
+    "address": "123 Slater Street, Suite 902, Ottawa, ON K1P 5G4",
+    "phone": "613-235-7240",
+    "email": "guyana@guyanamissionottawa.org",
+    "official_url": "https://ottawa.mission.gov.gy"
+  },
+  {
+    "country_code": "HT",
+    "country_name": "Haiti",
+    "office_name": "Embassy of the Republic of Haiti",
+    "city": "Ottawa",
+    "address": "85 Albert Street, Suite 1110, Ottawa, ON K1P 6A4",
+    "phone": "613-238-1628",
+    "email": "info@ambassade-haiti.ca",
+    "official_url": "https://www.ambassade-haiti.ca"
+  },
+  {
+    "country_code": "HN",
+    "country_name": "Honduras",
+    "office_name": "Embassy of the Republic of Honduras",
+    "city": "Ottawa",
+    "address": "130 Albert Street, Suite 504, Ottawa, ON K1P 5G4",
+    "phone": "613-233-8900",
+    "email": "assistant@embassyhonduras.hn",
+    "official_url": "https://embajadahondurasencanada.hn"
+  },
+  {
+    "country_code": "HU",
+    "country_name": "Hungary",
+    "office_name": "Embassy of Hungary",
+    "city": "Ottawa",
+    "address": "299 Waverley Street, Ottawa, ON K2P 0V9",
+    "phone": "613-230-2717",
+    "email": "mission.ott@mfa.gov.hu",
+    "official_url": "https://ottawa.mfa.gov.hu"
+  },
+  {
+    "country_code": "IS",
+    "country_name": "Iceland",
+    "office_name": "Embassy of Iceland",
+    "city": "Ottawa",
+    "address": "360 Albert Street, 7th floor, Suite 710, Ottawa, ON K1R 7X7",
+    "phone": "613-482-1944",
+    "email": "ottawa@mfa.is",
+    "official_url": "https://www.government.is/diplomatic-missions/embassy-of-iceland-in-ottawa"
+  },
+  {
+    "country_code": "IN",
+    "country_name": "India",
+    "office_name": "Consulate General of India in Toronto",
+    "city": "Toronto",
+    "address": "365 Bloor Street East, Suite 700, Toronto, ON M4W 3L4",
+    "phone": "416-960-0751",
+    "email": "cg.toronto@mea.gov.in",
+    "official_url": "https://www.cgitoronto.gov.in/"
+  },
+  {
+    "country_code": "ID",
+    "country_name": "Indonesia",
+    "office_name": "Embassy of the Republic of Indonesia",
+    "city": "Ottawa",
+    "address": "55 Parkdale Avenue, Ottawa, ON K1Y 1E5",
+    "phone": "613-724-1100",
+    "email": "publicaffairs@indonesia-ottawa.org",
+    "official_url": "https://kemlu.go.id/ottawa/en"
+  },
+  {
+    "country_code": "IQ",
+    "country_name": "Iraq",
+    "office_name": "Embassy of the Republic of Iraq",
+    "city": "Ottawa",
+    "address": "189 Laurier Avenue East, Ottawa, ON K1N 7N3",
+    "phone": "613-236-9177",
+    "email": "info@iqemb.ca",
+    "official_url": "https://mofa.gov.iq/ottawa"
+  },
+  {
+    "country_code": "IE",
+    "country_name": "Ireland",
+    "office_name": "Embassy of Ireland",
+    "city": "Ottawa",
+    "address": "150 Metcalfe Street, Suite 1700, Ottawa, ON K2P 1P1",
+    "phone": "613-233-6281",
+    "email": "ottawaembassy@dfa.ie",
+    "official_url": "https://www.dfa.ie/canada"
+  },
+  {
+    "country_code": "IL",
+    "country_name": "Israel",
+    "office_name": "Embassy of the State of Israel",
+    "city": "Ottawa",
+    "address": "50 O'Connor Street, Suite 1005, Ottawa, ON K1P 6L2",
+    "phone": "613-750-7500",
+    "email": "info@ottawa.mfa.gov.il",
+    "official_url": "https://www.embassyofisrael.ca"
+  },
+  {
+    "country_code": "IT",
+    "country_name": "Italy",
+    "office_name": "Embassy of the Italian Republic",
+    "city": "Ottawa",
+    "address": "275 Slater Street, 21st Floor, Ottawa, ON K1P 5H9",
+    "phone": "613-232-2401",
+    "email": "ambasciata.ottawa@esteri.it",
+    "official_url": "https://www.ambottawa.esteri.it/ambasciata_ottawa/it"
+  },
+  {
+    "country_code": "JM",
+    "country_name": "Jamaica",
+    "office_name": "Jamaican High Commission",
+    "city": "Ottawa",
+    "address": "350 Sparks Street, Suite 910, Ottawa, ON K1R 7S8",
+    "phone": "613-233-9311",
+    "email": "executiveassistant@jhcottawa.ca",
+    "official_url": "https://www.jhcottawa.ca"
+  },
+  {
+    "country_code": "JP",
+    "country_name": "Japan",
+    "office_name": "Embassy of Japan",
+    "city": "Ottawa",
+    "address": "255 Sussex Drive, Ottawa, ON K1N 9E6",
+    "phone": "613-241-8541",
+    "email": "info@ot.mofa.go.jp",
+    "official_url": "https://www.ca.emb-japan.go.jp"
+  },
+  {
+    "country_code": "JO",
+    "country_name": "Jordan",
+    "office_name": "Embassy of the Hashemite Kingdom of Jordan",
+    "city": "Ottawa",
+    "address": "100 Bronson Avenue, Suite 701, Ottawa, ON K1R 6G8",
+    "phone": "613-238-8090",
+    "email": "ottawa@fm.gov.jo",
+    "official_url": "https://www.embassyofjordan.ca"
+  },
+  {
+    "country_code": "KZ",
+    "country_name": "Kazakhstan",
+    "office_name": "Embassy of the Republic of Kazakhstan",
+    "city": "Ottawa",
+    "address": "150 Metcalfe Street, Suite 700, 701, 702, Ottawa, ON K2P 1P1",
+    "phone": "613-695-8623",
+    "email": "ottawa@mfa.kz",
+    "official_url": "https://www.gov.kz/memleket/entities/mfa-ottawa?lang=en"
+  },
+  {
+    "country_code": "KE",
+    "country_name": "Kenya",
+    "office_name": "Kenya High Commission",
+    "city": "Ottawa",
+    "address": "415 Laurier Avenue East, Ottawa, ON K1N 6R4",
+    "phone": "613-563-1773",
+    "email": "balozi@kenyahighcommission.ca",
+    "official_url": "https://www.kenyahighcommission.ca"
+  },
+  {
+    "country_code": "KW",
+    "country_name": "Kuwait",
+    "office_name": "Embassy of the State of Kuwait",
+    "city": "Ottawa",
+    "address": "333 Sussex Drive, Ottawa, ON K1N 1J9",
+    "phone": "613-780-9999",
+    "email": "info@kuwaitembassy.ca",
+    "official_url": "https://kuwaitembassy.ca"
+  },
+  {
+    "country_code": "LV",
+    "country_name": "Latvia",
+    "office_name": "Embassy of the Republic of Latvia",
+    "city": "Ottawa",
+    "address": "350 Sparks Street, Suite 1200, Ottawa, ON K1R 7S8",
+    "phone": "613-238-6014",
+    "email": "embassy.canada@mfa.gov.lv",
+    "official_url": "https://www.ottawa.mfa.gov.lv"
+  },
+  {
+    "country_code": "LB",
+    "country_name": "Lebanon",
+    "office_name": "Embassy of Lebanon",
+    "city": "Ottawa",
+    "address": "640 Lyon Street, Ottawa, ON K1S 3Z5",
+    "phone": "613-236-5825",
+    "email": "info@lebanonembassy.ca",
+    "official_url": "https://www.lebanonembassy.ca"
+  },
+  {
+    "country_code": "LS",
+    "country_name": "Lesotho",
+    "office_name": "High Commission for the Kingdom of Lesotho",
+    "city": "Ottawa",
+    "address": "130 Albert Street, Suite 1820, Ottawa, ON K1P 5G4",
+    "phone": "613-234-0770",
+    "email": "lesotho.ottawa@bellnet.ca",
+    "official_url": "https://www.gov.ls/directory/high-commission-of-the-kingdom-of-lesotho-canada"
+  },
+  {
+    "country_code": "LT",
+    "country_name": "Lithuania",
+    "office_name": "Embassy of the Republic of Lithuania",
+    "city": "Ottawa",
+    "address": "150 Metcalfe Street, Suite 1600, Ottawa, ON K2P 1P1",
+    "phone": "613-567-5458",
+    "email": "amb.ca@urm.lt",
+    "official_url": "https://www.ca.mfa.lt"
+  },
+  {
+    "country_code": "MG",
+    "country_name": "Madagascar",
+    "office_name": "Embassy of the Republic of Madagascar",
+    "city": "Ottawa",
+    "address": "3 Raymond Street, Ottawa, ON K1R 1A3",
+    "phone": "613-567-0505",
+    "email": "ambamadcanada@gmail.com",
+    "official_url": "https://www.madagascar-embassy.ca"
+  },
+  {
+    "country_code": "MY",
+    "country_name": "Malaysia",
+    "office_name": "High Commission for Malaysia",
+    "city": "Ottawa",
+    "address": "60 Boteler Street, Ottawa, ON K1N 8Y7",
+    "phone": "613-241-5182",
+    "email": "mwottawa@kln.gov.my",
+    "official_url": "https://www.kln.gov.my/perwakilan/ottawa"
+  },
+  {
+    "country_code": "ML",
+    "country_name": "Mali",
+    "office_name": "Embassy of the Republic of Mali",
+    "city": "Ottawa",
+    "address": "50 Goulburn Avenue, Ottawa, ON K1N 8C8",
+    "phone": "613-232-1501",
+    "email": "ambassade@ambamali.ca",
+    "official_url": "https://www.ambamali.ca"
+  },
+  {
+    "country_code": "MX",
+    "country_name": "Mexico",
+    "office_name": "Consulate General of Mexico in Montréal",
+    "city": "Montréal",
+    "address": "2055 Peel Street, Suite 1000, Montréal, QC H3A 1V4",
+    "phone": "514-288-2502",
+    "email": "informacionmon@sre.gob.mx",
+    "official_url": "https://consulmex.sre.gob.mx/montreal/"
+  },
+  {
+    "country_code": "MD",
+    "country_name": "Moldova",
+    "office_name": "Embassy of the Republic of Moldova",
+    "city": "Ottawa",
+    "address": "275 Slater Street, Suite 801 (8th Floor), Ottawa, ON K1P 5H9",
+    "phone": "613-563-0243",
+    "email": "ottawa@mfa.gov.md",
+    "official_url": "https://www.canada.mfa.gov.md"
+  },
+  {
+    "country_code": "MN",
+    "country_name": "Mongolia",
+    "office_name": "Embassy of Mongolia",
+    "city": "Ottawa",
+    "address": "130 Albert Street, 1620, Ottawa, ON K1P 5G4",
+    "phone": "613-569-3830",
+    "email": "ottawa@mfa.gov.mn",
+    "official_url": "https://ottawa.embassy.mn"
+  },
+  {
+    "country_code": "MA",
+    "country_name": "Morocco",
+    "office_name": "Embassy of the Kingdom of Morocco",
+    "city": "Ottawa",
+    "address": "38 Range Road, Ottawa, ON K1N 8J4",
+    "phone": "613-236-7391",
+    "email": "sifamaot@maec.gov.ma",
+    "official_url": "https://www.ambamaroc.ca"
+  },
+  {
+    "country_code": "MM",
+    "country_name": "Myanmar",
+    "office_name": "Embassy of the Republic of the Union of Myanmar",
+    "city": "Ottawa",
+    "address": "336 Island Park Drive, Ottawa, ON K1Y 0A7",
+    "phone": "613-232-9990",
+    "email": "meottawa@rogers.com",
+    "official_url": "https://www.meottawa.org"
+  },
+  {
+    "country_code": "NP",
+    "country_name": "Nepal",
+    "office_name": "Embassy of Nepal",
+    "city": "Ottawa",
+    "address": "408 Queen Street, Ottawa, ON K1R 5A7",
+    "phone": "613-680-5513",
+    "email": "nepalembassy@rogers.com",
+    "official_url": "https://ca.nepalembassy.gov.np/"
+  },
+  {
+    "country_code": "NL",
+    "country_name": "Netherlands",
+    "office_name": "Embassy of the Kingdom of the Netherlands",
+    "city": "Ottawa",
+    "address": "350 Albert Street, Suite 2020, Ottawa, ON K1R 1A4",
+    "phone": "613-237-5031",
+    "email": "ott-bb@minbuza.nl",
+    "official_url": "https://Netherlandsworldwide.nl"
+  },
+  {
+    "country_code": "NZ",
+    "country_name": "New Zealand",
+    "office_name": "New Zealand High Commission",
+    "city": "Ottawa",
+    "address": "150 Elgin Street, Suite 1401, Ottawa, ON K2P 1L4",
+    "phone": "613-238-5991",
+    "email": "info@nzhcottawa.org",
+    "official_url": "https://mfat.govt.nz/canada"
+  },
+  {
+    "country_code": "NG",
+    "country_name": "Nigeria",
+    "office_name": "High Commission of the Federal Republic of Nigeria",
+    "city": "Ottawa",
+    "address": "295 Metcalfe Street, Ottawa, ON K2P 1R9",
+    "phone": "613-236-0521",
+    "email": "chancery@nigeriahcottawa.ca",
+    "official_url": "https://nigeriahcottawa.ca/"
+  },
+  {
+    "country_code": "MK",
+    "country_name": "North Macedonia",
+    "office_name": "Embassy of the Republic of North Macedonia",
+    "city": "Ottawa",
+    "address": "130 Albert Street, Suite 1006, Ottawa, ON K1P 5G4",
+    "phone": "613-234-3882",
+    "email": "ottawa@mfa.gov.mk",
+    "official_url": "https://mfa.gov.mk/"
+  },
+  {
+    "country_code": "NO",
+    "country_name": "Norway",
+    "office_name": "Embassy of the Kingdom of Norway",
+    "city": "Ottawa",
+    "address": "150 Metcalfe Street, Suite 1300, Ottawa, ON K2P 1P1",
+    "phone": "613-238-6571",
+    "email": "emb.ottawa@mfa.no",
+    "official_url": "https://www.norway.no/canada"
+  },
+  {
+    "country_code": "PK",
+    "country_name": "Pakistan",
+    "office_name": "Consulate General of Pakistan in Montréal",
+    "city": "Montréal",
+    "address": "3421 Peel Street, Montréal, QC H3A 1W7",
+    "phone": "514-845-2297",
+    "email": "parepmontreal1@mofa.gov.pk",
+    "official_url": "https://mofa.gov.pk/montreal"
+  },
+  {
+    "country_code": "PS",
+    "country_name": "Palestine",
+    "office_name": "Palestinian General Delegation",
+    "city": "Ottawa",
+    "address": "18 The Driveway, Ottawa, ON K2P 1C6",
+    "phone": "613-736-0053",
+    "email": "caemb@mfae.gov.ps",
+    "official_url": "https://www.palestinegd.ca"
+  },
+  {
+    "country_code": "PA",
+    "country_name": "Panama",
+    "office_name": "Embassy of the Republic of Panama",
+    "city": "Ottawa",
+    "address": "130 Albert Street, Suite 803, Ottawa, ON K1P 5G4",
+    "phone": "613-236-7177",
+    "email": "embpanamacanada@mire.gob.pa",
+    "official_url": "https://www.embassyofpanamaincanada.com"
+  },
+  {
+    "country_code": "PE",
+    "country_name": "Peru",
+    "office_name": "Embassy of the Republic of Peru",
+    "city": "Ottawa",
+    "address": "130 Albert Street, Suite 1901, Ottawa, ON K1P 5G4",
+    "phone": "613-238-1777",
+    "email": "embassy@embassyofperu.ca",
+    "official_url": "https://www.gob.pe/embajada-del-peru-en-canada"
+  },
+  {
+    "country_code": "PH",
+    "country_name": "Philippines",
+    "office_name": "Embassy of the Republic of the Philippines",
+    "city": "Ottawa",
+    "address": "30 Murray Street, Ottawa, ON K1N 5M4",
+    "phone": "613-233-1121",
+    "email": "embassyofphilippines@rogers.com",
+    "official_url": "https://ottawape.dfa.gov.ph/"
+  },
+  {
+    "country_code": "PL",
+    "country_name": "Poland",
+    "office_name": "Embassy of the Republic of Poland",
+    "city": "Ottawa",
+    "address": "443 Daly Avenue, Ottawa, ON K1N 6H3",
+    "phone": "613-789-6542",
+    "email": "ottawa.info@msz.gov.pl",
+    "official_url": "https://www.gov.pl/web/canada-en"
+  },
+  {
+    "country_code": "PT",
+    "country_name": "Portugal",
+    "office_name": "Embassy of the Portuguese Republic",
+    "city": "Ottawa",
+    "address": "645 Island Park Drive, Ottawa, ON K1Y 0B8",
+    "phone": "613-729-0883",
+    "email": "ottawa@mne.pt",
+    "official_url": "https://www.otava.embaixadaportugal.mne.pt"
+  },
+  {
+    "country_code": "QA",
+    "country_name": "Qatar",
+    "office_name": "Embassy of the State of Qatar",
+    "city": "Ottawa",
+    "address": "150 Metcalfe Street, 8th Floor and 12th floor, Ottawa, ON K2P 1P1",
+    "phone": "613-241-4917",
+    "email": "ottawa@mofa.gov.qa",
+    "official_url": "https://ottawa.embassy.qa/en"
+  },
+  {
+    "country_code": "RO",
+    "country_name": "Romania",
+    "office_name": "Embassy of Romania",
+    "city": "Ottawa",
+    "address": "655 Rideau Street, Ottawa, ON K1N 6A3",
+    "phone": "613-789-3709",
+    "email": "ottawa@mae.ro",
+    "official_url": "https://ottawa.mae.ro"
+  },
+  {
+    "country_code": "RU",
+    "country_name": "Russia",
+    "office_name": "Embassy of the Russian Federation",
+    "city": "Ottawa",
+    "address": "285 Charlotte Street, Ottawa, ON K1N 8L5",
+    "phone": "613-235-4341",
+    "email": "info@rusembassy.ca",
+    "official_url": "https://canada.mid.ru/en"
+  },
+  {
+    "country_code": "RW",
+    "country_name": "Rwanda",
+    "office_name": "High Commission for the Republic of Rwanda",
+    "city": "Ottawa",
+    "address": "294 Albert Street, Suite 404, Ottawa, ON K1P 6E6",
+    "phone": "613-569-5420",
+    "email": "ambaottawa@minaffet.gov.rw",
+    "official_url": "https://www.rwandaincanada.gov.rw"
+  },
+  {
+    "country_code": "KN",
+    "country_name": "Saint Kitts and Nevis",
+    "office_name": "High Commission for the Federation of Saint Kitts and Nevis",
+    "city": "Ottawa",
+    "address": "421 Besserer Street, Ottawa, ON K1N 6H4",
+    "phone": "613-518-2447",
+    "email": "mission@hcstkittsnevis.ca",
+    "official_url": "https://www.SKNHCOttawa.gov.kn"
+  },
+  {
+    "country_code": "SA",
+    "country_name": "Saudi Arabia",
+    "office_name": "Royal Embassy of Saudi Arabia",
+    "city": "Ottawa",
+    "address": "201 Sussex Drive, Ottawa, ON K1N 1K6",
+    "phone": "613-237-4105",
+    "email": "ottcon@mofa.gov.sa",
+    "official_url": "https://embassies.mofa.gov.sa/sites/canada/EN/"
+  },
+  {
+    "country_code": "SN",
+    "country_name": "Senegal",
+    "office_name": "Embassy of the Republic of Senegal",
+    "city": "Ottawa",
+    "address": "381 Kent Street, 4th Floor, Ottawa, ON K2P 2A8",
+    "phone": "613-238-6392",
+    "email": "info@ambsencanada.org",
+    "official_url": "https://www.ambsencanada.org"
+  },
+  {
+    "country_code": "RS",
+    "country_name": "Serbia",
+    "office_name": "Embassy of the Republic of Serbia",
+    "city": "Ottawa",
+    "address": "21 Blackburn Avenue, Ottawa, ON K1N 8A2",
+    "phone": "613-233-6280",
+    "email": "communication.ottawa@mfa.rs",
+    "official_url": "https://www.ottawa.mfa.gov.rs"
+  },
+  {
+    "country_code": "SK",
+    "country_name": "Slovakia",
+    "office_name": "Embassy of the Slovak Republic",
+    "city": "Ottawa",
+    "address": "50 Rideau Terrace, Ottawa, ON K1M 2A1",
+    "phone": "613-749-4442",
+    "email": "emb.ottawa@mzv.sk",
+    "official_url": "https://www.mzv.sk/ottawa"
+  },
+  {
+    "country_code": "SI",
+    "country_name": "Slovenia",
+    "office_name": "Embassy of the Republic of Slovenia",
+    "city": "Ottawa",
+    "address": "150 Metcalfe Street, Suite 2200, Ottawa, ON K2P 1P1",
+    "phone": "613-565-5781",
+    "email": "sloembassy.ottawa@gov.si",
+    "official_url": "https://www.ottawa.embassy.si"
+  },
+  {
+    "country_code": "ZA",
+    "country_name": "South Africa",
+    "office_name": "High Commission for the Republic of South Africa",
+    "city": "Ottawa",
+    "address": "15 Sussex Drive, Ottawa, ON K1M 1M8",
+    "phone": "613-744-0330",
+    "email": "hc.ottawa@dirco.gov.za",
+    "official_url": "https://www.southafrica-canada.ca"
+  },
+  {
+    "country_code": "KR",
+    "country_name": "South Korea",
+    "office_name": "Consulate General of the Republic of Korea in Montréal",
+    "city": "Montréal",
+    "address": "1250 René-Lévesque Boulevard West, Suite 3600, Montréal, QC H3B 4W8",
+    "phone": "514-845-2555",
+    "email": "montreal@mofa.go.kr",
+    "official_url": "https://overseas.mofa.go.kr/ca-montreal-en/index.do"
+  },
+  {
+    "country_code": "ES",
+    "country_name": "Spain",
+    "office_name": "Embassy of Spain",
+    "city": "Ottawa",
+    "address": "74 Stanley Avenue, Ottawa, ON K1M 1P4",
+    "phone": "613-747-2252",
+    "email": "emb.ottawa@maec.es",
+    "official_url": "https://www.exteriores.gob.es/Embajadas/ottawa/en/Paginas/index.aspx"
+  },
+  {
+    "country_code": "LK",
+    "country_name": "Sri Lanka",
+    "office_name": "High Commission for the Democratic Socialist Republic of Sri Lanka",
+    "city": "Ottawa",
+    "address": "333 Laurier Avenue West, Suite 1204, Ottawa, ON K1P 1C1",
+    "phone": "613-233-8449",
+    "email": "slhcit@rogers.com",
+    "official_url": "https://www.srilankahcottawa.org"
+  },
+  {
+    "country_code": "SD",
+    "country_name": "Sudan",
+    "office_name": "Embassy of the Republic of the Sudan",
+    "city": "Ottawa",
+    "address": "354 Stewart Street, Ottawa, ON K1N 6K8",
+    "phone": "613-235-4000",
+    "email": "sudanembassy-canada@rogers.com",
+    "official_url": "https://www.sudanembassyottawa.com"
+  },
+  {
+    "country_code": "SE",
+    "country_name": "Sweden",
+    "office_name": "Embassy of Sweden",
+    "city": "Ottawa",
+    "address": "Mercury Court, 377 Dalhousie Street, Suite 305, Ottawa, ON K1N 9N8",
+    "phone": "613-244-8200",
+    "email": "ambassaden.ottawa@gov.se",
+    "official_url": "https://www.swedenabroad.se/en/embassies/canada-ottawa"
+  },
+  {
+    "country_code": "CH",
+    "country_name": "Switzerland",
+    "office_name": "Embassy of Switzerland",
+    "city": "Ottawa",
+    "address": "5 Marlborough Avenue, Ottawa, ON K1N 8E6",
+    "phone": "613-235-1837",
+    "email": "ottawa@eda.admin.ch",
+    "official_url": "https://www.eda.admin.ch/countries/canada/en/home/representations/embassy-in-ottawa.html"
+  },
+  {
+    "country_code": "TZ",
+    "country_name": "Tanzania",
+    "office_name": "High Commission for the United Republic of Tanzania",
+    "city": "Ottawa",
+    "address": "50 Range Road, Ottawa, ON K1N 8J4",
+    "phone": "613-232-1500",
+    "email": "contact@tzrepottawa.ca",
+    "official_url": "https://www.ca.tzembassy.go.tz"
+  },
+  {
+    "country_code": "TH",
+    "country_name": "Thailand",
+    "office_name": "The Royal Thai Embassy",
+    "city": "Ottawa",
+    "address": "180 Island Park Drive, Ottawa, ON K1Y 0A2",
+    "phone": "613-722-4444",
+    "email": "contact@thaiembassy.ca",
+    "official_url": "https://ottawa.thaiembassy.org"
+  },
+  {
+    "country_code": "TG",
+    "country_name": "Togo",
+    "office_name": "High Commission for Togo",
+    "city": "Ottawa",
+    "address": "12 Range Road, Ottawa, ON K1N 8J3",
+    "phone": "613-238-5916",
+    "email": "secretariat@hctogocanada.org",
+    "official_url": "https://ambatogocanada.com"
+  },
+  {
+    "country_code": "TT",
+    "country_name": "Trinidad and Tobago",
+    "office_name": "High Commission for the Republic of Trinidad and Tobago",
+    "city": "Ottawa",
+    "address": "200 First Avenue, 3rd Level, Ottawa, ON K1S 2G6",
+    "phone": "613-232-2418",
+    "email": "hcottawa@foreign.gov.tt",
+    "official_url": "https://www.ttmissions.com"
+  },
+  {
+    "country_code": "TN",
+    "country_name": "Tunisia",
+    "office_name": "Embassy of the Republic of Tunisia",
+    "city": "Ottawa",
+    "address": "515 O'Connor Street, Ottawa, ON K1S 3P8",
+    "phone": "613-237-0330",
+    "email": "tunisianembassycanada@diplomatie.gov.tn",
+    "official_url": "https://www.diplomatie.gov.tn/en/nc/mission/etranger/ambassade-de-tunisie-a-ottawa-canada"
+  },
+  {
+    "country_code": "TR",
+    "country_name": "Türkiye",
+    "office_name": "Embassy of the Republic of Türkiye",
+    "city": "Ottawa",
+    "address": "197 Wurtemburg Street, Ottawa, ON K1N 8L9",
+    "phone": "613-244-2470",
+    "email": "embassy.ottawa@mfa.gov.tr",
+    "official_url": "https://www.ottava.be.mfa.gov.tr"
+  },
+  {
+    "country_code": "UG",
+    "country_name": "Uganda",
+    "office_name": "High Commission for the Republic of Uganda",
+    "city": "Ottawa",
+    "address": "350 Sparks Street, Suite 601, Ottawa, ON K1R 7S8",
+    "phone": "613-789-7797",
+    "email": "ottawa@mofa.go.ug",
+    "official_url": "https://www.ugandahighcommission.com"
+  },
+  {
+    "country_code": "UA",
+    "country_name": "Ukraine",
+    "office_name": "Embassy of Ukraine",
+    "city": "Ottawa",
+    "address": "310 Somerset Street West, Ottawa, ON K2P 0J9",
+    "phone": "613-230-2961",
+    "email": "emb_ca@mfa.gov.ua",
+    "official_url": "https://www.canada.mfa.gov.ua"
+  },
+  {
+    "country_code": "AE",
+    "country_name": "United Arab Emirates",
+    "office_name": "Embassy of the United Arab Emirates",
+    "city": "Ottawa",
+    "address": "125 Boteler Street, Ottawa, ON K1N 0A4",
+    "phone": "613-565-7272",
+    "email": "ottawaemb.oa@mofa.gov.ae",
+    "official_url": "https://www.mofaic.gov.ae/en/missions/ottawa"
+  },
+  {
+    "country_code": "GB",
+    "country_name": "United Kingdom",
+    "office_name": "British High Commission",
+    "city": "Ottawa",
+    "address": "140 Sussex Drive, Ottawa, ON K1N 5A2",
+    "phone": "613-237-1530",
+    "email": null,
+    "official_url": "https://www.gov.uk/world/organisations/british-high-commission-ottawa"
+  },
+  {
+    "country_code": "US",
+    "country_name": "United States",
+    "office_name": "U.S. Consulate General Halifax",
+    "city": "Halifax",
+    "address": "Purdy's Wharf Tower II, 1969 Upper Water Street, Suite 904, Halifax, NS B3J 3R7",
+    "phone": "902-429-2480",
+    "email": null,
+    "official_url": "https://ca.usembassy.gov/embassy-consulates/halifax/"
+  },
+  {
+    "country_code": "UY",
+    "country_name": "Uruguay",
+    "office_name": "Embassy of the Oriental Republic of Uruguay",
+    "city": "Ottawa",
+    "address": "55 Metcalfe Street, Suite 800, Ottawa, ON K1P 6L5",
+    "phone": "613-234-2727",
+    "email": "urucanada@mrree.gub.uy",
+    "official_url": "https://embassyofuruguay.ca"
+  },
+  {
+    "country_code": "VA",
+    "country_name": "Vatican City",
+    "office_name": "Apostolic Nunciature",
+    "city": "Ottawa",
+    "address": "724 Manor Avenue, Ottawa, ON K1M 0E3",
+    "phone": "613-746-4914",
+    "email": "nuntiatura@nuntiatura.ca",
+    "official_url": "https://www.nuntiatura.ca"
+  },
+  {
+    "country_code": "VE",
+    "country_name": "Venezuela",
+    "office_name": "Embassy of the Bolivarian Republic of Venezuela",
+    "city": "Ottawa",
+    "address": "32 Range Road, Ottawa, ON K1N 8J4",
+    "phone": "613-235-5151",
+    "email": "consular@misionvenezuela.org",
+    "official_url": "https://www.misionvenezuela.org/V2/index.php"
+  },
+  {
+    "country_code": "VN",
+    "country_name": "Vietnam",
+    "office_name": "Embassy of the Socialist Republic of Vietnam",
+    "city": "Ottawa",
+    "address": "55 MacKay Street, Ottawa, ON K1M 2B2",
+    "phone": "613-236-0772",
+    "email": "info@vietnamembassy.ca",
+    "official_url": "https://vietnamembassy-canada.ca/"
+  },
+  {
+    "country_code": "YE",
+    "country_name": "Yemen",
+    "office_name": "Embassy of the Republic of Yemen",
+    "city": "Ottawa",
+    "address": "54 Chamberlain Avenue, Ottawa, ON K1S 1V9",
+    "phone": "613-729-6627",
+    "email": "yeminfo@yemenembassy.ca",
+    "official_url": "https://www.yemenembassy.ca"
+  },
+  {
+    "country_code": "ZW",
+    "country_name": "Zimbabwe",
+    "office_name": "Embassy of the Republic of Zimbabwe",
+    "city": "Ottawa",
+    "address": "332 Somerset Street West, Ottawa, ON K2P 0J9",
+    "phone": "613-421-1242",
+    "email": "zimfaottawa@gmail.com",
+    "official_url": "https://www.zimembassyottawa.com"
+  }
+]

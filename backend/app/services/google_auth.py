@@ -8,6 +8,7 @@ so nothing is stored in the database until Google sends the student back to /aut
 import base64
 import hashlib
 import secrets
+from contextlib import suppress
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from typing import Literal
@@ -15,15 +16,17 @@ from urllib.parse import urlencode
 
 import httpx
 import jwt
-from sqlalchemy import select, update
+from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.clock import utcnow
 from app.core.config import get_settings
-from app.core.security import JWT_ALGORITHM
-from app.models import RefreshToken, User
+from app.core.jwt_tokens import JWT_ALGORITHM
+from app.core.url_tokens import generate_url_token
+from app.models import User
 from app.services.auth import issue_verification_token
+from app.services.sessions import revoke_all_sessions
 
 GOOGLE_AUTHORIZE_URL = "https://accounts.google.com/o/oauth2/v2/auth"
 GOOGLE_TOKEN_URL = "https://oauth2.googleapis.com/token"
@@ -35,28 +38,21 @@ FLOW_LIFETIME = timedelta(minutes=10)
 Origin = Literal["login", "signup"]
 
 
+# What the web app is told as ?google_error=, so it can say what went wrong.
+GoogleErrorCode = Literal["failed", "unavailable", "cancelled", "unverified", "conflict"]
+FAILED: GoogleErrorCode = "failed"
+UNAVAILABLE: GoogleErrorCode = "unavailable"  # Google sign-in is not configured
+CANCELLED: GoogleErrorCode = "cancelled"  # the student pressed Cancel at Google
+UNVERIFIED: GoogleErrorCode = "unverified"  # Google has not verified the email
+CONFLICT: GoogleErrorCode = "conflict"  # the email's account is linked to another Google account
+
+
 class GoogleSignInError(Exception):
-    """Any way the round trip can fail; `code` goes back to the web app as ?google_error=."""
+    """Any way the round trip can fail. #176: one type with a code, not a subclass per code."""
 
-    code = "failed"
-
-
-class GoogleUnavailableError(GoogleSignInError):
-    code = "unavailable"
-
-
-class GoogleCancelledError(GoogleSignInError):
-    code = "cancelled"
-
-
-class GoogleEmailUnverifiedError(GoogleSignInError):
-    code = "unverified"
-
-
-class GoogleAccountConflictError(GoogleSignInError):
-    """The email's account is already linked to a different Google account."""
-
-    code = "conflict"
+    def __init__(self, code: GoogleErrorCode = FAILED) -> None:
+        super().__init__(code)
+        self.code = code
 
 
 @dataclass
@@ -77,11 +73,18 @@ class GoogleIdentity:
     email_verified: bool
 
 
+# RFC 7636 wants a 43-128 character verifier; 64 random bytes encode to 86.
+PKCE_VERIFIER_BYTES = 64
+# Google's token endpoint usually answers in well under a second; past this, sign-in says
+# Google is unavailable instead of hanging.
+GOOGLE_HTTP_TIMEOUT_SECONDS = 10
+
+
 def new_flow(remember_me: bool, origin: Origin) -> GoogleFlow:
     return GoogleFlow(
-        state=secrets.token_urlsafe(32),
-        nonce=secrets.token_urlsafe(32),
-        code_verifier=secrets.token_urlsafe(64),
+        state=generate_url_token(),
+        nonce=generate_url_token(),
+        code_verifier=secrets.token_urlsafe(PKCE_VERIFIER_BYTES),
         remember_me=remember_me,
         origin=origin,
     )
@@ -106,7 +109,8 @@ def decode_flow(token: str | None) -> GoogleFlow | None:
     """The flow from the cookie, or None when it is missing, tampered with or older than 10 min."""
     if not token:
         return None
-    try:
+    # The callback treats a missing flow as a cancelled sign-in.
+    with suppress(jwt.PyJWTError, KeyError):
         payload = jwt.decode(token, get_settings().secret_key, algorithms=[JWT_ALGORITHM])
         if payload.get("type") != FLOW_TOKEN_TYPE:
             return None
@@ -118,14 +122,18 @@ def decode_flow(token: str | None) -> GoogleFlow | None:
             remember_me=bool(payload["rm"]),
             origin=origin,
         )
-    except (jwt.PyJWTError, KeyError):
-        return None
+    return None
+
+
+def is_enabled() -> bool:
+    """Google sign-in works only once both GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET are set."""
+    return get_settings().google_enabled
 
 
 def authorization_url(flow: GoogleFlow) -> str:
     settings = get_settings()
-    if not settings.google_enabled:
-        raise GoogleUnavailableError
+    if not is_enabled():
+        raise GoogleSignInError(UNAVAILABLE)
     challenge = (
         base64.urlsafe_b64encode(hashlib.sha256(flow.code_verifier.encode()).digest())
         .rstrip(b"=")
@@ -150,9 +158,9 @@ async def exchange_code(code: str, flow: GoogleFlow) -> GoogleIdentity:
     """Swap the authorization code for an ID token and read the student's Google identity."""
     settings = get_settings()
     if not settings.google_enabled:
-        raise GoogleUnavailableError
+        raise GoogleSignInError(UNAVAILABLE)
     try:
-        async with httpx.AsyncClient(timeout=10) as client:
+        async with httpx.AsyncClient(timeout=GOOGLE_HTTP_TIMEOUT_SECONDS) as client:
             response = await client.post(
                 GOOGLE_TOKEN_URL,
                 data={
@@ -166,12 +174,17 @@ async def exchange_code(code: str, flow: GoogleFlow) -> GoogleIdentity:
             )
     except httpx.HTTPError:
         raise GoogleSignInError from None
-    if response.status_code != 200:
+    if response.status_code != httpx.codes.OK:
         raise GoogleSignInError
     id_token = response.json().get("id_token")
     if not isinstance(id_token, str):
         raise GoogleSignInError
     return read_id_token(id_token, flow.nonce)
+
+
+def _is_filled(claim: object) -> bool:
+    """Google's sub and email claims must be non-empty strings."""
+    return isinstance(claim, str) and bool(claim)
 
 
 def read_id_token(id_token: str, nonce: str) -> GoogleIdentity:
@@ -197,7 +210,7 @@ def read_id_token(id_token: str, nonce: str) -> GoogleIdentity:
     if not secrets.compare_digest(str(claims.get("nonce", "")), nonce):
         raise GoogleSignInError
     sub, email = claims.get("sub"), claims.get("email")
-    if not isinstance(sub, str) or not isinstance(email, str) or not sub or not email:
+    if not (_is_filled(sub) and _is_filled(email)):
         raise GoogleSignInError
     return GoogleIdentity(
         sub=sub,
@@ -219,7 +232,7 @@ async def sign_in_with_google(
     account with that email, or a new account (no password) is created.
     """
     if not identity.email_verified:
-        raise GoogleEmailUnverifiedError
+        raise GoogleSignInError(UNVERIFIED)
 
     user = await db.scalar(select(User).where(User.google_sub == identity.sub))
     if user is not None:
@@ -230,7 +243,7 @@ async def sign_in_with_google(
     if user is not None:
         if user.google_sub is not None:
             await db.rollback()
-            raise GoogleAccountConflictError
+            raise GoogleSignInError(CONFLICT)
         user.google_sub = identity.sub
         token = None
         if not user.is_verified:
@@ -239,11 +252,7 @@ async def sign_in_with_google(
             # to get into theirs ("Forgot password" sets a new one), and send a fresh activation
             # link to the inbox, which replaces any earlier one.
             user.password_hash = None
-            await db.execute(
-                update(RefreshToken)
-                .where(RefreshToken.user_id == user.id, RefreshToken.revoked_at.is_(None))
-                .values(revoked_at=now)
-            )
+            await revoke_all_sessions(db, user.id, now)
             token = await issue_verification_token(db, user)
         await db.commit()
         return user, False, token

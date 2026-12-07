@@ -89,6 +89,31 @@ def test_upgrade_creates_task_library_tables(sqlite_url: str) -> None:
     assert {"places", "tasks", "task_schools", "task_dependencies"} <= _tables(sqlite_url)
 
 
+def test_upgrade_creates_assistant_conversation_tables(sqlite_url: str) -> None:
+    command.upgrade(_alembic_config(), "head")
+
+    assistant_tables = {"conversations", "messages", "assistant_daily_usage", "app_settings"}
+    assert assistant_tables | {"assistant_unanswered_log"} <= _tables(sqlite_url)
+
+
+def test_upgrade_creates_the_notification_tables(sqlite_url: str) -> None:
+    command.upgrade(_alembic_config(), "head")
+
+    assert {"notification_settings", "reminder_log", "weekly_summary_log"} <= _tables(sqlite_url)
+
+
+def test_upgrade_adds_who_last_saved_a_consulate(sqlite_url: str) -> None:
+    command.upgrade(_alembic_config(), "head")
+
+    engine = sa.create_engine(sqlite_url.replace("+aiosqlite", ""))
+    try:
+        columns = {c["name"]: c for c in sa.inspect(engine).get_columns("consulates")}
+    finally:
+        engine.dispose()
+    assert columns["updated_at"]["nullable"] is True
+    assert columns["updated_by"]["nullable"] is True
+
+
 def test_migrations_roll_back_and_reapply(sqlite_url: str) -> None:
     config = _alembic_config()
     command.upgrade(config, "head")
@@ -147,3 +172,18 @@ def test_mysql_downgrade_never_drops_an_index_a_foreign_key_needs(
     assert "ix_email_tokens_user_id" in protected
     dropped = {name for name in protected if f"DROP INDEX {name} " in down.getvalue()}
     assert dropped == set()
+
+
+def test_upgrade_adds_the_place_admin_fields_and_school_links(sqlite_url: str) -> None:
+    command.upgrade(_alembic_config(), "head")
+
+    engine = sa.create_engine(sqlite_url.replace("+aiosqlite", ""))
+    try:
+        columns = {c["name"]: c for c in sa.inspect(engine).get_columns("places")}
+    finally:
+        engine.dispose()
+    assert {"notes", "updated_at", "updated_by"} <= set(columns)
+    assert columns["notes"]["nullable"] is True
+    assert columns["updated_at"]["nullable"] is True
+    assert columns["updated_by"]["nullable"] is True
+    assert "place_schools" in _tables(sqlite_url)

@@ -1,4 +1,4 @@
-import { ApiError } from './ApiError';
+import { fetchJson } from './request';
 
 /*
  * Contract expected from the FastAPI backend (#17). All three need a signed-in student.
@@ -6,7 +6,8 @@ import { ApiError } from './ApiError';
  *     display_name: string | null,
  *     tasks: [{id, title, short_description, category, priority_group, estimated_time_minutes | null,
  *              is_personal, due_date: "YYYY-MM-DD" | null, status, locked,
- *              blocked_by: [{id, title}]}]
+ *              blocked_by: [{id, title}], effective_group, deadline_state}],
+ *     progress: {done, total}
  *   }
  *   -> 409 when onboarding isn't finished (no school or arrival date to build the list from).
  *   Only tasks for the student's school and international status (#19). due_date is already
@@ -14,7 +15,10 @@ import { ApiError } from './ApiError';
  *   group (do_now | do_soon | explore | later); the page moves unfinished tasks due within 7 days
  *   into Do now and puts personal tasks in do_soon (dated within 30 days) or later.
  *   status is not_started | in_progress | applied | done. locked = a prerequisite isn't Done or
- *   Applied (#20); blocked_by names them.
+ *   Applied (#20); blocked_by names them. effective_group is where the row shows today (unfinished
+ *   and due within 7 days or overdue -> do_now) and deadline_state is none | ok | warning (due
+ *   within 3 days) | overdue, both for today in Halifax (#168; same rules as checklist/rules.js).
+ *   progress counts Done rows, personal ones included. The task page (#18) has both fields too.
  *
  *   PATCH /api/v1/checklist/tasks/{id}           {status} -> 200 {id, status, unlocked: [{id, title}]}
  *   PATCH /api/v1/checklist/personal-tasks/{id}  {status} -> 200 {id, status, unlocked: []}
@@ -45,6 +49,38 @@ import { ApiError } from './ApiError';
  *        visit pack (#55) shows the same ticks.
  *     -> 404 as above, 422 when document isn't in the task's required_documents.
  *
+ *   #55 Visit pack ("Prepare my visit", shown when the task has a place):
+ *   GET /api/v1/checklist/tasks/{id}/visit-pack
+ *     -> 200 {task_id, title, place: (GET /places/{id} shape, httpPlacesApi.js),
+ *             required_documents: [string], ticked_documents: [string] (same ticks as above),
+ *             today: {date: "YYYY-MM-DD", periods: [{opens, closes}], holiday: string | null},
+ *             tomorrow: (same shape), official_url: string | null,
+ *             directions: {origin: string | null, from_campus: boolean, destination: string | null}}
+ *        today/tomorrow are Halifax days; no periods = closed, and holiday names the closure.
+ *        official_url is the task's source, else the office's website. directions.origin is the
+ *        student's campus ("Saint Mary's University, Halifax") until #15 adds an address, or null
+ *        (school Other), when the maps app starts from where the student is; the page builds the
+ *        bus-directions link and says "from campus" when from_campus is true.
+ *     -> 404 when the task doesn't apply to the student or has no (active) office; 409 before
+ *        onboarding is finished.
+ *
+ *   #59 Was this helpful? (library tasks only; personal tasks have no such route):
+ *   GET /api/v1/checklist/tasks/{id}/feedback  -> 200 {is_helpful: boolean | null, comment: string | null}
+ *     (both null before the student has answered, so the page can show their earlier choice).
+ *   PUT /api/v1/checklist/tasks/{id}/feedback  {is_helpful: boolean, comment?: string | null}
+ *     -> 200 the saved answer. Replaces any earlier one, so send the comment again when only the
+ *        thumb changes. The comment is trimmed (blank = null), at most 500 characters.
+ *     -> 422 missing/non-boolean is_helpful, a longer comment, or one holding a SIN; 404 as above.
+ *
+ *   #48/#111 Report a problem (library tasks only):
+ *   POST /api/v1/checklist/tasks/{id}/report
+ *        {reason: wrong_information | scam | spam | harassment | other, comment?: string | null}
+ *     -> 201 {id, reason, comment, status: "open"} for a new report, 200 with the same shape when
+ *        it updates the student's open report on this task (reporting twice updates the first).
+ *        After an admin handles it, reporting again starts a new report.
+ *     -> 422 unknown reason, no comment for Other, comment over 1000 characters or holding a SIN;
+ *        404 / 409 as above. The page then says "Thanks, we'll look into it."
+ *
  *   #21 Personal task page:
  *   GET /api/v1/checklist/personal-tasks/{id}
  *     -> 200 {id, title, due_date: "YYYY-MM-DD" | null, notes, status}
@@ -55,11 +91,8 @@ import { ApiError } from './ApiError';
  *     -> 200 {id, title, due_date, notes, status} (status unchanged); 422 as for POST.
  *   DELETE /api/v1/checklist/personal-tasks/{id}  -> 204, removed for good.
  */
-async function request(path, options) {
-  const response = await fetch(path, { credentials: 'include', ...options });
-  const data = await response.json().catch(() => null);
-  if (response.ok) return data;
-  throw new ApiError(response.status, typeof data?.detail === 'string' ? data.detail : undefined);
+function request(path, options) {
+  return fetchJson(path, options);
 }
 
 function patchStatus(path, status) {
@@ -115,5 +148,32 @@ export function addPersonalTask({ title, due_date = null, notes = '' }) {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ title, due_date, notes }),
+  });
+}
+
+// #55 Visit pack (contract above).
+export function getVisitPack(taskId) {
+  return request(`/api/v1/checklist/tasks/${taskId}/visit-pack`, { method: 'GET' });
+}
+
+// #59 Was this helpful? (contract above).
+export function getTaskFeedback(taskId) {
+  return request(`/api/v1/checklist/tasks/${taskId}/feedback`, { method: 'GET' });
+}
+
+export function saveTaskFeedback(taskId, { is_helpful, comment = null }) {
+  return request(`/api/v1/checklist/tasks/${taskId}/feedback`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ is_helpful, comment }),
+  });
+}
+
+// #111 Report a problem (contract above).
+export function reportProblem(taskId, { reason, comment = null }) {
+  return request(`/api/v1/checklist/tasks/${taskId}/report`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ reason, comment }),
   });
 }

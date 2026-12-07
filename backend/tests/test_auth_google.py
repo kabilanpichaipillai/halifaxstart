@@ -47,6 +47,8 @@ class FakeGoogle:
         self.status_code = 200
         self.requests: list[dict[str, list[str]]] = []
         self.nonce = ""
+        self.unreachable = False
+        self.sends_id_token = True
 
     def id_token(self) -> str:
         now = datetime.now(UTC)
@@ -64,8 +66,12 @@ class FakeGoogle:
     def handle(self, request: httpx.Request) -> httpx.Response:
         assert str(request.url) == google_service.GOOGLE_TOKEN_URL
         self.requests.append(parse_qs(request.content.decode()))
+        if self.unreachable:
+            raise httpx.ConnectError("Google can't be reached", request=request)
         if self.status_code != 200:
             return httpx.Response(self.status_code, json={"error": "invalid_grant"})
+        if not self.sends_id_token:
+            return httpx.Response(200, json={"access_token": "only-an-access-token"})
         return httpx.Response(200, json={"id_token": self.id_token()})
 
 
@@ -363,6 +369,59 @@ async def test_expired_id_token_is_refused(client: AsyncClient, google: FakeGoog
 async def test_token_endpoint_error_fails(client: AsyncClient, google: FakeGoogle) -> None:
     google.status_code = 400
     assert (await round_trip(client, google)).headers["location"] == "/login?google_error=failed"
+
+
+@pytest.mark.parametrize(
+    "callback_params",
+    [{"error": "server_error"}, {"code": ""}],
+    ids=["google-reports-an-error", "no-code"],
+)
+async def test_a_callback_without_a_usable_code_fails(
+    client: AsyncClient, google: FakeGoogle, callback_params: dict
+) -> None:
+    response = await round_trip(client, google, **callback_params)
+
+    assert response.headers["location"] == "/login?google_error=failed"
+    assert google.requests == []
+
+
+@pytest.mark.parametrize("claims", [{"sub": ""}, {"email": None}], ids=["no-google-id", "no-email"])
+async def test_id_token_without_an_identity_is_refused(
+    client: AsyncClient, google: FakeGoogle, claims: dict
+) -> None:
+    google.claims.update(claims)
+
+    response = await round_trip(client, google)
+
+    assert response.headers["location"] == "/login?google_error=failed"
+    assert (await me(client)).status_code == 401
+
+
+async def test_google_unreachable_fails(client: AsyncClient, google: FakeGoogle) -> None:
+    google.unreachable = True
+    assert (await round_trip(client, google)).headers["location"] == "/login?google_error=failed"
+
+
+async def test_token_response_without_an_id_token_fails(
+    client: AsyncClient, google: FakeGoogle
+) -> None:
+    google.sends_id_token = False
+    assert (await round_trip(client, google)).headers["location"] == "/login?google_error=failed"
+
+
+async def test_google_switched_off_before_the_callback_says_unavailable(
+    client: AsyncClient, google: FakeGoogle, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    started = await start(client)
+    monkeypatch.setattr(get_settings(), "google_client_id", None)
+
+    response = await client.get(
+        "/api/v1/auth/google/callback",
+        params={"code": "auth-code", "state": google_query(started)["state"]},
+    )
+
+    assert response.headers["location"] == "/login?google_error=unavailable"
+    assert google.requests == []
 
 
 async def test_callback_clears_the_flow_cookie(client: AsyncClient, google: FakeGoogle) -> None:

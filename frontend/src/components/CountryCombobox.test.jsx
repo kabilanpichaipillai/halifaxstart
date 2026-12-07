@@ -103,3 +103,55 @@ describe('CountryCombobox', () => {
     expect(screen.getByRole('status')).toHaveTextContent('No countries match “Atlantis”.');
   });
 });
+
+// #180: the rest of the keyboard, pinned before handleKeyDown is split up.
+describe('CountryCombobox keyboard', () => {
+  const active = () => screen.getAllByRole('option').find((option) => option.getAttribute('aria-selected') === 'true');
+
+  it('stops at the last match going down and the first going up', async () => {
+    const user = userEvent.setup();
+    render(<Harness onChange={vi.fn()} />);
+
+    await user.type(screen.getByRole('combobox'), 'Ni');
+    await user.keyboard('{ArrowDown}{ArrowDown}{ArrowDown}{ArrowDown}{ArrowDown}');
+    expect(active()).toHaveTextContent('Niue');
+    await user.keyboard('{ArrowUp}{ArrowUp}{ArrowUp}{ArrowUp}{ArrowUp}');
+    expect(active()).toHaveTextContent('Nicaragua');
+  });
+
+  it('closes on Escape, keeping the text, and ArrowDown opens it again on the first match', async () => {
+    const user = userEvent.setup();
+    const seen = [];
+    render(
+      <div onKeyDown={(event) => seen.push(`${event.key} ${event.defaultPrevented}`)}>
+        <Harness onChange={vi.fn()} />
+      </div>,
+    );
+
+    await user.type(screen.getByRole('combobox'), 'Ni');
+    await user.keyboard('{Escape}');
+    expect(screen.queryByRole('listbox')).toBeNull();
+    expect(screen.getByRole('combobox')).toHaveValue('Ni');
+    await user.keyboard('{Escape}{ArrowDown}');
+    expect(active()).toHaveTextContent('Nicaragua');
+    expect(seen.filter((entry) => /^(Escape|ArrowDown) /.test(entry))).toEqual([
+      'Escape true',
+      'Escape false',
+      'ArrowDown true',
+    ]);
+  });
+
+  it('lets Enter submit the form when no country is highlighted', async () => {
+    const user = userEvent.setup();
+    const onSubmit = vi.fn((event) => event.preventDefault());
+    render(
+      <form onSubmit={onSubmit}>
+        <Harness onChange={vi.fn()} />
+        <button type="submit">Save</button>
+      </form>,
+    );
+
+    await user.type(screen.getByRole('combobox'), 'Atlantis{Enter}');
+    expect(onSubmit).toHaveBeenCalledTimes(1);
+  });
+});

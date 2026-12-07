@@ -87,7 +87,22 @@ The first build takes a few minutes. In the `api` log you should see the migrati
 (`Running upgrade ... -> ...`), the seed counts (`schools: 5 rows`, `tasks: 19 rows`, ...), then
 `Uvicorn running on http://0.0.0.0:8000`. Press Ctrl+C to stop following the log (the containers
 keep running). `docker compose -f docker-compose.vm.yml ps` should show `api` as `healthy` and
-`web` and `mailpit` as `running`.
+`web`, `scheduler` and `mailpit` as `running`. `scheduler` sends the deadline reminder emails (#60)
+every day at 08:00 Halifax time (`REMINDER_HOUR` in `.env`), and on Mondays the weekly summary
+(#187) in the same run.
+
+### Optional: AI answers on the Ask page (#47)
+
+The VM calls a free [OpenRouter](https://openrouter.ai) model over HTTPS, so it needs outbound
+internet access but no extra RAM or disk. Add to the root `.env` on the VM (never commit it):
+
+```bash
+OPENROUTER_API_KEY=sk-or-...        # from https://openrouter.ai/settings/keys
+ASSISTANT_MODEL=<model-id>:free     # a current free model from https://openrouter.ai/models?max_price=0
+```
+
+then restart with the usual `up -d --build` command. Without both lines, Ask answers come from the
+checklist by keyword.
 
 ## 5. Smoke test
 
@@ -104,13 +119,17 @@ Then in a browser on the Dal network:
 4. The checklist appears: the bus pass is there, SIN is in Do now, and Bank account is locked
    until SIN is done. Open a task, tick a document, mark SIN done, and the bank account unlocks.
 5. The Emergency icon (header) opens the emergency numbers.
+6. Add a personal task due 7 days from today, then run
+   `docker compose -f docker-compose.vm.yml exec scheduler python -m app.jobs.reminders`: a
+   "... is due in 7 days" reminder for it arrives in the Mailpit inbox. On a Monday the same
+   command also sends "Your week: N tasks left" to students who joined at least 2 days ago.
 
 ## Updating to a new release
 
 ```bash
 cd ~/group02
 git fetch --tags
-git switch --detach v0.2.1      # the new tag
+git switch --detach v0.3.0      # the new tag
 docker compose -f docker-compose.vm.yml --profile mail-catcher up -d --build
 ```
 
@@ -134,4 +153,6 @@ docker compose -f docker-compose.vm.yml --profile mail-catcher down    # keeps t
 | `Bind for 0.0.0.0:80 failed: port is already allocated` | Something else uses port 80 (`sudo ss -ltnp \| grep ':80 '`). Stop it, or set `WEB_HOST_PORT=8080` and open `:8080` |
 | The site loads but every screen says "Something went wrong" | The API isn't healthy: `docker compose -f docker-compose.vm.yml logs api` |
 | No activation email in Mailpit | `.env` lacks the three `SMTP_` lines, or the stack was started without `--profile mail-catcher` |
+| Ask answers quote the checklist instead of sounding written by the AI | `OPENROUTER_API_KEY` or `ASSISTANT_MODEL` missing from `.env` (the `api` log says so at the first question) |
+| Ask keeps saying "try again in a moment" | The free model is rate limited or down: `docker compose -f docker-compose.vm.yml logs api \| grep OpenRouter` shows the status (429 = rate limited, 404 = the model id no longer exists, 401 = bad key). Pick another `:free` model, or wait |
 | `docker: permission denied` | Use `sudo docker ...`, or ask course staff to add `student` to the `docker` group |

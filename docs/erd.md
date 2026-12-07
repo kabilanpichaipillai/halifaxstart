@@ -80,7 +80,7 @@ erDiagram
         boolean is_international
         string onboarding_step "screen to resume on"
         datetime onboarding_completed_at
-        text address "encrypted, optional (#15, not built yet)"
+        text address_encrypted "Fernet ciphertext, optional (#15)"
         datetime created_at
         datetime updated_at
     }
@@ -161,6 +161,8 @@ erDiagram
     users ||--o{ user_document_ticks : "ticks"
     tasks ||--o{ user_document_ticks : "lists documents"
     schools ||--o{ emergency_contacts : "has numbers"
+    users |o--o{ consulates : "last saved"
+    users |o--o{ emergency_contacts : "last saved"
 
     users {
         int id PK
@@ -173,8 +175,13 @@ erDiagram
     }
     guided_applications {
         int id PK
-        int task_id FK
+        string slug UK "seed key (#23)"
+        int task_id FK,UK "one guide per task"
         string title
+        string back_label
+        string finished_message
+        string finished_title
+        json finished_body
         int version
         boolean is_active
     }
@@ -182,18 +189,17 @@ erDiagram
         int id PK
         int guide_id FK
         int step_number
-        string step_type
-        json content_payload
-        json prerequisite_rule
+        string step_key "API step id, unique per guide"
+        string step_type "info, question, checklist, link_out"
+        json content_payload "options carry pause / goTo / finish"
     }
     student_guide_progress {
         int id PK
         int user_id FK
-        int guide_id FK
-        int current_step_id FK
-        json completed_steps
-        json responses "never a SIN"
-        string status
+        int guide_id FK "unique with user_id"
+        string current_step "a step_key"
+        json responses "option values only, never a SIN"
+        string status "in_progress, paused, completed"
     }
     user_document_ticks {
         int id PK
@@ -210,8 +216,10 @@ erDiagram
         string name
         string phone
         int sort_order
-        datetime last_verified_at
+        datetime last_verified_at "set when an admin adds it or picks Save & Mark Verified"
         boolean is_active
+        datetime updated_at "last admin save (A10); the seed skips the row once set"
+        int updated_by FK "admin who saved it"
     }
     consulates {
         int id PK
@@ -223,8 +231,10 @@ erDiagram
         string phone
         string email
         string official_url
-        datetime last_verified_at
+        datetime last_verified_at "set when an admin adds it or picks Save & mark verified"
         boolean is_active
+        datetime updated_at "last admin save (A4); the seed skips the row once set"
+        int updated_by FK "admin who saved it"
     }
 ```
 
@@ -235,6 +245,8 @@ erDiagram
     users ||--o| notification_settings : "chooses"
     users ||--o{ reminder_log : "emailed"
     tasks ||--o{ reminder_log : "reminded about"
+    student_task_states ||--o{ reminder_log : "personal task reminded about"
+    users ||--o{ weekly_summary_log : "summarised"
     schools ||--o{ organisations : "has"
     organisations ||--o{ organisation_invites : "invites"
     users ||--o{ task_feedback : "rates"
@@ -253,18 +265,30 @@ erDiagram
     schools {
         int id PK
     }
+    student_task_states {
+        int id PK
+    }
     notification_settings {
         int user_id PK, FK
         boolean deadline_reminders
         boolean next_step_emails
         boolean weekly_summary
         string unsubscribe_token UK
+        datetime updated_at
     }
     reminder_log {
         int id PK
         int user_id FK
-        int task_id FK
-        string kind "7, 3 or 1 day"
+        int task_id FK "library task, or null"
+        int personal_task_id FK "personal task, or null"
+        int days_before "7, 3 or 1"
+        date due_date
+        datetime sent_at
+    }
+    weekly_summary_log {
+        int id PK
+        int user_id FK "UK with week_of"
+        date week_of "the Monday, Halifax time"
         datetime sent_at
     }
     organisations {
@@ -295,17 +319,19 @@ erDiagram
         int id PK
         int user_id FK
         int task_id FK
-        string reason
-        text comment
-        string status
-        string action_taken
+        string reason "wrong_information|scam|spam|harassment|other"
+        string comment "1000 chars"
+        string status "open|resolved|dismissed"
+        string action_taken "resolved|dismissed|hidden"
         int handled_by FK
         datetime resolved_at
+        datetime created_at
+        datetime updated_at
     }
     app_settings {
-        string setting_key PK
-        string value
-        int updated_by
+        string setting_key PK "e.g. assistant_daily_limit (#52)"
+        string value "text; each reader parses its own key"
+        int updated_by FK "admin, null if deleted"
         datetime updated_at
     }
     audit_log {
@@ -320,6 +346,13 @@ erDiagram
 ```
 
 ## Section 4: the assistant
+
+`conversations` and `messages` are built as drawn (#170). A student's current conversation is
+their newest one (index on `conversations (user_id, id)`); "New conversation" adds a row and keeps
+the old ones. The API calls `messages.content` `text`. `sources` holds
+`[{type: task | place, id, label}]`, always `[]` for the student's own messages. A question holding
+a SIN is refused, so no SIN is ever stored. `assistant_unanswered_log` (#189) has no user column
+on purpose: admins see what was asked and by which type of student, never who asked.
 
 ```mermaid
 erDiagram
@@ -345,19 +378,19 @@ erDiagram
     }
     assistant_daily_usage {
         int id PK
-        int user_id FK
-        date usage_date
+        int user_id FK "UK with usage_date"
+        date usage_date "Halifax day"
         int question_count
-        decimal estimated_cost
+        decimal estimated_cost "planned (#52 admin numbers), not built yet"
     }
     assistant_unanswered_log {
         int id PK
-        text question_text
-        text normalized_query
-        string student_type
+        text question_text "first wording asked (#189)"
+        string normalized_query "UK with student_type"
+        string student_type "international, domestic or unknown"
         int occurrence_count
         datetime last_asked_at
-        boolean is_addressed
+        boolean is_addressed "asking again sets it back to false"
     }
     knowledge_chunks {
         int id PK

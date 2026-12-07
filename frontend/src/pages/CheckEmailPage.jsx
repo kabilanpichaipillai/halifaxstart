@@ -2,12 +2,53 @@ import { useEffect, useState } from 'react';
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../auth/AuthContext';
 import GuestLayout from '../components/GuestLayout';
-import { useResendVerification } from '../hooks/useResendVerification';
+import { useResendVerification } from '../auth/useResendVerification';
 import { readPendingVerificationEmail } from '../utils/storage';
+import { SECONDS_PER_MINUTE } from '../utils/time';
 
 // Wireframe page 4 shows the cooldown as "Resend email (0:42)".
 function formatCountdown(seconds) {
-  return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
+  return `${Math.floor(seconds / SECONDS_PER_MINUTE)}:${String(seconds % SECONDS_PER_MINUTE).padStart(2, '0')}`;
+}
+
+// Where the link went: the signed-in account, the email sign-up passed on, or the one saved for a reload.
+function pendingEmail(user, location) {
+  return user?.email ?? location.state?.email ?? readPendingVerificationEmail();
+}
+
+// Signed in but not activated yet: the page checks again on return and offers Log out.
+const isWaiting = (user) => Boolean(user) && !user.isVerified;
+
+function ConfirmButton({ waiting, checking, onConfirm }) {
+  if (!waiting) {
+    return (
+      <Link className="button button--primary button--link" to="/login">
+        Sign in
+      </Link>
+    );
+  }
+  return (
+    <button type="button" className="button button--primary" onClick={onConfirm} disabled={checking}>
+      {checking ? 'Checking…' : "I've confirmed my email"}
+    </button>
+  );
+}
+
+function ResendButton({ remaining, disabled, onResend }) {
+  return (
+    <button type="button" className="button button--secondary" onClick={onResend} disabled={disabled}>
+      {remaining > 0 ? `Resend email (${formatCountdown(remaining)})` : 'Resend email'}
+    </button>
+  );
+}
+
+// Kept on the page while empty so a screen reader hears the message when it appears.
+function StatusLine({ status }) {
+  return (
+    <p className={status ? `alert alert--${status.type}` : 'visually-hidden'} role="status" aria-live="polite">
+      {status?.text}
+    </p>
+  );
 }
 
 /**
@@ -18,12 +59,11 @@ export default function CheckEmailPage() {
   const navigate = useNavigate();
   const location = useLocation();
   const { user, refreshUser, logOut } = useAuth();
-  const email = user?.email ?? location.state?.email ?? readPendingVerificationEmail();
+  const email = pendingEmail(user, location);
   const { remaining, status, resend, disabled } = useResendVerification(email);
   const [checking, setChecking] = useState(false);
   const [checkStatus, setCheckStatus] = useState(null);
-  const waiting = Boolean(user) && !user.isVerified;
-  const shownStatus = checkStatus ?? status;
+  const waiting = isWaiting(user);
 
   // The link is usually opened in another tab or on a phone, so look again when the student
   // comes back to this one.
@@ -75,35 +115,9 @@ export default function CheckEmailPage() {
       </p>
 
       <div className="guest__actions">
-        {waiting ? (
-          <button
-            type="button"
-            className="button button--primary"
-            onClick={handleConfirmed}
-            disabled={checking}
-          >
-            {checking ? 'Checking…' : "I've confirmed my email"}
-          </button>
-        ) : (
-          <Link className="button button--primary button--link" to="/login">
-            Sign in
-          </Link>
-        )}
-        <button
-          type="button"
-          className="button button--secondary"
-          onClick={resend}
-          disabled={disabled}
-        >
-          {remaining > 0 ? `Resend email (${formatCountdown(remaining)})` : 'Resend email'}
-        </button>
-        <p
-          className={shownStatus ? `alert alert--${shownStatus.type}` : 'visually-hidden'}
-          role="status"
-          aria-live="polite"
-        >
-          {shownStatus?.text}
-        </p>
+        <ConfirmButton waiting={waiting} checking={checking} onConfirm={handleConfirmed} />
+        <ResendButton remaining={remaining} disabled={disabled} onResend={resend} />
+        <StatusLine status={checkStatus ?? status} />
         {waiting && (
           <button type="button" className="link-button" onClick={handleLogOut}>
             Log out and use a different account

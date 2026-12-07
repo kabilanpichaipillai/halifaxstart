@@ -4,7 +4,7 @@ import react from 'eslint-plugin-react';
 import reactHooks from 'eslint-plugin-react-hooks';
 
 export default [
-  { ignores: ['dist/', 'node_modules/'] },
+  { ignores: ['dist/', 'node_modules/', '.vite'] },
   js.configs.recommended,
   {
     files: ['**/*.{js,jsx}'],
@@ -24,7 +24,7 @@ export default [
     },
   },
   {
-    files: ['**/*.test.{js,jsx}', 'src/test/**', 'vite.config.js'],
+    files: ['**/*.test.{js,jsx}', 'src/test/**', 'scripts/**', 'vite.config.js'],
     languageOptions: { globals: { ...globals.node } },
   },
 ];

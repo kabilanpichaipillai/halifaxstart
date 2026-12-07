@@ -71,6 +71,17 @@ describe('Verify your email banner', () => {
     expect(screen.queryByRole('region', { name: 'Verify your email' })).toBeNull();
   });
 
+  it('shows "Email verified" in the signed-out web layout, with the HfxStart top bar (#165)', async () => {
+    await signUp({ email: EMAIL, password: 'abcd1234' });
+    renderApp(lastVerificationLink());
+
+    const heading = await screen.findByRole('heading', { name: 'Email verified' });
+    // Same shell as Sign in and Check your email: the logo bar, then one centred card.
+    expect(within(screen.getByRole('banner')).getByRole('img', { name: 'HfxStart' })).toBeVisible();
+    expect(screen.getByRole('main')).toContainElement(heading);
+    expect(screen.getByRole('main')).toHaveClass('guest__content');
+  });
+
   it('explains when a link was already used', async () => {
     await signUp({ email: EMAIL, password: 'abcd1234' });
     const link = lastVerificationLink();
@@ -92,6 +103,19 @@ describe('Verify your email banner', () => {
   });
 });
 
+describe('Profile menu (#14)', () => {
+  it('has no Account placeholder: /account opens the checklist like any unknown page', async () => {
+    // No story covers account settings (deletion and data export are Q19, a later edition).
+    await logIn({ email: SEEDED_EMAIL, password: SEEDED_PASSWORD, rememberMe: false });
+    renderApp('/account');
+
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'My checklist' }),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/coming soon/i)).toBeNull();
+  });
+});
+
 describe('Log out', () => {
   it('sits in the Profile menu and the next visit asks for login', async () => {
     const user = userEvent.setup();
@@ -102,9 +126,8 @@ describe('Log out', () => {
     const menu = screen.getByRole('list', { name: 'Profile menu' });
     expect(within(menu).getAllByRole('link').map((link) => link.textContent)).toEqual([
       'Edit my answers',
-      'Reminders',
+      'Notifications',
       'Emergency contacts',
-      'Account',
     ]);
     await user.click(screen.getByRole('button', { name: 'Log out' }));
 

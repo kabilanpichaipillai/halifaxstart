@@ -1,9 +1,18 @@
-from datetime import date
+from datetime import date, timedelta
 
 import pytest
 
 from app.models import School, Task
-from app.services.checklist_rules import blocked_by, due_date, is_finished, is_visible
+from app.services.checklist_rules import (
+    blocked_by,
+    deadline_state,
+    due_date,
+    effective_group,
+    is_finished,
+    is_visible,
+)
+
+TODAY = date(2026, 9, 10)
 
 DAL = School(id=1, short_name="DAL", name="Dalhousie University")
 SMU = School(id=2, short_name="SMU", name="Saint Mary's University")
@@ -113,3 +122,44 @@ def test_prerequisite_the_student_cannot_see_never_blocks() -> None:
     bank = make_task(2, prerequisites=[sin])
 
     assert blocked_by(bank, visible_ids={2}, statuses={}) == []
+
+
+# --- #22 deadline colours and #168 urgency ---
+
+
+def in_days(days: int) -> date:
+    return TODAY + timedelta(days=days)
+
+
+@pytest.mark.parametrize(
+    ("days", "state"),
+    [(-1, "overdue"), (0, "warning"), (3, "warning"), (4, "ok")],
+)
+def test_deadline_state_turns_orange_within_3_days_and_red_once_past(days: int, state: str) -> None:
+    assert deadline_state(in_days(days), "not_started", TODAY) == state
+
+
+def test_deadline_state_without_a_due_date() -> None:
+    assert deadline_state(None, "not_started", TODAY) == "none"
+
+
+@pytest.mark.parametrize("status", ["applied", "done"])
+def test_finished_task_is_never_late(status: str) -> None:
+    assert deadline_state(in_days(-5), status, TODAY) == "ok"
+
+
+@pytest.mark.parametrize(
+    ("days", "group"),
+    [(-30, "do_now"), (-1, "do_now"), (7, "do_now"), (8, "later")],
+)
+def test_task_due_within_7_days_or_overdue_moves_to_do_now(days: int, group: str) -> None:
+    assert effective_group("later", in_days(days), "in_progress", TODAY) == group
+
+
+def test_undated_task_keeps_its_group() -> None:
+    assert effective_group("explore", None, "not_started", TODAY) == "explore"
+
+
+@pytest.mark.parametrize("status", ["applied", "done"])
+def test_finished_task_keeps_its_group(status: str) -> None:
+    assert effective_group("do_soon", in_days(-2), status, TODAY) == "do_soon"

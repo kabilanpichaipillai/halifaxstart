@@ -1,4 +1,5 @@
 import json
+from collections.abc import Collection
 from datetime import date
 from pathlib import Path
 from typing import Any
@@ -8,7 +9,16 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
 # from app.models import Base, Consulate, EmergencyContact
-from app.models import Base, Consulate, EmergencyContact, Place, School, Task
+from app.models import (
+    Base,
+    Consulate,
+    EmergencyContact,
+    GuidedApplication,
+    Place,
+    School,
+    Task,
+)
+from app.services.guide_content import GuideContentError, check_guide, guide_steps
 from app.services.task_graph import find_cycle
 
 DATA_DIR = Path(__file__).parent / "data"
@@ -63,11 +73,19 @@ async def load_emergency_contacts(db: AsyncSession) -> int:
     """#63: Halifax-wide numbers (no `school`) and campus rows keyed by school short name.
 
     Only campus numbers corroborated by the team are seeded, unverified until an admin checks
-    them (A10); the other schools' rows wait for the content owner (Q13).
+    them (A10); the other schools' rows wait for the content owner (Q13). A row an admin has
+    saved is left alone, since the API reseeds on every start (SEED_ON_START).
     """
     schools = {school.short_name: school.id for school in await db.scalars(select(School))}
+    admin_saved = set(
+        await db.scalars(
+            select(EmergencyContact.slug).where(EmergencyContact.updated_at.is_not(None))
+        )
+    )
     rows = []
     for row in read_seed("emergency_contacts.json"):
+        if row["slug"] in admin_saved:
+            continue
         code = row.pop("school", None)
         if code is not None and code not in schools:
             raise SeedError(f"{row['slug']} names unknown school {code}")
@@ -76,17 +94,34 @@ async def load_emergency_contacts(db: AsyncSession) -> int:
 
 
 async def load_consulates(db: AsyncSession) -> int:
-    """#64: empty until Group 6 names the countries and a content owner verifies them (Q13).
+    """#64: every country with an embassy or high commission in Canada (122 records).
 
+    The 15 home countries Group 6 named get the office that serves Nova Scotia (e.g. the U.S.
+    Consulate General in Halifax); the rest get their mission in Ottawa. Countries covered from
+    Washington or New York have no office here and are left out.
     No placeholder details are seeded, because wrong consulate details are worse than the
-    Government of Canada directory link the client shows when there is no record.
+    Government of Canada directory link the client shows when there is no record. So a mission
+    the directory lists without a phone number or website (and Iran and Syria, closed since
+    2012) is left out too. Details come from Global Affairs Canada's Foreign Representatives
+    directory and each mission's own site (16 Nov 2026); last_verified_at stays null until an
+    admin checks them.
+    A row an admin has saved (A4) is left alone, since the API reseeds on every start
+    (SEED_ON_START) and would otherwise undo their edit.
     """
-    return await upsert(db, Consulate, "country_code", read_seed("consulates.json"))
+    admin_saved = set(
+        await db.scalars(select(Consulate.country_code).where(Consulate.updated_at.is_not(None)))
+    )
+    seed = read_seed("consulates.json")
+    rows = [row for row in seed if row["country_code"] not in admin_saved]
+    return await upsert(db, Consulate, "country_code", rows)
 
 
 async def load_places(db: AsyncSession) -> int:
     """Offices tasks point to (Q10). Empty until addresses and hours are verified (Q13)."""
-    return await upsert(db, Place, "slug", read_seed("places.json"))
+    # Rows an admin has saved are theirs now: the seed must not undo the edit.
+    edited = set(await db.scalars(select(Place.slug).where(Place.updated_at.is_not(None))))
+    rows = [row for row in read_seed("places.json") if row["slug"] not in edited]
+    return await upsert(db, Place, "slug", rows)
 
 
 async def load_tasks(db: AsyncSession, rows: list[dict[str, Any]] | None = None) -> int:
@@ -138,17 +173,20 @@ def _check_task_rows(
     graph |= {row["slug"]: list(row.get("depends_on", [])) for row in rows}
     for row in rows:
         slug = row["slug"]
-        for prerequisite in row.get("depends_on", []):
-            if prerequisite not in graph:
-                raise SeedError(f"{slug} depends on unknown task {prerequisite}")
-        for code in row.get("schools", []):
-            if code not in schools:
-                raise SeedError(f"{slug} names unknown school {code}")
-        if row.get("place") and row["place"] not in places:
-            raise SeedError(f"{slug} names unknown place {row['place']}")
+        _require_known(slug, "depends on unknown task", row.get("depends_on", []), graph)
+        _require_known(slug, "names unknown school", row.get("schools", []), schools)
+        place = [row["place"]] if row.get("place") else []
+        _require_known(slug, "names unknown place", place, places)
     cycle = find_cycle(graph)
     if cycle:
         raise DependencyCycleError(cycle)
+
+
+def _require_known(slug: str, problem: str, names: list[str], known: Collection[str]) -> None:
+    """Every task, school or place a seed row names must exist."""
+    for name in names:
+        if name not in known:
+            raise SeedError(f"{slug} {problem} {name}")
 
 
 def _task_columns(row: dict[str, Any]) -> dict[str, Any]:
@@ -158,6 +196,47 @@ def _task_columns(row: dict[str, Any]) -> dict[str, Any]:
     return columns
 
 
+async def load_guides(db: AsyncSession, rows: list[dict[str, Any]] | None = None) -> int:
+    """#23/#24: insert or update guides by slug, and their steps by step id.
+
+    `rows` defaults to guides.json. Each row names its task by slug (`task`) and lists its
+    `steps` in order; each step is an `id`, a `type` and the content the guide page shows. Steps
+    missing from the file are deleted. Every reference is checked first, so a bad file changes
+    nothing. Load after tasks.
+    """
+    rows = read_seed("guides.json") if rows is None else rows
+    tasks = await _tasks_by_slug(db)
+    for row in rows:
+        _check_guide_row(row, tasks)
+
+    result = await db.scalars(
+        select(GuidedApplication).options(selectinload(GuidedApplication.steps))
+    )
+    guides = {guide.slug: guide for guide in result}
+    for row in rows:
+        guide = guides.get(row["slug"])
+        if guide is None:
+            guide = GuidedApplication(slug=row["slug"], steps=[])
+            db.add(guide)
+        for field in ("title", "back_label", "finished_message", "finished_title"):
+            setattr(guide, field, row[field])
+        guide.finished_body = row.get("finished_body", [])
+        guide.task_id = tasks[row["task"]].id
+        guide.steps = guide_steps(guide, row["steps"])
+    await db.flush()
+    return len(rows)
+
+
+def _check_guide_row(row: dict[str, Any], tasks: dict[str, Task]) -> None:
+    slug = row["slug"]
+    if row["task"] not in tasks:
+        raise SeedError(f"guide {slug} names unknown task {row['task']}")
+    try:
+        check_guide(slug, row["steps"], set(tasks))
+    except GuideContentError as error:
+        raise SeedError(str(error)) from error
+
+
 async def load_all(db: AsyncSession) -> dict[str, int]:
     counts = {
         "schools": await load_schools(db),
@@ -165,6 +244,7 @@ async def load_all(db: AsyncSession) -> dict[str, int]:
         "consulates": await load_consulates(db),
         "places": await load_places(db),
         "tasks": await load_tasks(db),
+        "guides": await load_guides(db),
     }
     await db.commit()
     return counts

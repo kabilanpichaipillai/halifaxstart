@@ -3,6 +3,11 @@ import { currentSessionEmail } from './mockAuthApi';
 import { readStorage, removeStorage, writeStorage } from '../utils/storage';
 import { EMPTY_ANSWERS, STEPS, firstUnansweredIndex, stepIndex } from '../onboarding/steps';
 import COUNTRIES from '../data/countries.json';
+import { UNAUTHORIZED, UNPROCESSABLE } from './statusCodes';
+import { latency } from './mockLatency';
+
+// As in the backend (student_profiles.program).
+const MAX_PROGRAM_LENGTH = 255;
 
 /*
  * In-browser stand-in for the onboarding endpoints (#13) in mock mode; httpOnboardingApi.js has
@@ -20,7 +25,7 @@ export const SEEDED_SCHOOLS = [
 ];
 
 const ONBOARDING_KEY = 'hfx.mock.onboarding';
-const LATENCY_MS = import.meta.env.MODE === 'test' ? 0 : 300;
+const LATENCY_MS = latency();
 const COUNTRY_CODES = new Set(COUNTRIES.map((country) => country.code));
 
 async function simulateLatency() {
@@ -37,7 +42,7 @@ function readAll() {
 
 function signedInEmail() {
   const email = currentSessionEmail();
-  if (!email) throw new ApiError(401, 'Not signed in');
+  if (!email) throw new ApiError(UNAUTHORIZED, 'Not signed in');
   return email;
 }
 
@@ -53,26 +58,29 @@ function saveState(email, state) {
   writeStorage(localStorage, ONBOARDING_KEY, JSON.stringify({ ...readAll(), [email]: state }));
 }
 
+// One check per onboarding question; a question not listed here is never accepted.
+const ANSWER_CHECKS = {
+  school_id: (value) => SEEDED_SCHOOLS.some((school) => school.id === value),
+  program: (value) => value === null || (typeof value === 'string' && value.length <= MAX_PROGRAM_LENGTH),
+  arrival_date: (value) => /^\d{4}-\d{2}-\d{2}$/.test(value),
+  home_country: (value) => COUNTRY_CODES.has(value),
+  is_international: (value) => typeof value === 'boolean',
+};
+
 function isValidAnswer(field, value) {
-  switch (field) {
-    case 'school_id':
-      return SEEDED_SCHOOLS.some((school) => school.id === value);
-    case 'program':
-      return value === null || (typeof value === 'string' && value.length <= 255);
-    case 'arrival_date':
-      return /^\d{4}-\d{2}-\d{2}$/.test(value);
-    case 'home_country':
-      return COUNTRY_CODES.has(value);
-    case 'is_international':
-      return typeof value === 'boolean';
-    default:
-      return false;
-  }
+  const check = Object.hasOwn(ANSWER_CHECKS, field) ? ANSWER_CHECKS[field] : null;
+  return check ? check(value) : false;
 }
 
 export async function getSchools() {
   await simulateLatency();
   return SEEDED_SCHOOLS;
+}
+
+/** The signed-in student's school answer ('DAL', ...), or '' (#191: the mock bus answer). */
+export function currentSchoolId() {
+  const email = currentSessionEmail();
+  return email ? loadState(email).answers.school_id : '';
 }
 
 /** `{ answers, current_step, completed }` for the signed-in student. */
@@ -89,7 +97,7 @@ export async function saveOnboardingAnswers(answers, currentStep) {
   await simulateLatency();
   const email = signedInEmail();
   const invalid = Object.entries(answers).some(([field, value]) => !isValidAnswer(field, value));
-  if (invalid || stepIndex(currentStep) === -1) throw new ApiError(422, 'Invalid answer');
+  if (invalid || stepIndex(currentStep) === -1) throw new ApiError(UNPROCESSABLE, 'Invalid answer');
 
   const state = loadState(email);
   const cleaned = 'program' in answers ? { ...answers, program: answers.program ?? '' } : answers;
@@ -103,7 +111,7 @@ export async function completeOnboarding() {
   const email = signedInEmail();
   const state = loadState(email);
   if (firstUnansweredIndex(state.answers) < STEPS.length) {
-    throw new ApiError(422, 'Some questions are not answered');
+    throw new ApiError(UNPROCESSABLE, 'Some questions are not answered');
   }
   const next = { ...state, completed: true };
   saveState(email, next);

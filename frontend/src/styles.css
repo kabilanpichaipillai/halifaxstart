@@ -24,6 +24,10 @@
   --color-info-bg: #e9f1fa;
   --radius-input: 8px;
   --radius-button: 6px;
+  --radius-card: 14px;
+  --shadow-card: 0 1px 2px rgb(16 42 67 / 0.06), 0 4px 16px rgb(16 42 67 / 0.06);
+  --shadow-card-hover: 0 2px 4px rgb(16 42 67 / 0.08), 0 10px 24px rgb(16 42 67 / 0.1);
+  --color-navy-deep: #152b49; /* darker end of the admin header */
   --space: 16px;
   --font-heading: 'Montserrat Variable', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
 
@@ -838,6 +842,65 @@ body {
   outline-offset: -2px;
 }
 
+/* #64 "All consulates" box: one tappable row per country; the open one shows its details. */
+.consulate-directory {
+  margin: 0;
+  padding: 0;
+  border-top: 1px solid var(--color-disabled-bg);
+  list-style: none;
+}
+
+.consulate-directory > li + li {
+  border-top: 1px solid var(--color-disabled-bg);
+}
+
+.consulate-directory__row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 56px;
+  padding: 10px 12px;
+  border: 0;
+  background: none;
+  color: var(--color-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.consulate-directory__row:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: -2px;
+}
+
+/* A chevron drawn with borders: points down when closed, up when open. */
+.consulate-directory__chevron {
+  flex-shrink: 0;
+  width: 10px;
+  height: 10px;
+  margin-right: 4px;
+  border-right: 2px solid var(--color-muted);
+  border-bottom: 2px solid var(--color-muted);
+  transform: rotate(45deg);
+}
+
+.consulate-directory__row[aria-expanded='true'] .consulate-directory__chevron {
+  transform: rotate(-135deg);
+}
+
+.consulate-directory__panel {
+  background: var(--color-sunken);
+}
+
+.consulate-directory__search {
+  padding: 0 12px 12px;
+}
+
+.consulate-directory__search .field__input {
+  width: 100%;
+}
+
 .app__brand:focus-visible,
 .app__emergency:focus-visible,
 .banner__button:focus-visible,
@@ -1393,28 +1456,173 @@ body {
   color: var(--color-muted);
   font-weight: 500;
 }
-/* #113 admin layout, in the #143 theme: navy header, teal bar on the active menu item. */
-.admin { min-height: 100vh; background: var(--color-surface); color: var(--color-text); }
-.admin__bar { background: var(--color-navy); color: #fff; padding: 1.1rem 2rem; }
-.admin__brand { display: inline-flex; align-items: center; gap: 0.75rem; font-family: var(--font-heading); font-weight: 700; letter-spacing: 0.2em; }
-.admin__logo { display: block; height: 28px; width: auto; }
-.admin__body { display: flex; min-height: calc(100vh - 3.5rem); }
-.admin__nav { width: 15rem; background: var(--color-sunken); border-right: 1px solid var(--color-divider); padding: 1rem 0; }
-.admin__nav a { display: block; padding: 0.7rem 1.5rem; border-left: 3px solid transparent; color: var(--color-muted); text-decoration: none; }
-.admin__nav a.active { border-left-color: var(--color-primary); background: var(--color-primary-tint); color: var(--color-primary); font-weight: 600; }
-.admin__main { flex: 1; padding: 2rem 2.5rem; }
-.admin-toolbar { display: flex; justify-content: space-between; gap: 1rem; margin: 1.5rem 0; }
-.admin-toolbar input { padding: 0.6rem 0.8rem; width: 20rem; max-width: 100%; border: 1px solid var(--color-border); border-radius: var(--radius-input); font: inherit; }
-.admin-btn { background: var(--color-primary); color: #fff; padding: 0.6rem 1.2rem; border-radius: var(--radius-button); text-decoration: none; font-weight: 600; }
+/* #165 admin console restyle, built on the #143 theme tokens (navy header, harbour teal accent). */
+.admin { min-height: 100vh; background: var(--color-page); color: var(--color-text); }
+.admin__bar {
+  display: flex;
+  align-items: center;
+  padding: 0.9rem 2rem;
+  background: linear-gradient(90deg, var(--color-navy) 0, var(--color-navy) 16rem, var(--color-navy-deep) 100%);
+  box-shadow: 0 2px 8px rgb(16 42 67 / 0.25);
+  color: #fff;
+}
+.admin__brand { display: inline-flex; align-items: center; gap: 0.75rem; font-family: var(--font-heading); font-weight: 700; }
+.admin__logo { display: block; height: 32px; width: auto; }
+.admin__badge {
+  padding: 2px 10px;
+  border: 1px solid rgb(255 255 255 / 0.35);
+  border-radius: 6px;
+  background: rgb(255 255 255 / 0.1);
+  font-size: 0.75rem;
+  letter-spacing: 0.16em;
+}
+.admin__signout {
+  margin-left: auto;
+  padding: 6px 14px;
+  border: 1px solid rgba(255, 255, 255, 0.6);
+  border-radius: 6px;
+  background: transparent;
+  color: #fff;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.admin__signout:hover { background: rgba(255, 255, 255, 0.12); }
+.admin__signout:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+
+.admin__body { display: flex; min-height: calc(100vh - 4.5rem); }
+.admin__nav {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  width: 16rem;
+  padding: 1.25rem 0.9rem;
+  border-right: 1px solid var(--color-divider);
+  background: var(--color-surface);
+}
+.admin__nav a {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.7rem 1rem;
+  border-radius: 10px;
+  color: var(--color-muted);
+  font-weight: 500;
+  text-decoration: none;
+}
+.admin__nav a:hover { background: var(--color-sunken); color: var(--color-text); }
+.admin__nav a.active {
+  background: var(--color-primary-tint);
+  box-shadow: inset 3px 0 0 var(--color-primary);
+  color: var(--color-primary);
+  font-weight: 600;
+}
+.admin__nav a:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
+.admin__main {
+  flex: 1;
+  min-width: 0;
+  padding: 2rem 2.5rem 3rem;
+  background: linear-gradient(160deg, var(--color-page) 0%, var(--color-primary-tint) 100%);
+}
+
+/* Simple line icons (AdminIcons.jsx) take the colour of the text around them. */
+.admin-icon {
+  width: 20px;
+  height: 20px;
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.admin-heading { display: flex; flex-wrap: wrap; align-items: center; gap: 0.9rem; }
+.admin-heading h1 { margin: 0; font-size: 1.85rem; line-height: 1.2; }
+.admin-count {
+  padding: 0.2rem 0.7rem;
+  border: 1px solid var(--color-divider);
+  border-radius: 999px;
+  background: var(--color-surface);
+  color: var(--color-muted);
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+/* Tones shared by the stat icons and the school badges. */
+.admin-tone--brand { background: var(--color-primary-tint); color: var(--color-primary); }
+.admin-tone--info { background: var(--color-info-bg); color: var(--color-info); }
+.admin-tone--warn { background: var(--color-warning-bg); color: var(--color-warning); }
+.admin-tone--bad { background: var(--color-error-bg); color: var(--color-error); }
+.admin-tone--good { background: var(--color-success-bg); color: var(--color-success); }
+.admin-tone--neutral { background: var(--color-sunken); color: var(--color-muted); }
+
+.admin-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: 1rem; margin-top: 1.5rem; }
+.admin-stat {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 1rem 1.1rem;
+  border: 1px solid var(--color-divider);
+  border-radius: var(--radius-card);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-card);
+}
+.admin-stat__icon { display: grid; flex: none; place-items: center; width: 44px; height: 44px; border-radius: 12px; }
+.admin-stat__body { display: flex; flex: 1; flex-direction: column; min-width: 0; }
+.admin-stat__label { color: var(--color-muted); font-size: 0.85rem; }
+.admin-stat__value { font-family: var(--font-heading); font-size: 1.5rem; font-weight: 700; line-height: 1.2; }
+.admin-stat__hint { color: var(--color-muted); font-size: 0.8rem; }
+
+.admin-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin: 1.5rem 0; }
+.admin-toolbar input { padding: 0.6rem 0.8rem; width: 20rem; max-width: 100%; border: 1px solid var(--color-border); border-radius: var(--radius-input); background: var(--color-surface); font: inherit; }
+.admin-search { position: relative; width: 20rem; max-width: 100%; }
+.admin-search .admin-icon { position: absolute; top: 50%; left: 0.85rem; color: var(--color-muted); pointer-events: none; transform: translateY(-50%); }
+.admin-search input { width: 100%; padding-left: 2.6rem; box-shadow: var(--shadow-card); }
+.admin-toolbar input:focus { border-color: var(--color-primary); outline: none; box-shadow: 0 0 0 3px var(--color-primary-tint); }
+.admin-btn { display: inline-flex; align-items: center; gap: 0.5rem; background: var(--color-primary); color: #fff; padding: 0.6rem 1.2rem; border-radius: var(--radius-button); text-decoration: none; font-weight: 600; box-shadow: var(--shadow-card); }
+.admin-btn:not(.admin-btn--light):hover { background: var(--color-primary-hover); }
+.admin-btn:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
+
+.admin-card { overflow-x: auto; border: 1px solid var(--color-divider); border-radius: var(--radius-card); background: var(--color-surface); box-shadow: var(--shadow-card); }
 .admin-table { width: 100%; border-collapse: collapse; }
-.admin-table th { text-align: left; background: var(--color-sunken); border-bottom: 1px solid var(--color-text); padding: 0.7rem; }
-.admin-table td { padding: 0.7rem; border-bottom: 1px solid var(--color-divider); }
+.admin-table th { padding: 0.85rem 1rem; border-bottom: 1px solid var(--color-divider); background: var(--color-page); color: var(--color-muted); font-size: 0.75rem; font-weight: 700; letter-spacing: 0.08em; text-align: left; text-transform: uppercase; }
+.admin-table td { padding: 0.85rem 1rem; border-bottom: 1px solid var(--color-divider); vertical-align: middle; }
+.admin-table tbody tr:last-child td { border-bottom: 0; }
+.admin-table tbody tr:hover td { background: var(--color-page); }
 .admin-table a,
 .admin__main a:not(.admin-btn) { color: var(--color-primary); }
+.admin-name { display: flex; align-items: center; gap: 0.85rem; font-weight: 600; }
+.admin-avatar { display: grid; flex: none; place-items: center; width: 40px; height: 40px; border-radius: 10px; }
+.admin-code { padding: 2px 8px; border-radius: 6px; background: var(--color-sunken); font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.8rem; font-weight: 600; }
+.admin-city { display: inline-flex; align-items: center; gap: 0.4rem; }
+.admin-city .admin-icon { width: 16px; height: 16px; color: var(--color-muted); }
+.admin-muted { color: var(--color-muted); font-style: italic; }
+.admin-pill { display: inline-flex; align-items: center; gap: 0.4rem; padding: 0.15rem 0.65rem; border-radius: 999px; font-size: 0.8rem; font-weight: 600; }
+.admin-pill--on { background: var(--color-success-bg); color: var(--color-success); }
+.admin-pill--off { background: var(--color-sunken); color: var(--color-muted); }
+.admin-pill--dot::before { width: 6px; height: 6px; border-radius: 50%; background: currentColor; content: ''; }
+.admin-edit { display: inline-flex; align-items: center; gap: 0.4rem; padding: 0.35rem 0.8rem; border: 1px solid var(--color-border); border-radius: var(--radius-button); background: var(--color-surface); font-weight: 600; text-decoration: none; }
+.admin-edit .admin-icon { width: 16px; height: 16px; }
+.admin-edit:hover { border-color: var(--color-primary); background: var(--color-primary-tint); }
+.admin-edit:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
+.admin-empty { padding: 2.5rem 1rem; color: var(--color-muted); text-align: center; }
+/* Wider screens: the admin shell fills the window, the top bar and left menu stay put and only the
+ * content scrolls (a long menu scrolls on its own). Phones keep the page scrolling, since their
+ * menu is a strip across the top and pinning it would take too much of the screen. */
+@media (min-width: 701px) {
+  .admin { display: flex; flex-direction: column; height: 100vh; height: 100dvh; overflow: hidden; }
+  .admin__bar { flex: none; }
+  .admin__body { flex: 1; min-height: 0; }
+  .admin__nav { overflow-y: auto; }
+  .admin__main { overflow-y: auto; }
+}
 @media (max-width: 700px) {
+  .admin__bar { padding: 0.9rem 1rem; }
   .admin__body { flex-direction: column; }
-  .admin__nav { width: auto; border-right: 0; border-bottom: 1px solid var(--color-divider); }
+  .admin__nav { flex-direction: row; width: auto; padding: 0.5rem; overflow-x: auto; border-right: 0; border-bottom: 1px solid var(--color-divider); }
   .admin__main { padding: 1rem; overflow-x: auto; }
+  .admin-toolbar { flex-wrap: wrap; }
 }
 /* #113 admin form */
 .admin-form { max-width: 34rem; display: flex; flex-direction: column; gap: 1.1rem; margin-top: 1.5rem; }
@@ -1427,6 +1635,19 @@ body {
 .admin-form__actions { display: flex; gap: 0.75rem; }
 .admin-btn { border: 1px solid var(--color-primary); cursor: pointer; font-size: 1rem; }
 .admin-btn--light { background: var(--color-surface); color: var(--color-text); border-color: var(--color-border); }
+
+/* #165 admin forms: white panels, styled selects, teal focus ring, success note for the invite link. */
+.admin-back { display: inline-flex; align-items: center; font-weight: 600; text-decoration: none; }
+.admin-back:hover { text-decoration: underline; }
+.admin-panel { padding: 1.5rem; border: 1px solid var(--color-divider); border-radius: var(--radius-card); background: var(--color-surface); box-shadow: var(--shadow-card); }
+.admin-panel__title { display: flex; align-items: center; gap: 0.6rem; margin: 0; font-size: 1.15rem; }
+.admin-panel__title + p { margin: 0; color: var(--color-muted); }
+.admin-form select { padding: 0.6rem 0.8rem; border: 1px solid var(--color-border); border-radius: var(--radius-input); background: var(--color-surface); color: var(--color-text); font: inherit; font-weight: 400; }
+.admin-form input:not([type='checkbox']):focus,
+.admin-form select:focus { border-color: var(--color-primary); outline: none; box-shadow: 0 0 0 3px var(--color-primary-tint); }
+.admin-form input[type='checkbox'] { width: 18px; height: 18px; }
+.admin-note { margin: 0; padding: 0.75rem 1rem; border: 1px solid var(--color-success); border-radius: var(--radius-input); background: var(--color-success-bg); color: var(--color-text); overflow-wrap: anywhere; }
+.admin-note code { padding: 1px 6px; border-radius: 4px; background: var(--color-surface); font-size: 0.85rem; }
 
 /* #21 Add a task (wireframe p. 22): a form on top of the dimmed checklist. */
 .dialog-backdrop {
@@ -1797,23 +2018,11 @@ body {
   align-self: flex-start;
   margin-bottom: 16px;
   text-decoration: underline;
+  display: flex;
 }
 
 .profile__title {
   margin-bottom: 8px;
-}
-
-.profile__fields {
-  margin: 0;
-  padding: 0 var(--space);
-  list-style: none;
-  border: 1px solid var(--color-divider);
-  border-radius: 12px;
-  background: var(--color-surface);
-}
-
-.profile__fields > li:last-child {
-  border-bottom: 0;
 }
 
 /* Phones: label above value, action on the right. Wider screens: three columns (wireframe). */
@@ -2012,26 +2221,7 @@ body {
   padding: 12px 24px;
 }
 
-.profile__links {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px 32px;
-  margin: 24px 0 0;
-  padding: 0;
-  list-style: none;
-}
-
-.profile__links .link {
-  display: inline-flex;
-  align-items: center;
-  min-height: 44px;
-}
-
 @media (min-width: 768px) {
-  .app:has(.profile) .app__content {
-    padding-top: 48px;
-  }
-
   .profile__title {
     font-size: 2rem;
   }
@@ -2077,30 +2267,1532 @@ body {
   color: var(--color-muted);
   font-size: 0.9375rem;
 }
-<<<<<<< HEAD
-.admin__bar {
+
+/* #57 Ask: a plain chat. The page scrolls; the question box sticks to the bottom, above the
+ * phone nav bar, so it stays reachable at 360px with the keyboard open. */
+.ask {
   display: flex;
-  align-items: center;
+  flex: 1;
+  flex-direction: column;
+  gap: 16px;
 }
 
-.admin__signout {
-  margin-left: auto;
+.ask__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.ask__title {
+  margin: 0;
+}
+
+.ask__new,
+.ask__retry {
+  width: auto;
+  min-height: 44px;
+  padding: 8px 14px;
+  font-size: 0.9375rem;
+}
+
+.ask__retry {
+  align-self: flex-start;
+}
+
+.ask-starters__title {
+  margin: 0 0 4px;
+  font-size: 1.125rem;
+}
+
+.ask-starters__list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ask-starters__button {
+  width: 100%;
+  min-height: 48px;
+  padding: 12px 14px;
+  border: 1px solid var(--color-divider);
+  border-radius: var(--radius-input);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.ask-starters__button:hover {
+  border-color: var(--color-primary);
+  background: var(--color-primary-tint);
+}
+
+.ask-starters__button:focus-visible,
+.ask-sources__chip:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+.ask__messages {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ask-message {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  max-width: 85%;
+}
+
+.ask-message--student {
+  align-self: flex-end;
+  align-items: flex-end;
+}
+
+.ask-message__bubble {
+  margin: 0;
+  padding: 10px 14px;
+  border: 1px solid var(--color-divider);
+  border-radius: 16px 16px 16px 4px;
+  background: var(--color-surface);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.ask-message--student .ask-message__bubble {
+  border-color: var(--color-primary);
+  border-radius: 16px 16px 4px 16px;
+  background: var(--color-primary);
+  color: #ffffff;
+}
+
+.ask-message__bubble--pending {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--color-muted);
+}
+
+.ask-typing {
+  display: inline-flex;
+  gap: 3px;
+}
+
+.ask-typing span {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+  animation: ask-typing 1.2s infinite ease-in-out;
+}
+
+.ask-typing span:nth-child(2) {
+  animation-delay: 0.15s;
+}
+
+.ask-typing span:nth-child(3) {
+  animation-delay: 0.3s;
+}
+
+@keyframes ask-typing {
+  0%,
+  80%,
+  100% {
+    opacity: 0.3;
+  }
+  40% {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ask-typing span {
+    animation: none;
+  }
+}
+
+.ask-message__error {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+.ask-message__retry {
+  width: auto;
+  min-height: 40px;
   padding: 6px 14px;
-  border: 1px solid rgba(255, 255, 255, 0.6);
-  border-radius: 6px;
+}
+
+.ask-sources {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ask-sources__chip {
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px;
+  padding: 4px 12px;
+  border: 1px solid var(--color-primary);
+  border-radius: 999px;
+  background: var(--color-primary-tint);
+  color: var(--color-primary);
+  font-size: 0.875rem;
+  font-weight: 600;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+
+/* The newest message scrolls in just above the sticky box. */
+.ask__end {
+  scroll-margin-bottom: 96px;
+}
+
+/* #165: the question box is a white card like the rest of the app (not a grey strip across the
+ * backdrop), floating just above the bottom bar. Focus rings the whole card. */
+.ask-composer {
+  position: sticky;
+  bottom: calc(57px + 8px + env(safe-area-inset-bottom, 0px));
+  z-index: 1;
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  margin: auto 0 8px;
+  padding: 6px;
+  border: 1px solid var(--color-divider);
+  border-radius: var(--radius-card);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-card);
+}
+
+.ask-composer:focus-within {
+  border-color: var(--color-primary);
+  box-shadow: 0 0 0 3px var(--color-primary-tint), var(--shadow-card);
+}
+
+.ask-composer:has(.ask-composer__input:disabled) {
+  background: var(--color-disabled-bg);
+}
+
+.ask-composer__input {
+  flex: 1;
+  min-width: 0;
+  min-height: 48px;
+  max-height: 120px;
+  padding: 12px 10px;
+  border: 0;
   background: transparent;
+  color: var(--color-text);
+  font: inherit;
+  /* 16px or more, so iOS doesn't zoom in when the box is tapped. */
+  font-size: 1rem;
+  resize: none;
+  field-sizing: content;
+}
+
+/* The card shows focus, so the box itself needs no outline of its own. */
+.ask-composer__input:focus {
+  outline: none;
+}
+
+.ask-composer__input:disabled {
+  color: var(--color-disabled-text);
+}
+
+.ask-composer__send {
+  flex: none;
+  width: auto;
+}
+
+/* The box sits right on the bottom bar, so no extra room under the page. */
+.app:has(.ask) .app__content {
+  padding-bottom: calc(57px + env(safe-area-inset-bottom, 0px));
+}
+
+@media (max-width: 767px) {
+  /* Keyboard open (box focused): hide the bottom bar so the chat keeps the little room left. */
+  .app:has(.ask-composer__input:focus) .app-nav {
+    display: none;
+  }
+
+  .app:has(.ask-composer__input:focus) .ask-composer {
+    bottom: 0;
+  }
+
+  .app:has(.ask-composer__input:focus) .app__content {
+    padding-bottom: 0;
+  }
+}
+
+@media (min-width: 768px) {
+  .app:has(.ask) .app__content {
+    padding-bottom: 0;
+  }
+
+  .ask-composer {
+    bottom: 16px;
+    margin-bottom: 16px;
+  }
+}
+
+/* #24 SIN guide (wireframes pp. 30–35): one step at a time in the focused (onboarding) column. */
+.guide {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.guide__progress {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+/* The onboarding bar grows to fill a row; in this column it keeps its own height instead. */
+.guide__progress .onboarding-progress__track {
+  flex: none;
+}
+
+.guide__progress-text {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  color: var(--color-muted);
+  font-size: 0.875rem;
+}
+
+.guide__name {
+  color: var(--color-text);
+  font-weight: 600;
+}
+
+.guide__title {
+  margin: 0;
+}
+
+.guide__title:focus {
+  outline: none;
+}
+
+.guide__text {
+  margin: 0;
+}
+
+.guide .option-cards {
+  margin: 4px 0 0;
+}
+
+.guide__checklist {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.guide__checklist-item {
+  display: flex;
+  width: 100%;
+  border-bottom: 1px solid var(--color-divider);
+}
+
+.guide__place {
+  padding: 16px;
+  border: 1px solid var(--color-divider);
+  border-radius: var(--radius-input);
+  background: var(--color-surface);
+}
+
+.guide__place-name {
+  margin: 0 0 4px;
+  font-weight: 600;
+}
+
+.guide__place-line {
+  margin: 2px 0 0;
+}
+
+.guide__note,
+.guide__source {
+  margin: 0;
+  color: var(--color-muted);
+  font-size: 0.875rem;
+}
+
+.guide__finished {
+  margin-bottom: 4px;
+  font-weight: 600;
+}
+
+/* The button lays its text out as flex items, which drops a leading space before the arrow. */
+.guide__external {
+  margin-left: 6px;
+}
+
+.guide__inline-button {
+  width: auto;
+  align-self: flex-start;
+}
+
+/* Phones: Back and Next share a row, "Save and finish later" sits under them. */
+.guide__actions {
+  display: grid;
+  grid-template-areas:
+    'back next'
+    'later later';
+  grid-template-columns: 1fr 1fr;
+  gap: 8px 12px;
+  margin-top: 8px;
+  padding-top: 16px;
+  border-top: 1px solid var(--color-divider);
+}
+
+.guide__actions > :first-child {
+  grid-area: back;
+}
+
+.guide__actions > .guide__later {
+  grid-area: later;
+}
+
+.guide__actions > :last-child {
+  grid-area: next;
+}
+
+/* The paused and finished screens: their buttons side by side, wrapping on a narrow phone. */
+.guide__actions--end {
+  display: flex;
+  flex-wrap: wrap;
+}
+
+.guide__actions--end > .button {
+  width: auto;
+}
+
+@media (min-width: 768px) {
+  .guide__actions:not(.guide__actions--end) {
+    grid-template-areas: 'back later next';
+    grid-template-columns: auto 1fr auto;
+    align-items: center;
+  }
+
+  .guide__actions:not(.guide__actions--end) .button {
+    width: auto;
+    min-width: 112px;
+  }
+}
+.screen__action {
+  display: inline-block;
+  text-decoration: none;
+}
+
+/* #165 student screens restyle: same tokens and look as the admin pages (cards, soft shadow, pills).
+ * Styling only; no wording or behaviour changes. */
+.app__header { box-shadow: 0 1px 0 var(--color-divider), 0 4px 14px rgb(16 42 67 / 0.06); }
+.app__emergency { border-radius: 10px; box-shadow: var(--shadow-card); }
+
+/* Checklist header: greeting and progress sit on one card. */
+.checklist { gap: 16px; }
+.checklist__header {
+  padding: 1.25rem 1.5rem;
+  border: 1px solid var(--color-divider);
+  border-radius: var(--radius-card);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-card);
+}
+.checklist__greeting { font-size: 1.85rem; }
+.checklist__progress-label { color: var(--color-muted); font-weight: 600; }
+.checklist__progress-track { height: 10px; }
+.checklist__progress-fill { background: linear-gradient(90deg, var(--color-primary), #2a8fa3); }
+.checklist__add {
+  border-color: var(--color-primary);
+  background: var(--color-primary);
+  color: #ffffff;
+  box-shadow: var(--shadow-card);
+}
+.checklist__add:hover:not(:disabled) { background: var(--color-primary-hover); color: #ffffff; }
+
+/* The four groups become cards with a tinted header and a count pill. */
+.checklist-group {
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-card);
+}
+.checklist-group__toggle {
+  min-height: 54px;
+  padding: 10px 18px;
+  background: var(--color-primary-tint);
+  color: var(--color-navy);
+  font-family: var(--font-heading);
+  font-size: 1.05rem;
+}
+.checklist-group__toggle:hover { background: var(--color-sunken); }
+.checklist-group__caret { color: var(--color-primary); }
+.checklist-group__count {
+  padding: 2px 10px;
+  border: 1px solid var(--color-divider);
+  border-radius: 999px;
+  background: var(--color-surface);
+  color: var(--color-muted);
+  font-family: 'Lexend Variable', system-ui, sans-serif;
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+/* Rows: roomier, a hover tint, bigger tick box, status and due date as small pills. */
+.task-row { gap: 14px; padding: 0 18px; }
+.task-row:hover { background: var(--color-page); }
+.task-row__check { width: 20px; height: 20px; margin-top: 17px; accent-color: var(--color-primary); }
+.task-row__link { gap: 6px; padding: 14px 0; }
+.task-row__heading { font-size: 1.02rem; }
+.task-row__meta { align-items: center; gap: 6px 10px; }
+.task-row__due--overdue,
+.task-row__due--warning,
+.task-row__due--ok,
+[class*='task-row__status--'] {
+  padding: 1px 10px;
+  border-radius: 999px;
+  font-size: 0.8rem;
+}
+.task-row__due--overdue { background: var(--color-error-bg); }
+.task-row__due--warning { background: var(--color-warning-bg); }
+.task-row__due--ok { background: var(--color-sunken); }
+[class*='task-row__status--'] { background: var(--color-sunken); }
+.task-row__status--in_progress { background: var(--color-primary-tint); }
+.task-row__status--applied { background: var(--color-info-bg); }
+.task-row__status--done { background: var(--color-success-bg); }
+.chip--overdue { box-shadow: 0 1px 2px rgb(192 57 43 / 0.3); }
+
+/* Onboarding: the question sits on one card, answers are roomy tappable cards. */
+.onboarding {
+  padding: 2rem;
+  border: 1px solid var(--color-divider);
+  border-radius: var(--radius-card);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-card);
+}
+.onboarding-progress__track { height: 8px; }
+.onboarding-progress__fill { background: linear-gradient(90deg, var(--color-primary), #2a8fa3); }
+.onboarding__title { font-size: 1.85rem; }
+.option-cards { gap: 10px; }
+.option-card {
+  min-height: 58px;
+  padding: 14px 18px;
+  border-radius: 12px;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
+}
+.option-card:hover { border-color: var(--color-primary); box-shadow: var(--shadow-card); }
+.option-card--selected { font-weight: 600; }
+.onboarding__actions .button { border-radius: 8px; box-shadow: var(--shadow-card); }
+
+@media (min-width: 768px) {
+  .app--focused .app__content { max-width: calc(600px + 2 * var(--space)); }
+  .app--focused .banner { max-width: 600px; }
+  .app-nav__link { padding: 0 14px; border-bottom: 0; border-radius: 999px; }
+  .app-nav__link:hover { background: var(--color-sunken); }
+  .app-nav__link.active { border-bottom: 0; background: var(--color-primary-tint); }
+}
+@media (max-width: 767px) {
+  .checklist__header { padding: 1rem; }
+  .onboarding { padding: 1.25rem; }
+}
+
+/* Same card look for the other signed-in pages, so the whole app matches. */
+.dialog,
+.task-page__place,
+.guest__content,
+.emergency-section { border-radius: var(--radius-card); box-shadow: var(--shadow-card); }
+.task-page__place { background: var(--color-surface); }
+
+/* #165 one backdrop for every page (sign-in, student modules, admin): the teal wave on the page
+ * gradient. It sits on a fixed layer behind `body` rather than `background-attachment: fixed`,
+ * which iOS Safari ignores, so the wave stays at the bottom of the screen while content scrolls. */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1440 200' preserveAspectRatio='none'%3E%3Cpath fill='%231b6a7a' fill-opacity='0.07' d='M0 90c240-60 480-60 720-10s480 50 720-20v140H0z'/%3E%3Cpath fill='%231b6a7a' fill-opacity='0.07' d='M0 130c280-50 520-30 760 5s460 30 680-15v80H0z'/%3E%3C/svg%3E")
+      bottom / 100% 180px no-repeat,
+    linear-gradient(160deg, var(--color-page) 0%, var(--color-primary-tint) 100%);
+}
+
+/* Page wrappers used to paint their own opaque background; they now let the backdrop show. */
+.app,
+.guest,
+.admin,
+.admin__main { background: transparent; }
+
+/* #165 focused shell (onboarding, guide): `position: relative` is what the onboarding fact cards
+ * below are placed against. */
+.app--focused { position: relative; }
+
+/* #165 onboarding: two matching fact cards beside the question (wide screens only). They live in
+ * OnboardingStep's markup, not on the shell, so other focused pages (the guide) don't get them. */
+.onboarding-facts { display: none; }
+@media (min-width: 1280px) {
+  .onboarding-facts { display: block; }
+  .onboarding-fact {
+    position: absolute;
+    margin: 0;
+    top: 108px;
+    display: block;
+    box-sizing: border-box;
+    width: 260px;
+    min-height: 200px;
+    padding: 84px 22px 22px;
+    border: 1px solid var(--color-divider);
+    border-radius: var(--radius-card);
+    background-color: var(--color-surface);
+    background-position: 22px 22px;
+    background-repeat: no-repeat;
+    box-shadow: var(--shadow-card);
+    color: var(--color-muted);
+    font-size: 0.95rem;
+    line-height: 1.55;
+    white-space: pre-line;
+  }
+  .onboarding-fact--start {
+    left: calc(50% - 600px);
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='44' height='44' viewBox='0 0 44 44'%3E%3Crect width='44' height='44' rx='12' fill='%23fdf3e1'/%3E%3Cg fill='none' stroke='%239a5b00' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='11' y='13' width='22' height='19' rx='3'/%3E%3Cpath d='M11 19h22M17 10v6M27 10v6'/%3E%3C/g%3E%3C/svg%3E");
+  }
+  .onboarding-fact--end {
+    right: calc(50% - 600px);
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='44' height='44' viewBox='0 0 44 44'%3E%3Crect width='44' height='44' rx='12' fill='%23e9f1fa'/%3E%3Cg fill='none' stroke='%232b6cb0' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M11 33V17l4 2 3-4 4 3 4-3 3 4 4-2v16zM19 33v-6h6v6'/%3E%3C/g%3E%3C/svg%3E");
+  }
+}
+
+/* #165 onboarding school options: a coloured badge on each school, like the admin Schools list. */
+.option-card:has(.option-card__input[name='school']) .option-card__input { order: -1; }
+.option-card:has(.option-card__input[name='school'])::before {
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  content: '';
+  background-size: contain;
+}
+.option-cards > :nth-child(1):has(.option-card__input[name='school'])::before { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='40' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='10' fill='%23fdf3e1'/%3E%3Cg transform='translate(8 8)' fill='none' stroke='%239a5b00' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 5l10 4.5-10 4.5L2 9.5zM6.5 12v4.2c0 1.3 2.5 2.8 5.5 2.8s5.5-1.5 5.5-2.8V12'/%3E%3C/g%3E%3C/svg%3E"); }
+.option-cards > :nth-child(2):has(.option-card__input[name='school'])::before { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='40' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='10' fill='%23fbeae8'/%3E%3Cg transform='translate(8 8)' fill='none' stroke='%23c0392b' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 5l10 4.5-10 4.5L2 9.5zM6.5 12v4.2c0 1.3 2.5 2.8 5.5 2.8s5.5-1.5 5.5-2.8V12'/%3E%3C/g%3E%3C/svg%3E"); }
+.option-cards > :nth-child(3):has(.option-card__input[name='school'])::before { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='40' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='10' fill='%23e8f4ec'/%3E%3Cg transform='translate(8 8)' fill='none' stroke='%232e7d4f' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 5l10 4.5-10 4.5L2 9.5zM6.5 12v4.2c0 1.3 2.5 2.8 5.5 2.8s5.5-1.5 5.5-2.8V12'/%3E%3C/g%3E%3C/svg%3E"); }
+.option-cards > :nth-child(4):has(.option-card__input[name='school'])::before { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='40' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='10' fill='%23e9f1fa'/%3E%3Cg transform='translate(8 8)' fill='none' stroke='%232b6cb0' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 5l10 4.5-10 4.5L2 9.5zM6.5 12v4.2c0 1.3 2.5 2.8 5.5 2.8s5.5-1.5 5.5-2.8V12'/%3E%3C/g%3E%3C/svg%3E"); }
+.option-cards > :nth-child(5):has(.option-card__input[name='school'])::before { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='40' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='10' fill='%23edf0ef'/%3E%3Cg transform='translate(8 8)' fill='none' stroke='%2356636b' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='5' y='3' width='14' height='18' rx='1.5'/%3E%3Cpath d='M9 8h2M13 8h2M9 12h2M13 12h2M10 21v-4h4v4'/%3E%3C/g%3E%3C/svg%3E"); }
+/* A sixth school or more (added by an admin) keeps a badge too. */
+.option-cards > :nth-child(n+6):has(.option-card__input[name='school'])::before { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='40' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='10' fill='%23e8f4ec'/%3E%3Cg transform='translate(8 8)' fill='none' stroke='%232e7d4f' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 5l10 4.5-10 4.5L2 9.5zM6.5 12v4.2c0 1.3 2.5 2.8 5.5 2.8s5.5-1.5 5.5-2.8V12'/%3E%3C/g%3E%3C/svg%3E"); }
+
+/* #114: "Org" badge on the Profile page (appended, restyle only). */
+.profile__org {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  margin: 0 0 1rem;
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--color-border, #d9e2e4);
+  border-radius: var(--radius-card, 14px);
+  background: #ffffff;
+  box-shadow: var(--shadow-card, 0 1px 3px rgb(21 43 73 / 0.08));
+}
+
+.profile__org .profile__org-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.2rem 0.65rem 0.2rem 0.5rem;
+  border-radius: 999px;
+  background: var(--color-navy, #1e3a5f);
+  color: #ffffff;
+  font-size: 0.75rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.profile__org .profile__org-badge::before {
+  content: '';
+  width: 0.9rem;
+  height: 0.9rem;
+  background: no-repeat center / contain
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3l7 3v5c0 5-3 8-7 10-4-2-7-5-7-10V6z'/%3E%3Cpath d='M9 12l2 2 4-4'/%3E%3C/svg%3E");
+}
+
+.profile__org-name {
+  font-weight: 700;
+  color: var(--color-navy, #1e3a5f);
+}
+/* #58/#121: helpers for the admin Tasks pages (appended). */
+.admin-filters { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; }
+.admin-select { padding: 0.6rem 0.8rem; border: 1px solid var(--color-border); border-radius: var(--radius-input); background: var(--color-surface); color: var(--color-text); font: inherit; box-shadow: var(--shadow-card); }
+.admin-select:focus { border-color: var(--color-primary); outline: none; box-shadow: 0 0 0 3px var(--color-primary-tint); }
+.admin-sub { display: block; margin-top: 0.1rem; color: var(--color-muted); font-size: 0.8rem; font-weight: 400; }
+.admin-hint { color: var(--color-muted); font-size: 0.85rem; font-weight: 400; }
+.admin-form textarea { padding: 0.6rem 0.8rem; border: 1px solid var(--color-border); border-radius: var(--radius-input); font: inherit; font-weight: 400; resize: vertical; }
+.admin-form textarea:focus { border-color: var(--color-primary); outline: none; box-shadow: 0 0 0 3px var(--color-primary-tint); }
+.admin-checks { display: flex; flex-direction: column; gap: 0.5rem; min-width: 0; margin: 0; padding: 0; border: 0; }
+.admin-checks legend { margin-bottom: 0.35rem; padding: 0; font-weight: 600; }
+.admin-checks--scroll { max-height: 14rem; overflow-y: auto; }
+.admin-link-row { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 0.75rem; padding: 0.75rem; border: 1px solid var(--color-divider); border-radius: var(--radius-input); }
+.admin-panel + .admin-panel { margin-top: 1.5rem; }
+
+/* #64 (A4) admin Consulates: labelled filters, field hints, the saved-by line. */
+.admin-toolbar--wrap { flex-wrap: wrap; align-items: flex-end; }
+.admin-filters--labelled { align-items: flex-end; }
+.admin-filter { display: flex; flex-direction: column; gap: 0.3rem; color: var(--color-muted); font-size: 0.85rem; font-weight: 600; }
+.admin-note--top { margin-top: 1rem; }
+.admin-error { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem; }
+.admin-error [role='alert'] { margin: 0; color: var(--color-error); }
+.admin-meta { display: flex; flex-wrap: wrap; gap: 0.4rem 1.25rem; margin: 0.25rem 0 0; color: var(--color-muted); }
+.admin-panel--spaced { display: flex; flex-direction: column; align-items: flex-start; gap: 0.75rem; max-width: 34rem; margin-top: 2rem; }
+.admin-form .combobox { position: relative; margin-bottom: 0; }
+.admin-form .combobox__list { position: absolute; z-index: 2; right: 0; left: 0; background: var(--color-surface); box-shadow: var(--shadow-card); }
+.admin-btn:disabled { cursor: not-allowed; opacity: 0.6; }
+.admin-field { display: flex; flex-direction: column; gap: 0.35rem; }
+.admin-field label { font-weight: 600; }
+
+/* #185 Notifications page: the switches in a white card like the Profile rows, each switch on
+ * the right of its name and hint. */
+.notification-switches {
+  margin: 16px 0 0;
+  padding: 0 var(--space);
+  list-style: none;
+  border: 1px solid var(--color-divider);
+  border-radius: var(--radius-card);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-card);
+}
+
+.notification-switch + .notification-switch {
+  border-top: 1px solid var(--color-disabled-bg);
+}
+
+.notification-switch__label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 64px;
+  padding: 12px 0;
+  cursor: pointer;
+}
+
+.notification-switch__text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.notification-switch__name {
+  font-weight: 600;
+}
+
+.notification-switch__hint {
+  color: var(--color-muted);
+  font-size: 0.875rem;
+}
+
+.notification-switch__input {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  margin: 0;
+  accent-color: var(--color-primary);
+}
+
+.notification-switch__input:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+/* Keeps its height when empty, so "Saved" appearing doesn't move the page. */
+.notification-switches__saved {
+  min-height: 1.5em;
+  margin: 8px 0 0;
+  color: var(--color-success);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+/* #165 Profile home: a web layout instead of the phone menu. An account card (avatar, name,
+ * email, Log out) above a grid of setting cards; one column on phones, three on wide screens. */
+.profile-home { gap: 20px; }
+.profile-home__title { margin-bottom: 0; }
+.profile-home__section {
+  margin: 8px 0 0;
+  color: var(--color-muted);
+  font-size: 0.8125rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.profile-hero {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px;
+  padding: 20px;
+  border: 1px solid var(--color-divider);
+  border-radius: var(--radius-card);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-card);
+}
+.profile-hero__avatar {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, var(--color-primary) 0%, var(--color-navy) 100%);
   color: #fff;
+  font-size: 1.5rem;
+  font-weight: 700;
+}
+.profile-hero__text { flex: 1; min-width: 0; }
+.profile-hero__name { margin: 0; font-size: 1.25rem; font-weight: 700; }
+.profile-hero__email {
+  margin: 2px 0 0;
+  overflow: hidden;
+  color: var(--color-muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* Inside the account card the Org line is a plain row, not a card of its own. */
+.profile-hero .profile__org { margin: 8px 0 0; padding: 0; border: 0; background: none; box-shadow: none; }
+.profile-hero__logout { width: 100%; }
+
+.profile-cards {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.profile-card {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  grid-template-areas: 'icon link arrow' 'icon hint arrow';
+  column-gap: 14px;
+  align-items: center;
+  padding: 16px;
+  border: 1px solid var(--color-divider);
+  border-radius: var(--radius-card);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-card);
+  transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
+}
+.profile-card:hover,
+.profile-card:focus-within {
+  border-color: var(--color-primary);
+  box-shadow: var(--shadow-card-hover);
+  transform: translateY(-2px);
+}
+.profile-card__icon {
+  display: grid;
+  grid-area: icon;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+}
+.profile-card__icon svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.profile-card__link {
+  grid-area: link;
+  color: var(--color-text);
+  font-weight: 700;
+  text-decoration: none;
+}
+/* The whole card is the link's click target; the hint stays outside the link's name. */
+.profile-card__link::after { content: ''; position: absolute; inset: 0; border-radius: inherit; }
+.profile-card__link:focus-visible { outline: none; }
+.profile-card:has(.profile-card__link:focus-visible) { outline: 2px solid var(--color-primary); outline-offset: 2px; }
+.profile-card__hint { grid-area: hint; margin: 2px 0 0; color: var(--color-muted); font-size: 0.875rem; }
+.profile-card__arrow { grid-area: arrow; color: var(--color-primary); font-size: 1.25rem; }
+
+@media (min-width: 768px) {
+  .profile-home__title { font-size: 2rem; }
+  .profile-hero { padding: 28px; gap: 24px; }
+  .profile-hero__avatar { width: 72px; height: 72px; font-size: 1.875rem; }
+  .profile-hero__name { font-size: 1.5rem; }
+  .profile-hero__logout { width: auto; min-width: 140px; }
+  .profile-cards { grid-template-columns: repeat(3, 1fr); gap: 16px; }
+  .profile-card {
+    grid-template-columns: 1fr auto;
+    grid-template-areas: 'icon arrow' 'link link' 'hint hint';
+    row-gap: 6px;
+    align-items: start;
+    /* Cards in a row share a height; keep the spare space below the hint, not between rows. */
+    align-content: start;
+    padding: 22px;
+  }
+  .profile-card__icon { margin-bottom: 8px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .profile-card { transition: none; }
+  .profile-card:hover,
+  .profile-card:focus-within { transform: none; }
+}
+
+/* #165 onboarding answers: the same hover as the Profile cards (lift + deeper shadow). Scoped to
+ * .onboarding so the guide's and Edit my answers' radio groups keep their flat look. The selected
+ * card keeps its inset teal ring alongside the hover shadow. */
+.onboarding .option-card {
+  transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
+}
+.onboarding .option-card:hover {
+  border-color: var(--color-primary);
+  box-shadow: var(--shadow-card-hover);
+  transform: translateY(-2px);
+}
+.onboarding .option-card--selected:hover {
+  box-shadow: inset 0 0 0 1px var(--color-primary), var(--shadow-card-hover);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .onboarding .option-card { transition: none; }
+  .onboarding .option-card:hover { transform: none; }
+}
+
+/* #165 Edit my answers: an Account card above a "Your Halifax start" card, each answer a
+ * full-width tile with an icon, one per line. A tile being edited opens in place. */
+.answers-layout { display: grid; gap: 20px; align-items: start; }
+.answers-card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+  padding: 20px;
+  border: 1px solid var(--color-divider);
+  border-radius: var(--radius-card);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-card);
+}
+.answers-card__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.answers-card__title { margin: 0; font-size: 1.125rem; }
+.answers-card__hint { margin: -4px 0 4px; color: var(--color-muted); font-size: 0.875rem; }
+.answers-card .answers-card__redo { width: auto; min-height: 40px; padding: 8px 16px; }
+
+.profile-tiles { display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; }
+.profile-tiles .profile-field {
+  position: relative;
+  grid-template-areas:
+    'icon label action'
+    'icon value action';
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  /* A taller neighbour in the same grid row would otherwise pull label and value apart. */
+  align-content: center;
+  column-gap: 12px;
+  min-height: 0;
+  padding: 12px 12px 12px 14px;
+  border: 1px solid var(--color-divider);
+  border-radius: 12px;
+  background: var(--color-surface);
+  transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+}
+.profile-tiles .profile-field--read-only { background: var(--color-page); }
+.profile-field__icon {
+  display: grid;
+  grid-area: icon;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  background: var(--color-primary-tint);
+  color: var(--color-primary);
+}
+.profile-field__icon svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.profile-tiles .profile-field__label { color: var(--color-muted); font-size: 0.8125rem; }
+.profile-tiles .profile-field__value { font-weight: 600; }
+.profile-tiles .profile-field__empty { font-weight: 400; }
+/* The whole tile opens the editor (the Edit button's ::after covers it), like the Profile cards.
+ * Only the read view's Edit (a direct child of the row): Save and Cancel share the class, and
+ * stretching them would cover the input while editing. */
+.profile-tiles .profile-field > .profile-field__edit::after { content: ''; position: absolute; inset: 0; border-radius: inherit; }
+.profile-tiles .profile-field:not(.profile-field--read-only):hover {
+  border-color: var(--color-primary);
+  box-shadow: var(--shadow-card-hover);
+  transform: translateY(-2px);
+}
+.profile-tiles .profile-field--editing {
+  padding: 14px 16px;
+  border-color: var(--color-primary);
+  box-shadow: inset 0 0 0 1px var(--color-primary);
+}
+.profile-tiles .profile-field--editing:hover { transform: none; }
+
+@media (min-width: 768px) {
+  .answers-card { padding: 24px; }
+  /* Tiles keep the stacked label-over-value look; the old three-column row is for wide rows. */
+  .profile-tiles .profile-field {
+    grid-template-areas:
+      'icon label action'
+      'icon value action';
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    padding: 12px 12px 12px 14px;
+  }
+  .profile-tiles .profile-field__form {
+    grid-template-areas:
+      'label actions'
+      'control control';
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .profile-tiles .profile-field { transition: none; }
+  .profile-tiles .profile-field:not(.profile-field--read-only):hover { transform: none; }
+}
+
+/* #165 session check (RequireAuth / RequireAdmin): the loader centred on the shared backdrop at
+ * every width, instead of inside the white 440px `.screen` column. */
+.page-loading {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 100vh;
+  min-height: 100dvh;
+  padding: var(--space);
+}
+
+/* #61 next-step toast: floats above the bottom bar on phones, bottom-centre on wider screens. */
+.toast {
+  position: fixed;
+  right: var(--space);
+  bottom: calc(12px + 57px + env(safe-area-inset-bottom, 0px));
+  left: var(--space);
+  z-index: 4;
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  max-width: 480px;
+  margin: 0 auto;
+  padding: 14px 8px 8px 16px;
+  border: 1px solid var(--color-divider);
+  border-radius: var(--radius-card);
+  background: var(--color-surface);
+  color: var(--color-text);
+  /* Stronger than --shadow-card: it floats over the list, so it needs to lift off it. */
+  box-shadow: 0 2px 4px rgb(16 42 67 / 0.08), 0 8px 24px rgb(16 42 67 / 0.16);
+}
+
+.toast__body {
+  flex: 1;
+  min-width: 0;
+}
+
+.toast__title {
+  margin: 0 0 2px;
+  font-weight: 700;
+  line-height: 1.35;
+}
+
+.toast__lead {
+  margin: 0 0 4px;
+  color: var(--color-muted);
+  font-size: 0.875rem;
+}
+
+.toast__list {
+  margin: 0 0 0 -8px;
+  padding: 0;
+  list-style: none;
+}
+
+.toast__task {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 40px;
+  padding: 0 8px;
+  border-radius: var(--radius-button);
+  color: var(--color-primary);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.toast__task:hover {
+  background: var(--color-primary-tint);
+}
+
+.toast__task:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: -2px;
+}
+
+.toast__list li + li .toast__task {
+  border-top: 1px solid var(--color-divider);
+  border-radius: 0;
+}
+
+.toast__chevron {
+  flex: none;
+}
+
+.toast__dismiss {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  margin: -8px 0 0;
+  border: 0;
+  border-radius: var(--radius-button);
+  background: transparent;
+  color: var(--color-muted);
+  cursor: pointer;
+}
+
+.toast__dismiss:hover {
+  background: var(--color-sunken);
+  color: var(--color-text);
+}
+
+.toast__dismiss:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+@media (min-width: 768px) {
+  .toast {
+    bottom: 24px;
+  }
+}
+
+/* #59 Was this helpful?: two joined-looking thumbs, then the optional comment. */
+.task-feedback {
+  padding-top: 16px;
+  border-top: 1px solid var(--color-divider);
+}
+
+.task-feedback__thumbs {
+  display: flex;
+  gap: 8px;
+}
+
+.task-feedback__thumb {
+  display: inline-flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: center;
+  min-width: 96px;
+  min-height: 44px;
+  padding: 0 16px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-button);
+  background: var(--color-surface);
+  color: var(--color-text);
   font: inherit;
   font-weight: 600;
   cursor: pointer;
 }
 
-.admin__signout:hover {
-  background: rgba(255, 255, 255, 0.12);
+.task-feedback__thumb:hover:not(:disabled) {
+  border-color: var(--color-primary);
+  color: var(--color-primary);
 }
-=======
-.screen__action {
-  display: inline-block;
-  text-decoration: none;
+
+.task-feedback__thumb[aria-pressed='true'] {
+  border-color: var(--color-primary);
+  background: var(--color-primary-tint);
+  color: var(--color-primary);
 }
->>>>>>> feature/task-149/not-allowed-page
+
+.task-feedback__thumb:disabled {
+  cursor: default;
+  opacity: 0.6;
+}
+
+.task-feedback__thumb:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+.task-feedback__icon--down {
+  transform: rotate(180deg);
+}
+
+.task-feedback__form {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 16px;
+}
+
+.task-feedback__optional {
+  color: var(--color-muted);
+  font-weight: 400;
+}
+
+.task-feedback__comment {
+  resize: vertical;
+}
+
+.task-feedback__actions {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  /* Counter, then Send comment, both on the right under the box. */
+  justify-content: flex-end;
+}
+
+.task-feedback__count {
+  color: var(--color-muted);
+  font-size: 0.875rem;
+}
+
+/* .button is full width everywhere; here it sits beside the counter, so only as wide as its text. */
+.task-feedback__send {
+  flex: none;
+  width: auto;
+  padding: 0 20px;
+}
+
+.task-feedback__message {
+  margin-top: 12px;
+}
+
+@media (min-width: 900px) {
+  .task-page--with-place > .task-feedback {
+    grid-column: 1 / -1;
+  }
+}
+
+/* #49 (A6) Admin → Feedback: ranking tables, one task's totals and its anonymous comments. */
+.admin-feedback__intro { margin: 0.5rem 0 1.25rem; }
+.admin-feedback__table .admin-feedback__num { text-align: right; white-space: nowrap; }
+.admin-feedback__task { color: var(--color-primary); text-decoration: none; }
+.admin-feedback__task:hover { text-decoration: underline; }
+.admin-feedback__off { margin-left: 0.5rem; }
+.admin-feedback__waiting { margin-top: 2rem; }
+.admin-feedback__waiting h2 { margin: 0 0 0.25rem; font-size: 1.2rem; }
+.admin-feedback__waiting > p { margin: 0 0 0.75rem; }
+.admin-feedback__heading { justify-content: space-between; margin: 0.75rem 0 1rem; }
+.admin-feedback__totals { padding: 1rem 1.25rem; }
+.admin-feedback__totals p { margin: 0; }
+.admin-feedback__percent { font-size: 1.5rem; font-weight: 700; }
+.admin-feedback__totals + h2 { margin: 1.75rem 0 0.75rem; font-size: 1.2rem; }
+.admin-feedback__comments { display: flex; flex-direction: column; gap: 0.75rem; margin: 0; padding: 0; list-style: none; }
+.admin-feedback__comment { padding: 0.9rem 1.1rem; }
+.admin-feedback__comment p { margin: 0.5rem 0 0; overflow-wrap: anywhere; white-space: pre-line; }
+.admin-feedback__meta { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; font-size: 0.875rem; }
+.admin-feedback__pill--down { background: var(--color-error-bg); color: var(--color-error); }
+
+/* #111 Report a problem: a quiet link under Was this helpful?, opening a short form. */
+.report-problem {
+  margin-top: 8px;
+}
+
+.report-problem__form {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 16px;
+  border-top: 1px solid var(--color-divider);
+}
+
+.report-problem__reasons {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.report-problem__reason {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  min-height: 44px;
+}
+
+.report-problem__count {
+  align-self: flex-end;
+}
+
+.report-problem__message {
+  margin-top: 12px;
+}
+
+.report-problem__actions {
+  display: flex;
+  gap: 12px;
+}
+
+@media (min-width: 900px) {
+  .task-page--with-place > .report-problem {
+    grid-column: 1 / -1;
+  }
+}
+
+/* #112 (A5) report queue: Open / Resolved / Dismissed tabs and the row actions. */
+.admin-tabs {
+  display: flex;
+  gap: 4px;
+  margin-bottom: 12px;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.admin-tab {
+  min-height: 44px;
+  padding: 0 16px;
+  border: 0;
+  border-bottom: 3px solid transparent;
+  background: none;
+  color: var(--color-muted);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.admin-tab[aria-selected='true'] {
+  border-bottom-color: var(--color-primary);
+  color: var(--color-primary);
+}
+
+.admin-tab:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: -2px;
+}
+
+button.admin-btn {
+  border: 1px solid transparent;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+button.admin-btn:disabled {
+  cursor: default;
+  opacity: 0.6;
+}
+
+.admin-btn--small {
+  padding: 0.35rem 0.8rem;
+  font-size: 0.875rem;
+  box-shadow: none;
+}
+
+.admin-btn--danger {
+  background: var(--color-error);
+}
+
+.admin-btn.admin-btn--danger:hover:not(:disabled) {
+  background: var(--color-error);
+  filter: brightness(0.9);
+}
+
+.admin-report__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.admin-report__comment {
+  max-width: 28rem;
+  white-space: pre-wrap;
+}
+
+/* #55 Prepare my visit: on screen like the task page; printed (or saved as PDF) without the app
+   chrome, the buttons or the tick boxes' focus styles, and with the official link written out. */
+.visit-pack__section {
+  padding-top: 16px;
+  border-top: 1px solid var(--color-divider);
+}
+
+.visit-pack__hint {
+  margin-top: 8px;
+  color: var(--color-muted);
+}
+
+.visit-pack__official {
+  margin: 0;
+}
+
+.visit-pack__print-only {
+  display: none;
+}
+
+@media print {
+  .app__header,
+  .banner,
+  .visit-pack__screen-only {
+    display: none !important;
+  }
+
+  .visit-pack__print-only {
+    display: inline;
+  }
+
+  .visit-pack {
+    max-width: none;
+    padding: 0;
+  }
+
+  .visit-pack__section {
+    break-inside: avoid;
+  }
+}
+
+/* #110/#23b (A9) guide step editor: a full-width form of cards with even spacing. The guide's
+ * wording sits in two columns; each step is a card with its type next to its title, its fields
+ * evenly spaced and its Move / Remove buttons grouped in a footer. */
+.admin-form.admin-guide-form { max-width: none; gap: 1.25rem; }
+/* Fieldsets don't shrink below their content by default, which pushed answers off a phone screen. */
+.admin-guide-form fieldset { min-width: 0; }
+.admin-guide-form :is(input, select, textarea) { max-width: 100%; }
+.admin-guide-form textarea { padding: 0.6rem 0.8rem; border: 1px solid var(--color-border); border-radius: var(--radius-input); font: inherit; }
+/* Buttons keep their own size instead of stretching across the column. */
+.admin-guide-form button.admin-btn { align-self: flex-start; width: auto; }
+/* Light buttons keep their border (a shared button.admin-btn rule makes it transparent), like Cancel. */
+.admin-guide-form button.admin-btn--light { border-color: var(--color-border); }
+/* Labels stay their own height, so a field without a hint lines up with the one beside it. */
+.admin-guide-form .admin-field label { flex: none; }
+
+.admin-guide-details { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem 1.5rem; }
+.admin-guide-details > :is(h2, .admin-field:has(select), .admin-field:has(textarea)) { grid-column: 1 / -1; }
+
+.admin-guide-form > h2 { margin: 0.75rem 0 0; }
+.admin-guide-form > h2 + .admin-hint { margin: -0.75rem 0 0; }
+
+.admin-guide-step {
+  display: grid;
+  grid-template-columns: minmax(10rem, 14rem) minmax(0, 1fr);
+  gap: 1rem 1.25rem;
+  margin: 0;
+}
+.admin-guide-step > * { grid-column: 1 / -1; }
+/* The step's type and title share the first row. */
+.admin-guide-step > .admin-field:has(> select[id$='-type']),
+.admin-guide-step > .admin-field:has(> select[id$='-type']) + .admin-field { grid-column: auto; }
+.admin-guide-step > legend { float: left; width: 100%; padding: 0; margin-bottom: 0.25rem; font-size: 1.1rem; font-weight: 700; }
+.admin-guide-step > .admin-hint { margin: 0; }
+
+.admin-guide-step .admin-checks { display: flex; flex-direction: column; gap: 0.75rem; margin: 0; padding: 0; border: 0; }
+.admin-guide-step .admin-checks > legend { padding: 0; margin-bottom: 0.25rem; font-weight: 600; }
+
+.admin-guide-source,
+.admin-guide-answer { display: flex; flex-wrap: wrap; gap: 0.75rem 1rem; align-items: flex-start; }
+.admin-guide-source > .admin-field { flex: 1 1 12rem; }
+.admin-guide-answer {
+  padding: 1rem;
+  border: 1px solid var(--color-divider);
+  border-radius: var(--radius-input);
+  background: var(--color-page);
+}
+.admin-guide-answer > .admin-field { flex: 1 1 14rem; min-width: 0; }
+/* A "leads to" list is as wide as its longest step title; let it shrink to its box instead. */
+.admin-guide-answer select { width: 100%; }
+/* An answer's wording and where it leads share a row; a pause's heading and text get their own. */
+.admin-guide-answer > .admin-field:nth-child(n + 3) { flex-basis: 100%; }
+/* Remove sits at the end of its answer, level with the inputs. */
+.admin-guide-answer > button.admin-btn { align-self: flex-end; margin-left: auto; }
+
+/* Move up / Move down / Remove step as one group under a divider. */
+.admin-guide-step__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--color-divider);
+}
+.admin-guide-step__actions .admin-btn { padding: 0.45rem 0.9rem; font-size: 0.9rem; box-shadow: none; }
+
+@media (max-width: 767px) {
+  .admin-guide-details,
+  .admin-guide-step { grid-template-columns: minmax(0, 1fr); }
+  .admin-guide-step > .admin-field:has(> select[id$='-type']),
+  .admin-guide-step > .admin-field:has(> select[id$='-type']) + .admin-field { grid-column: 1 / -1; }
+  .admin-guide-step__actions { justify-content: flex-start; }
+}
+
+/* #15 Profile → Address: one optional field with suggestions, or the saved address with Clear. */
+.profile-address {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.profile-address > .field__hint {
+  margin: 0;
+}
+
+.profile-address__form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.profile-address__empty,
+.profile-address__loading {
+  margin: 0;
+  color: var(--color-muted);
+}
+
+.profile-address__card {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 16px;
+  border: 1px solid var(--color-divider);
+  border-radius: var(--radius-card);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-card);
+}
+
+.profile-address__text {
+  flex: 1 1 200px;
+  margin: 0;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.profile-address__error {
+  margin: 0;
+  color: var(--color-error);
+}
+
+.profile-address__notice {
+  margin: 0;
+  color: var(--color-success);
+}

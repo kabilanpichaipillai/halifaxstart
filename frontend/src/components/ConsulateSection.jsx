@@ -1,10 +1,10 @@
 import {
   CONSULATE_DIRECTORY_URL,
-  DOMESTIC_COUNTRY_CODE,
   safeWebsiteUrl,
   toMailtoHref,
-} from '../emergency/consulate';
-import { toTelHref } from '../emergency/phone';
+} from '../utils/links';
+import { DOMESTIC_COUNTRY_CODE } from '../utils/countries';
+import { toTelHref } from '../utils/phone';
 
 // A big tappable row in the same style as the Emergency page's phone rows.
 function ActionRow({ href, label, value, action, ariaLabel, external = false }) {
@@ -49,7 +49,8 @@ function DirectoryLink() {
   );
 }
 
-function ConsulateDetails({ consulate }) {
+// Exported for the "All consulates" box (ConsulateDirectory.jsx), so both show a consulate alike.
+export function ConsulateDetails({ consulate }) {
   const { office_name: name, city, address, phone, email } = consulate;
   const website = consulate.official_url && safeWebsiteUrl(consulate.official_url);
   return (
@@ -59,38 +60,52 @@ function ConsulateDetails({ consulate }) {
         {city && <p className="consulate__line">{city}</p>}
         {address && <p className="consulate__line">{address}</p>}
       </div>
-      <ul className="emergency-section__list">
-        {phone && (
-          <ActionRow
-            href={toTelHref(phone)}
-            label="Phone"
-            value={phone}
-            action="Call"
-            ariaLabel={`Call ${name}, ${phone}`}
-          />
-        )}
-        {email && (
-          <ActionRow
-            href={toMailtoHref(email)}
-            label="Email"
-            value={email}
-            action="Email"
-            ariaLabel={`Email ${name}, ${email}`}
-          />
-        )}
-        {website && (
-          <ActionRow
-            href={website}
-            label="Website"
-            value={new URL(website).hostname}
-            action="Open"
-            ariaLabel={`Open the ${name} website (opens in a new tab)`}
-            external
-          />
-        )}
-      </ul>
+      <ConsulateContacts name={name} phone={phone} email={email} website={website} />
     </>
   );
+}
+
+// Call, Email and Website rows, for whichever the consulate has.
+function ConsulateContacts({ name, phone, email, website }) {
+  return (
+    <ul className="emergency-section__list">
+      {phone && (
+        <ActionRow
+          href={toTelHref(phone)}
+          label="Phone"
+          value={phone}
+          action="Call"
+          ariaLabel={`Call ${name}, ${phone}`}
+        />
+      )}
+      {email && (
+        <ActionRow
+          href={toMailtoHref(email)}
+          label="Email"
+          value={email}
+          action="Email"
+          ariaLabel={`Email ${name}, ${email}`}
+        />
+      )}
+      {website && (
+        <ActionRow
+          href={website}
+          label="Website"
+          value={new URL(website).hostname}
+          action="Open"
+          ariaLabel={`Open the ${name} website (opens in a new tab)`}
+          external
+        />
+      )}
+    </ul>
+  );
+}
+
+// The consulate on file, "Loading" before the first answer, else the Government of Canada directory.
+function consulateContent(data, status) {
+  if (data?.consulate) return <ConsulateDetails consulate={data.consulate} />;
+  if (!data && status === 'loading') return <p className="emergency-section__hint">Loading your consulate…</p>;
+  return <DirectoryLink />;
 }
 
 /**
@@ -99,12 +114,7 @@ function ConsulateDetails({ consulate }) {
  */
 export default function ConsulateSection({ data, status }) {
   if (data?.home_country === DOMESTIC_COUNTRY_CODE) return null;
-
-  let content;
-  if (data?.consulate) content = <ConsulateDetails consulate={data.consulate} />;
-  else if (!data && status === 'loading') {
-    content = <p className="emergency-section__hint">Loading your consulate…</p>;
-  } else content = <DirectoryLink />;
+  const content = consulateContent(data, status);
 
   return (
     <section

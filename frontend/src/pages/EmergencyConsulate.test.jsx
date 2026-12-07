@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { emergencyApi } from '../api';
 import { setMockHomeCountry } from '../api/mockConsulates';
 import { logIn, SEEDED_EMAIL, SEEDED_PASSWORD, signUp } from '../api/mockAuthApi';
-import { CONSULATE_DIRECTORY_URL } from '../emergency/consulate';
+import { CONSULATE_DIRECTORY_URL } from '../utils/links';
 import { renderApp } from '../test/renderApp';
 
 const consulateSection = () => screen.getByRole('region', { name: 'Consulate' });
@@ -68,7 +68,8 @@ describe('Consulate section (#64)', () => {
   });
 
   it('links to the Government of Canada directory when no consulate matches', async () => {
-    await renderAsStudentFrom('FR');
+    // Kenya: not one of the 15 countries with a consulate on file (#64).
+    await renderAsStudentFrom('KE');
 
     expect(directoryLink()).toHaveAttribute('href', CONSULATE_DIRECTORY_URL);
     expect(directoryLink()).toHaveAttribute('target', '_blank');

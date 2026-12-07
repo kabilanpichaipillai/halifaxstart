@@ -4,6 +4,18 @@ stages:
   - test
   - build
 
+# The instance runner that took our untagged jobs (#962, autoscale-runner) went offline on 5 Dec
+# 2026. Every job asks for this tag instead, which #962 and docker.cs.dal.ca (#29) both carry, so
+# jobs run on whichever of them is online.
+default:
+  tags: [dalfcs_gitlab_docker_ci]
+
+# #161 Code Quality: the backend-code-quality and frontend-code-quality jobs below scan the code
+# directly and upload `codequality` reports, which GitLab shows on pipelines and merge requests.
+# GitLab's Jobs/Code-Quality.gitlab-ci.yml template was tried and dropped: Docker-in-Docker works
+# on our runner, but the Code Climate engine images it pulls (codeclimate/codeclimate-structure)
+# no longer exist on Docker Hub, and GitLab has deprecated the template in favour of scanners.
+
 # ---------- backend (FastAPI, backend/) ----------
 
 .backend:
@@ -27,17 +39,84 @@ backend-lint:
     - ruff check .
     - ruff format --check .
 
+# #161: ruff findings as a Code Quality report for the pipeline and merge request widget. On top of
+# the rules backend-lint enforces, it reports complexity (C90) and size (PLR09) without failing,
+# as input for the smell reports.
+backend-code-quality:
+  extends: .backend
+  stage: lint
+  script:
+    - ruff check . --extend-select C90,PLR09 --exit-zero --output-format=gitlab > gl-code-quality-report.json
+  artifacts:
+    when: always
+    reports:
+      codequality: backend/gl-code-quality-report.json
+    expire_in: 1 week
+
 backend-test:
   extends: .backend
   stage: test
   # Tests use in-memory SQLite and a fake mail outbox, so the job needs no MySQL or SMTP.
+  # #203: --cov measures line coverage with the [tool.coverage] settings in pyproject.toml, and the
+  # job fails below 75 % (fail_under).
   script:
-    - pytest -q --junitxml=junit.xml
+    - pytest -q --junitxml=junit.xml --cov --cov-report=term --cov-report=xml:coverage.xml
+  # The TOTAL line's percentage shows on the pipeline and the merge request.
+  coverage: '/^TOTAL.+?(\d+(?:\.\d+)?)%$/'
   # Test results show in the pipeline's Tests tab and on merge requests.
   artifacts:
     when: always
     reports:
       junit: backend/junit.xml
+      # Covered and uncovered lines show in the merge request diff.
+      coverage_report:
+        coverage_format: cobertura
+        path: backend/coverage.xml
+    expire_in: 1 week
+
+# #175: DPy (Designite for Python) code smell report for backend/app. Report-only, like the Code
+# Quality jobs: smells never fail it and allow_failure means even a broken run can't block a merge.
+# The summary is in the job log, the smells in the merge request's Code Quality widget, and the
+# full DPy reports in the job artifacts.
+backend-smells:
+  extends: .backend
+  stage: lint
+  allow_failure: true
+  variables:
+    # DPy 0.0.7, not the newer 1.8.0 from designite-tools.com: 1.8.0's Linux build needs an
+    # x86-64-v3 CPU and the course runner stops it with "CPU ISA level is lower than required".
+    # 0.0.7 runs on any x86-64 CPU but has no architecture smells and names some report fields
+    # differently (scripts/dpy_report.py reads both). Zenodo record, CC BY 4.0; the package is a
+    # replication bundle, so the Linux build is a zip inside the zip.
+    DPY_URL: https://zenodo.org/api/records/14283946/files/rep_package_DPy.zip/content
+    DPY_SHA256: e15173ecca7339eec9fb82ef10034ccb68da001c8974c37b233eca82faae021d
+    DPY_LINUX_ZIP: DPy/DPy-ubuntu-v0.0.7.zip
+    # DPy bundles GitPython, which otherwise refuses to start without a git binary in the image.
+    GIT_PYTHON_REFRESH: quiet
+  cache:
+    key: dpy-0.0.7
+    paths:
+      - backend/.dpy/
+  # The report script needs only the standard library, so skip the pip install from .backend.
+  before_script:
+    - cd backend
+  script:
+    - |
+      if [ ! -x .dpy/DPy ]; then
+        python -c "import sys, urllib.request; urllib.request.urlretrieve(sys.argv[1], 'dpy.zip')" "$DPY_URL"
+        echo "$DPY_SHA256  dpy.zip" | sha256sum -c - || { echo "the DPy package is not the pinned 0.0.7 one: check it, then update DPY_SHA256"; exit 1; }
+        python -c "import io, sys, zipfile; inner = zipfile.ZipFile(io.BytesIO(zipfile.ZipFile('dpy.zip').read(sys.argv[1]))); inner.extract('DPy', '.dpy')" "$DPY_LINUX_ZIP"
+        chmod +x .dpy/DPy && rm dpy.zip
+      fi
+    # DPy prints long tables; keep them out of the job log unless it fails.
+    - .dpy/DPy analyze -i app -o dpy-out > dpy.log 2>&1 || { tail -n 30 dpy.log; exit 1; }
+    - python scripts/dpy_report.py dpy-out --codequality gl-dpy-code-quality.json
+  artifacts:
+    when: always
+    paths:
+      - backend/dpy-out/
+    reports:
+      codequality: backend/gl-dpy-code-quality.json
     expire_in: 1 week
 
 # ---------- frontend (React + Vite, frontend/) ----------
@@ -71,17 +150,65 @@ frontend-lint:
   script:
     - npm run lint
 
+# #161: ESLint findings as a Code Quality report (formatter in frontend/scripts). #182: with the
+# smell rules of eslint.smells.config.js (complexity, long methods, magic numbers, ...) as
+# warnings, at the backend's DPy thresholds; frontend-lint stays the gate.
+frontend-code-quality:
+  extends: .frontend
+  stage: lint
+  needs: [frontend-install]
+  script:
+    # Exit 1 means problems were found (frontend-lint fails on those); 2 means ESLint itself broke.
+    - >
+      npx eslint . -c eslint.smells.config.js --format ./scripts/eslint-gitlab-formatter.js
+      --output-file gl-code-quality-report.json
+      || [ $? -eq 1 ]
+  artifacts:
+    when: always
+    reports:
+      codequality: frontend/gl-code-quality-report.json
+    expire_in: 1 week
+
+# #182: the frontend's architecture, design and implementation smells (npm run smells). Like
+# backend-smells it is report-only: smells never fail it, and allow_failure means even a broken
+# run can't block a merge. Log: a count per category and smell. Merge request: the architecture
+# and copy-paste findings in the Code Quality widget (frontend-code-quality has ESLint's).
+# Artifacts: the raw reports and the three CSVs.
+frontend-smells:
+  extends: .frontend
+  stage: lint
+  needs: [frontend-install]
+  allow_failure: true
+  script:
+    - npm run smells:scan
+    - node scripts/smell-report.js smells-out --codequality gl-smells-code-quality.json
+  artifacts:
+    when: always
+    paths:
+      - frontend/smells-out/
+    reports:
+      codequality: frontend/gl-smells-code-quality.json
+    expire_in: 1 week
+
 frontend-test:
   extends: .frontend
   stage: test
   needs: [frontend-install]
+  # #203: test:coverage is `vitest run --coverage` with the coverage settings in vite.config.js, and
+  # the job fails below 75 % line coverage.
   script:
-    - npm test -- --reporter=default --reporter=junit --outputFile.junit=junit.xml
+    - npm run test:coverage -- --reporter=default --reporter=junit --outputFile.junit=junit.xml
+  # The text summary's Lines percentage shows on the pipeline and the merge request.
+  coverage: '/^Lines\s*:\s*(\d+(?:\.\d+)?)%/'
   # Test results show in the pipeline's Tests tab and on merge requests.
   artifacts:
     when: always
     reports:
       junit: frontend/junit.xml
+      # Covered and uncovered lines show in the merge request diff.
+      coverage_report:
+        coverage_format: cobertura
+        path: frontend/coverage/cobertura-coverage.xml
     expire_in: 1 week
 
 frontend-build:
@@ -93,3 +220,17 @@ frontend-build:
   artifacts:
     paths: [frontend/dist/]
     expire_in: 1 week
+
+# ---------- docs (every pipeline) ----------
+
+# #104: the only job without a `changes:` rule. A merge request that touches only Markdown (or any
+# file outside backend/ and frontend/) would otherwise start no jobs, so GitLab creates no pipeline
+# and "Pipelines must succeed" blocks the merge. It also checks every Markdown link to a repo file.
+docs-links:
+  image: python:3.12-slim
+  stage: lint
+  # A job with no rules runs only in branch pipelines; this rule adds it to merge request ones too.
+  rules:
+    - when: on_success
+  script:
+    - python backend/scripts/check_doc_links.py .

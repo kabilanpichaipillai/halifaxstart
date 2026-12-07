@@ -1,9 +1,61 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
+import GuestLayout from '../components/GuestLayout';
 import Loader from '../components/Loader';
 import { useAuth } from '../auth/AuthContext';
 
-/** Target of the link in the verification email: /verify-email?token=... (24 h, single use). */
+// Where Continue goes. Signed in and still not activated (e.g. an old link): back to "Check your
+// email" for a new one; activated just now: onboarding; already activated: the checklist.
+function continueLink(user, state) {
+  if (!user) return { to: '/login', label: 'Sign in' };
+  if (!user.isVerified) return { to: '/check-email', label: 'Get a new link' };
+  return state === 'verified'
+    ? { to: '/onboarding', label: 'Set up my checklist' }
+    : { to: '/checklist', label: 'Go to my checklist' };
+}
+
+function Verifying() {
+  return (
+    <>
+      <h1 className="guest__title">Verifying your email…</h1>
+      <Loader label="This only takes a moment." />
+    </>
+  );
+}
+
+function Verified({ action }) {
+  return (
+    <>
+      <h1 className="guest__title">Email verified</h1>
+      <p className="guest__subtitle">
+        Thanks! Your account is active, so you can now use HfxStart and get reminder emails
+        before your deadlines.
+      </p>
+      {action}
+    </>
+  );
+}
+
+function Failed({ action }) {
+  return (
+    <>
+      <h1 className="guest__title">This link doesn&apos;t work</h1>
+      <p className="guest__subtitle">
+        Verification links work once and expire after 24 hours. Sign in and use{' '}
+        <strong>Resend email</strong> on the &ldquo;Check your email&rdquo; screen to get a new
+        one.
+      </p>
+      {action}
+    </>
+  );
+}
+
+const VIEWS = { verifying: Verifying, verified: Verified, failed: Failed };
+
+/**
+ * Target of the link in the verification email: /verify-email?token=... (24 h, single use).
+ * #165: the signed-out web layout (logo bar, centred card) like Sign in and Check your email.
+ */
 export default function VerifyEmailPage() {
   const [searchParams] = useSearchParams();
   const token = searchParams.get('token');
@@ -20,63 +72,19 @@ export default function VerifyEmailPage() {
       .catch(() => setState('failed'));
   }, [token, verifyEmail]);
 
-  // Signed in and still not activated (e.g. an old link): back to "Check your email" for a new one.
-  let continueTo = '/login';
-  let continueLabel = 'Sign in';
-  if (user && !user.isVerified) {
-    continueTo = '/check-email';
-    continueLabel = 'Get a new link';
-  } else if (user && state === 'verified') {
-    continueTo = '/onboarding';
-    continueLabel = 'Set up my checklist';
-  } else if (user) {
-    continueTo = '/checklist';
-    continueLabel = 'Go to my checklist';
-  }
+  const { to, label } = continueLink(user, state);
+  const action = (
+    <div className="guest__actions">
+      <Link className="button button--primary button--link" to={to}>
+        {label}
+      </Link>
+    </div>
+  );
+  const View = VIEWS[state];
 
   return (
-    <main className="screen">
-      {state === 'verifying' && (
-        <>
-          <h1 className="screen__title">Verifying your email…</h1>
-          <Loader label="This only takes a moment." />
-        </>
-      )}
-
-      {state === 'verified' && (
-        <>
-          <h1 className="screen__title">Email verified</h1>
-          <div className="screen__body">
-            <p className="screen__text">
-              Thanks! Your account is active, so you can now use HfxStart and get reminder emails
-              before your deadlines.
-            </p>
-            <div className="screen__actions">
-              <Link className="button button--primary button--link" to={continueTo}>
-                {continueLabel}
-              </Link>
-            </div>
-          </div>
-        </>
-      )}
-
-      {state === 'failed' && (
-        <>
-          <h1 className="screen__title">This link doesn&apos;t work</h1>
-          <div className="screen__body">
-            <p className="screen__text">
-              Verification links work once and expire after 24 hours. Sign in and use{' '}
-              <strong>Resend email</strong> on the &ldquo;Check your email&rdquo; screen to get a
-              new one.
-            </p>
-            <div className="screen__actions">
-              <Link className="button button--primary button--link" to={continueTo}>
-                {continueLabel}
-              </Link>
-            </div>
-          </div>
-        </>
-      )}
-    </main>
+    <GuestLayout>
+      <View action={action} />
+    </GuestLayout>
   );
 }

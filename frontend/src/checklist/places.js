@@ -1,5 +1,7 @@
 import { dayOfWeek, parseIsoDate } from '../utils/dates';
 import { formatShortDate } from './rules';
+import { HOURS_PER_HALF_DAY } from '../utils/time';
+import { DAY_KEYS } from '../utils/hours';
 
 /*
  * #18 "Where to go" (wireframe p. 23): today's hours and coming holiday closures for a Place.
@@ -7,7 +9,6 @@ import { formatShortDate } from './rules';
  */
 
 // dayOfWeek(): 0 = Sunday … 6 = Saturday.
-const DAY_KEYS = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
 const WEEKDAY_NAMES = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
 // How many coming closures to list.
@@ -16,8 +17,8 @@ export const CLOSURES_SHOWN = 3;
 /** "08:30" → "8:30 am", "16:00" → "4:00 pm", "12:00" → "12:00 pm". */
 export function formatTime(hhmm) {
   const [hours, minutes] = hhmm.split(':').map(Number);
-  const suffix = hours < 12 ? 'am' : 'pm';
-  const twelve = hours % 12 === 0 ? 12 : hours % 12;
+  const suffix = hours < HOURS_PER_HALF_DAY ? 'am' : 'pm';
+  const twelve = hours % HOURS_PER_HALF_DAY === 0 ? HOURS_PER_HALF_DAY : hours % HOURS_PER_HALF_DAY;
   return `${twelve}:${String(minutes).padStart(2, '0')} ${suffix}`;
 }
 
@@ -47,4 +48,9 @@ export function upcomingClosures(place, today, limit = CLOSURES_SHOWN) {
       date: closure.date,
       label: `${WEEKDAY_NAMES[weekday(closure.date)]} ${formatShortDate(closure.date, today)} · ${closure.name}`,
     }));
+}
+
+/** Q15: directions open the phone's maps app (Google Maps' universal link) at the office address. */
+export function directionsUrl(place) {
+  return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(place.address)}`;
 }
